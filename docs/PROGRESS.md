@@ -984,7 +984,7 @@ promise. Corrected:
       unit tests, both builds, and 48/48 browser tests against a local
       production build.
 
-## Batch 61 — Frontend layers and tab state (DONE, not yet released)
+## Batch 61 — Frontend layers and tab state (DONE)
 - [x] Added `client/state/`: one reducer for forms, current results, free
       anonymous reports and the last 20 readings, saved to `sessionStorage`.
       Signing out, an ended session or another account discards it, including

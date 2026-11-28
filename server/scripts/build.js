@@ -5,7 +5,7 @@ const { join, relative } = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const root = join(__dirname, '..');
-const sourceDirectories = ['data', 'db', 'middlewares', 'repositories', 'routes', 'schemas', 'services', 'utils'];
+const sourceDirectories = ['data', 'db', 'domain', 'middlewares', 'repositories', 'routes', 'schemas', 'services', 'utils'];
 const files = [join(root, 'app.js'), join(root, 'server.js')];
 
 function collectJavaScript(directory) {

@@ -48,6 +48,17 @@ test('repositories depend on nothing above them', () => {
   assertNoRequire('repositories', /(^|\/)(services|routes|middlewares)(\/|$)/);
 });
 
+test('domain code is pure: only Node built-ins and its own files', () => {
+  assert.ok(sources('domain').length > 0);
+  for (const file of sources('domain')) {
+    for (const dependency of requiresOf(file)) {
+      const resolved = dependency.startsWith('.') ? path.join(path.dirname(file), dependency) : null;
+      const allowed = dependency === 'node:crypto' || (resolved !== null && resolved.startsWith('domain'));
+      assert.ok(allowed, `${file} must not require ${dependency}`);
+    }
+  }
+});
+
 test('server.js only boots the app', () => {
   assert.doesNotMatch(read('server.js'), /\bapp\.(get|post|put|delete|use)\(/);
 });

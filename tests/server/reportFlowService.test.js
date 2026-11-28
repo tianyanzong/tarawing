@@ -1,4 +1,8 @@
 'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
@@ -10,8 +14,8 @@ const {
   detailAccessFromStatus,
   submittedOrderStatus,
   verificationStatusForTier,
-} = require('../services/reportFlowService');
-const { S } = require('../schemas');
+} = serverRequire('./services/reportFlowService');
+const { S } = serverRequire('./schemas');
 
 test('maps report statuses to detail access and paid entitlement', () => {
   assert.deepEqual(detailAccessFromStatus('new'), { accessible: false, paid: false });

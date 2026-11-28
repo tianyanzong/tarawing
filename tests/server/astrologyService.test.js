@@ -1,7 +1,11 @@
 'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { computeNatalChart } = require('../services/astrologyService');
+const { computeNatalChart } = serverRequire('./services/astrologyService');
 
 const RAD = Math.PI / 180;
 

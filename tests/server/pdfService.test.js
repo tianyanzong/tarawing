@@ -1,4 +1,8 @@
 'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
@@ -6,7 +10,7 @@ const {
   getPdfReportContent,
   renderPdfTemplate,
   selectPdfTemplate,
-} = require('../services/pdfService');
+} = serverRequire('./services/pdfService');
 
 test('selects the Deep Insights report body and title', () => {
   const content = getPdfReportContent({

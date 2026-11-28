@@ -1,8 +1,12 @@
 'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { recordAuditEvent } = require('../services/auditService');
+const { recordAuditEvent } = serverRequire('./services/auditService');
 
 test('records a structured event in the shared audit log stream', async () => {
   let inserted;

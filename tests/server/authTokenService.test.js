@@ -1,4 +1,8 @@
 'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
@@ -7,7 +11,7 @@ const {
   authTokenExpiry,
   hashAuthToken,
   isAuthTokenUsable,
-} = require('../services/authTokenService');
+} = serverRequire('./services/authTokenService');
 
 test('hashes auth tokens without storing the raw token', () => {
   const token = 'raw-reset-token';

@@ -1,11 +1,15 @@
 'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
   seededEmailTemplates,
   seededPdfTemplates,
-} = require('../data/defaultTemplates');
+} = serverRequire('./data/defaultTemplates');
 
 test('seeds one enabled template for every system email event', () => {
   const templates = seededEmailTemplates('2026-11-08T00:00:00.000Z');

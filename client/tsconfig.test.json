@@ -7,8 +7,9 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "outDir": ".test-dist",
-    "rootDir": ".",
-    "types": ["node"]
+    "rootDir": "..",
+    "types": ["node"],
+    "typeRoots": ["./node_modules/@types"]
   },
-  "include": ["lib/cardArt.ts", "lib/cardArt.test.ts", "lib/types.ts"]
+  "include": ["lib/cardArt.ts", "../tests/client/cardArt.test.ts", "lib/types.ts"]
 }

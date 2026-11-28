@@ -1,4 +1,8 @@
 'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
@@ -16,8 +20,8 @@ const {
   sendContactEmail,
   sendPasswordResetEmail,
   sendVerificationEmail,
-} = require('../services/mailService');
-const { encryptSecret } = require('../services/settingsSecurity');
+} = serverRequire('./services/mailService');
+const { encryptSecret } = serverRequire('./services/settingsSecurity');
 
 function smtp(overrides = {}) {
   return {

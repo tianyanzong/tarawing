@@ -1,9 +1,13 @@
 'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { SPREADS } = require('../data/spreads');
-const { drawSpread, SPREAD_DECK } = require('../services/cardService');
+const { SPREADS } = serverRequire('./data/spreads');
+const { drawSpread, SPREAD_DECK } = serverRequire('./services/cardService');
 
 test('Lenormand Pair is the first Sacred Layout option', () => {
   assert.equal(Object.keys(SPREADS)[0], 'lenormand_pair');

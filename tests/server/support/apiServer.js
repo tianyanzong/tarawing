@@ -1,11 +1,15 @@
 'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', '..', 'server', 'package.json'),
+);
 // Boots the real API (`node server.js`) against a throwaway PostgreSQL schema,
 // so HTTP tests stay independent of how the server is organised internally.
 const { spawn } = require('node:child_process');
 const net = require('node:net');
 const path = require('node:path');
 
-const SERVER_DIR = path.join(__dirname, '..', '..');
+const SERVER_DIR = path.join(__dirname, '..', '..', '..', 'server');
 const JWT_SECRET = 'route-test-jwt-secret';
 const SUPER_ADMIN = { username: 'route-super', password: 'route-super-password' };
 
@@ -45,7 +49,7 @@ async function startApiServer(connectionString) {
   if (!url.pathname.endsWith('_test')) {
     throw new Error('TEST_DATABASE_URL must point to a database whose name ends with _test.');
   }
-  const { Client } = require('pg');
+  const { Client } = serverRequire('pg');
   const client = new Client({ connectionString });
   await client.connect();
   const schema = `tarawing_routes_${process.pid}_${Date.now()}`;

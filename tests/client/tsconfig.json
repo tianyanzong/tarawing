@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@playwright/test": ["../../client/node_modules/@playwright/test"]
+    }
+  }
+}

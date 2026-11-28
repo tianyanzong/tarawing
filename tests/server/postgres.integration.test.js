@@ -1,10 +1,14 @@
 'use strict';
-require('dotenv').config({ quiet: true });
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
+serverRequire('dotenv').config({ quiet: true });
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { decodeCursor } = require('../utils/pagination');
-const { toApiDto } = require('../utils/dto');
+const { decodeCursor } = serverRequire('./utils/pagination');
+const { toApiDto } = serverRequire('./utils/dto');
 
 const connectionString = process.env.TEST_DATABASE_URL;
 const integrationTest = connectionString ? test : test.skip;
@@ -15,16 +19,16 @@ integrationTest('demo seed, DTOs, and cursor queries work against PostgreSQL', a
     throw new Error('TEST_DATABASE_URL must point to a database whose name ends with _test.');
   }
 
-  const { Client } = require('pg');
+  const { Client } = serverRequire('pg');
   const {
     initSchema, normalizeBrandText, seedArticles, seedDemoData, seedFaq, seedSettings,
-  } = require('../db');
+  } = serverRequire('./db');
   const {
     listAdminOrders, listAdminReadings, listAdminUsers, listUserReadings,
-  } = require('../repositories/lists');
+  } = serverRequire('./repositories/lists');
   const {
     consumeAuthToken, createAuthToken, hashAuthToken,
-  } = require('../services/authTokenService');
+  } = serverRequire('./services/authTokenService');
 
   const client = new Client({ connectionString });
   await client.connect();

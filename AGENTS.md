@@ -80,12 +80,12 @@ screenshots included.
   the SQL, take the database handle as their first argument (so a `tx`
   handle works), and require nothing above them. `server.js` only guards
   the environment, prepares the database and listens; `app.js` assembles
-  Express. `test/layering.test.js` enforces these rules. (`auditService`,
+  Express. `tests/server/layering.test.js` enforces these rules. (`auditService`,
   `authTokenService` and `paymentService` predate the split and still
   contain their own SQL.)
 - **New routes** go in the matching file under `routes/` with the full
   `/api/...` path, and need an entry in the route table of
-  `test/routes.integration.test.js`.
+  `tests/server/routes.integration.test.js`.
 - **Async error handling.** Every async route is wrapped in `ah()` from
   `utils/http.js`, which forwards rejected promises to the Express error
   handler. Never write a bare `async (req, res) => {}` route without
@@ -130,6 +130,14 @@ screenshots included.
 - **Type-check frontend:** `cd client && npx tsc --noEmit`
 - **Lint:** not yet configured — if you add one, wire it into both
   `package.json`s and mention it here.
+- **Deployment:** pushing `main` deploys to the live server within a few
+  minutes (`scripts/pm2-auto-deploy.mjs`, see `docs/AUTO-DEPLOY.md`). Treat a
+  push to `main` as a release.
+- **Test location:** every test file goes in `tests/server/` or
+  `tests/client/`, never inside `server/` or `client/`. Server tests load
+  server modules and packages through the `serverRequire` helper
+  (`createRequire` on `server/package.json`). `refs/` is local reference
+  material and is git-ignored.
 - **Tests:** `cd client && npm test` runs card-art unit tests;
   `cd client && npm run test:e2e` runs Playwright route/auth/image/pagination
   smoke tests; `cd server && npm test` runs DTO/pagination units and the

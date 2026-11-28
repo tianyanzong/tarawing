@@ -1,13 +1,17 @@
 'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
 // Behaviour of every API route: guards, main flows and key errors.
 // Set ROUTE_TRANSCRIPT=<file> to also dump normalized responses, which can be
 // diffed before and after a refactor.
-require('dotenv').config({ quiet: true });
+serverRequire('dotenv').config({ quiet: true });
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const test = require('node:test');
-const jwt = require('jsonwebtoken');
+const jwt = serverRequire('jsonwebtoken');
 const { JWT_SECRET, SUPER_ADMIN, startApiServer } = require('./support/apiServer');
 
 const connectionString = process.env.TEST_DATABASE_URL;
@@ -17,6 +21,7 @@ const DOMAINS = ['users', 'orders', 'readings', 'consults', 'settings', 'content
 
 // [method, path, guard]
 const ROUTES = [
+  ['GET', '/api/health', 'public'],
   ['POST', '/api/auth/register', 'public'],
   ['POST', '/api/auth/login', 'public'],
   ['GET', '/api/auth/me', 'user'],
@@ -127,7 +132,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
   const api = await startApiServer(connectionString);
   t.after(() => api.stop());
   const { database } = api;
-  const { createAuthToken } = require('../services/authTokenService');
+  const { createAuthToken } = serverRequire('./services/authTokenService');
 
   const hit = new Set();
   const transcript = [];
@@ -159,6 +164,9 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     { kind: 'admin', id: admin.id, username: admin.username, role: admin.role },
     JWT_SECRET, { expiresIn: '1h' },
   );
+
+  const health = await expect(200, 'GET', '/api/health');
+  assert.deepEqual(health, { status: 'ok' });
 
   // ── Accounts used throughout ─────────────────────────────────────
   const superLogin = await expect(200, 'POST', '/api/admin/login', { body: SUPER_ADMIN });

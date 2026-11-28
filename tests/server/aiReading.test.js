@@ -1,4 +1,8 @@
 'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
@@ -8,8 +12,8 @@ process.env.SETTINGS_ENCRYPTION_KEY = 'test-settings-encryption-key';
 const {
   buildProviderRequest,
   generateAiReading,
-} = require('../services/aiReading');
-const { encryptSecret } = require('../services/settingsSecurity');
+} = serverRequire('./services/aiReading');
+const { encryptSecret } = serverRequire('./services/settingsSecurity');
 
 const silentLogger = { info() {}, warn() {}, debug() {}, error() {} };
 

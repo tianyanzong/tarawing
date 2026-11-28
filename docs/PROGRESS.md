@@ -862,10 +862,11 @@ promise. Corrected:
       suite: 65 pass, 1 skipped (PostgreSQL integration, no
       `TEST_DATABASE_URL` in this run).
 
-## Batch 52 — Dev database rebuilt (DONE)
+## Batch 52 — Database rebuilt (DONE)
 - [x] The demo natal chart is now computed from its birth data instead of
       hand-written (its Moon sign had been wrong).
-- [x] Copied every table of the LAN `tarawing` database into the
+- [x] This is the database the live site uses.
+- [x] Copied every table of the `tarawing` database into the
       `backup_20261128` schema, verified row counts, then rebuilt it through
       `DB_REINIT` and the seed functions. Drop that schema when no longer
       needed: `DROP SCHEMA backup_20261128 CASCADE;`
@@ -889,7 +890,15 @@ promise. Corrected:
 - Verifying a Deep Insights payment whose detail report is no longer paid
   answers 500 rather than a 4xx.
 
+## Batch 54 — Test layout and automatic deployment (DONE)
+- [x] Moved all tests to `tests/server/` and `tests/client/`; `refs/` ignored.
+- [x] Added `GET /api/health`.
+- [x] Added cron-driven deployment of `main` with tests, build, atomic swap,
+      health checks and rollback (`docs/AUTO-DEPLOY.md`).
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
+- The deploy runs server tests without `TEST_DATABASE_URL` and does not run
+  the browser tests.
 - Mercury–Saturn planetary positions: not implemented (Sun/Moon/Ascendant only)
 - Payment: manual QR methods with admin verification only; no automatic bank
   or payment-provider confirmation feed

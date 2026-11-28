@@ -1,4 +1,8 @@
 'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
@@ -6,7 +10,7 @@ const {
   decodeCursor,
   encodeCursor,
   parsePagination,
-} = require('../utils/pagination');
+} = serverRequire('./utils/pagination');
 
 test('round-trips a compound created_at/id cursor', () => {
   const row = { id: 'rd_123', created_at: '2026-10-26T11:00:00.000Z' };

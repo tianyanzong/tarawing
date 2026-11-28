@@ -1,4 +1,8 @@
 'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
@@ -17,7 +21,7 @@ const {
   publicSettings,
   sanitizeAiEndpointsForAdmin,
   sanitizeSmtpForAdmin,
-} = require('../services/settingsSecurity');
+} = serverRequire('./services/settingsSecurity');
 
 test('allows multiple templates per event but keeps only the newest enabled', () => {
   const normalized = normalizeEnabledTemplates([

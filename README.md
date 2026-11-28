@@ -151,6 +151,7 @@ read raw database column names.
 ## Tests
 
 ```bash
+# All test files live under tests/server and tests/client.
 # Server: DTOs, pagination, spreads, SMTP/auth/report units, and PostgreSQL
 cd server
 npm test
@@ -178,6 +179,10 @@ exercises every route. Both are skipped when `TEST_DATABASE_URL` is unset and
 refuse to run against a database whose name does not end in `_test`.
 
 ## Production deployment
+
+The live server deploys automatically whenever `main` is pushed; see
+[docs/AUTO-DEPLOY.md](docs/AUTO-DEPLOY.md). The steps below are for a manual
+or new installation.
 
 Tarawing deploys as two Node.js services backed by PostgreSQL:
 

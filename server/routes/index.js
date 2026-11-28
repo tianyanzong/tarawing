@@ -3,6 +3,7 @@
 const { Router } = require('express');
 
 const router = Router();
+router.use(require('./health'));
 router.use(require('./auth'));
 router.use(require('./readings'));
 router.use(require('./orders'));

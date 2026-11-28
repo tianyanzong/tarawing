@@ -7,9 +7,9 @@
     "build": "node scripts/build.js",
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test",
-    "test:unit": "node --test test/dto.test.js test/pagination.test.js",
-    "test:integration": "node --test test/postgres.integration.test.js"
+    "test": "node --test \"../tests/server/*.test.js\"",
+    "test:unit": "node --test ../tests/server/dto.test.js ../tests/server/pagination.test.js",
+    "test:integration": "node --test ../tests/server/postgres.integration.test.js ../tests/server/routes.integration.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

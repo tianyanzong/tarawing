@@ -5,6 +5,8 @@ import { api, ApiError } from '@/lib/api';
 import type { SpreadResult } from '@/lib/types';
 import CardDisplay from '@/components/CardDisplay';
 import ReportFlow from '@/components/ReportFlow';
+import ShuffleRitual from '@/features/draw/components/ShuffleRitual';
+import { useDrawEntropy } from '@/features/draw/useDrawEntropy';
 
 // Lenormand Pair is first, followed by the geometry-based spreads. Deck is
 // fixed per spread (enforced server-side in cardService.SPREAD_DECK).
@@ -50,11 +52,13 @@ function SpreadsPageContent() {
     setError(null);
   }
 
+  const { ritual, collectEntropy } = useDrawEntropy();
+
   async function draw() {
     setLoading(true); setError(null); setResult(null);
     try {
       const res = await api.post<{ id: string; resultBasic: SpreadResult }>('/api/readings', {
-        type: spreadKey, question: question || undefined,
+        type: spreadKey, question: question || undefined, entropy: await collectEntropy(),
       });
       setResult({ id: res.id, spread: res.resultBasic });
     } catch (e) {
@@ -91,6 +95,8 @@ function SpreadsPageContent() {
         <label>Your question (optional)</label>
         <textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What do I need to know about this situation?" />
       </div>
+
+      <ShuffleRitual {...ritual} />
 
       <button className="btn btn-primary" onClick={draw} disabled={loading}>
         {loading ? 'Dealing…' : `Deal the ${info.label}`}

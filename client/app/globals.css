@@ -301,6 +301,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sky); }
 .form-note { color: var(--parchment-dim); font-size: 13px; }
 .auth-inline-action { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 14px; }
 
+/* ── Draw ritual ── */
+.shuffle-ritual { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.shuffle-ritual__title { color: var(--parchment-dim); font-size: 13.5px; }
+.shuffle-ritual__veil {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  min-height: 120px; padding: 16px; border: 1px dashed var(--hairline); border-radius: 6px;
+  background: var(--ink-panel); cursor: crosshair; touch-action: none; user-select: none;
+}
+.shuffle-ritual__veil.is-ready { background: var(--ink-panel-raised); border-style: solid; }
+.shuffle-ritual__meter { height: 8px; border: 1px solid var(--hairline); border-radius: 999px; overflow: hidden; background: var(--ink-panel); }
+.shuffle-ritual__meter span { display: block; height: 100%; background: var(--gold); transition: width 0.12s linear; }
+
 .panel { background: var(--ink-panel); border: 1px solid var(--hairline); border-radius: 6px; padding: 26px; }
 
 table.data-table { width: 100%; border-collapse: collapse; font-size: 14px; }

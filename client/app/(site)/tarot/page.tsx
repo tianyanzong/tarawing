@@ -6,6 +6,8 @@ import { api, ApiError } from '@/lib/api';
 import type { DrawnCard } from '@/lib/types';
 import CardDisplay from '@/components/CardDisplay';
 import ReportFlow from '@/components/ReportFlow';
+import ShuffleRitual from '@/features/draw/components/ShuffleRitual';
+import { useDrawEntropy } from '@/features/draw/useDrawEntropy';
 
 const DECKS = [
   { key: 'tarot', label: 'Tarot Cards', note: 'Deep, archetypal, psychological.' },
@@ -28,11 +30,13 @@ function TarotPageContent() {
     if (retiredLenormandUrl) router.replace('/spreads?type=lenormand_pair');
   }, [retiredLenormandUrl, router]);
 
+  const { ritual, collectEntropy } = useDrawEntropy();
+
   async function draw() {
     setLoading(true); setError(null); setResult(null);
     try {
       const res = await api.post<{ id: string; resultBasic: { cards: DrawnCard[] } }>('/api/readings', {
-        type: deck, question: question || undefined,
+        type: deck, question: question || undefined, entropy: await collectEntropy(),
       });
       setResult({ id: res.id, cards: res.resultBasic.cards });
     } catch (e) {
@@ -66,6 +70,8 @@ function TarotPageContent() {
         <label>Your question (optional)</label>
         <textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Will I get the job offer next week?" />
       </div>
+
+      <ShuffleRitual {...ritual} />
 
       <button className="btn btn-primary" onClick={draw} disabled={loading}>
         {loading ? 'Shuffling…' : 'Draw'}

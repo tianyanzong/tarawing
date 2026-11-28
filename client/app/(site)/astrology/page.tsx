@@ -5,6 +5,8 @@ import { api, ApiError } from '@/lib/api';
 import type { NatalChartResult, SpreadResult } from '@/lib/types';
 import ReportFlow from '@/components/ReportFlow';
 import CardDisplay from '@/components/CardDisplay';
+import ShuffleRitual from '@/features/draw/components/ShuffleRitual';
+import { useDrawEntropy } from '@/features/draw/useDrawEntropy';
 
 function ZodiacRow({ label, point }: { label: string; point: NatalChartResult['sun'] | null }) {
   if (!point) return null;
@@ -111,11 +113,13 @@ function SevenPlanetsMode() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ id: string; spread: SpreadResult } | null>(null);
 
+  const { ritual, collectEntropy } = useDrawEntropy();
+
   async function draw() {
     setLoading(true); setError(null); setResult(null);
     try {
       const res = await api.post<{ id: string; resultBasic: SpreadResult }>('/api/readings', {
-        type: 'seven_planets', question: question || undefined,
+        type: 'seven_planets', question: question || undefined, entropy: await collectEntropy(),
       });
       setResult({ id: res.id, spread: res.resultBasic });
     } catch (e) {
@@ -136,6 +140,7 @@ function SevenPlanetsMode() {
         <label>Your question (optional)</label>
         <textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What should I focus on this year?" />
       </div>
+      <ShuffleRitual {...ritual} />
       <button className="btn btn-primary" onClick={draw} disabled={loading}>
         {loading ? 'Dealing…' : 'Deal the Seven Planets'}
       </button>

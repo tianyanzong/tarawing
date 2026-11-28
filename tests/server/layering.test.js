@@ -53,7 +53,11 @@ test('domain code is pure: only Node built-ins and its own files', () => {
   for (const file of sources('domain')) {
     for (const dependency of requiresOf(file)) {
       const resolved = dependency.startsWith('.') ? path.join(path.dirname(file), dependency) : null;
-      const allowed = dependency === 'node:crypto' || (resolved !== null && resolved.startsWith('domain'));
+      // The ephemeris library is pure calculation too, wrapped in one place.
+      const isEphemeris = dependency === 'astronomy-engine'
+        && file === path.join('domain', 'astrology', 'ephemeris.js');
+      const allowed = dependency === 'node:crypto' || isEphemeris
+        || (resolved !== null && resolved.startsWith('domain'));
       assert.ok(allowed, `${file} must not require ${dependency}`);
     }
   }

@@ -1,0 +1,25 @@
+'use strict';
+// What a share link may reveal about a reading's stored result.
+
+const withoutBirthMoment = ({ utcDate: _instant, time: _zone, ...rest }) => rest;
+
+/**
+ * Transit and synastry results leave the owner's account without any birth
+ * instant or time zone. A transit keeps its calendar date.
+ */
+function shareableResult(type, result) {
+  if (type === 'astrology_transit') {
+    return {
+      ...result,
+      natal: withoutBirthMoment(result.natal),
+      transit: withoutBirthMoment(result.transit),
+    };
+  }
+  if (type === 'astrology_synastry') {
+    const person = ({ name, chart }) => ({ name, chart: withoutBirthMoment(chart) });
+    return { ...result, first: person(result.first), second: person(result.second) };
+  }
+  return result;
+}
+
+module.exports = { shareableResult };

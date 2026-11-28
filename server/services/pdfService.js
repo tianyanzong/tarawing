@@ -8,7 +8,9 @@
 const PDFDocument = require('pdfkit');
 const { DEFAULT_PDF_TEMPLATE_CONTENT } = require('../data/defaultTemplates');
 
-const CATEGORY_LABEL = { tarot: 'Tarot', astrology: 'Astrology', spreads: 'Sacred Layout Spread' };
+const CATEGORY_LABEL = {
+  tarot: 'Tarot', astrology: 'Astrology', spreads: 'Sacred Layout Spread', transit: 'Transits', synastry: 'Synastry',
+};
 const GOLD = '#B8434F';
 const INK = '#241D14';
 const MUTED = '#6B5D46';

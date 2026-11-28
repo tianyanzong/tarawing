@@ -463,6 +463,49 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'GET', '/api/notifications/unread-count', { token: aliceToken });
   });
 
+  await t.test('transits and synastry', async () => {
+    const birth = { birthDate: '1992-04-18', birthTime: '08:30', latitude: -33.8688, longitude: 151.2093 };
+    const partner = { birthDate: '1990-11-02', name: 'Ben' };
+    await expect(400, 'POST', '/api/readings', { body: { type: 'astrology_transit' } });
+    await expect(400, 'POST', '/api/readings', { body: { type: 'astrology_synastry', ...birth } });
+    await expect(400, 'POST', '/api/readings', { body: { type: 'astrology_synastry', partner } });
+    const transit = await expect(201, 'POST', '/api/readings', {
+      token: aliceToken, body: { type: 'astrology_transit', ...birth, transitDate: '2024-06-21' },
+    });
+    assert.equal(transit.resultBasic.kind, 'transit');
+    const pair = await expect(201, 'POST', '/api/readings', {
+      token: aliceToken, body: { type: 'astrology_synastry', ...birth, partner },
+    });
+    assert.equal(pair.resultBasic.second.name, 'Ben');
+
+    // New categories are priced from seeded settings, not the fallback.
+    for (const reading of [transit, pair]) {
+      await expect(200, 'POST', `/api/readings/${reading.id}/simple-report`, { token: aliceToken });
+      const view = await expect(200, 'GET', `/api/readings/${reading.id}`, { token: aliceToken });
+      assert.deepEqual(view.pricing, { detailCents: 599, deepInsightsCents: 999 });
+      const detail = await expect(200, 'POST', `/api/readings/${reading.id}/detail/skip-payment`, { token: aliceToken });
+      assert.match(detail.detailedReport, /GUIDANCE/);
+      const share = await expect(200, 'POST', `/api/readings/${reading.id}/share`, { token: aliceToken });
+      const shared = await expect(200, 'GET', `/api/share/${share.shareKey}`);
+      assert.doesNotMatch(JSON.stringify(shared), /utcDate|timeZone|offsetMinutes|Australia|1992-04|1990-11/);
+    }
+
+    // A save without the new categories keeps their prices; a save with them changes them.
+    const price = (detail) => ({ detail, deepInsights: detail + 1 });
+    const original = { tarot: price(299), astrology: price(599), spreads: price(399) };
+    await expect(200, 'PUT', '/api/admin/settings', { token: root, body: { pricing: { ...original, transit: price(111), synastry: price(222) } } });
+    await expect(200, 'PUT', '/api/admin/settings', { token: root, body: { pricing: original } });
+    const prices = await expect(200, 'GET', '/api/pricing');
+    assert.equal(prices.transit.detail, 111);
+    assert.equal(prices.synastry.deepInsights, 223);
+    // A reading ordered after the price change is charged the new price.
+    const later = await expect(201, 'POST', '/api/readings', {
+      token: aliceToken, body: { type: 'astrology_transit', ...birth },
+    });
+    const order = await expect(201, 'POST', '/api/orders', { token: aliceToken, body: { readingId: later.id, tier: 'detail' } });
+    assert.equal(order.amountCents, 111);
+  });
+
   await t.test('admin management', async () => {
     await expect(200, 'GET', '/api/admin/me', { token: root });
     await expect(200, 'GET', '/api/admin/stats', { token: root });

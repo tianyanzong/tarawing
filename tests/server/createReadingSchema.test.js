@@ -63,3 +63,28 @@ test('accepts an optional IANA time zone name', () => {
   assert.equal(natal({ timeZone: 'Asia/Shanghai' }).success, true);
   assertRejected('timeZone', ['Mars/Olympus', '', 'x'.repeat(80)]);
 });
+
+test('accepts transit and synastry fields and checks the partner as strictly', () => {
+  const transit = S.createReading.safeParse({
+    type: 'astrology_transit', birthDate: '1992-04-18', transitDate: '2026-11-28', transitTime: '09:00',
+  });
+  assert.equal(transit.success, true);
+  const partner = { birthDate: '1990-11-02', birthTime: '17:45', latitude: 51.5, longitude: -0.1, name: 'Ben' };
+  const synastry = (extra) => S.createReading.safeParse({
+    type: 'astrology_synastry', birthDate: '1992-04-18', name: 'Ada', partner: { ...partner, ...extra },
+  });
+  assert.equal(synastry({}).success, true);
+  for (const bad of [
+    { birthDate: undefined }, { birthDate: '1990-02-30' }, { birthTime: '25:00' }, { latitude: 91 },
+    { timeZone: 'Mars/Olympus' }, { name: 'x'.repeat(41) },
+  ]) assert.equal(synastry(bad).success, false, JSON.stringify(bad));
+  assert.equal(S.createReading.safeParse({ type: 'astrology_transit', birthDate: '1992-04-18', transitDate: 'soon' }).success, false);
+});
+
+test('settings saved with only the original price categories stay valid', () => {
+  const price = { detail: 100, deepInsights: 200 };
+  const original = { tarot: price, astrology: price, spreads: price };
+  assert.equal(S.siteSettings.safeParse({ pricing: original }).success, true);
+  assert.equal(S.siteSettings.safeParse({ pricing: { ...original, transit: price, synastry: price } }).success, true);
+  assert.equal(S.siteSettings.safeParse({ pricing: { ...original, transit: { detail: -1, deepInsights: 1 } } }).success, false);
+});

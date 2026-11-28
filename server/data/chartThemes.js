@@ -22,4 +22,13 @@ const ASPECT_NOTES = {
   opposition: 'a pull between two ends that calls for balance rather than a winner',
 };
 
-module.exports = { ASPECT_NOTES, PLANET_THEMES };
+// The Sun, Moon and angles have their own report lines in a natal reading.
+const POINT_THEMES = {
+  ...PLANET_THEMES,
+  Sun: 'your sense of self',
+  Moon: 'your emotional needs',
+  Ascendant: 'how you meet the world',
+  Midheaven: 'your public direction',
+};
+
+module.exports = { ASPECT_NOTES, PLANET_THEMES, POINT_THEMES };

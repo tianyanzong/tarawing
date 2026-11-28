@@ -1,13 +1,14 @@
 'use strict';
-// Pricing and admin-reporting category for each reading type. Three
-// categories, matching the site's three "engines": tarot (single-card
-// draws, the Oracle Engine), astrology (natal chart + the Seven Planets
-// bridge spread), and spreads (the Sacred Layout Engine on /spreads).
+// Pricing and admin-reporting category for each reading type: tarot
+// (single-card draws), astrology (natal chart + the Seven Planets bridge
+// spread), spreads (the Sacred Layout Engine), transit and synastry.
 const CATEGORY_OF_TYPE = {
   tarot: 'tarot',
   lenormand: 'tarot',
   playing_cards: 'tarot',
   astrology_natal: 'astrology',
+  astrology_transit: 'transit',
+  astrology_synastry: 'synastry',
   seven_planets: 'astrology',
   lenormand_pair: 'spreads',
   holy_triangle: 'spreads',
@@ -16,7 +17,7 @@ const CATEGORY_OF_TYPE = {
   solomon_star: 'spreads',
 };
 
-const CATEGORIES = ['tarot', 'astrology', 'spreads'];
+const CATEGORIES = ['tarot', 'astrology', 'spreads', 'transit', 'synastry'];
 
 function categoryOf(readingType) {
   return CATEGORY_OF_TYPE[readingType] || null;

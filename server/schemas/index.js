@@ -5,6 +5,7 @@ const { isValidTimeZone } = require('../domain/astrology/timezone');
 const READING_TYPES = [
   'astrology_natal', 'tarot', 'playing_cards', 'lenormand_pair',
   'holy_triangle', 'gypsy_cross', 'hexagram', 'solomon_star', 'seven_planets',
+  'astrology_transit', 'astrology_synastry',
 ];
 
 const AI_ADAPTERS = ['anthropic', 'openai', 'deepseek', 'openai_compatible'];
@@ -116,6 +117,17 @@ const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Birth time must
 // Real-world UTC offsets span UTC-12:00 to UTC+14:00.
 const utcOffsetMinutes = z.number().int().min(-720).max(840);
 
+// One person's birth data; the second person in synastry is checked alike.
+const birthPlaceAndTime = {
+  birthTime: clockTime.optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  timeZone: z.string().max(64).refine(isValidTimeZone, 'Unknown time zone.').optional(),
+  timezoneOffsetMinutes: utcOffsetMinutes.optional(),
+};
+const personName = z.string().trim().max(40).optional();
+const price = z.object({ detail: z.number().int().min(0), deepInsights: z.number().int().min(0) });
+
 const S = {
   register: z.object({
     name: z.string().min(1).max(80),
@@ -181,12 +193,14 @@ const S = {
     // cardService.SPREAD_DECK — never client-selectable.
     // Astrology natal chart
     birthDate: calendarDate.optional(),
-    birthTime: clockTime.optional(),
     birthPlace: z.string().optional(),
-    latitude: z.number().min(-90).max(90).optional(),
-    longitude: z.number().min(-180).max(180).optional(),
-    timeZone: z.string().max(64).refine(isValidTimeZone, 'Unknown time zone.').optional(),
-    timezoneOffsetMinutes: utcOffsetMinutes.optional(),
+    ...birthPlaceAndTime,
+    // Transits
+    transitDate: calendarDate.optional(),
+    transitTime: clockTime.optional(),
+    // Synastry
+    name: personName,
+    partner: z.object({ name: personName, birthDate: calendarDate, ...birthPlaceAndTime }).optional(),
     // SHA-256 of the visitor's draw gesture; mixed into the shuffle seed.
     entropy: z.string().regex(/^[0-9a-f]{64}$/, 'Entropy must be 64 lowercase hex characters.').optional(),
   }),
@@ -238,9 +252,12 @@ const S = {
     supportEmail: z.string().email().optional(),
     requireEmailVerification: z.boolean().optional(),
     pricing: z.object({
-      tarot: z.object({ detail: z.number().int().min(0), deepInsights: z.number().int().min(0) }),
-      astrology: z.object({ detail: z.number().int().min(0), deepInsights: z.number().int().min(0) }),
-      spreads: z.object({ detail: z.number().int().min(0), deepInsights: z.number().int().min(0) }),
+      tarot: price,
+      astrology: price,
+      spreads: price,
+      // Optional so that saves made before these categories existed stay valid.
+      transit: price.optional(),
+      synastry: price.optional(),
     }).optional(),
     aiMechanism: z.object({
       autoGenerateOnPayment: z.boolean(),

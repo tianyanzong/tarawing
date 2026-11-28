@@ -6,6 +6,12 @@
 'use strict';
 const { ASPECT_NOTES, PLANET_THEMES } = require('../data/chartThemes');
 const { ZODIAC_TRAITS, elementPairNote } = require('../data/zodiacTraits');
+const {
+  HOUSE_SYSTEMS, aspectName, chartDataLines, isNotablyRetrograde,
+} = require('./chartText');
+const {
+  PAIRED_TYPES, pairedAnalysis, pairedSummaryLines, readingDataLines,
+} = require('./pairedChartReport');
 
 const CARD_TYPES = new Set([
   'tarot', 'lenormand', 'playing_cards',
@@ -113,34 +119,6 @@ function simpleCardReport(reading) {
   return [lead, '', ...lines, '', closing].join('\n');
 }
 
-const HOUSE_SYSTEMS = { placidus: 'Placidus', whole_sign: 'Whole-sign' };
-
-const aspectName = ({ a, b, type }) => `${a} ${type} ${b}`;
-
-// The mean node always moves backwards, so saying so about it means nothing.
-const isNotablyRetrograde = (planet) => !!planet.retrograde && planet.body !== 'North Node';
-
-/**
- * The chart as plain lines for prompts. Charts saved before planets and houses
- * existed have only the Sun, Moon and Ascendant.
- */
-function chartDataLines(chart) {
-  const position = (label, point, house, retrograde) => (
-    `- ${label}: ${point.sign} at ${point.degreeInSign}°${house ? `, house ${house}` : ''}${retrograde ? ', retrograde' : ''}.`
-  );
-  const lines = chart.planets
-    ? chart.planets.map((planet) => position(
-      planet.body, planet, planet.house, isNotablyRetrograde(planet),
-    ))
-    : ['sun', 'moon'].filter((key) => chart[key])
-      .map((key) => position(key === 'sun' ? 'Sun' : 'Moon', chart[key]));
-  if (chart.ascendant) lines.push(position('Ascendant', chart.ascendant));
-  if (chart.midheaven) lines.push(position('Midheaven', chart.midheaven));
-  if (chart.houses) lines.push(`- House system: ${HOUSE_SYSTEMS[chart.houses.system]}.`);
-  for (const aspect of chart.aspects || []) lines.push(`- ${aspectName(aspect)} (orb ${aspect.orb}°).`);
-  return lines;
-}
-
 /** Report lines for everything beyond the Sun, Moon and Ascendant. */
 function extendedChartLines(chart) {
   const lines = [];
@@ -174,6 +152,13 @@ function simpleAstrologyReport(reading) {
     ? `On "${reading.question}", here's what your chart offers at a glance:`
     : "Here's what your chart offers at a glance:";
   return [lead, '', ...parts].join('\n');
+}
+
+function simplePairedReport(reading) {
+  const lead = reading.question
+    ? `On "${reading.question}", here is what stands out:`
+    : 'Here is what stands out:';
+  return [lead, '', ...pairedSummaryLines(reading.result_basic)].join('\n');
 }
 
 function cardRole(index, total) {
@@ -330,15 +315,28 @@ function detailedAstrologyReport(reading) {
   });
 }
 
+function detailedPairedReport(reading) {
+  const focus = detectQuestionFocus(reading.question);
+  const guidance = FOCUS_GUIDANCE[focus];
+  const { heading, lines, central } = pairedAnalysis(reading.result_basic);
+  return reportShell({
+    reading,
+    focus,
+    direct: `${guidance.direct} The chart contacts below show where to look first.`,
+    central,
+    analysis: { heading, lines },
+  });
+}
+
 function buildDetailedAiPrompt(reading, detailedReport) {
   const cards = reading.result_basic?.cards || [];
-  const chart = reading.type === 'astrology_natal' ? reading.result_basic || {} : null;
+  const chart = reading.type.startsWith('astrology_') ? reading.result_basic || {} : null;
   const dataLines = [];
   for (const entry of cards) {
     const orientation = entry.card.reversed != null ? (entry.card.reversed ? ' reversed' : ' upright') : '';
     dataLines.push(`- ${entry.position}: ${entry.card.name}${orientation} — ${entry.card.meaning}`);
   }
-  if (chart) dataLines.push(...chartDataLines(chart));
+  if (chart) dataLines.push(...readingDataLines(chart));
 
   return [
     'You are writing a Tarawing Deep Insights report for one specific user.',
@@ -367,7 +365,7 @@ function generateDetailedReportBundle(reading) {
     ? detailedCardReport(reading)
     : reading.type === 'astrology_natal'
       ? detailedAstrologyReport(reading)
-      : null;
+      : PAIRED_TYPES.has(reading.type) ? detailedPairedReport(reading) : null;
   if (!detailedReport) throw new Error(`No detailed-report generator for reading type: ${reading.type}`);
   return {
     detailedReport,
@@ -389,6 +387,7 @@ function detailedReportBundleFor(reading) {
 function generateSimpleReport(reading) {
   if (CARD_TYPES.has(reading.type)) return simpleCardReport(reading);
   if (reading.type === 'astrology_natal') return simpleAstrologyReport(reading);
+  if (PAIRED_TYPES.has(reading.type)) return simplePairedReport(reading);
   throw new Error(`No simple-report generator for reading type: ${reading.type}`);
 }
 

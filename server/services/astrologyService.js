@@ -11,5 +11,7 @@
  */
 'use strict';
 const { computeNatalChart } = require('../domain/astrology/chart');
+const { computeSynastryChart } = require('../domain/astrology/synastry');
+const { computeTransitChart } = require('../domain/astrology/transit');
 
-module.exports = { computeNatalChart };
+module.exports = { computeNatalChart, computeSynastryChart, computeTransitChart };

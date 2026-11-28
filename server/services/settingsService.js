@@ -68,6 +68,8 @@ async function updateSettings(incoming, admin) {
   const current = await getSiteSettings();
   const next = { ...current, ...incoming };
 
+  // A save that omits a price category keeps its current price.
+  if (incoming.pricing) next.pricing = { ...current.pricing, ...incoming.pricing };
   if (incoming.aiMechanism) {
     next.aiMechanism = nextAiMechanism(current.aiMechanism, incoming.aiMechanism);
   }

@@ -22,6 +22,11 @@ const {
 } = require('./demo-seed-data');
 
 const BRAND_NAME = 'Tarawing';
+// Categories added after launch; also filled into existing settings.
+const NEW_CATEGORY_PRICES = {
+  transit: { detail: 599, deepInsights: 999 },
+  synastry: { detail: 599, deepInsights: 999 },
+};
 const LEGACY_BRAND_NAME = ['Tara', 'Wing'].join('');
 
 const pool = new Pool({
@@ -387,6 +392,7 @@ async function seedSettings(database = db) {
       endpoints: Array.isArray(value.aiMechanism?.endpoints) ? value.aiMechanism.endpoints : [],
     };
     value.paymentMethods = Array.isArray(value.paymentMethods) ? value.paymentMethods : [];
+    if (value.pricing) value.pricing = { ...NEW_CATEGORY_PRICES, ...value.pricing };
     const seedTimestamp = now();
     if (value.templateSeedVersion !== TEMPLATE_SEED_VERSION) {
       if (!Array.isArray(value.emailTemplates) || value.emailTemplates.length === 0) {
@@ -440,6 +446,7 @@ async function seedSettings(database = db) {
         tarot: { detail: 299, deepInsights: 499 },
         astrology: { detail: 599, deepInsights: 999 },
         spreads: { detail: 399, deepInsights: 599 },
+        ...NEW_CATEGORY_PRICES,
       },
       // Whether a paid Deep Insights order auto-generates its AI report the
       // moment payment completes, or waits for an admin to generate/write

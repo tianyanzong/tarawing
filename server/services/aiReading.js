@@ -8,7 +8,7 @@
 const { logger } = require('../utils/logger');
 const { decryptSecret } = require('./settingsSecurity');
 const { getAiEndpoints } = require('./paymentService');
-const { chartDataLines } = require('./reportService');
+const { readingDataLines } = require('./pairedChartReport');
 
 const DEFAULT_BASE_URL = {
   anthropic: 'https://api.anthropic.com',
@@ -30,7 +30,7 @@ function buildPrompt({ type, question, cards, chart }) {
     }
   }
   if (chart) {
-    lines.push('Natal chart data:', ...chartDataLines(chart));
+    lines.push('Chart data:', ...readingDataLines(chart));
   }
   lines.push('');
   lines.push('Write a cohesive, specific interpretation (roughly 400-600 words) that weaves the positions/cards or chart points together into one narrative rather than listing them mechanically. Be honest and grounded rather than vague — avoid generic filler that could apply to anyone. Do not diagnose medical, legal, or financial matters; frame guidance as reflection, not certainty.');

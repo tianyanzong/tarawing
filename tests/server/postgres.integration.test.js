@@ -61,6 +61,16 @@ integrationTest('demo seed, DTOs, and cursor queries work against PostgreSQL', a
   await seedFaq(database);
   await seedArticles(database);
 
+  // Settings from before transits and synastry gain their prices, keeping edits.
+  await database.run(
+    `UPDATE settings SET value=jsonb_set(value #- '{pricing,transit}' #- '{pricing,synastry}', '{pricing,tarot,detail}', '123') WHERE key='site'`,
+  );
+  await seedSettings(database);
+  const priced = await database.one(`SELECT value FROM settings WHERE key='site'`);
+  assert.deepEqual(priced.value.pricing.transit, { detail: 599, deepInsights: 999 });
+  assert.deepEqual(priced.value.pricing.synastry, { detail: 599, deepInsights: 999 });
+  assert.equal(priced.value.pricing.tarot.detail, 123);
+
   const legacyBrand = ['Tara', 'Wing'].join('');
   await database.run(
     `INSERT INTO faq (id,question,answer,category,sort_order,published,created_at)

@@ -7,7 +7,7 @@ const { categoryOf } = require('../data/categories');
 const { SPREADS } = require('../data/spreads');
 const { createShuffler } = require('../domain/shuffle');
 const { HttpError } = require('../utils/http');
-const { computeNatalChart } = require('./astrologyService');
+const { computeNatalChart, computeSynastryChart, computeTransitChart } = require('./astrologyService');
 const { drawCards, drawSpread } = require('./cardService');
 const { hasPaidDeepInsightsOrder } = require('./deepInsightsService');
 const { resolvePriceCents } = require('./paymentService');
@@ -16,14 +16,24 @@ const { DETAIL_UNPAID, canGenerateDeepInsights, detailAccessFromStatus } = requi
 const { notifyReportReady } = require('./reportNotificationService');
 const { detailedReportBundleFor, generateSimpleReport } = require('./reportService');
 const { buildReadingView } = require('./readingViewService');
+const { shareableResult } = require('./shareService');
 const { getSiteSettings } = require('./settingsService');
 
 const notFound = () => new HttpError(404, 'Reading not found.');
+const ASTROLOGY = {
+  astrology_natal: computeNatalChart,
+  astrology_transit: computeTransitChart,
+  astrology_synastry: computeSynastryChart,
+};
 
 function computeResult(input, entropy) {
-  if (input.type === 'astrology_natal') {
-    if (!input.birthDate) throw new HttpError(400, 'birthDate is required for a natal chart.');
-    return computeNatalChart(input);
+  const astrology = ASTROLOGY[input.type];
+  if (astrology) {
+    if (!input.birthDate) throw new HttpError(400, 'birthDate is required for a birth chart.');
+    if (input.type === 'astrology_synastry' && !input.partner) {
+      throw new HttpError(400, 'The second person\'s birth data is required.');
+    }
+    return astrology(input);
   }
   // Each spread's deck is fixed server-side, see cardService.SPREAD_DECK.
   if (Object.keys(SPREADS).includes(input.type)) return drawSpread(input.type, createShuffler({ entropy }));
@@ -171,7 +181,7 @@ async function shareReading(readingId, userId) {
 async function getSharedReading(shareKey) {
   const reading = await readingsRepo.findShared(db, shareKey);
   if (!reading) throw new HttpError(404, 'Shared reading not found.');
-  return reading;
+  return { ...reading, result_basic: shareableResult(reading.type, reading.result_basic) };
 }
 
 module.exports = {

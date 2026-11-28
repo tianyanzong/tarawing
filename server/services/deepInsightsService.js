@@ -31,7 +31,7 @@ async function generateWithAi(database, reading) {
       type: reading.type,
       question: reading.question,
       cards: basic?.cards,
-      chart: reading.type === 'astrology_natal' ? basic : null,
+      chart: reading.type.startsWith('astrology_') ? basic : null,
       prompt: aiPrompt,
     },
     { loadEndpoints: () => getAiEndpoints(database) },

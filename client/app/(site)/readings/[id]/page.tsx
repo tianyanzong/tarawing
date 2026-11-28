@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import type { ReadingView, SpreadResult, NatalChartResult, SynastryResult, TransitResult } from '@/lib/types';
-import CardDisplay from '@/components/CardDisplay';
-import ReportFlow from '@/components/ReportFlow';
+import CardDisplay from '@/features/draw/components/CardDisplay';
+import ReportFlow from '@/features/report/ReportFlow';
 import ChartResult from '@/features/astrology/ChartResult';
 import PairedResult from '@/features/astrology/PairedResult';
 

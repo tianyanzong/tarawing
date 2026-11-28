@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolveCardArtDescriptor } from '../../client/lib/cardArt';
+import { resolveCardArtDescriptor } from '../../client/features/draw/art/resolver';
 
 test('maps a Major Arcana card to its numbered tarot artwork', () => {
   assert.deepEqual(

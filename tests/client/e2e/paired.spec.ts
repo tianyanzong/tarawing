@@ -13,7 +13,7 @@ async function mockCast(page: Page, result: unknown) {
     });
   });
   await page.route('**/api/readings/rd_pair', (route) => route.fulfill({
-    status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Not needed here.' }),
+    status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Not needed here.' }),
   }));
   return sent;
 }

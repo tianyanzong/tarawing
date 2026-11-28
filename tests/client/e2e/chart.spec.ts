@@ -9,7 +9,7 @@ async function mockCast(page: Page, chart: unknown) {
     body: JSON.stringify({ data: { id: 'rd_chart', resultBasic: chart } }),
   }));
   await page.route('**/api/readings/rd_chart', (route) => route.fulfill({
-    status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Not needed here.' }),
+    status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Not needed here.' }),
   }));
 }
 

@@ -95,7 +95,7 @@ export type SessionAction =
   | { type: 'failed'; surface: Surface; requestId: string }
   | { type: 'cleared'; surface: Surface }
   | { type: 'forgot'; id: string }
-  | { type: 'simpleReport'; id: string; text: string };
+  | { type: 'simpleReport'; id: string; epoch: number; text: string };
 
 function without<T extends object>(record: T, key: keyof T): T {
   const next = { ...record };
@@ -169,7 +169,9 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
     case 'forgot':
       return forgot(state, action.id);
     case 'simpleReport':
-      return { ...state, simpleReports: { ...state.simpleReports, [action.id]: action.text } };
+      return action.epoch === state.epoch
+        ? { ...state, simpleReports: { ...state.simpleReports, [action.id]: action.text } }
+        : state;
     default:
       return state;
   }

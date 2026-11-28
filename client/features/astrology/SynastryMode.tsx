@@ -1,12 +1,11 @@
 'use client';
 
-import { useState } from 'react';
-import ReportFlow from '@/components/ReportFlow';
-import type { SynastryResult } from '@/lib/types';
+import ReportFlow from '@/features/report/ReportFlow';
+import { useReadingRequest } from '@/features/readings/useReadingRequest';
+import { useDraft } from '@/state/sessionStore';
 import BirthFields from './BirthFields';
 import PairedResult from './PairedResult';
-import { EMPTY_BIRTH, birthPayload, type BirthDraft } from './birth';
-import { useReadingRequest } from './useReadingRequest';
+import { birthPayload, type BirthDraft } from './birth';
 
 interface PersonFieldsProps {
   idPrefix: string;
@@ -31,21 +30,20 @@ function PersonFields({ idPrefix, legend, name, onName, birth, onBirth }: Person
 }
 
 export default function SynastryMode() {
-  const [names, setNames] = useState({ first: '', second: '' });
-  const [first, setFirst] = useState(EMPTY_BIRTH);
-  const [second, setSecond] = useState(EMPTY_BIRTH);
-  const [question, setQuestion] = useState('');
-  const { loading, error, reading, request, setError } = useReadingRequest<SynastryResult>();
+  const [first, setFirst] = useDraft('self');
+  const [second, setSecond] = useDraft('partner');
+  const [{ name, partnerName, question }, setDraft] = useDraft('synastry');
+  const { loading, error, reading, request, setError } = useReadingRequest('synastry');
 
   function cast() {
     if (!first.birthDate || !second.birthDate) { setError('Both birth dates are required.'); return; }
-    request({
+    request(() => ({
       type: 'astrology_synastry',
-      name: names.first.trim() || undefined,
+      name: name.trim() || undefined,
       ...birthPayload(first),
-      partner: { name: names.second.trim() || undefined, ...birthPayload(second) },
+      partner: { name: partnerName.trim() || undefined, ...birthPayload(second) },
       question: question || undefined,
-    });
+    }), 'Could not cast the chart. Please try again.');
   }
 
   return (
@@ -57,16 +55,16 @@ export default function SynastryMode() {
         Enter another person&apos;s birth details only with their permission. They are saved with the reading.
       </p>
       <PersonFields
-        idPrefix="first" legend="You" name={names.first}
-        onName={(name) => setNames({ ...names, first: name })} birth={first} onBirth={setFirst}
+        idPrefix="first" legend="You" name={name}
+        onName={(value) => setDraft({ name: value })} birth={first} onBirth={setFirst}
       />
       <PersonFields
-        idPrefix="second" legend="The other person" name={names.second}
-        onName={(name) => setNames({ ...names, second: name })} birth={second} onBirth={setSecond}
+        idPrefix="second" legend="The other person" name={partnerName}
+        onName={(value) => setDraft({ partnerName: value })} birth={second} onBirth={setSecond}
       />
       <div className="form-field">
         <label htmlFor="synastry-question">Your question (optional)</label>
-        <textarea id="synastry-question" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="How can we understand each other better?" />
+        <textarea id="synastry-question" rows={3} value={question} onChange={(e) => setDraft({ question: e.target.value })} placeholder="How can we understand each other better?" />
       </div>
 
       <button className="btn btn-primary" onClick={cast} disabled={loading}>
@@ -76,8 +74,8 @@ export default function SynastryMode() {
 
       {reading && (
         <div style={{ marginTop: 30 }}>
-          <PairedResult result={reading.result} />
-          <ReportFlow readingId={reading.id} />
+          <PairedResult result={reading.resultBasic} />
+          <ReportFlow key={reading.id} readingId={reading.id} />
         </div>
       )}
     </>

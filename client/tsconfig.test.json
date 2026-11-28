@@ -12,7 +12,7 @@
     "typeRoots": ["./node_modules/@types"]
   },
   "include": [
-    "lib/cardArt.ts", "../tests/client/cardArt.test.ts",
+    "features/draw/art/resolver.ts", "../tests/client/cardArt.test.ts",
     "features/draw/entropy/collector.ts", "../tests/client/entropy.test.ts",
     "features/astrology/wheelGeometry.ts", "../tests/client/wheelGeometry.test.ts",
     "state/reducer.ts", "state/persist.ts", "../tests/client/sessionState.test.ts",

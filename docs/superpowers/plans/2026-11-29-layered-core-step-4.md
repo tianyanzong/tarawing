@@ -1,6 +1,6 @@
 # Layered Core Step 4: Frontend Layers and Tab State Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Form data, current results and this tab's draw history survive a refresh, and frontend feature code lives under `client/features/`.
 
@@ -43,18 +43,18 @@
 - Surfaces: `tarot | spreads | planets | natal | transit | synastry`
 - Actions: `restore`, `owner`, `draft`, `requested`, `received`, `failed`, `cleared`, `forgot`, `simpleReport`
 - `loadState(storage): SessionState`; `saveState(storage, state): void`; both accept `null` and swallow storage errors
-- [ ] Tests, FAIL, implement, PASS, commit.
+- [x] Tests, FAIL, implement, PASS, commit.
 
 ### Task 2: Store, pages and server authority
 **Files:** Create `client/state/sessionStore.tsx`, `client/features/readings/{useReadingRequest.ts,SessionForm.tsx,TabHistory.tsx}`; Modify site layout, tarot, spreads, astrology pages, the astrology modes, report flow, privacy page, `globals.css`; Delete `features/astrology/useReadingRequest.ts`; Test `tests/client/e2e/session.spec.ts`
 **Interfaces:**
 - `useSession()` → `{ state, ready, dispatch }`; `useDraft(slice)` → `[draft, patch]`
 - `useReadingRequest(surface)` → `{ loading, error, reading, request(buildBody, fallbackMessage), setError, clear }`
-- [ ] Browser tests, FAIL, implement, PASS, commit.
+- [x] Browser tests, FAIL, implement, PASS, commit.
 
 ### Task 3: Layers
 **Files:** Move card components and art to `features/draw/`, report components to `features/report/` (extract `useReportFlow.ts`), account and admin panels to `features/`; Test `tests/client/layering.test.ts`
-- [ ] Layering test, FAIL, move, PASS, commit.
+- [x] Layering test, FAIL, move, PASS, commit.
 
 ### Task 4: Verification and documentation
-- [ ] All suites, both builds, screenshots; README, AGENTS, PROGRESS, spec status. Commit.
+- [x] All suites, both builds, screenshots; README, AGENTS, PROGRESS, spec status. Commit.

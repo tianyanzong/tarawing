@@ -984,7 +984,29 @@ promise. Corrected:
       unit tests, both builds, and 48/48 browser tests against a local
       production build.
 
+## Batch 61 — Frontend layers and tab state (DONE, not yet released)
+- [x] Added `client/state/`: one reducer for forms, current results, free
+      anonymous reports and the last 20 readings, saved to `sessionStorage`.
+      Signing out, an ended session or another account discards it, including
+      answers still on their way. Anonymous work survives signing in.
+- [x] Tarot, spreads and the four astrology tabs survive a refresh; natal,
+      transit and synastry share one birth record. Added "Earlier in this tab".
+- [x] A reading the server reports missing or not yours is dropped from the tab.
+- [x] Moved card, report, account and admin panel code into `client/features/`;
+      `components/` holds only site chrome. `tests/client/layering.test.ts`
+      enforces this and where storage and `fetch` may be used.
+- [x] Labelled the tarot and spread form fields; noted tab storage in the
+      privacy page. No server or database changes.
+- [x] Plan: `docs/superpowers/plans/2026-11-29-layered-core-step-4.md`.
+- [x] Verified: 174/174 server tests with `TEST_DATABASE_URL` set, 40/40 client
+      unit tests, the client build, and 60/60 browser tests against a local
+      production build. Tab history checked at desktop and 360px widths.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
+- Tab memory: reopening a closed tab or restoring a browser session can bring
+  back the forms, including birth details; a visitor who is not signed in keeps
+  them until the tab is closed. A restored result is the copy made when it was
+  drawn; only its report panel is checked with the server again
 - The draw gesture adds participation, not measurably better randomness than
   the server's own. On touch screens, dragging inside the gesture area does not
   scroll the page.

@@ -1,6 +1,6 @@
 import type { StaticImageData } from 'next/image';
-import type { Card } from './types';
-import { resolveCardArtDescriptor } from './cardArt';
+import type { Card } from '../../../lib/types';
+import { resolveCardArtDescriptor } from './resolver';
 
 import tarot00 from '@/app/assets/images/tarot/00-TheFool.webp';
 import tarot01 from '@/app/assets/images/tarot/01-TheMagician.webp';

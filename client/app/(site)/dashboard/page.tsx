@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { api, downloadFile, ApiError } from '@/lib/api';
 import { useUserAuth } from '@/lib/auth';
 import type { CursorPage, ReadingSummary } from '@/lib/types';
-import AccountSettings from '@/components/AccountSettings';
+import AccountSettings from '@/features/account/AccountSettings';
 
 const STATUS_CLASS: Record<string, string> = {
   detail_unpaid: 'tag--sky',

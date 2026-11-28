@@ -23,7 +23,7 @@ async function mockDraw(page: Page) {
   });
   // The report panel under the cards is not what these tests are about.
   await page.route('**/api/readings/rd_draw', (route) => route.fulfill({
-    status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Not needed here.' }),
+    status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Not needed here.' }),
   }));
   return requests;
 }

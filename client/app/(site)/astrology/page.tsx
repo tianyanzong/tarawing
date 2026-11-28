@@ -1,43 +1,37 @@
 'use client';
-import { Suspense, useState } from 'react';
+import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { api, ApiError } from '@/lib/api';
-import type { SpreadResult } from '@/lib/types';
-import ReportFlow from '@/components/ReportFlow';
-import CardDisplay from '@/components/CardDisplay';
+import ReportFlow from '@/features/report/ReportFlow';
+import CardDisplay from '@/features/draw/components/CardDisplay';
 import NatalMode from '@/features/astrology/NatalMode';
 import SynastryMode from '@/features/astrology/SynastryMode';
 import TransitMode from '@/features/astrology/TransitMode';
 import ShuffleRitual from '@/features/draw/components/ShuffleRitual';
 import { useDrawEntropy } from '@/features/draw/useDrawEntropy';
+import SessionForm from '@/features/readings/SessionForm';
+import TabHistory from '@/features/readings/TabHistory';
+import { useReadingRequest } from '@/features/readings/useReadingRequest';
+import { useDraft } from '@/state/sessionStore';
 
 const MODES = [
-  { key: 'natal', label: 'Natal Chart', View: NatalMode },
-  { key: 'transit', label: 'Transits', View: TransitMode },
-  { key: 'synastry', label: 'Synastry', View: SynastryMode },
-  { key: 'seven_planets', label: 'Seven Planets', View: SevenPlanetsMode },
+  { key: 'natal', label: 'Natal Chart', surface: 'natal', View: NatalMode },
+  { key: 'transit', label: 'Transits', surface: 'transit', View: TransitMode },
+  { key: 'synastry', label: 'Synastry', surface: 'synastry', View: SynastryMode },
+  { key: 'seven_planets', label: 'Seven Planets', surface: 'planets', View: SevenPlanetsMode },
 ] as const;
+const modeFor = (key: string | null) => MODES.find((mode) => mode.key === key);
 
 function SevenPlanetsMode() {
-  const [question, setQuestion] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ id: string; spread: SpreadResult } | null>(null);
+  const [{ question }, setDraft] = useDraft('planets');
+  const { loading, error, reading, request } = useReadingRequest('planets');
 
   const { ritual, collectEntropy } = useDrawEntropy();
 
-  async function draw() {
-    setLoading(true); setError(null); setResult(null);
-    try {
-      const res = await api.post<{ id: string; resultBasic: SpreadResult }>('/api/readings', {
-        type: 'seven_planets', question: question || undefined, entropy: await collectEntropy(),
-      });
-      setResult({ id: res.id, spread: res.resultBasic });
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'The layout could not be dealt. Please try again.');
-    } finally {
-      setLoading(false);
-    }
+  function draw() {
+    request(
+      async () => ({ type: 'seven_planets', question: question || undefined, entropy: await collectEntropy() }),
+      'The layout could not be dealt. Please try again.',
+    );
   }
 
   return (
@@ -49,17 +43,17 @@ function SevenPlanetsMode() {
       </p>
       <div className="form-field">
         <label htmlFor="planets-question">Your question (optional)</label>
-        <textarea id="planets-question" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What should I focus on this year?" />
+        <textarea id="planets-question" rows={3} value={question} onChange={(e) => setDraft({ question: e.target.value })} placeholder="What should I focus on this year?" />
       </div>
       <ShuffleRitual {...ritual} />
       <button className="btn btn-primary" onClick={draw} disabled={loading}>
         {loading ? 'Dealing…' : 'Deal the Seven Planets'}
       </button>
       {error && <p className="form-error" style={{ marginTop: 14 }}>{error}</p>}
-      {result && (
+      {reading && (
         <>
-          <CardDisplay cards={result.spread.cards} />
-          <ReportFlow readingId={result.id} />
+          <CardDisplay cards={reading.resultBasic.cards} />
+          <ReportFlow key={reading.id} readingId={reading.id} />
         </>
       )}
     </>
@@ -68,23 +62,31 @@ function SevenPlanetsMode() {
 
 function AstrologyPageContent() {
   const params = useSearchParams();
-  const requested = MODES.find((entry) => entry.key === params.get('mode'));
-  const [mode, setMode] = useState<(typeof MODES)[number]['key']>(requested?.key ?? 'natal');
-  const { View } = MODES.find((entry) => entry.key === mode)!;
+  const [draft, setDraft] = useDraft('astrology');
+  const current = modeFor(params.get('mode')) ?? modeFor(draft.mode) ?? MODES[0];
+  const { View } = current;
+
+  function choose(key: string) {
+    setDraft({ mode: key });
+    window.history.replaceState(null, '', `?mode=${key}`);
+  }
 
   return (
     <div className="container container--narrow" style={{ paddingTop: 50, paddingBottom: 70 }}>
       <h1 className="heading-tarot" style={{ fontSize: 34, marginBottom: 20 }}>Astrology</h1>
 
-      <div className="mode-tabs">
-        {MODES.map((entry) => (
-          <button key={entry.key} className={`tab-btn ${mode === entry.key ? 'is-active' : ''}`} onClick={() => setMode(entry.key)}>
-            {entry.label}
-          </button>
-        ))}
-      </div>
+      <SessionForm>
+        <div className="mode-tabs">
+          {MODES.map((entry) => (
+            <button key={entry.key} className={`tab-btn ${current.key === entry.key ? 'is-active' : ''}`} onClick={() => choose(entry.key)}>
+              {entry.label}
+            </button>
+          ))}
+        </div>
 
-      <View />
+        <View />
+      </SessionForm>
+      <TabHistory current={current.surface} />
     </div>
   );
 }

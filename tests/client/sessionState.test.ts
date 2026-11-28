@@ -79,7 +79,7 @@ test('a failed request stops being pending, an older failure changes nothing', (
 });
 
 test('the history keeps a limited number of entries and drops their free reports', () => {
-  let state = run(drawn(EMPTY_STATE, 'rd_0'), { type: 'simpleReport', id: 'rd_0', text: 'free' });
+  let state = run(drawn(EMPTY_STATE, 'rd_0'), { type: 'simpleReport', id: 'rd_0', epoch: 0, text: 'free' });
   for (let i = 1; i <= HISTORY_LIMIT; i += 1) state = drawn(state, `rd_${i}`);
   assert.equal(state.history.length, HISTORY_LIMIT);
   assert.equal(state.history.some((entry) => entry.id === 'rd_0'), false);
@@ -95,7 +95,7 @@ test('clearing a surface removes its result and keeps the history', () => {
 test('forgetting a reading removes every trace of it', () => {
   const state = run(
     drawn(drawn(EMPTY_STATE, 'rd_1'), 'rd_2'),
-    { type: 'simpleReport', id: 'rd_2', text: 'free' },
+    { type: 'simpleReport', id: 'rd_2', epoch: 0, text: 'free' },
     { type: 'forgot', id: 'rd_2' },
   );
   assert.equal(state.results.tarot, undefined);
@@ -139,7 +139,7 @@ test('saved state comes back, without what was still pending', () => {
   const state = run(
     drawn(EMPTY_STATE, 'rd_1'),
     { type: 'draft', slice: 'transit', patch: { date: '2024-06-21' } },
-    { type: 'simpleReport', id: 'rd_1', text: 'free' },
+    { type: 'simpleReport', id: 'rd_1', epoch: 0, text: 'free' },
     { type: 'requested', surface: 'natal', requestId: 'req' },
   );
   saveState(storage, state);
@@ -192,4 +192,9 @@ test('blocked or missing storage is ignored', () => {
   assert.doesNotThrow(() => saveState(blocked, EMPTY_STATE));
   assert.deepEqual(loadState(null), EMPTY_STATE);
   assert.doesNotThrow(() => saveState(null, EMPTY_STATE));
+});
+
+test('a free report that arrives after the state was discarded is not kept', () => {
+  const after = run(drawn(EMPTY_STATE, 'rd_1'), { type: 'owner', userId: 'usr_a' }, { type: 'owner', userId: null });
+  assert.equal(run(after, { type: 'simpleReport', id: 'rd_1', epoch: 0, text: 'private' }), after);
 });

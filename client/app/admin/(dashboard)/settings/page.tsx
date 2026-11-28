@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import type { AiAdapter, AiEndpoint, PaymentMethod, SiteSettings, SmtpSettings } from '@/lib/types';
-import SettingsTemplatesPanel from '@/components/SettingsTemplatesPanel';
+import SettingsTemplatesPanel from '@/features/admin/SettingsTemplatesPanel';
 
 const CATEGORY_LABEL: Record<string, string> = {
   tarot: 'Tarot', astrology: 'Astrology', spreads: 'Spreads', transit: 'Transits', synastry: 'Synastry',

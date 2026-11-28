@@ -1,21 +1,23 @@
 'use client';
 
-import { useState } from 'react';
-import ReportFlow from '@/components/ReportFlow';
-import type { NatalChartResult } from '@/lib/types';
+import ReportFlow from '@/features/report/ReportFlow';
+import { useReadingRequest } from '@/features/readings/useReadingRequest';
+import { useDraft } from '@/state/sessionStore';
 import BirthFields from './BirthFields';
 import ChartResult from './ChartResult';
-import { EMPTY_BIRTH, birthPayload } from './birth';
-import { useReadingRequest } from './useReadingRequest';
+import { birthPayload } from './birth';
 
 export default function NatalMode() {
-  const [birth, setBirth] = useState(EMPTY_BIRTH);
-  const [question, setQuestion] = useState('');
-  const { loading, error, reading, request, setError } = useReadingRequest<NatalChartResult>();
+  const [birth, setBirth] = useDraft('self');
+  const [{ question }, setDraft] = useDraft('natal');
+  const { loading, error, reading, request, setError } = useReadingRequest('natal');
 
   function cast() {
     if (!birth.birthDate) { setError('Birth date is required.'); return; }
-    request({ type: 'astrology_natal', ...birthPayload(birth), question: question || undefined });
+    request(
+      () => ({ type: 'astrology_natal', ...birthPayload(birth), question: question || undefined }),
+      'Could not cast the chart. Please try again.',
+    );
   }
 
   return (
@@ -27,7 +29,7 @@ export default function NatalMode() {
       <BirthFields idPrefix="natal" value={birth} onChange={setBirth} />
       <div className="form-field">
         <label htmlFor="natal-question">Your question (optional)</label>
-        <textarea id="natal-question" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What should I focus on this year?" />
+        <textarea id="natal-question" rows={3} value={question} onChange={(e) => setDraft({ question: e.target.value })} placeholder="What should I focus on this year?" />
       </div>
 
       <button className="btn btn-primary" onClick={cast} disabled={loading}>
@@ -37,8 +39,8 @@ export default function NatalMode() {
 
       {reading && (
         <div style={{ marginTop: 30 }}>
-          <ChartResult chart={reading.result} />
-          <ReportFlow readingId={reading.id} />
+          <ChartResult chart={reading.resultBasic} />
+          <ReportFlow key={reading.id} readingId={reading.id} />
         </div>
       )}
     </>

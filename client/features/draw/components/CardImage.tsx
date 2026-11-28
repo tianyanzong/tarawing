@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useState } from 'react';
 import type { Card } from '@/lib/types';
-import { getCardArtAsset } from '@/lib/cardArtAssets';
+import { getCardArtAsset } from '@/features/draw/art/assets';
 
 interface CardImageProps {
   card: Card;

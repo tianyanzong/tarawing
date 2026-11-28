@@ -1,12 +1,14 @@
 'use client';
-import { Suspense, useState } from 'react';
+import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { api, ApiError } from '@/lib/api';
-import type { SpreadResult } from '@/lib/types';
-import CardDisplay from '@/components/CardDisplay';
-import ReportFlow from '@/components/ReportFlow';
+import CardDisplay from '@/features/draw/components/CardDisplay';
+import ReportFlow from '@/features/report/ReportFlow';
 import ShuffleRitual from '@/features/draw/components/ShuffleRitual';
 import { useDrawEntropy } from '@/features/draw/useDrawEntropy';
+import SessionForm from '@/features/readings/SessionForm';
+import TabHistory from '@/features/readings/TabHistory';
+import { useReadingRequest } from '@/features/readings/useReadingRequest';
+import { useDraft } from '@/state/sessionStore';
 
 // Lenormand Pair is first, followed by the geometry-based spreads. Deck is
 // fixed per spread (enforced server-side in cardService.SPREAD_DECK).
@@ -33,39 +35,33 @@ const SPREAD_OPTIONS = [
   },
 ] as const;
 
-type SpreadKey = typeof SPREAD_OPTIONS[number]['key'];
+const spreadFor = (key: string | null) => SPREAD_OPTIONS.find((spread) => spread.key === key);
 
 function SpreadsPageContent() {
   const params = useSearchParams();
-  const initial = SPREAD_OPTIONS.find((s) => s.key === params.get('type'))?.key ?? SPREAD_OPTIONS[0].key;
-  const [spreadKey, setSpreadKey] = useState<SpreadKey>(initial);
-  const [question, setQuestion] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ id: string; spread: SpreadResult } | null>(null);
+  const [draft, setDraft] = useDraft('spreads');
+  // A layout named in the address wins over the one used earlier in this tab.
+  const info = spreadFor(params.get('type')) ?? spreadFor(draft.spread) ?? SPREAD_OPTIONS[0];
+  const spreadKey = info.key;
+  const { question } = draft;
+  const { loading, error, reading, request, clear } = useReadingRequest('spreads');
+  // A result from another layout stays in the history, not under this one.
+  const shown = reading?.type === spreadKey ? reading : undefined;
 
-  const info = SPREAD_OPTIONS.find((s) => s.key === spreadKey)!;
-
-  function changeSpread(key: SpreadKey) {
-    setSpreadKey(key);
-    setResult(null);
-    setError(null);
+  function changeSpread(key: string) {
+    setDraft({ spread: key });
+    window.history.replaceState(null, '', `?type=${key}`);
+    clear();
   }
 
   const { ritual, collectEntropy } = useDrawEntropy();
 
-  async function draw() {
-    setLoading(true); setError(null); setResult(null);
-    try {
-      const res = await api.post<{ id: string; resultBasic: SpreadResult }>('/api/readings', {
-        type: spreadKey, question: question || undefined, entropy: await collectEntropy(),
-      });
-      setResult({ id: res.id, spread: res.resultBasic });
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'The layout could not be dealt. Please try again.');
-    } finally {
-      setLoading(false);
-    }
+  function draw() {
+    setDraft({ spread: spreadKey });
+    request(
+      async () => ({ type: spreadKey, question: question || undefined, entropy: await collectEntropy() }),
+      'The layout could not be dealt. Please try again.',
+    );
   }
 
   return (
@@ -75,40 +71,43 @@ function SpreadsPageContent() {
         Two-card readings and geometry-based spreads, dealt into fixed positions. Pick a layout below.
       </p>
 
-      <div className="form-field">
-        <label>Spread</label>
-        <select value={spreadKey} onChange={(e) => changeSpread(e.target.value as SpreadKey)}>
-          {SPREAD_OPTIONS.map((s) => (
-            <option key={s.key} value={s.key}>{s.label} ({s.count} cards)</option>
-          ))}
-        </select>
-      </div>
+      <SessionForm>
+        <div className="form-field">
+          <label htmlFor="spread-type">Spread</label>
+          <select id="spread-type" value={spreadKey} onChange={(e) => changeSpread(e.target.value)}>
+            {SPREAD_OPTIONS.map((s) => (
+              <option key={s.key} value={s.key}>{s.label} ({s.count} cards)</option>
+            ))}
+          </select>
+        </div>
 
-      <div className="panel" style={{ marginBottom: 24 }}>
-        <h3 className="heading-tarot" style={{ fontSize: 19, marginBottom: 8 }}>{info.label}</h3>
-        <p style={{ color: 'var(--parchment-dim)', lineHeight: 1.6, marginBottom: 10 }}>{info.blurb}</p>
-        <span className="tag tag--gold">{info.count} cards</span>{' '}
-        <span className="tag">{info.deckLabel}</span>
-      </div>
+        <div className="panel" style={{ marginBottom: 24 }}>
+          <h3 className="heading-tarot" style={{ fontSize: 19, marginBottom: 8 }}>{info.label}</h3>
+          <p style={{ color: 'var(--parchment-dim)', lineHeight: 1.6, marginBottom: 10 }}>{info.blurb}</p>
+          <span className="tag tag--gold">{info.count} cards</span>{' '}
+          <span className="tag">{info.deckLabel}</span>
+        </div>
 
-      <div className="form-field">
-        <label>Your question (optional)</label>
-        <textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What do I need to know about this situation?" />
-      </div>
+        <div className="form-field">
+          <label htmlFor="spread-question">Your question (optional)</label>
+          <textarea id="spread-question" rows={3} value={question} onChange={(e) => setDraft({ question: e.target.value })} placeholder="What do I need to know about this situation?" />
+        </div>
 
-      <ShuffleRitual {...ritual} />
+        <ShuffleRitual {...ritual} />
 
-      <button className="btn btn-primary" onClick={draw} disabled={loading}>
-        {loading ? 'Dealing…' : `Deal the ${info.label}`}
-      </button>
+        <button className="btn btn-primary" onClick={draw} disabled={loading}>
+          {loading ? 'Dealing…' : `Deal the ${info.label}`}
+        </button>
+      </SessionForm>
       {error && <p className="form-error" style={{ marginTop: 14 }}>{error}</p>}
 
-      {result && (
+      {shown && (
         <>
-          <CardDisplay cards={result.spread.cards} />
-          <ReportFlow readingId={result.id} />
+          <CardDisplay cards={shown.resultBasic.cards} />
+          <ReportFlow key={shown.id} readingId={shown.id} />
         </>
       )}
+      <TabHistory current="spreads" />
     </div>
   );
 }

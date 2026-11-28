@@ -62,18 +62,25 @@ screenshots included.
   `app/admin/login/` deliberately sits outside it. If you add a new admin
   page, it goes inside `(dashboard)`, or it won't be guarded.
 - **Feature code goes in `client/features/<name>/`** (for example `draw/`:
-  gesture collector, hook and ritual component); pages assemble it. Older code
-  still in `components/` and `lib/` moves in refactor step 4.
+  gesture collector, ritual, card components and card art); pages assemble it.
+  `components/` holds only Nav, Footer and BrandLogo; `lib/` holds the API
+  client, shared types and auth.
+- **What a visitor types or draws lives in `client/state/`**, not in page
+  `useState`: change it through the reducer (`useDraft`, `useReadingRequest`).
+  Only `state/persist.ts` reads or writes `sessionStorage`; never put it in
+  `localStorage`. Anything an async answer writes must carry the `epoch` from
+  when it was asked, so sign-out stays final. If a stored shape stops being
+  readable, raise the version and key in `persist.ts`.
+  `tests/client/layering.test.ts` enforces the folder and storage rules.
 - **All HTTP goes through `lib/api.ts`.** Don't call `fetch()` directly
   from a component — use `api.get/post/put/del`, which handles the auth
   header and error shape consistently.
 - **Type payloads.** Shared shapes live in `lib/types.ts`. Avoid `any`;
   if the server returns something new, add the type.
-- **Client components stay presentation-focused.** Data fetching and
-  mutation logic can live inline in a `'use client'` page for now (this
-  project doesn't yet have a service-hook layer) but keep it readable —
-  if a component's logic exceeds ~150 lines, consider extracting a
-  `lib/` helper rather than growing the component further.
+- **Client components stay presentation-focused.** Put a feature's requests
+  in a hook beside it (`features/readings/useReadingRequest.ts`,
+  `features/report/useReportFlow.ts`). Some account and admin pages still fetch
+  inline; keep those readable.
 
 ### 2. Backend (Express)
 - **Three layers, one direction:** `routes/` → `services/` →
@@ -152,8 +159,8 @@ screenshots included.
   server modules and packages through the `serverRequire` helper
   (`createRequire` on `server/package.json`). `refs/` is local reference
   material and is git-ignored.
-- **Tests:** `cd client && npm test` runs card-art, gesture-collector and
-  chart-geometry unit tests; `cd client && npm run test:e2e` runs the Playwright browser tests;
+- **Tests:** `cd client && npm test` runs card-art, gesture-collector,
+  chart-geometry, tab-state and client layering tests; `cd client && npm run test:e2e` runs the Playwright browser tests;
   `cd server && npm test` runs unit, layering, deployment and PostgreSQL
   integration tests. Integration tests require `TEST_DATABASE_URL` pointing to
   a database whose name ends in `_test`. Run all of them before pushing `main`:

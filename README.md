@@ -57,7 +57,9 @@ tarawing/
 │   ├── data/          tarot/lenormand/playing-card decks, spread layouts
 │   └── utils/         HTTP helpers, logger, pagination, API DTO serialization
 └── client/            Next.js app
-    ├── features/      feature code (draw/: gesture ritual; astrology/: chart wheel)
+    ├── features/      feature code: draw/ (ritual, cards, card art), astrology/,
+    │                  readings/ (requests, tab history), report/, account/, admin/
+    ├── state/         what this tab remembers (reducer, storage, provider)
     ├── app/           pages (App Router)
     │   ├── layout.tsx      root layout — deliberately bare (no Nav/Footer)
     │   ├── (site)/         public pages — this route group's own layout.tsx
@@ -66,8 +68,7 @@ tarawing/
     │                       gets the end-user nav/footer.
     │                       (dashboard) route group inside is auth-guarded;
     │                       login/ deliberately sits outside that guard.
-    ├── components/    Nav, Footer, image cards, report flow,
-    │                  AccountSettings, admin AdminShell
+    ├── components/    shared site chrome only: Nav, Footer, BrandLogo
     └── lib/           API client, shared types, user/admin auth providers
 ```
 
@@ -214,6 +215,24 @@ Computed when the report is generated, and included in the AI prompt:
 
 Reports already generated are not rewritten.
 
+## What the browser tab remembers
+
+`client/state/` holds what a visitor has typed and drawn, so a refresh loses
+nothing:
+
+- The drawing and birth forms, the current result of each page, free reports
+  shown without an account, and the last 20 readings ("Earlier in this tab").
+- One birth record is shared by natal charts, transits and the "You" side of
+  synastry.
+- It lives in `sessionStorage` only. Closing the tab or signing out removes it;
+  so does a signed-in session ending or another account appearing. Work done
+  before signing in is kept.
+- Changes go through one reducer (`state/reducer.ts`); only `state/persist.ts`
+  reads or writes storage.
+- The server stays authoritative: a reading it no longer has, or that belongs
+  to someone else, is dropped from the tab. The dashboard is the lasting history
+  of a signed-in user.
+
 ## API DTOs
 
 PostgreSQL rows remain `snake_case`. All JSON API responses pass through
@@ -230,7 +249,8 @@ read raw database column names.
 cd server
 npm test
 
-# Client: card-art mapping, draw gesture collector and chart wheel geometry
+# Client: card-art mapping, draw gesture collector, chart wheel geometry,
+# tab state and layering rules
 cd client
 npm test
 
@@ -419,6 +439,10 @@ Until you do, the free Pirata One (Google Fonts) is what actually renders.
   accuracy. Time zone boundaries are approximate, so a birthplace near a border
   may need the zone chosen by hand. Returns are cast for the birthplace, not
   where the person is now. Progressed angles are not calculated.
+- **Tab memory**: reopening a closed tab or restoring a browser session can
+  bring back the forms, including birth details. On a shared computer, a visitor
+  who is not signed in should close the tab. A restored result is the copy made
+  when it was drawn.
 - **Payments**: QR methods are displayed for customers, but there is no live
   bank/payment-provider confirmation feed. An admin must verify every submitted
   payment in Orders before the reading becomes `detail_paid` or Deep Insights

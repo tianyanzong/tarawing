@@ -73,13 +73,13 @@ Recommended boundary:
 
 ## Card rendering implementation
 
-- `client/lib/cardArt.ts` is a pure resolver. It maps card data to stable asset
-  keys and is covered by unit tests.
-- `client/lib/cardArtAssets.ts` uses static imports, allowing Next to validate
-  every asset path at build time and generate optimized image metadata.
-- `client/components/CardImage.tsx` owns image loading, skeleton state,
-  reversed-card rotation, lazy loading, and error fallback.
-- `client/components/CardDisplay.tsx` remains the presentation boundary, so
+- `client/features/draw/art/resolver.ts` is a pure resolver. It maps card data
+  to stable asset keys and is covered by unit tests.
+- `client/features/draw/art/assets.ts` uses static imports, allowing Next to
+  validate every asset path at build time and generate optimized image metadata.
+- `client/features/draw/components/CardImage.tsx` owns image loading, skeleton
+  state, reversed-card rotation, lazy loading, and error fallback.
+- `client/features/draw/components/CardDisplay.tsx` remains the presentation boundary, so
   the three existing call sites did not need API or component-shape changes.
 - Lenormand resolves all 36 cards by their canonical `n` field and uses the
   same image loading path. Its filename exceptions (`22_path`, `30_lilies`)

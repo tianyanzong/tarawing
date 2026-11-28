@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import ReportFlow from '@/components/ReportFlow';
-import type { TransitResult } from '@/lib/types';
+import ReportFlow from '@/features/report/ReportFlow';
+import { useReadingRequest } from '@/features/readings/useReadingRequest';
+import { useDraft } from '@/state/sessionStore';
 import BirthFields from './BirthFields';
 import PairedResult from './PairedResult';
-import { EMPTY_BIRTH, birthPayload } from './birth';
-import { useReadingRequest } from './useReadingRequest';
+import { birthPayload } from './birth';
 
 /** Today as the visitor's calendar shows it. */
 function localToday() {
@@ -16,26 +16,28 @@ function localToday() {
 }
 
 export default function TransitMode() {
-  const [birth, setBirth] = useState(EMPTY_BIRTH);
-  const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
-  const [question, setQuestion] = useState('');
-  const { loading, error, reading, request, setError } = useReadingRequest<TransitResult>();
+  const [birth, setBirth] = useDraft('self');
+  const [draft, setDraft] = useDraft('transit');
+  const [today, setToday] = useState('');
+  const { loading, error, reading, request, setError } = useReadingRequest('transit');
+  // An untouched date follows the calendar, so it is not saved.
+  const date = draft.date ?? today;
+  const { time, question } = draft;
 
   // Set after mount so server and client markup match.
   useEffect(() => {
-    setDate(localToday());
+    setToday(localToday());
   }, []);
 
   function cast() {
     if (!birth.birthDate) { setError('Birth date is required.'); return; }
-    request({
+    request(() => ({
       type: 'astrology_transit',
       ...birthPayload(birth),
       transitDate: date || undefined,
       transitTime: time || undefined,
       question: question || undefined,
-    });
+    }), 'Could not cast the chart. Please try again.');
   }
 
   return (
@@ -47,16 +49,16 @@ export default function TransitMode() {
       <div className="form-row">
         <div className="form-field">
           <label htmlFor="transit-date">Transit date</label>
-          <input id="transit-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <input id="transit-date" type="date" value={date} onChange={(e) => setDraft({ date: e.target.value })} />
         </div>
         <div className="form-field">
           <label htmlFor="transit-time">Transit time (optional, noon if empty)</label>
-          <input id="transit-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          <input id="transit-time" type="time" value={time} onChange={(e) => setDraft({ time: e.target.value })} />
         </div>
       </div>
       <div className="form-field">
         <label htmlFor="transit-question">Your question (optional)</label>
-        <textarea id="transit-question" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What is this period asking of me?" />
+        <textarea id="transit-question" rows={3} value={question} onChange={(e) => setDraft({ question: e.target.value })} placeholder="What is this period asking of me?" />
       </div>
 
       <button className="btn btn-primary" onClick={cast} disabled={loading}>
@@ -66,8 +68,8 @@ export default function TransitMode() {
 
       {reading && (
         <div style={{ marginTop: 30 }}>
-          <PairedResult result={reading.result} />
-          <ReportFlow readingId={reading.id} />
+          <PairedResult result={reading.resultBasic} />
+          <ReportFlow key={reading.id} readingId={reading.id} />
         </div>
       )}
     </>

@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import type { NatalChartResult, SpreadResult } from '@/lib/types';
@@ -14,11 +14,18 @@ function NatalChartMode() {
   const [birthTime, setBirthTime] = useState('');
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
-  const [tzOffset, setTzOffset] = useState('0');
+  const [timeZone, setTimeZone] = useState('');
+  const [tzOffset, setTzOffset] = useState('');
+  const [zones, setZones] = useState<string[]>([]);
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ id: string; chart: NatalChartResult } | null>(null);
+
+  // Filled after mount: the list comes from the visitor's browser.
+  useEffect(() => {
+    setZones(Intl.supportedValuesOf('timeZone'));
+  }, []);
 
   async function cast() {
     if (!birthDate) { setError('Birth date is required.'); return; }
@@ -30,12 +37,16 @@ function NatalChartMode() {
         birthTime: birthTime || undefined,
         latitude: latitude ? Number(latitude) : undefined,
         longitude: longitude ? Number(longitude) : undefined,
+        timeZone: timeZone.trim() || undefined,
         timezoneOffsetMinutes: tzOffset ? Number(tzOffset) : undefined,
         question: question || undefined,
       });
       setResult({ id: res.id, chart: res.resultBasic });
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not cast the chart. Please try again.');
+      // Validation errors say which field is wrong; prefer that to the summary.
+      const detail = e instanceof ApiError && Array.isArray(e.details)
+        ? (e.details[0] as { message?: string } | undefined)?.message : undefined;
+      setError(detail ?? (e instanceof ApiError ? e.message : 'Could not cast the chart. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -49,30 +60,40 @@ function NatalChartMode() {
       </p>
 
       <div className="form-field">
-        <label>Birth date</label>
-        <input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
+        <label htmlFor="birth-date">Birth date</label>
+        <input id="birth-date" type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
       </div>
       <div className="form-field">
-        <label>Birth time (optional, improves accuracy)</label>
-        <input type="time" value={birthTime} onChange={(e) => setBirthTime(e.target.value)} />
+        <label htmlFor="birth-time">Birth time (optional, improves accuracy)</label>
+        <input id="birth-time" type="time" value={birthTime} onChange={(e) => setBirthTime(e.target.value)} />
       </div>
       <div className="form-row">
         <div className="form-field">
-          <label>Latitude (optional — needed for houses)</label>
-          <input type="number" step="0.0001" placeholder="e.g. 40.7128" value={latitude} onChange={(e) => setLatitude(e.target.value)} />
+          <label htmlFor="birth-latitude">Latitude (optional — needed for houses)</label>
+          <input id="birth-latitude" type="number" step="0.0001" placeholder="e.g. 40.7128" value={latitude} onChange={(e) => setLatitude(e.target.value)} />
         </div>
         <div className="form-field">
-          <label>Longitude</label>
-          <input type="number" step="0.0001" placeholder="e.g. -74.0060" value={longitude} onChange={(e) => setLongitude(e.target.value)} />
+          <label htmlFor="birth-longitude">Longitude</label>
+          <input id="birth-longitude" type="number" step="0.0001" placeholder="e.g. -74.0060" value={longitude} onChange={(e) => setLongitude(e.target.value)} />
+        </div>
+      </div>
+      <div className="form-row">
+        <div className="form-field">
+          <label htmlFor="birth-zone">Time zone (optional — detected from the birthplace)</label>
+          <input id="birth-zone" list="time-zones" placeholder="e.g. Asia/Shanghai" value={timeZone} onChange={(e) => setTimeZone(e.target.value)} />
+          <datalist id="time-zones">
+            {zones.map((zone) => <option key={zone} value={zone} />)}
+          </datalist>
+          <span className="form-note">Daylight saving for the birth date is applied automatically.</span>
+        </div>
+        <div className="form-field">
+          <label htmlFor="birth-offset">UTC offset in minutes (optional manual override)</label>
+          <input id="birth-offset" type="number" placeholder="e.g. 480 or -300" value={tzOffset} onChange={(e) => setTzOffset(e.target.value)} />
         </div>
       </div>
       <div className="form-field">
-        <label>Timezone offset from UTC, in minutes (e.g. UTC+8 → 480; UTC-5 → -300)</label>
-        <input type="number" value={tzOffset} onChange={(e) => setTzOffset(e.target.value)} />
-      </div>
-      <div className="form-field">
-        <label>Your question (optional)</label>
-        <textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What should I focus on this year?" />
+        <label htmlFor="birth-question">Your question (optional)</label>
+        <textarea id="birth-question" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What should I focus on this year?" />
       </div>
 
       <button className="btn btn-primary" onClick={cast} disabled={loading}>
@@ -120,8 +141,8 @@ function SevenPlanetsMode() {
         Mars, Jupiter, and Saturn. (7 Tarot cards.)
       </p>
       <div className="form-field">
-        <label>Your question (optional)</label>
-        <textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What should I focus on this year?" />
+        <label htmlFor="planets-question">Your question (optional)</label>
+        <textarea id="planets-question" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What should I focus on this year?" />
       </div>
       <ShuffleRitual {...ritual} />
       <button className="btn btn-primary" onClick={draw} disabled={loading}>

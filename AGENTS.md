@@ -88,7 +88,8 @@ screenshots included.
   `authTokenService` and `paymentService` predate the split and still
   contain their own SQL.)
 - **`server/domain/` is pure calculation:** it requires only Node built-ins and
-  its own files (plus `astronomy-engine`, in `astrology/ephemeris.js` only), and takes randomness or time as arguments where tests need to
+  its own files (plus `astronomy-engine` in `astrology/ephemeris.js` and
+  `@photostructure/tz-lookup` in `astrology/zoneLookup.js`), and takes randomness or time as arguments where tests need to
   reproduce a result. Card order always comes from `domain/shuffle` (one
   shuffler per reading); never use `Math.random()` for a draw, never let the
   client supply cards, and never store the visitor's `entropy`. In
@@ -177,7 +178,7 @@ screenshots included.
 ## Known limitations this agent should be aware of
 
 See `docs/PROGRESS.md` → "Known limitations to keep surfacing honestly" for
-the current list (what charts leave out, manually verified payments, what the
+the current list (missing transits and synastry, manually verified payments, what the
 deployment does not test, etc.). Surface these again if your change touches
 them — don't let
 a prior "we'll fix it later" note go stale and silently become "this is

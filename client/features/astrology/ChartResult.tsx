@@ -1,4 +1,4 @@
-import type { NatalChartResult, ZodiacPoint } from '@/lib/types';
+import type { ChartTime, NatalChartResult, ZodiacPoint } from '@/lib/types';
 import ChartTables from './ChartTables';
 import ChartWheel from './ChartWheel';
 
@@ -16,6 +16,19 @@ function ZodiacRow({ label, point }: { label: string; point: ZodiacPoint | null 
   );
 }
 
+function utcLabel(minutes: number) {
+  const size = Math.abs(minutes);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `UTC${minutes < 0 ? '−' : '+'}${pad(Math.floor(size / 60))}:${pad(size % 60)}`;
+}
+
+function timeSummary({ timeZone, offsetMinutes, source }: ChartTime) {
+  if (source === 'manual') return `${utcLabel(offsetMinutes)}, entered by hand`;
+  if (!timeZone) return 'birth time read as UTC';
+  const how = source === 'birthplace' ? 'detected from the birthplace' : 'as chosen';
+  return `${timeZone} (${utcLabel(offsetMinutes)}), ${how}`;
+}
+
 export default function ChartResult({ chart }: { chart: NatalChartResult }) {
   return (
     <div style={{ marginBottom: 20 }}>
@@ -23,6 +36,7 @@ export default function ChartResult({ chart }: { chart: NatalChartResult }) {
       <ZodiacRow label="Moon" point={chart.moon} />
       <ZodiacRow label="Ascendant" point={chart.ascendant} />
       <ZodiacRow label="Midheaven" point={chart.midheaven} />
+      {chart.time && <p className="form-note" style={{ marginBottom: 10 }}>Time zone: {timeSummary(chart.time)}</p>}
       {chart.caveats.map((caveat) => <p key={caveat} className="form-error">{caveat}</p>)}
       {chart.planetsNote && <p className="form-note">{chart.planetsNote}</p>}
       {chart.planets && (

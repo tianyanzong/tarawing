@@ -1,5 +1,5 @@
 import type { AspectType, NatalChartResult } from '@/lib/types';
-import { SIGNS, SIGN_GLYPHS, planetGlyph } from './glyphs';
+import { SIGNS, SIGN_GLYPHS, planetGlyph, showsRetrograde } from './glyphs';
 import { pointAt, spreadLabels } from './wheelGeometry';
 
 const SIZE = 440;
@@ -8,8 +8,8 @@ const CENTRE = SIZE / 2;
 const R = {
   angleLabel: 206, outer: 190, zodiac: 160, tick: 152, planet: 137, degree: 118, houseNumber: 100, aspects: 88,
 };
-/** Degrees between planet glyphs so that neighbours never overlap. */
-const PLANET_GAP = 10;
+/** Degrees between planet glyphs so that neighbours never overlap, even with the larger phone text. */
+const PLANET_GAP = 12.5;
 const ASPECT_TYPES: AspectType[] = ['conjunction', 'sextile', 'square', 'trine', 'opposition'];
 
 export default function ChartWheel({ chart }: { chart: NatalChartResult }) {
@@ -28,7 +28,10 @@ export default function ChartWheel({ chart }: { chart: NatalChartResult }) {
     ...at(longitude, radius), textAnchor: 'middle' as const, dominantBaseline: 'central' as const,
   });
   const shownAt = spreadLabels(planets.map((planet) => planet.longitude), PLANET_GAP);
+  // Aspects can end on a body or on one of the angles.
   const longitudeOf = new Map(planets.map((planet) => [planet.body, planet.longitude]));
+  if (chart.ascendant) longitudeOf.set('Ascendant', chart.ascendant.longitude);
+  if (chart.midheaven) longitudeOf.set('Midheaven', chart.midheaven.longitude);
   const angles = [
     { name: 'ASC', point: chart.ascendant },
     { name: 'MC', point: chart.midheaven },
@@ -79,7 +82,7 @@ export default function ChartWheel({ chart }: { chart: NatalChartResult }) {
           const to = at(longitudeOf.get(aspect.b) ?? 0, R.aspects);
           const line = { x1: from.x, y1: from.y, x2: to.x, y2: to.y };
           return (
-            <g key={`${aspect.a}-${aspect.b}`} className="chart-wheel__aspect">
+            <g key={`${aspect.a}-${aspect.b}`} className="chart-wheel__aspect" data-pair={`${aspect.a}-${aspect.b}`}>
               <title>{`${aspect.a} ${aspect.type} ${aspect.b} (orb ${aspect.orb}°)`}</title>
               <line className={`chart-aspect-line chart-aspect-line--${aspect.type}`} {...line} />
               <line className="chart-wheel__hit" {...line} />
@@ -94,12 +97,15 @@ export default function ChartWheel({ chart }: { chart: NatalChartResult }) {
           return (
             <g key={planet.body} className="chart-wheel__planet">
               <title>
-                {`${planet.body} in ${planet.sign} ${planet.degreeInSign}°${planet.house ? `, house ${planet.house}` : ''}`}
+                {`${planet.body} in ${planet.sign} ${planet.degreeInSign}°${planet.house ? `, house ${planet.house}` : ''}${showsRetrograde(planet) ? ', retrograde' : ''}`}
               </title>
               {/* The tick marks the true degree; the leader runs to the spread-out glyph. */}
               <line x1={tick.x} y1={tick.y} x2={turn.x} y2={turn.y} />
               <line x1={turn.x} y1={turn.y} x2={glyph.x} y2={glyph.y} />
-              <text {...label(shownAt[index], R.planet)}>{planetGlyph(planet.body)}</text>
+              <text {...label(shownAt[index], R.planet)}>
+                {planetGlyph(planet.body)}
+                {showsRetrograde(planet) && <tspan className="chart-wheel__retrograde" dy="-5">℞</tspan>}
+              </text>
               <text className="chart-wheel__degree" {...label(shownAt[index], R.degree)}>
                 {Math.floor(planet.degreeInSign)}°
               </text>

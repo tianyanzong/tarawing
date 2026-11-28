@@ -331,6 +331,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sky); }
 .chart-wheel__planet text { fill: var(--parchment); font-size: 18px; paint-order: stroke; stroke: var(--ink-panel); stroke-width: 4px; stroke-linejoin: round; }
 .chart-wheel__planet .chart-wheel__degree { fill: var(--parchment-dim); font-size: 11px; }
 .chart-wheel__planet line { stroke: var(--parchment-dim); stroke-width: 0.7; }
+.chart-wheel__planet .chart-wheel__retrograde { font-size: 10px; }
+/* The drawing shrinks on phones, so its small text grows to stay near 10px. */
+@media (max-width: 600px) {
+  .chart-wheel__planet .chart-wheel__degree { font-size: 14px; }
+  .chart-wheel__house-number, .chart-wheel__angle { font-size: 14px; }
+}
 .chart-aspect-line { stroke-width: 1.4; }
 .chart-aspect-line--conjunction { stroke: var(--parchment); stroke-width: 2.4; }
 .chart-aspect-line--sextile { stroke: var(--aspect-flow); stroke-dasharray: 6 4; }

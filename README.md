@@ -160,14 +160,24 @@ and not stored. Each spread's deck is fixed on the server.
 
 All calculation is on the server (`server/domain/astrology/`):
 
+- **Birth time:** a manual UTC offset wins, then a chosen IANA time zone, then
+  the zone of the birthplace ([tz-lookup](https://github.com/photostructure/tz-lookup),
+  CC0). Daylight saving and historical offsets come from Node's time zone data;
+  skipped or repeated clock times are flagged. With none of these the time is
+  read as UTC and the chart says so.
 - **Planets:** apparent geocentric longitudes (true ecliptic of date) for the Sun
   through Pluto from [astronomy-engine](https://github.com/cosinekitty/astronomy)
-  (MIT, no data files). Tests compare them with NASA JPL Horizons.
+  (MIT), with retrograde motion; the Moon's mean north node; and Chiron for
+  1900–2100, interpolated from a NASA JPL Horizons table
+  (`server/domain/astrology/data/chiron.json`).
 - **Ascendant, Midheaven and houses:** only when both birth time and location are
   given. Houses are Placidus; inside the polar circles, where Placidus is
   undefined, whole-sign houses are used and the chart says so.
-- **Aspects** between planets: conjunction (8° orb), sextile (6°), square (7°),
-  trine (8°) and opposition (8°).
+- **Aspects** among planets, Chiron and the angles: conjunction (8° orb),
+  sextile (6°), square (7°), trine (8°) and opposition (8°).
+- **Checks:** planet positions against NASA JPL Horizons, and positions, node,
+  Chiron, angles and Placidus cusps against Swiss Ephemeris reference charts,
+  all within 1.5 arcminutes.
 
 The result drives the report text, the AI prompt, and the tables and SVG chart
 wheel in `client/features/astrology/`. Charts saved before this calculation
@@ -374,12 +384,10 @@ Until you do, the free Pirata One (Google Fonts) is what actually renders.
 
 ## Known limitations — please read before relying on this
 
-- **Natal charts**: planet positions are accurate to about an arcminute. The
-  Ascendant and houses are very sensitive to birth-time accuracy, and the time
-  zone is entered by hand (daylight saving included). Retrograde motion, lunar
-  nodes, Chiron, aspects to the angles, synastry and transits are not
-  calculated. Placidus cusps are tested against their geometric definition, not
-  against another astrology program.
+- **Natal charts**: transits and synastry are not available yet (designed in
+  `docs/superpowers/specs/2026-11-28-transits-synastry-design.md`). The Ascendant
+  and houses are very sensitive to birth-time accuracy. Time zone boundaries are
+  approximate, so a birthplace near a border may need the zone chosen by hand.
 - **Payments**: QR methods are displayed for customers, but there is no live
   bank/payment-provider confirmation feed. An admin must verify every submitted
   payment in Orders before the reading becomes `detail_paid` or Deep Insights

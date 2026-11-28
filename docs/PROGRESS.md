@@ -941,19 +941,33 @@ promise. Corrected:
       client unit tests, both builds, and 36/36 browser tests against a local
       production build. Screenshots checked at desktop and 360px widths.
 
+## Batch 58 — Natal chart limitations (DONE)
+- [x] Birth time zone is detected from the birthplace
+      (`@photostructure/tz-lookup`, CC0) with historical daylight saving; it can
+      be chosen or overridden with a UTC offset. Skipped and repeated clock times
+      are flagged.
+- [x] Added retrograde motion, the mean north node, Chiron (JPL Horizons table,
+      1900-2100) and aspects to the Ascendant and Midheaven.
+- [x] Cross-checked planets, node, Chiron, angles and Placidus cusps against
+      Swiss Ephemeris (Astrodienst swetest) for six charts, within 1.5'.
+- [x] Linked every astrology form label to its input; enlarged chart text on
+      phones.
+- [x] Verified: 149/149 server tests with `TEST_DATABASE_URL` set, 17/17 client
+      unit tests, both builds, and 40/40 browser tests against a local
+      production build. Wheel screenshots checked at desktop and 360px widths.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
 - The draw gesture adds participation, not measurably better randomness than
   the server's own. On touch screens, dragging inside the gesture area does not
   scroll the page.
 - The deploy runs server tests without `TEST_DATABASE_URL` and does not run
   the browser tests.
-- Natal charts: no retrograde motion, lunar nodes, Chiron, aspects to the
-  angles, synastry or transits. The time zone and daylight saving are entered by
-  hand. Placidus cusps are tested against their definition, not against another
-  astrology program.
-- Natal charts saved before Batch 57 (including a demo row already in an
-  existing database) keep three points and show no wheel
-- Natal form labels are not linked to their inputs, which screen readers need
+- Natal charts: transits and synastry are designed but not built
+  (`docs/superpowers/specs/2026-11-28-transits-synastry-design.md`, awaiting
+  approval). Time zone boundaries are approximate near borders. Chiron covers
+  1900-2100 only.
+- A shared natal reading exposes the birth instant (and now its time zone) to
+  anyone with the link
 - Payment: manual QR methods with admin verification only; no automatic bank
   or payment-provider confirmation feed
 - Refunds only record what an admin did by hand: no money moves, there are no

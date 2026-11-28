@@ -11,6 +11,12 @@ export const SIGN_GLYPHS = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '�
 const PLANET_SYMBOLS: Record<string, string> = {
   Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂',
   Jupiter: '♃', Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '♇',
+  Chiron: '⚷', 'North Node': '☊',
 };
 
 export const planetGlyph = (body: string) => text(PLANET_SYMBOLS[body] ?? body.slice(0, 2));
+
+/** The mean node always moves backwards, so it is not marked. */
+export const showsRetrograde = (planet: { body: string; retrograde?: boolean }) => (
+  !!planet.retrograde && planet.body !== 'North Node'
+);

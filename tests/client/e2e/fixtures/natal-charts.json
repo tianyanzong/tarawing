@@ -1,6 +1,11 @@
 {
   "full": {
     "utcDate": "1992-04-17T22:30:00.000Z",
+    "time": {
+      "timeZone": "Australia/Sydney",
+      "offsetMinutes": 600,
+      "source": "birthplace"
+    },
     "sun": {
       "sign": "Aries",
       "degreeInSign": 28.15,
@@ -27,70 +32,96 @@
         "sign": "Aries",
         "degreeInSign": 28.15,
         "longitude": 28.15,
-        "house": 11
+        "house": 11,
+        "retrograde": false
       },
       {
         "body": "Moon",
         "sign": "Scorpio",
         "degreeInSign": 7.64,
         "longitude": 217.64,
-        "house": 6
+        "house": 6,
+        "retrograde": false
       },
       {
         "body": "Mercury",
         "sign": "Aries",
         "degreeInSign": 1.79,
         "longitude": 1.79,
-        "house": 10
+        "house": 10,
+        "retrograde": false
       },
       {
         "body": "Venus",
         "sign": "Aries",
         "degreeInSign": 13.1,
         "longitude": 13.1,
-        "house": 11
+        "house": 11,
+        "retrograde": false
       },
       {
         "body": "Mars",
         "sign": "Pisces",
         "degreeInSign": 16.15,
         "longitude": 346.15,
-        "house": 10
+        "house": 10,
+        "retrograde": false
       },
       {
         "body": "Jupiter",
         "sign": "Virgo",
         "degreeInSign": 4.88,
         "longitude": 154.88,
-        "house": 4
+        "house": 4,
+        "retrograde": true
       },
       {
         "body": "Saturn",
         "sign": "Aquarius",
         "degreeInSign": 17.17,
         "longitude": 317.17,
-        "house": 9
+        "house": 9,
+        "retrograde": false
       },
       {
         "body": "Uranus",
         "sign": "Capricorn",
         "degreeInSign": 18,
         "longitude": 288,
-        "house": 8
+        "house": 8,
+        "retrograde": false
       },
       {
         "body": "Neptune",
         "sign": "Capricorn",
         "degreeInSign": 18.95,
         "longitude": 288.95,
-        "house": 8
+        "house": 8,
+        "retrograde": false
       },
       {
         "body": "Pluto",
         "sign": "Scorpio",
         "degreeInSign": 22.22,
         "longitude": 232.22,
-        "house": 6
+        "house": 6,
+        "retrograde": true
+      },
+      {
+        "body": "Chiron",
+        "sign": "Leo",
+        "degreeInSign": 3.45,
+        "longitude": 123.45,
+        "house": 3,
+        "retrograde": false
+      },
+      {
+        "body": "North Node",
+        "sign": "Capricorn",
+        "degreeInSign": 4.08,
+        "longitude": 274.08,
+        "house": 8,
+        "retrograde": true
       }
     ],
     "houses": {
@@ -178,10 +209,28 @@
         "orb": 0.95
       },
       {
+        "a": "Mercury",
+        "b": "Chiron",
+        "type": "trine",
+        "orb": 1.67
+      },
+      {
+        "a": "Jupiter",
+        "b": "Midheaven",
+        "type": "opposition",
+        "orb": 1.82
+      },
+      {
         "a": "Mars",
         "b": "Uranus",
         "type": "sextile",
         "orb": 1.85
+      },
+      {
+        "a": "Pluto",
+        "b": "Ascendant",
+        "type": "opposition",
+        "orb": 1.94
       },
       {
         "a": "Moon",
@@ -208,10 +257,22 @@
         "orb": 4.06
       },
       {
+        "a": "Moon",
+        "b": "Chiron",
+        "type": "square",
+        "orb": 4.19
+      },
+      {
         "a": "Uranus",
         "b": "Pluto",
         "type": "sextile",
         "orb": 4.21
+      },
+      {
+        "a": "Moon",
+        "b": "Midheaven",
+        "type": "trine",
+        "orb": 4.58
       },
       {
         "a": "Venus",
@@ -220,10 +281,28 @@
         "orb": 4.9
       },
       {
+        "a": "Sun",
+        "b": "Midheaven",
+        "type": "sextile",
+        "orb": 4.92
+      },
+      {
         "a": "Saturn",
         "b": "Pluto",
         "type": "square",
         "orb": 5.05
+      },
+      {
+        "a": "Neptune",
+        "b": "Ascendant",
+        "type": "trine",
+        "orb": 5.21
+      },
+      {
+        "a": "Sun",
+        "b": "Chiron",
+        "type": "square",
+        "orb": 5.31
       },
       {
         "a": "Venus",
@@ -238,16 +317,33 @@
         "orb": 6.07
       },
       {
+        "a": "Uranus",
+        "b": "Ascendant",
+        "type": "trine",
+        "orb": 6.15
+      },
+      {
         "a": "Sun",
         "b": "Jupiter",
         "type": "trine",
         "orb": 6.74
+      },
+      {
+        "a": "Saturn",
+        "b": "Ascendant",
+        "type": "square",
+        "orb": 6.99
       }
     ],
     "caveats": []
   },
   "noTime": {
     "utcDate": "1992-04-18T02:00:00.000Z",
+    "time": {
+      "timeZone": "Australia/Sydney",
+      "offsetMinutes": 600,
+      "source": "birthplace"
+    },
     "sun": {
       "sign": "Aries",
       "degreeInSign": 28.29,
@@ -267,70 +363,96 @@
         "sign": "Aries",
         "degreeInSign": 28.29,
         "longitude": 28.29,
-        "house": null
+        "house": null,
+        "retrograde": false
       },
       {
         "body": "Moon",
         "sign": "Scorpio",
         "degreeInSign": 9.63,
         "longitude": 219.63,
-        "house": null
+        "house": null,
+        "retrograde": false
       },
       {
         "body": "Mercury",
         "sign": "Aries",
         "degreeInSign": 1.89,
         "longitude": 1.89,
-        "house": null
+        "house": null,
+        "retrograde": false
       },
       {
         "body": "Venus",
         "sign": "Aries",
         "degreeInSign": 13.28,
         "longitude": 13.28,
-        "house": null
+        "house": null,
+        "retrograde": false
       },
       {
         "body": "Mars",
         "sign": "Pisces",
         "degreeInSign": 16.26,
         "longitude": 346.26,
-        "house": null
+        "house": null,
+        "retrograde": false
       },
       {
         "body": "Jupiter",
         "sign": "Virgo",
         "degreeInSign": 4.88,
         "longitude": 154.88,
-        "house": null
+        "house": null,
+        "retrograde": true
       },
       {
         "body": "Saturn",
         "sign": "Aquarius",
         "degreeInSign": 17.18,
         "longitude": 317.18,
-        "house": null
+        "house": null,
+        "retrograde": false
       },
       {
         "body": "Uranus",
         "sign": "Capricorn",
         "degreeInSign": 18,
         "longitude": 288,
-        "house": null
+        "house": null,
+        "retrograde": false
       },
       {
         "body": "Neptune",
         "sign": "Capricorn",
         "degreeInSign": 18.95,
         "longitude": 288.95,
-        "house": null
+        "house": null,
+        "retrograde": false
       },
       {
         "body": "Pluto",
         "sign": "Scorpio",
         "degreeInSign": 22.21,
         "longitude": 232.21,
-        "house": null
+        "house": null,
+        "retrograde": true
+      },
+      {
+        "body": "Chiron",
+        "sign": "Leo",
+        "degreeInSign": 3.46,
+        "longitude": 123.46,
+        "house": null,
+        "retrograde": false
+      },
+      {
+        "body": "North Node",
+        "sign": "Capricorn",
+        "degreeInSign": 4.07,
+        "longitude": 274.07,
+        "house": null,
+        "retrograde": true
       }
     ],
     "houses": null,
@@ -340,6 +462,12 @@
         "b": "Neptune",
         "type": "conjunction",
         "orb": 0.95
+      },
+      {
+        "a": "Mercury",
+        "b": "Chiron",
+        "type": "trine",
+        "orb": 1.57
       },
       {
         "a": "Mars",
@@ -390,6 +518,12 @@
         "orb": 5.04
       },
       {
+        "a": "Sun",
+        "b": "Chiron",
+        "type": "square",
+        "orb": 5.17
+      },
+      {
         "a": "Venus",
         "b": "Neptune",
         "type": "square",
@@ -400,6 +534,12 @@
         "b": "Pluto",
         "type": "trine",
         "orb": 5.95
+      },
+      {
+        "a": "Moon",
+        "b": "Chiron",
+        "type": "square",
+        "orb": 6.17
       },
       {
         "a": "Sun",

@@ -1,5 +1,5 @@
 import type { NatalChartResult } from '@/lib/types';
-import { planetGlyph } from './glyphs';
+import { planetGlyph, showsRetrograde } from './glyphs';
 
 const SYSTEM_LABELS = { placidus: 'Placidus houses', whole_sign: 'Whole-sign houses' };
 
@@ -20,7 +20,10 @@ export default function ChartTables({ chart }: { chart: NatalChartResult }) {
           <tbody>
             {planets.map((planet) => (
               <tr key={planet.body}>
-                <td><span aria-hidden="true">{planetGlyph(planet.body)} </span>{planet.body}</td>
+                <td>
+                  <span aria-hidden="true">{planetGlyph(planet.body)} </span>{planet.body}
+                  {showsRetrograde(planet) && <> <span className="tag">retrograde</span></>}
+                </td>
                 <td>{planet.sign}</td>
                 <td>{planet.degreeInSign}°</td>
                 {houses && <td>{planet.house}</td>}

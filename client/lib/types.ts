@@ -36,6 +36,13 @@ export interface ZodiacPoint {
 export interface ChartPlanet extends ZodiacPoint {
   body: string;
   house: number | null;
+  retrograde?: boolean;
+}
+
+export interface ChartTime {
+  timeZone: string | null;
+  offsetMinutes: number;
+  source: 'manual' | 'chosen' | 'birthplace' | 'assumed_utc';
 }
 
 export interface HouseCusp extends ZodiacPoint {
@@ -58,6 +65,7 @@ export interface NatalChartResult {
   ascendant: ZodiacPoint | null;
   caveats: string[];
   // Absent on charts saved before planets and houses were calculated.
+  time?: ChartTime;
   midheaven?: ZodiacPoint | null;
   planets?: ChartPlanet[];
   houses?: { system: 'placidus' | 'whole_sign'; cusps: HouseCusp[] } | null;

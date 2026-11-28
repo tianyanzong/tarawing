@@ -105,3 +105,46 @@ test('builds a detailed astrology report from chart points', () => {
   assert.match(report, /NEXT 7 DAYS/);
   assert.ok(report.split(/\s+/).length >= 220);
 });
+
+const { computeNatalChart } = serverRequire('./services/astrologyService');
+const { generateSimpleReport } = serverRequire('./services/reportService');
+const { buildPrompt } = serverRequire('./services/aiReading');
+
+const fullChartReading = {
+  type: 'astrology_natal',
+  question: 'What should I focus on at work?',
+  result_basic: computeNatalChart({
+    birthDate: '1992-04-18', birthTime: '08:30', latitude: -33.8688, longitude: 151.2093, timezoneOffsetMinutes: 600,
+  }),
+};
+
+test('reports and prompts cover planets, houses and aspects', () => {
+  const chart = fullChartReading.result_basic;
+  const tightest = chart.aspects[0];
+  const aspect = `${tightest.a} ${tightest.type} ${tightest.b}`;
+
+  const simple = generateSimpleReport(fullChartReading);
+  assert.ok(simple.includes(aspect), simple);
+
+  const { detailedReport, aiPrompt } = generateDetailedReportBundle(fullChartReading);
+  for (const text of ['Midheaven', 'Mercury in ', 'Pluto in ', 'house ', 'Placidus', aspect]) {
+    assert.ok(detailedReport.includes(text), `report is missing ${text}`);
+  }
+  for (const text of ['- Mercury: ', '- Midheaven: ', 'Placidus', aspect]) {
+    assert.ok(aiPrompt.includes(text), `AI prompt is missing ${text}`);
+    assert.ok(buildPrompt({ type: 'astrology_natal', chart }).includes(text), `provider prompt is missing ${text}`);
+  }
+});
+
+test('a chart saved in the old three-point shape still produces every report', () => {
+  const reading = {
+    type: 'astrology_natal',
+    question: null,
+    result_basic: {
+      sun: { sign: 'Aries', degreeInSign: 28.4 }, moon: { sign: 'Cancer', degreeInSign: 12.7 }, ascendant: null, caveats: [],
+    },
+  };
+  assert.match(generateSimpleReport(reading), /Sun in Aries/);
+  assert.match(generateDetailedReportBundle(reading).aiPrompt, /- Moon: Cancer at 12\.7/);
+  assert.match(buildPrompt({ type: reading.type, chart: reading.result_basic }), /- Sun: Aries at 28\.4/);
+});

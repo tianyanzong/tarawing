@@ -4,6 +4,7 @@
  * paid Deep Insights stage.
  */
 'use strict';
+const { ASPECT_NOTES, PLANET_THEMES } = require('../data/chartThemes');
 const { ZODIAC_TRAITS, elementPairNote } = require('../data/zodiacTraits');
 
 const CARD_TYPES = new Set([
@@ -112,12 +113,57 @@ function simpleCardReport(reading) {
   return [lead, '', ...lines, '', closing].join('\n');
 }
 
+const HOUSE_SYSTEMS = { placidus: 'Placidus', whole_sign: 'Whole-sign' };
+
+const aspectName = ({ a, b, type }) => `${a} ${type} ${b}`;
+
+/**
+ * The chart as plain lines for prompts. Charts saved before planets and houses
+ * existed have only the Sun, Moon and Ascendant.
+ */
+function chartDataLines(chart) {
+  const position = (label, point, house) => (
+    `- ${label}: ${point.sign} at ${point.degreeInSign}°${house ? `, house ${house}` : ''}.`
+  );
+  const lines = chart.planets
+    ? chart.planets.map((planet) => position(planet.body, planet, planet.house))
+    : ['sun', 'moon'].filter((key) => chart[key])
+      .map((key) => position(key === 'sun' ? 'Sun' : 'Moon', chart[key]));
+  if (chart.ascendant) lines.push(position('Ascendant', chart.ascendant));
+  if (chart.midheaven) lines.push(position('Midheaven', chart.midheaven));
+  if (chart.houses) lines.push(`- House system: ${HOUSE_SYSTEMS[chart.houses.system]}.`);
+  for (const aspect of chart.aspects || []) lines.push(`- ${aspectName(aspect)} (orb ${aspect.orb}°).`);
+  return lines;
+}
+
+/** Report lines for everything beyond the Sun, Moon and Ascendant. */
+function extendedChartLines(chart) {
+  const lines = [];
+  if (chart.midheaven) {
+    lines.push(`${chart.midheaven.sign} Midheaven at ${chart.midheaven.degreeInSign}° — the direction your public work tends to take.`);
+  }
+  for (const planet of chart.planets || []) {
+    const theme = PLANET_THEMES[planet.body];
+    if (!theme) continue;
+    const house = planet.house ? `, house ${planet.house}` : '';
+    lines.push(`${planet.body} in ${planet.sign}${house} — ${theme}: here that tends to be ${ZODIAC_TRAITS[planet.sign]?.trait || 'distinctly itself'}.`);
+  }
+  // Only the tightest few: a full list would bury what stands out.
+  for (const aspect of (chart.aspects || []).slice(0, 5)) {
+    lines.push(`${aspectName(aspect)} (orb ${aspect.orb}°) — ${ASPECT_NOTES[aspect.type]}.`);
+  }
+  if (chart.houses) lines.push(`Houses are calculated with the ${HOUSE_SYSTEMS[chart.houses.system]} system.`);
+  return lines;
+}
+
 function simpleAstrologyReport(reading) {
   const chart = reading.result_basic || {};
   const parts = [];
   if (chart.sun) parts.push(`Sun in ${chart.sun.sign} — ${ZODIAC_TRAITS[chart.sun.sign]?.trait || 'a sign in its own right'}.`);
   if (chart.moon) parts.push(`Moon in ${chart.moon.sign} — ${ZODIAC_TRAITS[chart.moon.sign]?.trait || 'a sign in its own right'}.`);
   if (chart.ascendant) parts.push(`Ascendant in ${chart.ascendant.sign} — this is the first impression you tend to give.`);
+  const tightest = chart.aspects?.[0];
+  if (tightest) parts.push(`Closest aspect: ${aspectName(tightest)} — ${ASPECT_NOTES[tightest.type]}.`);
   const lead = reading.question
     ? `On "${reading.question}", here's what your chart offers at a glance:`
     : "Here's what your chart offers at a glance:";
@@ -256,6 +302,7 @@ function detailedAstrologyReport(reading) {
     const trait = ZODIAC_TRAITS[chart.ascendant.sign];
     lines.push(`${chart.ascendant.sign} Ascendant at ${chart.ascendant.degreeInSign}° — this is the approach others are most likely to encounter first: ${trait?.trait || 'a particular outward style'}.`);
   }
+  lines.push(...extendedChartLines(chart));
   if (Array.isArray(chart.caveats) && chart.caveats.length) {
     lines.push(`Chart caveat: ${chart.caveats.join(' ')}`);
   }
@@ -285,11 +332,7 @@ function buildDetailedAiPrompt(reading, detailedReport) {
     const orientation = entry.card.reversed != null ? (entry.card.reversed ? ' reversed' : ' upright') : '';
     dataLines.push(`- ${entry.position}: ${entry.card.name}${orientation} — ${entry.card.meaning}`);
   }
-  if (chart) {
-    for (const key of ['sun', 'moon', 'ascendant']) {
-      if (chart[key]) dataLines.push(`- ${key[0].toUpperCase()}${key.slice(1)}: ${chart[key].sign} at ${chart[key].degreeInSign}°.`);
-    }
-  }
+  if (chart) dataLines.push(...chartDataLines(chart));
 
   return [
     'You are writing a Tarawing Deep Insights report for one specific user.',
@@ -349,6 +392,7 @@ function generateDetailedReport(reading) {
 
 module.exports = {
   buildDetailedAiPrompt,
+  chartDataLines,
   detailedReportBundleFor,
   detectQuestionFocus,
   generateDetailedReport,

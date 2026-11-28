@@ -1,0 +1,23 @@
+// What each body and aspect is read as, in Tarawing's own words.
+'use strict';
+
+const PLANET_THEMES = {
+  Mercury: 'how you think and put things into words',
+  Venus: 'what you value and how you draw close',
+  Mars: 'how you act, push and defend',
+  Jupiter: 'where you look for growth and meaning',
+  Saturn: 'where patience and structure are asked of you',
+  Uranus: 'where you need room to break the pattern',
+  Neptune: 'where you imagine, idealise and blur edges',
+  Pluto: 'where change runs deep and control matters',
+};
+
+const ASPECT_NOTES = {
+  conjunction: 'these two act as one, for better focus and less distance',
+  sextile: 'an opening between them that rewards a small deliberate effort',
+  square: 'a friction between them that asks for a conscious adjustment',
+  trine: 'an easy flow between them that is worth not taking for granted',
+  opposition: 'a pull between two ends that calls for balance rather than a winner',
+};
+
+module.exports = { ASPECT_NOTES, PLANET_THEMES };

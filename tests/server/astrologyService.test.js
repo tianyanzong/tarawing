@@ -61,3 +61,47 @@ test('at sunrise the Ascendant is close to the Sun', () => {
   const separation = Math.abs(((chart.ascendant.longitude - chart.sun.longitude + 540) % 360) - 180);
   assert.ok(separation < 2, `separation ${separation}`);
 });
+
+const BIRTH = {
+  birthDate: '1992-04-18', birthTime: '08:30', latitude: -33.8688, longitude: 151.2093, timezoneOffsetMinutes: 600,
+};
+
+test('a full chart has ten planets in houses, both angles and aspects', () => {
+  const chart = computeNatalChart(BIRTH);
+  assert.deepEqual(
+    chart.planets.map((planet) => planet.body),
+    ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'],
+  );
+  assert.ok(chart.planets.every((planet) => planet.house >= 1 && planet.house <= 12));
+  assert.equal(chart.houses.system, 'placidus');
+  assert.deepEqual(chart.houses.cusps.map((cusp) => cusp.house), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.equal(chart.houses.cusps[0].longitude, chart.ascendant.longitude);
+  assert.equal(chart.houses.cusps[9].longitude, chart.midheaven.longitude);
+  assert.equal(chart.sun.longitude, chart.planets[0].longitude);
+  assert.equal(chart.moon.sign, 'Scorpio');
+  assert.ok(chart.aspects.length > 0);
+  assert.deepEqual(chart.caveats, []);
+  assert.equal(chart.planetsNote, undefined);
+});
+
+test('without a birth time or place nothing that depends on them is invented', () => {
+  for (const [missing, pattern] of [[{ birthTime: undefined }, /birth time/i], [{ latitude: undefined }, /birth location/i]]) {
+    const chart = computeNatalChart({ ...BIRTH, ...missing });
+    assert.equal(chart.ascendant, null);
+    assert.equal(chart.midheaven, null);
+    assert.equal(chart.houses, null);
+    assert.equal(chart.planets.length, 10);
+    assert.ok(chart.planets.every((planet) => planet.house === null));
+    assert.ok(chart.caveats.some((caveat) => pattern.test(caveat)), chart.caveats.join(' '));
+  }
+  assert.match(computeNatalChart({ ...BIRTH, birthTime: undefined }).moon.precisionNote, /noon/i);
+  assert.equal(computeNatalChart(BIRTH).moon.precisionNote, undefined);
+});
+
+test('a polar birthplace gets whole-sign houses and says so', () => {
+  const chart = computeNatalChart({ ...BIRTH, latitude: 78.22, longitude: 15.65 });
+  assert.equal(chart.houses.system, 'whole_sign');
+  assert.ok(chart.houses.cusps.every((cusp) => cusp.degreeInSign === 0));
+  assert.ok(chart.caveats.some((caveat) => /whole-sign/.test(caveat)));
+  assert.ok(chart.planets.every((planet) => planet.house >= 1));
+});

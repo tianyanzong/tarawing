@@ -8,25 +8,38 @@ const ASPECTS = [
   { type: 'trine', angle: 120, orb: 8 },
   { type: 'opposition', angle: 180, orb: 8 },
 ];
+const NATAL_ORBS = Object.fromEntries(ASPECTS.map((aspect) => [aspect.type, aspect.orb]));
+
+/** The major aspect between two points within the given orbs, or null. */
+function aspectBetween(first, second, orbs) {
+  const separation = Math.abs(norm360(first.longitude - second.longitude + 180) - 180);
+  const match = ASPECTS.find((aspect) => Math.abs(separation - aspect.angle) <= orbs[aspect.type] + 1e-9);
+  if (!match) return null;
+  const orb = Math.round(Math.abs(separation - match.angle) * 100) / 100;
+  return { a: first.body, b: second.body, type: match.type, orb };
+}
+
+const tightestFirst = (aspects) => aspects.sort((x, y) => x.orb - y.orb);
 
 /**
- * Major aspects between every pair of points, tightest first. Pairs for which
- * `skip` returns true are left out.
+ * Major aspects between every pair of points of one chart, tightest first.
+ * Pairs for which `skip` returns true are left out.
  */
 function findAspects(points, skip = () => false) {
   const found = [];
   points.forEach((first, index) => {
     for (const second of points.slice(index + 1)) {
-      if (skip(first, second)) continue;
-      const separation = Math.abs(norm360(first.longitude - second.longitude + 180) - 180);
-      const match = ASPECTS.find((aspect) => Math.abs(separation - aspect.angle) <= aspect.orb + 1e-9);
-      if (match) {
-        const orb = Math.round(Math.abs(separation - match.angle) * 100) / 100;
-        found.push({ a: first.body, b: second.body, type: match.type, orb });
-      }
+      const aspect = !skip(first, second) && aspectBetween(first, second, NATAL_ORBS);
+      if (aspect) found.push(aspect);
     }
   });
-  return found.sort((x, y) => x.orb - y.orb);
+  return tightestFirst(found);
 }
 
-module.exports = { ASPECTS, findAspects };
+/** Aspects from each point of `first` to each point of `second`, tightest first. */
+function crossAspects(first, second, orbs) {
+  const found = first.flatMap((a) => second.map((b) => aspectBetween(a, b, orbs)));
+  return tightestFirst(found.filter(Boolean));
+}
+
+module.exports = { ASPECTS, crossAspects, findAspects };

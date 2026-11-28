@@ -38,16 +38,27 @@ function chartBodies(utcDate) {
   return [...planets, ...(chiron ? [chiron] : []), node];
 }
 
-/** Aspects among planets, Chiron and the angles; the angles do not pair up. */
-function chartAspects(bodies, sky) {
-  const angles = sky ? [
-    { body: 'Ascendant', longitude: sky.ascendant, isAngle: true },
-    { body: 'Midheaven', longitude: sky.midheaven, isAngle: true },
-  ] : [];
-  return findAspects(
-    [...bodies.filter((point) => point.body !== NODE), ...angles],
-    (a, b) => a.isAngle && b.isAngle,
-  );
+/** Bodies as stored, each in its house when cusps are known. */
+function placeBodies(bodies, cusps) {
+  return bodies.map(({ body, longitude, retrograde }) => ({
+    body,
+    ...zodiacPoint(longitude),
+    house: cusps ? houseOf(longitude, cusps) : null,
+    retrograde,
+  }));
+}
+
+/** The points of a chart that take part in aspects: bodies (not the node) and angles. */
+function aspectPoints({ planets, ascendant, midheaven }) {
+  const angles = [['Ascendant', ascendant], ['Midheaven', midheaven]]
+    .filter(([, point]) => point)
+    .map(([body, point]) => ({ body, longitude: point.longitude ?? point, isAngle: true }));
+  return [...planets.filter((point) => point.body !== NODE), ...angles];
+}
+
+/** The birth fields of a request, ignoring anything else sent with them. */
+function pickBirth({ birthDate, birthTime, latitude, longitude, timeZone, timezoneOffsetMinutes }) {
+  return { birthDate, birthTime, latitude, longitude, timeZone, timezoneOffsetMinutes };
 }
 
 /** Angles and houses depend on the exact time and place; null without both. */
@@ -73,12 +84,7 @@ function computeNatalChart(input) {
   const { utcDate, time, caveats: timeCaveats } = resolveBirthInstant(input);
   const bodies = chartBodies(utcDate);
   const sky = localSky(utcDate, input);
-  const planets = bodies.map(({ body, longitude, retrograde }) => ({
-    body,
-    ...zodiacPoint(longitude),
-    house: sky ? houseOf(longitude, sky.cusps) : null,
-    retrograde,
-  }));
+  const planets = placeBodies(bodies, sky?.cusps);
 
   const caveats = [...timeCaveats];
   if (!input.birthTime) caveats.push(NO_TIME);
@@ -101,9 +107,12 @@ function computeNatalChart(input) {
       system: sky.system,
       cusps: sky.cusps.map((cusp, index) => ({ house: index + 1, ...zodiacPoint(cusp) })),
     } : null,
-    aspects: chartAspects(bodies, sky),
+    aspects: findAspects(
+      aspectPoints({ planets: bodies, ascendant: sky?.ascendant, midheaven: sky?.midheaven }),
+      (a, b) => a.isAngle && b.isAngle,
+    ),
     caveats,
   };
 }
 
-module.exports = { computeNatalChart };
+module.exports = { aspectPoints, chartBodies, computeNatalChart, pickBirth, placeBodies };

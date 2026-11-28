@@ -862,10 +862,34 @@ promise. Corrected:
       suite: 65 pass, 1 skipped (PostgreSQL integration, no
       `TEST_DATABASE_URL` in this run).
 
+## Batch 52 — Dev database rebuilt (DONE)
+- [x] The demo natal chart is now computed from its birth data instead of
+      hand-written (its Moon sign had been wrong).
+- [x] Copied every table of the LAN `tarawing` database into the
+      `backup_20261128` schema, verified row counts, then rebuilt it through
+      `DB_REINIT` and the seed functions. Drop that schema when no longer
+      needed: `DROP SCHEMA backup_20261128 CASCADE;`
+
+## Batch 53 — Layered refactor, step 1: server split (DONE)
+- [x] Added HTTP tests covering all 70 routes: guards, per-domain admin
+      permissions, main flows, mail failures and rate limiting. They boot
+      `server.js` against a temporary schema.
+- [x] Split `server.js` into `app.js`, `routes/`, `services/` and
+      `repositories/`, enforced by `test/layering.test.js`.
+- [x] Verified: 82/82 server tests with `TEST_DATABASE_URL` set, server
+      build, and an identical normalized transcript of 498 API calls before
+      and after the split.
+
+### Behaviour found while splitting (preserved, not fixed)
+- `POST /api/orders/:id/refund` lets a customer mark their own paid order
+  refunded with no admin step. The detailed report stays unlocked.
+- Any enabled admin can read `/api/admin/monitor`, while `/api/admin/audit-logs`
+  (the same table) requires the `settings` permission.
+- A database error inside `requireActive` is reported as an expired session.
+- Verifying a Deep Insights payment whose detail report is no longer paid
+  answers 500 rather than a 4xx.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
-- `astrology_natal` readings saved before Batch 51 still hold the wrong
-  Ascendant, as do any reports, AI prompts, and PDFs built from them. No data
-  has been recomputed.
 - Mercury–Saturn planetary positions: not implemented (Sun/Moon/Ascendant only)
 - Payment: manual QR methods with admin verification only; no automatic bank
   or payment-provider confirmation feed

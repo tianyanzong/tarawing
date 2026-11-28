@@ -1,0 +1,52 @@
+'use strict';
+const { Router } = require('express');
+const { authRateLimit, requireActive, requireUser } = require('../middlewares/auth');
+const { validate } = require('../middlewares/validate');
+const { S } = require('../schemas');
+const accounts = require('../services/accountService');
+const { ah } = require('../utils/http');
+
+const router = Router();
+
+router.post('/api/auth/register', authRateLimit, validate(S.register), ah(async (req, res) => {
+  res.status(201).json({ data: await accounts.register(req.body) });
+}));
+
+router.post('/api/auth/login', authRateLimit, validate(S.login), ah(async (req, res) => {
+  res.json({ data: await accounts.login(req.body) });
+}));
+
+router.get('/api/auth/me', requireUser, ah(async (req, res) => {
+  res.json({ data: accounts.withoutPassword(req.user) });
+}));
+
+router.put('/api/auth/me', requireActive, validate(S.updateProfile), ah(async (req, res) => {
+  res.json({ data: await accounts.updateProfile(req.user, req.body) });
+}));
+
+router.post('/api/auth/change-password', requireActive, validate(S.changePassword), ah(async (req, res) => {
+  await accounts.changePassword(req.user, req.body);
+  res.json({ data: { ok: true } });
+}));
+
+router.post('/api/auth/forgot-password', authRateLimit, validate(S.forgotPassword), ah(async (req, res) => {
+  await accounts.requestPasswordReset(req.body.email);
+  res.json({ data: { ok: true, message: 'If that email is registered, a reset link has been sent.' } });
+}));
+
+router.post('/api/auth/reset-password', authRateLimit, validate(S.resetPassword), ah(async (req, res) => {
+  await accounts.resetPassword(req.body);
+  res.json({ data: { ok: true } });
+}));
+
+router.post('/api/auth/verify-email', validate(S.verifyEmail), ah(async (req, res) => {
+  await accounts.verifyEmail(req.body.token);
+  res.json({ data: { verified: true } });
+}));
+
+router.post('/api/auth/resend-verification', authRateLimit, validate(S.resendVerification), ah(async (req, res) => {
+  await accounts.resendVerification(req.body.email);
+  res.json({ data: { ok: true, message: 'If verification is still needed, a new email has been sent.' } });
+}));
+
+module.exports = router;

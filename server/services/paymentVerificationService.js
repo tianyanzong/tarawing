@@ -1,0 +1,97 @@
+'use strict';
+// Admin-side verification of manual QR payments.
+const { db, id, now } = require('../db');
+const auditLogsRepo = require('../repositories/auditLogs');
+const notificationsRepo = require('../repositories/notifications');
+const ordersRepo = require('../repositories/orders');
+const readingsRepo = require('../repositories/readings');
+const { listAdminOrders } = require('../repositories/lists');
+const { HttpError } = require('../utils/http');
+const { finishDeepInsightsPayment } = require('./deepInsightsService');
+const { parseProductCode } = require('./paymentService');
+const {
+  DETAIL_PAID, DETAIL_TOBEPAID, DETAIL_UNPAID, canGenerateDeepInsights, isSubmittedOrderStatus,
+} = require('./reportFlowService');
+const { notifyReportReady } = require('./reportNotificationService');
+const { detailedReportBundleFor } = require('./reportService');
+
+const listOrdersForAdmin = (filters) => listAdminOrders(db, filters);
+const deleteOrder = (orderId) => ordersRepo.softDelete(db, orderId, now());
+const restoreOrder = (orderId) => ordersRepo.restore(db, orderId, now());
+
+async function findActiveOrder(orderId) {
+  const order = await ordersRepo.findActiveById(db, orderId);
+  if (!order) throw new HttpError(404, 'Order not found.');
+  return order;
+}
+
+async function verifyPayment(orderId, admin) {
+  const order = await findActiveOrder(orderId);
+  if (order.status === 'paid') return { order, alreadyVerified: true };
+  if (!isSubmittedOrderStatus(order.status)) {
+    throw new HttpError(400, 'Only submitted QR payments can be verified.');
+  }
+
+  const parsed = parseProductCode(order.product_code);
+  if (!parsed || !order.reading_id) {
+    throw new HttpError(400, 'The order is missing its report details.');
+  }
+
+  const at = now();
+  await db.tx(async (tx) => {
+    await ordersRepo.markPaid(tx, order.id, at);
+    const reading = await readingsRepo.findById(tx, order.reading_id);
+    if (!reading) throw new Error('Reading not found for verified order.');
+
+    if (parsed.tier === 'detail') {
+      await readingsRepo.saveDetailedReport(tx, reading.id, {
+        status: DETAIL_PAID, ...detailedReportBundleFor(reading), at,
+      });
+    } else if (!canGenerateDeepInsights(reading.status)) {
+      throw new Error('Deep Insights cannot be verified before the detailed report is paid.');
+    }
+
+    await auditLogsRepo.insertAdminAction(tx, {
+      id: id('log'), admin, action: 'payment.verify', target: order.id,
+      meta: { productCode: order.product_code, amountCents: order.amount_cents, userId: order.user_id },
+      at,
+    });
+  });
+
+  if (parsed.tier === 'detail') {
+    await notifyReportReady(db, order.reading_id, order.user_id, 'detail');
+  } else {
+    await finishDeepInsightsPayment(order, order.user_id, db);
+  }
+
+  return { order: await ordersRepo.findById(db, order.id), verified: true };
+}
+
+async function rejectPayment(orderId, admin) {
+  const order = await findActiveOrder(orderId);
+  if (!isSubmittedOrderStatus(order.status)) {
+    throw new HttpError(400, 'Only submitted QR payments can be rejected.');
+  }
+  const parsed = parseProductCode(order.product_code);
+  const at = now();
+
+  await db.tx(async (tx) => {
+    await ordersRepo.markFailed(tx, order.id, at);
+    if (parsed?.tier === 'detail' && order.reading_id) {
+      await readingsRepo.changeStatus(tx, order.reading_id, { from: DETAIL_TOBEPAID, to: DETAIL_UNPAID, at });
+    }
+    await auditLogsRepo.insertAdminAction(tx, {
+      id: id('log'), admin, action: 'payment.reject', target: order.id,
+      meta: { productCode: order.product_code, amountCents: order.amount_cents },
+      at,
+    });
+  });
+
+  await notificationsRepo.insertNotification(db, {
+    id: id('ntf'), userId: order.user_id, type: 'payment',
+    message: 'Your submitted payment could not be verified. Please check the payment details and try again.',
+    at,
+  });
+}
+
+module.exports = { deleteOrder, listOrdersForAdmin, rejectPayment, restoreOrder, verifyPayment };

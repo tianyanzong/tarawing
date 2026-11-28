@@ -1,0 +1,24 @@
+'use strict';
+// Dashboard statistics and the audit/monitor stream.
+const { Router } = require('express');
+const { requireAdmin, requirePerm } = require('../../middlewares/auth');
+const { validate } = require('../../middlewares/validate');
+const { S } = require('../../schemas');
+const overview = require('../../services/adminOverviewService');
+const { ah } = require('../../utils/http');
+
+const router = Router();
+
+router.get('/api/admin/stats', requireAdmin, ah(async (_req, res) => {
+  res.json({ data: await overview.getStats() });
+}));
+
+router.get('/api/admin/audit-logs', requirePerm('settings'), ah(async (_req, res) => {
+  res.json({ data: await overview.listAuditLogs() });
+}));
+
+router.get('/api/admin/monitor', requireAdmin, validate(S.monitorQuery, 'query'), ah(async (req, res) => {
+  res.json({ data: await overview.getMonitor(req.query) });
+}));
+
+module.exports = router;

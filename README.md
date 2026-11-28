@@ -43,14 +43,15 @@ tarawing/
 ├── AGENTS.md          AI-agent contribution rules (kept at root — read this first)
 ├── README.md          this file (kept at root)
 ├── docs/              PROGRESS.md (build log) + FONTS.md + future dev-process docs
-├── server/            Express API — see server/server.js for the full route list
+├── server/            Express API (server.js boots it, app.js assembles it)
+│   ├── routes/        HTTP handlers, one file per domain (admin/ for the portal)
+│   ├── services/      business rules, card drawing, astrology, AI, mail, PDF
+│   ├── repositories/  all other PostgreSQL queries
 │   ├── db/            schema + seed data
 │   ├── middlewares/   auth (user JWT + admin JWT/RBAC), zod validation
 │   ├── schemas/       zod request schemas
 │   ├── data/          tarot/lenormand/playing-card decks, spread layouts
-│   ├── services/      card drawing, astrology, AI providers, QR payments
-│   ├── repositories/  shared cursor-paginated PostgreSQL queries
-│   └── utils/         structured logger, pagination, API DTO serialization
+│   └── utils/         HTTP helpers, logger, pagination, API DTO serialization
 └── client/            Next.js app
     ├── app/           pages (App Router)
     │   ├── layout.tsx      root layout — deliberately bare (no Nav/Footer)
@@ -170,11 +171,11 @@ cd client
 npm run build
 ```
 
-The PostgreSQL integration test creates a random schema inside
-`TEST_DATABASE_URL`, writes only to that schema, verifies demo-seed
-idempotency and cursor pagination, then drops the schema. It is skipped when
-`TEST_DATABASE_URL` is unset. It refuses to run against a database whose name
-does not end in `_test`.
+The PostgreSQL integration tests create random schemas inside
+`TEST_DATABASE_URL`, write only to those schemas, then drop them. One verifies
+demo-seed idempotency and cursor pagination; the other boots the API and
+exercises every route. Both are skipped when `TEST_DATABASE_URL` is unset and
+refuse to run against a database whose name does not end in `_test`.
 
 ## Production deployment
 

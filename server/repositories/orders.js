@@ -1,0 +1,77 @@
+'use strict';
+
+const findById = (database, orderId) => database.one('SELECT * FROM orders WHERE id=$1', [orderId]);
+const findActiveById = (database, orderId) => database.one(
+  'SELECT * FROM orders WHERE id=$1 AND deleted=false', [orderId],
+);
+const findForUser = (database, orderId, userId) => database.one(
+  'SELECT * FROM orders WHERE id=$1 AND user_id=$2', [orderId, userId],
+);
+const findLatest = (database, readingId, productCode) => database.one(
+  `SELECT id,status,amount_cents FROM orders
+   WHERE reading_id=$1 AND product_code=$2
+   ORDER BY created_at DESC LIMIT 1`,
+  [readingId, productCode],
+);
+/** The newest order that can still be paid or is awaiting verification. */
+const findOpen = (database, readingId, productCode) => database.one(
+  `SELECT * FROM orders
+   WHERE reading_id=$1 AND product_code=$2
+     AND status IN ('pending','failed','detail_tobepaid','deep_insights_tobepaid')
+   ORDER BY created_at DESC LIMIT 1`,
+  [readingId, productCode],
+);
+const findPaid = (database, readingId, productCode) => database.one(
+  `SELECT id FROM orders
+   WHERE reading_id=$1 AND product_code=$2 AND status='paid'
+   LIMIT 1`,
+  [readingId, productCode],
+);
+/** Paid Deep Insights orders whose report has not been written yet. */
+const listAwaitingDeepInsights = (database) => database.all(`
+  SELECT o.id AS order_id, o.product_code, o.amount_cents, o.paid_at,
+         r.id AS reading_id, r.type, r.question, r.created_at AS reading_created_at,
+         u.email AS user_email
+  FROM orders o
+  JOIN readings r ON r.id = o.reading_id
+  JOIN users u ON u.id = o.user_id
+  WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND r.deep_insights_report IS NULL
+  ORDER BY o.paid_at ASC
+`);
+
+function insertPending(database, { id, userId, readingId, productCode, amountCents, at }) {
+  return database.run(
+    `INSERT INTO orders (id,user_id,reading_id,product_code,amount_cents,currency,status,created_at,updated_at)
+     VALUES ($1,$2,$3,$4,$5,'USD','pending',$6,$6)`,
+    [id, userId, readingId, productCode, amountCents, at],
+  );
+}
+
+const markSubmitted = (database, orderId, { status, channel, at }) => database.run(
+  'UPDATE orders SET status=$1, channel=$2, updated_at=$3 WHERE id=$4', [status, channel, at, orderId],
+);
+const markPaid = (database, orderId, at) => database.run(
+  'UPDATE orders SET status=\'paid\', paid_at=$1, updated_at=$1 WHERE id=$2', [at, orderId],
+);
+const markFailed = (database, orderId, at) => database.run(
+  'UPDATE orders SET status=\'failed\', updated_at=$1 WHERE id=$2', [at, orderId],
+);
+const markRefunded = (database, orderId, at) => database.run(
+  'UPDATE orders SET status=\'refunded\', updated_at=$1 WHERE id=$2', [at, orderId],
+);
+const softDelete = (database, orderId, at) => database.run(
+  'UPDATE orders SET deleted=true, updated_at=$1 WHERE id=$2', [at, orderId],
+);
+const restore = (database, orderId, at) => database.run(
+  'UPDATE orders SET deleted=false, updated_at=$1 WHERE id=$2', [at, orderId],
+);
+const countPaid = (database) => database.one("SELECT COUNT(*)::int AS c FROM orders WHERE status='paid'");
+const sumPaidCents = (database) => database.one(
+  "SELECT COALESCE(SUM(amount_cents),0)::int AS s FROM orders WHERE status='paid'",
+);
+
+module.exports = {
+  countPaid, findActiveById, findById, findForUser, findLatest, findOpen, findPaid,
+  insertPending, listAwaitingDeepInsights, markFailed, markPaid, markRefunded,
+  markSubmitted, restore, softDelete, sumPaidCents,
+};

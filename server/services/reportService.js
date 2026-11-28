@@ -326,6 +326,17 @@ function generateDetailedReportBundle(reading) {
   };
 }
 
+/** The stored report when there is one, otherwise a freshly generated one. */
+function detailedReportBundleFor(reading) {
+  if (reading.detailed_report) {
+    return {
+      detailedReport: reading.detailed_report,
+      aiPrompt: reading.ai_prompt || buildDetailedAiPrompt(reading, reading.detailed_report),
+    };
+  }
+  return generateDetailedReportBundle(reading);
+}
+
 function generateSimpleReport(reading) {
   if (CARD_TYPES.has(reading.type)) return simpleCardReport(reading);
   if (reading.type === 'astrology_natal') return simpleAstrologyReport(reading);
@@ -338,6 +349,7 @@ function generateDetailedReport(reading) {
 
 module.exports = {
   buildDetailedAiPrompt,
+  detailedReportBundleFor,
   detectQuestionFocus,
   generateDetailedReport,
   generateDetailedReportBundle,

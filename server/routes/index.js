@@ -1,0 +1,14 @@
+'use strict';
+// Every router declares full /api/... paths and is mounted at the root.
+const { Router } = require('express');
+
+const router = Router();
+router.use(require('./auth'));
+router.use(require('./readings'));
+router.use(require('./orders'));
+router.use(require('./notifications'));
+router.use(require('./consultations'));
+router.use(require('./content'));
+router.use(require('./admin'));
+
+module.exports = router;

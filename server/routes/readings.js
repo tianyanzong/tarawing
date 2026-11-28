@@ -1,0 +1,54 @@
+'use strict';
+// Free basic draw/chart, no login required. Login required for the report
+// pipeline (free simple report -> paid detailed report -> paid Deep Insights).
+const { Router } = require('express');
+const { optAuth, requireActive } = require('../middlewares/auth');
+const { validate } = require('../middlewares/validate');
+const { S } = require('../schemas');
+const readings = require('../services/readingService');
+const { ah, readPage } = require('../utils/http');
+
+const router = Router();
+
+router.post('/api/readings', optAuth, validate(S.createReading), ah(async (req, res) => {
+  res.status(201).json({ data: await readings.createReading(req.body, req.uid || null) });
+}));
+
+router.get('/api/readings', requireActive, ah(async (req, res) => {
+  res.json({ data: await readings.listReadings(req.user.id, readPage(req)) });
+}));
+
+router.get('/api/readings/:id', optAuth, ah(async (req, res) => {
+  res.json({ data: await readings.getReadingView(req.params.id, req.uid) });
+}));
+
+router.delete('/api/readings/:id', requireActive, ah(async (req, res) => {
+  await readings.deleteReading(req.params.id, req.user.id);
+  res.json({ data: { deleted: true } });
+}));
+
+router.post('/api/readings/:id/simple-report', optAuth, ah(async (req, res) => {
+  res.json({ data: await readings.getSimpleReport(req.params.id, req.uid) });
+}));
+
+router.post('/api/readings/:id/detail/skip-payment', requireActive, ah(async (req, res) => {
+  res.json({ data: await readings.skipDetailPayment(req.params.id, req.user.id) });
+}));
+
+// Paid reports can be exported independently of their text rendering.
+router.get('/api/readings/:id/export-pdf', requireActive, validate(S.exportPdfQuery, 'query'), ah(async (req, res) => {
+  const pdf = await readings.preparePdfExport(req.params.id, req.user.id, req.query.tier);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${pdf.filename}"`);
+  pdf.render().pipe(res);
+}));
+
+router.post('/api/readings/:id/share', requireActive, ah(async (req, res) => {
+  res.json({ data: { shareKey: await readings.shareReading(req.params.id, req.user.id) } });
+}));
+
+router.get('/api/share/:key', ah(async (req, res) => {
+  res.json({ data: await readings.getSharedReading(req.params.key) });
+}));
+
+module.exports = router;

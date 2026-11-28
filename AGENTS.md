@@ -72,17 +72,25 @@ screenshots included.
   `lib/` helper rather than growing the component further.
 
 ### 2. Backend (Express)
-- **Everything currently lives in `server/server.js`** as route
-  handlers, mirroring the reference project's monolithic style — this is
-  a deliberate choice for a project this size, not an oversight. Business
-  logic that isn't trivial belongs in `server/services/` (card drawing,
-  astrology calculation, AI reading generation, payment simulation), not
-  inlined in the route handler.
-- **Async error handling.** Every route is wrapped in the `ah()` helper
-  at the top of `server.js`, which forwards rejected promises to the
-  Express error handler. Never write a bare `async (req, res) => {}` route
-  without wrapping it — an unhandled rejection in an unwrapped route can
-  crash the process.
+- **Three layers, one direction:** `routes/` → `services/` →
+  `repositories/`. Routes handle HTTP only (middleware, status codes,
+  response shape) and never require `db` or a repository. Services hold
+  business rules, know nothing about Express, and throw
+  `HttpError(status, message)` for expected failures. Repositories hold
+  the SQL, take the database handle as their first argument (so a `tx`
+  handle works), and require nothing above them. `server.js` only guards
+  the environment, prepares the database and listens; `app.js` assembles
+  Express. `test/layering.test.js` enforces these rules. (`auditService`,
+  `authTokenService` and `paymentService` predate the split and still
+  contain their own SQL.)
+- **New routes** go in the matching file under `routes/` with the full
+  `/api/...` path, and need an entry in the route table of
+  `test/routes.integration.test.js`.
+- **Async error handling.** Every async route is wrapped in `ah()` from
+  `utils/http.js`, which forwards rejected promises to the Express error
+  handler. Never write a bare `async (req, res) => {}` route without
+  wrapping it — an unhandled rejection in an unwrapped route can crash
+  the process.
 - **Validation before logic.** Every route that accepts a body validates
   it with `validate(S.someSchema)` from `server/schemas/index.js` before
   the handler runs. Add a schema there for any new input shape.

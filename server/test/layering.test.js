@@ -1,0 +1,53 @@
+'use strict';
+// Enforces the dependency direction: routes -> services -> repositories.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+
+function sources(directory) {
+  return fs.readdirSync(path.join(root, directory), { recursive: true })
+    .filter((file) => file.endsWith('.js'))
+    .map((file) => path.join(directory, file));
+}
+
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const requiresOf = (file) => [...read(file).matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]);
+
+function assertNoRequire(directory, forbidden) {
+  for (const file of sources(directory)) {
+    for (const dependency of requiresOf(file)) {
+      assert.ok(!forbidden.test(dependency), `${file} must not require ${dependency}`);
+    }
+  }
+}
+
+test('routes only talk HTTP: no database, repositories or SQL', () => {
+  assert.ok(sources('routes').length > 0);
+  assertNoRequire('routes', /(^|\/)(db|repositories)(\/|$)/);
+  for (const file of sources('routes')) {
+    assert.doesNotMatch(read(file), /\b(SELECT .+ FROM|INSERT INTO|UPDATE \w+ SET|DELETE FROM)\b/, file);
+  }
+});
+
+test('services know nothing about Express or routes', () => {
+  assertNoRequire('services', /^express$|(^|\/)routes(\/|$)/);
+});
+
+test('services keep SQL in repositories', () => {
+  // These predate the split and own their tables' SQL.
+  const existing = new Set(['auditService.js', 'authTokenService.js', 'paymentService.js'].map((f) => path.join('services', f)));
+  for (const file of sources('services').filter((f) => !existing.has(f))) {
+    assert.doesNotMatch(read(file), /\b(SELECT .+ FROM|INSERT INTO|UPDATE \w+ SET|DELETE FROM)\b/, file);
+  }
+});
+
+test('repositories depend on nothing above them', () => {
+  assertNoRequire('repositories', /(^|\/)(services|routes|middlewares)(\/|$)/);
+});
+
+test('server.js only boots the app', () => {
+  assert.doesNotMatch(read('server.js'), /\bapp\.(get|post|put|delete|use)\(/);
+});

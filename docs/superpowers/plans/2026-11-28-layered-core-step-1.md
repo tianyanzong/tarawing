@@ -33,19 +33,19 @@
 
 **Interfaces:** Produces `startApiServer(connectionString)` → `{ call(method, path, { token, body }), database, stop() }`. It spawns `node server.js`, so it is independent of internal structure.
 
-- [ ] Write a route table of `[method, path, guard]` with guards `public | optional | user | active | admin | super | perm:<domain>`.
-- [ ] Assert: protected routes return 401 without a token; `perm:`/`super` routes return 403 for an admin without permission; `active` routes return 403 for a banned user.
-- [ ] Walk the user, payment and admin flows; assert that every table entry was called.
-- [ ] When `ROUTE_TRANSCRIPT=<file>` is set, write status and normalized body of each call.
-- [ ] Run against the unchanged server. Expected: PASS. Save a transcript as the baseline.
-- [ ] Commit.
+- [x] Write a route table of `[method, path, guard]` with guards `public | optional | user | active | admin | super | perm:<domain>`.
+- [x] Assert: protected routes return 401 without a token; `perm:`/`super` routes return 403 for an admin without permission; `active` routes return 403 for a banned user.
+- [x] Walk the user, payment and admin flows; assert that every table entry was called.
+- [x] When `ROUTE_TRANSCRIPT=<file>` is set, write status and normalized body of each call.
+- [x] Run against the unchanged server. Expected: PASS. Save a transcript as the baseline.
+- [x] Commit.
 
 ### Task 2: Layering test
 
 **Files:** Create `server/test/layering.test.js`
 
-- [ ] Assert `routes/` exists and its files require neither `db` nor `repositories`; `services/` require neither `express` nor `routes`; `repositories/` require neither `services` nor `routes`; no SQL keywords in `routes/`; `server.js` declares no routes.
-- [ ] Run. Expected: FAIL (`routes/` missing). Commit together with Task 3.
+- [x] Assert `routes/` exists and its files require neither `db` nor `repositories`; `services/` require neither `express` nor `routes`; `repositories/` require neither `services` nor `routes`; no SQL keywords in `routes/`; `server.js` declares no routes.
+- [x] Run. Expected: FAIL (`routes/` missing). Commit together with Task 3.
 
 ### Task 3: Move code into layers
 
@@ -63,13 +63,13 @@
 - `app.js`: `createApp()` returns the configured Express app without listening.
 - Routers declare full `/api/...` paths and are mounted at the root, so matching and `req.path` are unchanged.
 
-- [ ] Move code; run route and layering tests. Expected: PASS.
-- [ ] Re-record the transcript; `diff` against the baseline. Expected: no differences.
-- [ ] Run `npm test` and `npm run build`. Expected: PASS.
-- [ ] Commit.
+- [x] Move code; run route and layering tests. Expected: PASS.
+- [x] Re-record the transcript; `diff` against the baseline. Expected: no differences.
+- [x] Run `npm test` and `npm run build`. Expected: PASS.
+- [x] Commit.
 
 ### Task 4: Documentation
 
 **Files:** Modify `AGENTS.md` (backend rules), `README.md` (layout), `docs/PROGRESS.md` (batch entry, findings)
 
-- [ ] Replace the single-file guidance with the layer rules. Commit.
+- [x] Replace the single-file guidance with the layer rules. Commit.

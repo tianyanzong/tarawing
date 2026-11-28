@@ -850,7 +850,22 @@ promise. Corrected:
 - [x] Added unit and browser coverage for structured audit events, monitor query
       validation, email-error visibility, navigation order, and filters.
 
+## Batch 51 — Layered refactor, step 0: Ascendant fix and birth-data validation (DONE)
+- [x] Wrote the refactor design in
+      `docs/superpowers/specs/2026-11-28-layered-core-refactor-design.md`.
+- [x] Fixed `ascendantLongitude()`, which returned the Descendant: every
+      Ascendant computed before this batch is 180° off.
+- [x] `createReading` now rejects impossible birth dates, non-`HH:mm` times,
+      and fractional or out-of-range UTC offsets with a 400. Unparseable dates
+      and times previously threw a `RangeError` inside the chart calculation.
+- [x] Added a horizon-geometry test for the Ascendant and schema tests. Server
+      suite: 65 pass, 1 skipped (PostgreSQL integration, no
+      `TEST_DATABASE_URL` in this run).
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
+- `astrology_natal` readings saved before Batch 51 still hold the wrong
+  Ascendant, as do any reports, AI prompts, and PDFs built from them. No data
+  has been recomputed.
 - Mercury–Saturn planetary positions: not implemented (Sun/Moon/Ascendant only)
 - Payment: manual QR methods with admin verification only; no automatic bank
   or payment-provider confirmation feed

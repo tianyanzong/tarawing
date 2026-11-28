@@ -100,6 +100,21 @@ const smtpSettings = z.object({
   }
 });
 
+// Round-tripping through Date rejects impossible dates such as 1992-02-30,
+// which Date.UTC would otherwise silently roll into the next month.
+const calendarDate = z.string().refine((value) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year
+    && date.getUTCMonth() === month - 1
+    && date.getUTCDate() === day;
+}, { message: 'Birth date must be a real date in YYYY-MM-DD format.' });
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Birth time must be HH:mm (24-hour).');
+// Real-world UTC offsets span UTC-12:00 to UTC+14:00.
+const utcOffsetMinutes = z.number().int().min(-720).max(840);
+
 const S = {
   register: z.object({
     name: z.string().min(1).max(80),
@@ -164,12 +179,12 @@ const S = {
     // spreads each have exactly one correct deck, enforced server-side in
     // cardService.SPREAD_DECK — never client-selectable.
     // Astrology natal chart
-    birthDate: z.string().optional(),   // YYYY-MM-DD
-    birthTime: z.string().optional(),   // HH:mm
+    birthDate: calendarDate.optional(),
+    birthTime: clockTime.optional(),
     birthPlace: z.string().optional(),
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
-    timezoneOffsetMinutes: z.number().optional(),
+    timezoneOffsetMinutes: utcOffsetMinutes.optional(),
   }),
 
   // tier, not productCode: the price is looked up server-side from the

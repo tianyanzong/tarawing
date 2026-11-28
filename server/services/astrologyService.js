@@ -87,8 +87,9 @@ function greenwichMeanSiderealTime(jd, T) {
 
 function ascendantLongitude(lstDeg, latDeg, epsDeg) {
   const lst = lstDeg * RAD, lat = latDeg * RAD, eps = epsDeg * RAD;
-  const y = -Math.cos(lst);
-  const x = Math.sin(lst) * Math.cos(eps) + Math.tan(lat) * Math.sin(eps);
+  // Signs matter: negating both terms yields the Descendant, 180° away.
+  const y = Math.cos(lst);
+  const x = -(Math.sin(lst) * Math.cos(eps) + Math.tan(lat) * Math.sin(eps));
   return norm360(Math.atan2(y, x) * DEG);
 }
 

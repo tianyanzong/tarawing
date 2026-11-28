@@ -1,0 +1,128 @@
+'use strict';
+// Boots the real API (`node server.js`) against a throwaway PostgreSQL schema,
+// so HTTP tests stay independent of how the server is organised internally.
+const { spawn } = require('node:child_process');
+const net = require('node:net');
+const path = require('node:path');
+
+const SERVER_DIR = path.join(__dirname, '..', '..');
+const JWT_SECRET = 'route-test-jwt-secret';
+const SUPER_ADMIN = { username: 'route-super', password: 'route-super-password' };
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once('error', reject);
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+function waitUntilListening(child) {
+  return new Promise((resolve, reject) => {
+    let output = '';
+    const timer = setTimeout(() => reject(new Error(`API did not start in time:\n${output}`)), 90000);
+    const collect = (chunk) => {
+      output += chunk;
+      if (output.includes('Tarawing API listening')) {
+        clearTimeout(timer);
+        resolve();
+      }
+    };
+    child.stdout.on('data', collect);
+    child.stderr.on('data', collect);
+    child.once('exit', (code) => {
+      clearTimeout(timer);
+      reject(new Error(`API exited with ${code} before listening:\n${output}`));
+    });
+  });
+}
+
+async function startApiServer(connectionString) {
+  const url = new URL(connectionString);
+  if (!url.pathname.endsWith('_test')) {
+    throw new Error('TEST_DATABASE_URL must point to a database whose name ends with _test.');
+  }
+  const { Client } = require('pg');
+  const client = new Client({ connectionString });
+  await client.connect();
+  const schema = `tarawing_routes_${process.pid}_${Date.now()}`;
+  await client.query(`CREATE SCHEMA "${schema}"`);
+  await client.query('SELECT set_config($1,$2,false)', ['search_path', schema]);
+
+  const database = {
+    all: async (sql, params = []) => (await client.query(sql, params)).rows,
+    one: async (sql, params = []) => (await client.query(sql, params)).rows[0] || null,
+    run: (sql, params = []) => client.query(sql, params),
+  };
+
+  url.searchParams.set('options', `-c search_path=${schema}`);
+  const port = await freePort();
+  let child;
+
+  async function stop() {
+    if (child && child.exitCode === null) {
+      const exited = new Promise((resolve) => child.once('exit', resolve));
+      child.kill();
+      await exited;
+    }
+    await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+    await client.end();
+  }
+
+  try {
+    child = spawn(process.execPath, ['server.js'], {
+      cwd: SERVER_DIR,
+      env: {
+        ...process.env,
+        DATABASE_URL: url.toString(),
+        PORT: String(port),
+        NODE_ENV: 'development',
+        DB_REINIT: 'false',
+        JWT_SECRET,
+        SETTINGS_ENCRYPTION_KEY: 'route-test-settings-key',
+        ADMIN_USERNAME: SUPER_ADMIN.username,
+        ADMIN_TOKEN: SUPER_ADMIN.password,
+        ALLOWED_ORIGIN: '*',
+        LOG_HTTP: 'false',
+        LOG_FORMAT: 'text',
+      },
+    });
+    await waitUntilListening(child);
+    const isolated = await database.one('SELECT to_regclass($1) AS name', [`${schema}.users`]);
+    if (!isolated.name) throw new Error('API did not create its tables in the temporary schema.');
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+
+  async function call(method, route, { token, body } = {}) {
+    const headers = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const response = await fetch(`http://127.0.0.1:${port}${route}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const type = response.headers.get('content-type') || '';
+    if (type.includes('application/json')) {
+      return { status: response.status, body: await response.json() };
+    }
+    const bytes = Buffer.from(await response.arrayBuffer());
+    return {
+      status: response.status,
+      body: {
+        contentType: type,
+        contentDisposition: response.headers.get('content-disposition'),
+        magic: bytes.subarray(0, 4).toString('latin1'),
+      },
+    };
+  }
+
+  return { call, database, stop };
+}
+
+module.exports = { JWT_SECRET, SUPER_ADMIN, startApiServer };

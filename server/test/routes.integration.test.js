@@ -1,0 +1,553 @@
+'use strict';
+// Behaviour of every API route: guards, main flows and key errors.
+// Set ROUTE_TRANSCRIPT=<file> to also dump normalized responses, which can be
+// diffed before and after a refactor.
+require('dotenv').config({ quiet: true });
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const test = require('node:test');
+const jwt = require('jsonwebtoken');
+const { JWT_SECRET, SUPER_ADMIN, startApiServer } = require('./support/apiServer');
+
+const connectionString = process.env.TEST_DATABASE_URL;
+const routeTest = connectionString ? test : test.skip;
+
+const DOMAINS = ['users', 'orders', 'readings', 'consults', 'settings', 'content'];
+
+// [method, path, guard]
+const ROUTES = [
+  ['POST', '/api/auth/register', 'public'],
+  ['POST', '/api/auth/login', 'public'],
+  ['GET', '/api/auth/me', 'user'],
+  ['PUT', '/api/auth/me', 'active'],
+  ['POST', '/api/auth/change-password', 'active'],
+  ['POST', '/api/auth/forgot-password', 'public'],
+  ['POST', '/api/auth/reset-password', 'public'],
+  ['POST', '/api/auth/verify-email', 'public'],
+  ['POST', '/api/auth/resend-verification', 'public'],
+  ['POST', '/api/readings', 'optional'],
+  ['GET', '/api/readings', 'active'],
+  ['GET', '/api/readings/:id', 'optional'],
+  ['DELETE', '/api/readings/:id', 'active'],
+  ['POST', '/api/readings/:id/simple-report', 'optional'],
+  ['POST', '/api/readings/:id/detail/skip-payment', 'active'],
+  ['GET', '/api/readings/:id/export-pdf', 'active'],
+  ['POST', '/api/readings/:id/share', 'active'],
+  ['GET', '/api/share/:key', 'public'],
+  ['GET', '/api/pricing', 'public'],
+  ['GET', '/api/orders', 'active'],
+  ['POST', '/api/orders', 'active'],
+  ['GET', '/api/orders/:id', 'active'],
+  ['POST', '/api/orders/:id/submit-payment', 'active'],
+  ['POST', '/api/payments/notify/:channel', 'public'],
+  ['POST', '/api/orders/:id/refund', 'active'],
+  ['GET', '/api/notifications', 'active'],
+  ['GET', '/api/notifications/unread-count', 'active'],
+  ['POST', '/api/notifications/:id/read', 'active'],
+  ['POST', '/api/consultations', 'optional'],
+  ['GET', '/api/consultations', 'user'],
+  ['GET', '/api/library', 'public'],
+  ['GET', '/api/library/:slug', 'public'],
+  ['GET', '/api/faq', 'public'],
+  ['GET', '/api/settings', 'public'],
+  ['GET', '/api/payment-methods', 'public'],
+  ['POST', '/api/admin/login', 'public'],
+  ['GET', '/api/admin/me', 'admin'],
+  ['GET', '/api/admin/admins', 'super'],
+  ['POST', '/api/admin/admins', 'super'],
+  ['DELETE', '/api/admin/admins/:id', 'super'],
+  ['GET', '/api/admin/stats', 'admin'],
+  ['GET', '/api/admin/users', 'perm:users'],
+  ['POST', '/api/admin/users/:id/role', 'perm:users'],
+  ['DELETE', '/api/admin/users/:id', 'perm:users'],
+  ['POST', '/api/admin/users/:id/contact', 'perm:users'],
+  ['GET', '/api/admin/orders', 'perm:orders'],
+  ['DELETE', '/api/admin/orders/:id', 'perm:orders'],
+  ['POST', '/api/admin/orders/:id/restore', 'perm:orders'],
+  ['POST', '/api/admin/orders/:id/verify-payment', 'perm:orders'],
+  ['POST', '/api/admin/orders/:id/reject-payment', 'perm:orders'],
+  ['GET', '/api/admin/readings', 'perm:readings'],
+  ['GET', '/api/admin/readings/:id', 'perm:readings'],
+  ['GET', '/api/admin/deep-insights-queue', 'perm:readings,orders'],
+  ['POST', '/api/admin/readings/:id/deep-insights/generate-ai', 'perm:readings,orders'],
+  ['POST', '/api/admin/readings/:id/deep-insights/save-manual', 'perm:readings,orders'],
+  ['POST', '/api/admin/readings/:id/notes', 'perm:readings'],
+  ['GET', '/api/admin/consultations', 'perm:consults'],
+  ['POST', '/api/admin/consultations/:id/reply', 'perm:consults'],
+  ['GET', '/api/admin/settings', 'perm:settings'],
+  ['PUT', '/api/admin/settings', 'perm:settings'],
+  ['POST', '/api/admin/settings/smtp/test', 'perm:settings'],
+  ['GET', '/api/admin/audit-logs', 'perm:settings'],
+  ['GET', '/api/admin/monitor', 'admin'],
+  ['GET', '/api/admin/articles', 'perm:content'],
+  ['POST', '/api/admin/articles', 'perm:content'],
+  ['DELETE', '/api/admin/articles/:id', 'perm:content'],
+  ['GET', '/api/admin/faq', 'perm:content'],
+  ['POST', '/api/admin/faq', 'perm:content'],
+  ['DELETE', '/api/admin/faq/:id', 'perm:content'],
+];
+
+const matchers = ROUTES.map(([method, route]) => ({
+  key: `${method} ${route}`,
+  method,
+  pattern: new RegExp(`^${route.replace(/:[a-z]+/gi, '[^/]+')}$`),
+}));
+
+const concretePath = (route) => route.replace(/:[a-z]+/gi, 'missing');
+
+const FIXED_CARDS = [
+  { position: 'Past', card: { name: 'The Fool', meaning: 'A new beginning.', reversed: false, arcana: 'major', num: 0 } },
+  { position: 'Present', card: { name: 'The Tower', meaning: 'Sudden change.', reversed: true, arcana: 'major', num: 16 } },
+  { position: 'Future', card: { name: 'The Star', meaning: 'Hope returns.', reversed: false, arcana: 'major', num: 17 } },
+];
+
+// Replaces values that legitimately differ between two runs.
+function normalize(value, key = '') {
+  if (Array.isArray(value)) {
+    const items = value.map((entry) => normalize(entry));
+    if (key === 'cards') return `<${items.length} cards>`;
+    if (key === 'readingsByType' || items.every((item) => item && (item.slug || item.action))) {
+      return items.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+    }
+    return items;
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, normalize(v, k)]));
+  }
+  if (typeof value !== 'string') return value;
+  if (key === 'nextCursor') return '<cursor>';
+  return value
+    .replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '<jwt>')
+    .replace(/\b(usr|rd|ord|adm|ntf|cns|art|faq|log|shr|tok)_[0-9a-f]{20}\b/g, '<$1>')
+    .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/g, '<ts>');
+}
+
+routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, async (t) => {
+  const api = await startApiServer(connectionString);
+  t.after(() => api.stop());
+  const { database } = api;
+  const { createAuthToken } = require('../services/authTokenService');
+
+  const hit = new Set();
+  const transcript = [];
+
+  async function call(method, route, options) {
+    const bare = route.split('?')[0];
+    const matched = matchers.find((m) => m.method === method && m.pattern.test(bare));
+    if (matched) hit.add(matched.key);
+    const response = await api.call(method, route, options);
+    transcript.push({
+      request: normalize(`${method} ${route}`).replace(/cursor=[\w-]+/, 'cursor=<cursor>'),
+      status: response.status,
+      body: normalize(response.body),
+    });
+    return response;
+  }
+
+  async function expect(status, method, route, options) {
+    const response = await call(method, route, options);
+    assert.equal(
+      response.status, status,
+      `${method} ${route} -> ${response.status} ${JSON.stringify(response.body)}`,
+    );
+    return response.body.data === undefined ? response.body : response.body.data;
+  }
+
+  const userToken = (id) => jwt.sign({ kind: 'user', id }, JWT_SECRET, { expiresIn: '1h' });
+  const adminToken = (admin) => jwt.sign(
+    { kind: 'admin', id: admin.id, username: admin.username, role: admin.role },
+    JWT_SECRET, { expiresIn: '1h' },
+  );
+
+  // ── Accounts used throughout ─────────────────────────────────────
+  const superLogin = await expect(200, 'POST', '/api/admin/login', { body: SUPER_ADMIN });
+  const root = superLogin.token;
+  await expect(401, 'POST', '/api/admin/login', { body: { username: SUPER_ADMIN.username, password: 'wrong' } });
+
+  const scoped = {};
+  for (const domain of [...DOMAINS, 'none']) {
+    const admin = await expect(201, 'POST', '/api/admin/admins', {
+      token: root,
+      body: {
+        username: `only-${domain}`, password: 'scoped-password', role: 'admin',
+        permissions: domain === 'none' ? [] : [domain],
+      },
+    });
+    scoped[domain] = adminToken(admin);
+  }
+
+  const alice = await expect(201, 'POST', '/api/auth/register', {
+    body: { name: 'Alice', email: 'Alice@example.test', password: 'alice-password' },
+  });
+  assert.equal(alice.verificationRequired, false);
+  let aliceToken = alice.token;
+
+  const banned = await expect(201, 'POST', '/api/auth/register', {
+    body: { name: 'Banned', email: 'banned@example.test', password: 'banned-password' },
+  });
+  await expect(200, 'POST', `/api/admin/users/${banned.user.id}/role`, { token: root, body: { role: 'banned_temp' } });
+  const bannedToken = userToken(banned.user.id);
+
+  await t.test('guards', async () => {
+    for (const [method, route, guard] of ROUTES) {
+      const url = concretePath(route);
+      const options = method === 'GET' || method === 'DELETE' ? {} : { body: {} };
+      const label = `${method} ${route} (${guard})`;
+      if (guard === 'public' || guard === 'optional') continue;
+
+      assert.equal((await call(method, url, options)).status, 401, `${label} without a token`);
+
+      if (guard === 'user' || guard === 'active') {
+        assert.equal((await call(method, url, { ...options, token: root })).status, 401, `${label} with an admin token`);
+        const status = (await call(method, url, { ...options, token: bannedToken })).status;
+        if (guard === 'active') assert.equal(status, 403, `${label} as a banned user`);
+        else assert.ok(![401, 403].includes(status), `${label} as a banned user got ${status}`);
+        continue;
+      }
+
+      assert.equal((await call(method, url, { ...options, token: aliceToken })).status, 401, `${label} with a user token`);
+      if (guard === 'admin') {
+        const status = (await call(method, url, { ...options, token: scoped.none })).status;
+        assert.ok(![401, 403].includes(status), `${label} as any admin got ${status}`);
+        continue;
+      }
+      assert.equal((await call(method, url, { ...options, token: scoped.none })).status, 403, `${label} without permissions`);
+      if (guard === 'super') continue;
+
+      const allowed = guard.slice('perm:'.length).split(',');
+      for (const domain of DOMAINS) {
+        const status = (await call(method, url, { ...options, token: scoped[domain] })).status;
+        if (allowed.includes(domain)) assert.ok(![401, 403].includes(status), `${label} as ${domain} got ${status}`);
+        else assert.equal(status, 403, `${label} as ${domain}`);
+      }
+    }
+  });
+
+  await t.test('accounts', async () => {
+    await expect(409, 'POST', '/api/auth/register', {
+      body: { name: 'Again', email: 'alice@example.test', password: 'alice-password' },
+    });
+    await expect(200, 'POST', '/api/auth/login', { body: { email: 'alice@example.test', password: 'alice-password' } });
+    await expect(401, 'POST', '/api/auth/login', { body: { email: 'alice@example.test', password: 'nope' } });
+    await expect(403, 'POST', '/api/auth/login', { body: { email: 'banned@example.test', password: 'banned-password' } });
+
+    await expect(200, 'GET', '/api/auth/me', { token: aliceToken });
+    await expect(400, 'PUT', '/api/auth/me', { token: aliceToken, body: {} });
+    const renamed = await expect(200, 'PUT', '/api/auth/me', { token: aliceToken, body: { name: 'Alice B' } });
+    assert.equal(renamed.name, 'Alice B');
+    await expect(409, 'PUT', '/api/auth/me', { token: aliceToken, body: { email: 'demo@tarawing.app' } });
+    const moved = await expect(200, 'PUT', '/api/auth/me', { token: aliceToken, body: { email: 'alice2@example.test' } });
+    assert.equal(moved.emailVerifiedAt, null);
+
+    await expect(401, 'POST', '/api/auth/change-password', {
+      token: aliceToken, body: { currentPassword: 'nope', newPassword: 'alice-password-2' },
+    });
+    await expect(200, 'POST', '/api/auth/change-password', {
+      token: aliceToken, body: { currentPassword: 'alice-password', newPassword: 'alice-password-2' },
+    });
+
+    await expect(200, 'POST', '/api/auth/forgot-password', { body: { email: 'nobody@example.test' } });
+    await expect(400, 'POST', '/api/auth/reset-password', {
+      body: { token: 'x'.repeat(64), newPassword: 'alice-password-3' },
+    });
+    const reset = await createAuthToken(database, alice.user.id, 'password_reset');
+    await expect(200, 'POST', '/api/auth/reset-password', {
+      body: { token: reset.token, newPassword: 'alice-password-3' },
+    });
+
+    await expect(400, 'POST', '/api/auth/verify-email', { body: { token: 'x'.repeat(64) } });
+    const verification = await createAuthToken(database, alice.user.id, 'email_verification');
+    await expect(200, 'POST', '/api/auth/verify-email', { body: { token: verification.token } });
+    await expect(200, 'POST', '/api/auth/resend-verification', { body: { email: 'alice2@example.test' } });
+  });
+
+  let spreadId;
+  let natalId;
+
+  await t.test('readings', async () => {
+    await expect(400, 'POST', '/api/readings', { body: { type: 'nonsense' } });
+    await expect(400, 'POST', '/api/readings', { body: { type: 'astrology_natal' } });
+    await expect(400, 'POST', '/api/readings', { body: { type: 'astrology_natal', birthDate: '1992-02-30' } });
+    const natal = await expect(201, 'POST', '/api/readings', {
+      body: {
+        type: 'astrology_natal', birthDate: '1992-04-18', birthTime: '08:30',
+        latitude: -33.8688, longitude: 151.2093, timezoneOffsetMinutes: 600,
+      },
+    });
+    natalId = natal.id;
+    assert.equal(natal.resultBasic.ascendant.sign, 'Taurus');
+    const tarot = await expect(201, 'POST', '/api/readings', { body: { type: 'tarot' } });
+    assert.equal(tarot.resultBasic.cards.length, 1);
+    const spread = await expect(201, 'POST', '/api/readings', {
+      token: aliceToken, body: { type: 'holy_triangle', question: 'Should I change jobs?' },
+    });
+    spreadId = spread.id;
+    assert.equal(spread.resultBasic.cards.length, 3);
+    // Pin the cards so every report derived from them is reproducible.
+    await database.run('UPDATE readings SET result_basic=$1 WHERE id=$2', [
+      JSON.stringify({ ...spread.resultBasic, cards: FIXED_CARDS }), spreadId,
+    ]);
+
+    await expect(200, 'GET', `/api/readings/${natalId}`);
+    await expect(200, 'GET', `/api/readings/${spreadId}`, { token: aliceToken });
+    await expect(403, 'GET', `/api/readings/${spreadId}`);
+    await expect(404, 'GET', '/api/readings/missing');
+
+    const page = await expect(200, 'GET', '/api/readings?limit=1', { token: aliceToken });
+    assert.equal(page.items.length, 1);
+    await expect(400, 'GET', '/api/readings?cursor=broken', { token: aliceToken });
+
+    const anonymous = await expect(200, 'POST', `/api/readings/${natalId}/simple-report`);
+    assert.equal(anonymous.saved, false);
+    await expect(403, 'POST', `/api/readings/${spreadId}/simple-report`);
+    await expect(404, 'POST', '/api/readings/missing/simple-report');
+    const saved = await expect(200, 'POST', `/api/readings/${spreadId}/simple-report`, { token: aliceToken });
+    assert.equal(saved.saved, true);
+    await expect(200, 'POST', `/api/readings/${spreadId}/simple-report`, { token: aliceToken });
+
+    const share = await expect(200, 'POST', `/api/readings/${spreadId}/share`, { token: aliceToken });
+    await expect(200, 'GET', `/api/share/${share.shareKey}`);
+    await expect(404, 'GET', '/api/share/missing');
+    await expect(404, 'POST', '/api/readings/missing/share', { token: aliceToken });
+
+    await expect(402, 'GET', `/api/readings/${spreadId}/export-pdf`, { token: aliceToken });
+    await expect(402, 'GET', `/api/readings/${spreadId}/export-pdf?tier=deep_insights`, { token: aliceToken });
+    await expect(400, 'GET', `/api/readings/${spreadId}/export-pdf?tier=gold`, { token: aliceToken });
+    await expect(404, 'GET', '/api/readings/missing/export-pdf', { token: aliceToken });
+
+    await expect(404, 'DELETE', '/api/readings/missing', { token: aliceToken });
+    await expect(200, 'DELETE', `/api/readings/${tarot.id}`, { token: aliceToken });
+    await expect(404, 'GET', `/api/readings/${tarot.id}`);
+  });
+
+  await t.test('settings and public content', async () => {
+    const invalid = [
+      { paymentMethods: [{ id: 'qr1', name: 'QR', enabled: true, order: 0 }] },
+      { aiMechanism: { autoGenerateOnPayment: true, endpoints: [{ id: 'ai1', name: 'AI', adapter: 'anthropic', model: 'm', enabled: true, order: 0 }] } },
+      { requireEmailVerification: true },
+      { emailTemplates: [] },
+      { pdfTemplates: [] },
+    ];
+    for (const body of invalid) await expect(400, 'PUT', '/api/admin/settings', { token: root, body });
+
+    const current = await expect(200, 'GET', '/api/admin/settings', { token: root });
+    for (const field of ['emailTemplates', 'pdfTemplates']) {
+      const [first] = current[field];
+      await expect(400, 'PUT', '/api/admin/settings', { token: root, body: { [field]: [first, first] } });
+    }
+    const freeform = {
+      id: 'free1', name: 'Hello', subject: 'Hi', body: 'Hello there',
+      createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-01T00:00:00.000Z',
+    };
+    await expect(400, 'PUT', '/api/admin/settings', { token: root, body: { freeformTemplates: [freeform, freeform] } });
+    await expect(200, 'PUT', '/api/admin/settings', {
+      token: root,
+      body: {
+        siteName: 'Tarawing',
+        paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 5 }],
+        emailTemplates: current.emailTemplates,
+        pdfTemplates: current.pdfTemplates,
+        freeformTemplates: [freeform],
+        aiMechanism: { autoGenerateOnPayment: true, endpoints: [] },
+      },
+    });
+
+    await expect(200, 'GET', '/api/settings');
+    const methods = await expect(200, 'GET', '/api/payment-methods');
+    assert.equal(methods.length, 1);
+    await expect(200, 'GET', '/api/pricing');
+    const library = await expect(200, 'GET', '/api/library');
+    await expect(200, 'GET', `/api/library/${library.map((a) => a.slug).sort()[0]}`);
+    await expect(404, 'GET', '/api/library/missing');
+    await expect(200, 'GET', '/api/faq');
+    await expect(501, 'POST', '/api/payments/notify/bank', { body: {} });
+    await expect(404, 'GET', '/api/nope');
+  });
+
+  await t.test('payments and reports', async () => {
+    await expect(404, 'POST', '/api/readings/missing/detail/skip-payment', { token: aliceToken });
+    await expect(400, 'POST', '/api/orders', { token: aliceToken, body: { readingId: spreadId, tier: 'deep_insights' } });
+    await expect(404, 'POST', '/api/orders', { token: aliceToken, body: { readingId: 'missing', tier: 'detail' } });
+
+    const order = await expect(201, 'POST', '/api/orders', { token: aliceToken, body: { readingId: spreadId, tier: 'detail' } });
+    const reused = await expect(200, 'POST', '/api/orders', { token: aliceToken, body: { readingId: spreadId, tier: 'detail' } });
+    assert.equal(reused.reused, true);
+    await expect(200, 'GET', '/api/orders', { token: aliceToken });
+    await expect(400, 'GET', '/api/orders?cursor=broken', { token: aliceToken });
+    await expect(200, 'GET', `/api/orders/${order.id}`, { token: aliceToken });
+    await expect(404, 'GET', '/api/orders/missing', { token: aliceToken });
+
+    const submit = `/api/orders/${order.id}/submit-payment`;
+    await expect(400, 'POST', submit, { token: aliceToken, body: { paymentMethodId: 'missing' } });
+    await expect(404, 'POST', '/api/orders/missing/submit-payment', { token: aliceToken, body: { paymentMethodId: 'qr1' } });
+    await expect(400, 'POST', `/api/admin/orders/${order.id}/verify-payment`, { token: root });
+    const submitted = await expect(200, 'POST', submit, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
+    assert.equal(submitted.status, 'detail_tobepaid');
+    const again = await expect(200, 'POST', submit, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
+    assert.equal(again.alreadySubmitted, true);
+
+    await expect(404, 'POST', '/api/admin/orders/missing/verify-payment', { token: root });
+    await expect(404, 'POST', '/api/admin/orders/missing/reject-payment', { token: root });
+    await expect(200, 'POST', `/api/admin/orders/${order.id}/reject-payment`, { token: root });
+    await expect(400, 'POST', `/api/admin/orders/${order.id}/reject-payment`, { token: root });
+    const rejected = await expect(200, 'GET', `/api/readings/${spreadId}`, { token: aliceToken });
+    assert.equal(rejected.status, 'detail_unpaid');
+
+    await expect(200, 'POST', submit, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
+    await expect(200, 'POST', `/api/admin/orders/${order.id}/verify-payment`, { token: root });
+    const verified = await expect(200, 'POST', `/api/admin/orders/${order.id}/verify-payment`, { token: root });
+    assert.equal(verified.alreadyVerified, true);
+    await expect(400, 'POST', submit, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
+    await expect(200, 'POST', `/api/readings/${spreadId}/detail/skip-payment`, { token: aliceToken });
+    const pdf = await expect(200, 'GET', `/api/readings/${spreadId}/export-pdf`, { token: aliceToken });
+    assert.equal(pdf.magic, '%PDF');
+
+    await expect(402, 'POST', `/api/admin/readings/${spreadId}/deep-insights/generate-ai`, { token: root });
+    await expect(402, 'POST', `/api/admin/readings/${spreadId}/deep-insights/save-manual`, { token: root, body: { text: 'Too early' } });
+
+    const deep = await expect(201, 'POST', '/api/orders', { token: aliceToken, body: { readingId: spreadId, tier: 'deep_insights' } });
+    await expect(200, 'POST', `/api/orders/${deep.id}/submit-payment`, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
+    await expect(200, 'POST', `/api/admin/orders/${deep.id}/verify-payment`, { token: root });
+    const queue = await expect(200, 'GET', '/api/admin/deep-insights-queue', { token: root });
+    assert.ok(queue.some((row) => row.orderId === deep.id));
+    await expect(404, 'POST', '/api/admin/readings/missing/deep-insights/generate-ai', { token: root });
+    await expect(502, 'POST', `/api/admin/readings/${spreadId}/deep-insights/generate-ai`, { token: root });
+    await expect(400, 'POST', `/api/admin/readings/${spreadId}/deep-insights/save-manual`, { token: root, body: { text: '' } });
+    await expect(404, 'POST', '/api/admin/readings/missing/deep-insights/save-manual', { token: root, body: { text: 'x' } });
+    await expect(200, 'POST', `/api/admin/readings/${spreadId}/deep-insights/save-manual`, { token: root, body: { text: 'Manual insight' } });
+    const view = await expect(200, 'GET', `/api/readings/${spreadId}`, { token: aliceToken });
+    assert.equal(view.deepInsights.report, 'Manual insight');
+    await expect(200, 'GET', `/api/readings/${spreadId}/export-pdf?tier=deep_insights`, { token: aliceToken });
+
+    // An anonymous draw is claimed by the first account that acts on it.
+    const skipped = await expect(200, 'POST', `/api/readings/${natalId}/detail/skip-payment`, { token: aliceToken });
+    assert.equal(skipped.status, 'detail_unpaid');
+    await database.run('UPDATE readings SET ai_prompt=NULL WHERE id=$1', [natalId]);
+    await expect(200, 'GET', `/api/admin/readings/${natalId}`, { token: root });
+
+    // Auto-generation switched off: a verified Deep Insights order only queues.
+    await expect(200, 'PUT', '/api/admin/settings', { token: root, body: { aiMechanism: { autoGenerateOnPayment: false, endpoints: [] } } });
+    const natalDetail = await expect(200, 'POST', '/api/orders', { token: aliceToken, body: { readingId: natalId, tier: 'detail' } });
+    await expect(200, 'POST', `/api/orders/${natalDetail.id}/submit-payment`, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
+    await expect(200, 'POST', `/api/admin/orders/${natalDetail.id}/verify-payment`, { token: root });
+    const natalDeep = await expect(201, 'POST', '/api/orders', { token: aliceToken, body: { readingId: natalId, tier: 'deep_insights' } });
+    await expect(200, 'POST', `/api/orders/${natalDeep.id}/submit-payment`, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
+    await expect(200, 'POST', `/api/admin/orders/${natalDeep.id}/verify-payment`, { token: root });
+
+    await expect(200, 'POST', `/api/orders/${order.id}/refund`, { token: aliceToken });
+    await expect(400, 'POST', `/api/orders/${order.id}/refund`, { token: aliceToken });
+    await expect(404, 'POST', '/api/orders/missing/refund', { token: aliceToken });
+
+    const notices = await expect(200, 'GET', '/api/notifications', { token: aliceToken });
+    const unread = await expect(200, 'GET', '/api/notifications/unread-count', { token: aliceToken });
+    assert.equal(unread.count, notices.length);
+    await expect(200, 'POST', `/api/notifications/${notices[0].id}/read`, { token: aliceToken });
+    await expect(200, 'GET', '/api/notifications/unread-count', { token: aliceToken });
+  });
+
+  await t.test('admin management', async () => {
+    await expect(200, 'GET', '/api/admin/me', { token: root });
+    await expect(200, 'GET', '/api/admin/stats', { token: root });
+    const admins = await expect(200, 'GET', '/api/admin/admins', { token: root });
+    await expect(409, 'POST', '/api/admin/admins', { token: root, body: { username: 'only-none', password: 'scoped-password' } });
+    const me = admins.find((a) => a.username === SUPER_ADMIN.username);
+    await expect(400, 'DELETE', `/api/admin/admins/${me.id}`, { token: root });
+    const spare = admins.find((a) => a.username === 'only-none');
+    await expect(200, 'DELETE', `/api/admin/admins/${spare.id}`, { token: root });
+
+    await expect(200, 'GET', '/api/admin/users?q=Alice', { token: root });
+    await expect(400, 'GET', '/api/admin/users?cursor=broken', { token: root });
+    await expect(400, 'POST', `/api/admin/users/${banned.user.id}/role`, { token: root, body: { role: 'king' } });
+    await expect(404, 'POST', '/api/admin/users/missing/contact', { token: root, body: { subject: 's', body: 'b' } });
+    await expect(400, 'POST', `/api/admin/users/${alice.user.id}/contact`, { token: root, body: { subject: 's', body: 'b' } });
+    await expect(400, 'POST', '/api/admin/settings/smtp/test', { token: root, body: { to: 'a@example.test' } });
+
+    const orders = await expect(200, 'GET', '/api/admin/orders?status=paid&limit=2', { token: root });
+    await expect(400, 'GET', '/api/admin/orders?cursor=broken', { token: root });
+    await expect(200, 'DELETE', `/api/admin/orders/${orders.items[0].id}`, { token: root });
+    await expect(200, 'POST', `/api/admin/orders/${orders.items[0].id}/restore`, { token: root });
+
+    await expect(200, 'GET', '/api/admin/readings?type=holy_triangle', { token: root });
+    await expect(400, 'GET', '/api/admin/readings?cursor=broken', { token: root });
+    await expect(404, 'GET', '/api/admin/readings/missing', { token: root });
+    await expect(200, 'POST', `/api/admin/readings/${spreadId}/notes`, { token: root, body: { notes: 'Checked' } });
+    await expect(200, 'GET', `/api/admin/readings/${spreadId}`, { token: root });
+
+    await expect(400, 'POST', '/api/consultations', { body: {} });
+    await expect(201, 'POST', '/api/consultations', { body: { question: 'Anonymous?', name: 'Anon' } });
+    const consult = await expect(201, 'POST', '/api/consultations', { token: aliceToken, body: { question: 'Mine?' } });
+    await expect(200, 'GET', '/api/consultations', { token: aliceToken });
+    await expect(200, 'POST', `/api/admin/consultations/${consult.id}/reply`, { token: root, body: { reply: 'Yes' } });
+    await expect(200, 'GET', '/api/admin/consultations', { token: root });
+
+    const article = { title: 'T', slug: 'route-test', category: 'c', body: 'b' };
+    const created = await expect(201, 'POST', '/api/admin/articles', { token: root, body: article });
+    await expect(200, 'POST', '/api/admin/articles', { token: root, body: { ...article, id: created.id, title: 'T2' } });
+    await expect(200, 'GET', '/api/admin/articles', { token: root });
+    await expect(200, 'DELETE', `/api/admin/articles/${created.id}`, { token: root });
+    const faq = await expect(201, 'POST', '/api/admin/faq', { token: root, body: { question: 'q', answer: 'a', sortOrder: 50 } });
+    await expect(200, 'GET', '/api/admin/faq', { token: root });
+    await expect(200, 'DELETE', `/api/admin/faq/${faq.id}`, { token: root });
+
+    const doomed = await expect(200, 'GET', '/api/admin/users?q=Banned', { token: root });
+    await expect(200, 'DELETE', `/api/admin/users/${doomed.items[0].id}`, { token: root });
+  });
+
+  await t.test('mail failures are recorded, not fatal', async () => {
+    await expect(200, 'PUT', '/api/admin/settings', {
+      token: root,
+      body: {
+        requireEmailVerification: true,
+        smtp: {
+          enabled: true, host: '127.0.0.1', port: 1, secure: false, username: '', password: 'secret',
+          fromName: 'Tarawing', fromEmail: 'from@example.test', replyTo: '', publicSiteUrl: 'http://localhost:3300',
+        },
+      },
+    });
+    const carol = await expect(201, 'POST', '/api/auth/register', {
+      body: { name: 'Carol', email: 'carol@example.test', password: 'carol-password' },
+    });
+    assert.equal(carol.verificationRequired, true);
+    assert.equal(carol.verificationEmailSent, false);
+    assert.equal(carol.token, undefined);
+    await expect(403, 'POST', '/api/auth/login', { body: { email: 'carol@example.test', password: 'carol-password' } });
+    await expect(200, 'PUT', '/api/auth/me', { token: aliceToken, body: { email: 'alice3@example.test' } });
+    await expect(200, 'POST', '/api/auth/resend-verification', { body: { email: 'carol@example.test' } });
+    await expect(200, 'POST', '/api/auth/forgot-password', { body: { email: 'carol@example.test' } });
+    await expect(502, 'POST', '/api/admin/settings/smtp/test', { token: root, body: { to: 'a@example.test' } });
+    await expect(502, 'POST', `/api/admin/users/${alice.user.id}/contact`, { token: root, body: { subject: 's', body: 'b' } });
+    await expect(200, 'POST', `/api/admin/readings/${spreadId}/deep-insights/save-manual`, { token: root, body: { text: 'Edited' } });
+
+    // Queued mail is sent after the response; give it time to fail and log.
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    const monitor = await expect(200, 'GET', '/api/admin/monitor?limit=200', { token: root });
+    for (const eventType of [
+      'email.verification.error', 'email.password_reset.error', 'email.smtp_test.error',
+      'email.contact.error', 'email.report_ready.error',
+    ]) assert.ok(monitor.eventTypes.includes(eventType), `${eventType} was not recorded`);
+    await expect(200, 'GET', '/api/admin/monitor?eventType=payment.verify&from=2000-01-01T00:00:00Z&to=2100-01-01T00:00:00Z', { token: root });
+    await expect(400, 'GET', '/api/admin/monitor?limit=0', { token: root });
+    await expect(200, 'GET', '/api/admin/audit-logs', { token: root });
+  });
+
+  await t.test('rate limit covers the sensitive auth routes', async () => {
+    let limited = false;
+    for (let attempt = 0; attempt < 25 && !limited; attempt += 1) {
+      limited = (await api.call('POST', '/api/admin/login', { body: {} })).status === 429;
+    }
+    assert.ok(limited);
+    for (const route of [
+      '/api/auth/register', '/api/auth/login', '/api/auth/forgot-password',
+      '/api/auth/reset-password', '/api/auth/resend-verification', '/api/admin/login',
+    ]) await expect(429, 'POST', route, { body: {} });
+    await expect(400, 'POST', '/api/auth/verify-email', { body: {} });
+  });
+
+  const missed = ROUTES.map(([method, route]) => `${method} ${route}`).filter((key) => !hit.has(key));
+  assert.deepEqual(missed, [], 'every route must be exercised');
+
+  if (process.env.ROUTE_TRANSCRIPT) {
+    await fs.writeFile(process.env.ROUTE_TRANSCRIPT, `${JSON.stringify(transcript, null, 1)}\n`);
+  }
+});

@@ -1,0 +1,83 @@
+// The only code that reads or writes sessionStorage. The browser empties it when
+// the tab is closed; the store empties it when a signed-in session ends.
+import {
+  EMPTY_STATE, HISTORY_LIMIT,
+  type HistoryEntry, type SessionState, type StoredReading, type Surface,
+} from './reducer';
+
+export const SESSION_KEY = 'tarawing_session_v1';
+// Raise this, and the key, when a stored shape stops being readable.
+const VERSION = 1;
+
+type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
+type Unknown = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Unknown => !!value && typeof value === 'object' && !Array.isArray(value);
+const isText = (value: unknown): value is string => typeof value === 'string';
+
+const RESULT_SHAPE: Record<Surface, (result: Unknown) => boolean> = {
+  tarot: (result) => Array.isArray(result.cards),
+  spreads: (result) => Array.isArray(result.cards),
+  planets: (result) => Array.isArray(result.cards),
+  natal: (result) => isObject(result.sun),
+  transit: (result) => result.kind === 'transit' && isObject(result.natal) && isObject(result.transit),
+  synastry: (result) => result.kind === 'synastry' && isObject(result.first) && isObject(result.second),
+};
+
+/** Takes each saved value only where it has the same shape as the empty one. */
+function matching<T>(empty: T, saved: unknown): T {
+  // A null default stands for "optional text".
+  if (empty === null) return (isText(saved) ? saved : null) as T;
+  if (isObject(empty)) {
+    const source = isObject(saved) ? saved : {};
+    return Object.fromEntries(
+      Object.entries(empty).map(([key, value]) => [key, matching(value, source[key])]),
+    ) as T;
+  }
+  return typeof saved === typeof empty ? saved as T : empty;
+}
+
+function readResults(saved: unknown): SessionState['results'] {
+  if (!isObject(saved)) return {};
+  return Object.fromEntries(Object.entries(RESULT_SHAPE).flatMap(([surface, fits]) => {
+    const item = saved[surface];
+    const valid = isObject(item) && isText(item.id) && isText(item.type)
+      && isObject(item.resultBasic) && fits(item.resultBasic);
+    return valid ? [[surface, item as unknown as StoredReading]] : [];
+  }));
+}
+
+function readHistory(saved: unknown): HistoryEntry[] {
+  if (!Array.isArray(saved)) return [];
+  return saved.filter((item): item is HistoryEntry => isObject(item)
+    && isText(item.id) && isText(item.type) && isText(item.question) && isText(item.createdAt))
+    .slice(0, HISTORY_LIMIT);
+}
+
+export function loadState(storage: StorageLike | null): SessionState {
+  try {
+    const parsed: unknown = JSON.parse(storage?.getItem(SESSION_KEY) ?? 'null');
+    if (!isObject(parsed) || parsed.version !== VERSION || !isObject(parsed.state)) return EMPTY_STATE;
+    const saved = parsed.state;
+    const reports = isObject(saved.simpleReports) ? Object.entries(saved.simpleReports) : [];
+    return {
+      owner: isText(saved.owner) ? saved.owner : null,
+      epoch: typeof saved.epoch === 'number' ? saved.epoch : 0,
+      drafts: matching(EMPTY_STATE.drafts, saved.drafts),
+      results: readResults(saved.results),
+      history: readHistory(saved.history),
+      simpleReports: Object.fromEntries(reports.filter((entry): entry is [string, string] => isText(entry[1]))),
+      pending: {},
+    };
+  } catch {
+    return EMPTY_STATE;
+  }
+}
+
+export function saveState(storage: StorageLike | null, state: SessionState): void {
+  try {
+    storage?.setItem(SESSION_KEY, JSON.stringify({ version: VERSION, state: { ...state, pending: {} } }));
+  } catch {
+    // Full or blocked storage: the page keeps working, only without restore.
+  }
+}

@@ -42,19 +42,19 @@ synastry: { kind:'synastry', first:{ name, chart }, second:{ name, chart },
 ### Task 1: Calculation
 **Files:** Create `server/domain/astrology/{transit,synastry}.js`; Modify `aspects.js`, `chart.js`; Test `tests/server/pairedCharts.test.js`
 **Interfaces:** `crossAspects(first, second, orbs)`; `computeTransitChart(input)`; `computeSynastryChart(input)`
-- [ ] Tests, FAIL, implement, PASS, commit.
+- [x] Tests, FAIL, implement, PASS, commit.
 
 ### Task 2: API, reports and privacy
 **Files:** Create `server/services/pairedChartReport.js`; Modify `schemas`, `readingService`, `reportService`, `aiReading`, `deepInsightsService`, `pdfService`, `data/categories.js`; Test `pairedChartReport.test.js`, `createReadingSchema.test.js`, `routes.integration.test.js`
-- [ ] Tests, FAIL, implement, PASS, commit.
+- [x] Tests, FAIL, implement, PASS, commit.
 
 ### Task 3: Prices
 **Files:** Modify `db/index.js`, `schemas`, `settingsService.js`, admin settings page, `client/lib/types.ts`
-- [ ] Tests for seeding, old-format saves and price resolution, FAIL, implement, PASS, commit.
+- [x] Tests for seeding, old-format saves and price resolution, FAIL, implement, PASS, commit.
 
 ### Task 4: Interface
 **Files:** Create `client/features/astrology/{BirthFields,TransitMode,SynastryMode,PairedResult}.tsx`; Modify `ChartWheel.tsx`, astrology and reading pages; Test `tests/client/e2e/paired.spec.ts`
-- [ ] Browser tests, FAIL, implement, PASS, commit.
+- [x] Browser tests, FAIL, implement, PASS, commit.
 
 ### Task 5: Verification and documentation
-- [ ] All suites, screenshots, README, AGENTS, PROGRESS, spec status. Commit.
+- [x] All suites, screenshots, README, AGENTS, PROGRESS, spec status. Commit.

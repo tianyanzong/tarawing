@@ -94,7 +94,9 @@ screenshots included.
   shuffler per reading); never use `Math.random()` for a draw, never let the
   client supply cards, and never store the visitor's `entropy`. In
   `domain/astrology`, never report an Ascendant or houses without both birth
-  time and place, and keep charts saved in older shapes readable.
+  time and place, and keep charts saved in older shapes readable. Anything a
+  share link returns for a birth chart must pass through
+  `services/shareService.js`.
 - **New routes** go in the matching file under `routes/` with the full
   `/api/...` path, and need an entry in the route table of
   `tests/server/routes.integration.test.js`.
@@ -171,14 +173,14 @@ screenshots included.
   (Tarotheque's license is unverified and it is deliberately never
   bundled; Basteleur is genuinely free but self-hosted-only).
 - Do not silently "complete" the things flagged as incomplete in
-  `docs/PROGRESS.md`'s Known Limitations section (such as transits, synastry
-  or live payment gateways) by faking or hardcoding output that looks real — either implement it properly or leave the honest gap in
+  `docs/PROGRESS.md`'s Known Limitations section (such as live payment
+  gateways) by faking or hardcoding output that looks real — either implement it properly or leave the honest gap in
   place.
 
 ## Known limitations this agent should be aware of
 
 See `docs/PROGRESS.md` → "Known limitations to keep surfacing honestly" for
-the current list (missing transits and synastry, manually verified payments, what the
+the current list (what shared readings reveal, manually verified payments, what the
 deployment does not test, etc.). Surface these again if your change touches
 them — don't let
 a prior "we'll fix it later" note go stale and silently become "this is

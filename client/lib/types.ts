@@ -1,4 +1,5 @@
 export type ReadingType =
+  | 'astrology_transit' | 'astrology_synastry'
   | 'astrology_natal' | 'tarot' | 'lenormand' | 'playing_cards'
   | 'lenormand_pair' | 'holy_triangle' | 'gypsy_cross' | 'hexagram'
   | 'solomon_star' | 'seven_planets';
@@ -73,7 +74,32 @@ export interface NatalChartResult {
   planetsNote?: string;
 }
 
-export type ReadingCategory = 'tarot' | 'astrology' | 'spreads';
+export interface HouseOverlay {
+  body: string;
+  house: number;
+}
+
+export interface TransitResult {
+  kind: 'transit';
+  natal: NatalChartResult;
+  // A shared reading omits the instant and time zone.
+  transit: { date: string; utcDate?: string; time?: ChartTime; planets: ChartPlanet[] };
+  aspects: ChartAspect[];
+  caveats: string[];
+}
+
+export interface SynastryResult {
+  kind: 'synastry';
+  first: { name: string; chart: NatalChartResult };
+  second: { name: string; chart: NatalChartResult };
+  aspects: ChartAspect[];
+  overlays: { firstInSecond: HouseOverlay[] | null; secondInFirst: HouseOverlay[] | null };
+  caveats: string[];
+}
+
+export type ReadingResult = SpreadResult | NatalChartResult | TransitResult | SynastryResult;
+
+export type ReadingCategory = 'tarot' | 'astrology' | 'spreads' | 'transit' | 'synastry';
 
 export interface ReadingSummary {
   id: string;
@@ -81,7 +107,7 @@ export interface ReadingSummary {
   category: ReadingCategory | null;
   question: string | null;
   status: string;
-  resultBasic: SpreadResult | NatalChartResult;
+  resultBasic: ReadingResult;
   detailedReportReady: boolean;
   deepInsightsReady: boolean;
   createdAt: string;
@@ -119,7 +145,7 @@ export interface ReadingView {
   status: string;
   createdAt: string;
   owned: boolean;
-  resultBasic: SpreadResult | NatalChartResult | null;
+  resultBasic: ReadingResult | null;
   simpleReport: string | null;
   detailedUnlocked: boolean;
   detailedPaid: boolean;
@@ -327,6 +353,8 @@ export interface SiteSettings {
     tarot: { detail: number; deepInsights: number };
     astrology: { detail: number; deepInsights: number };
     spreads: { detail: number; deepInsights: number };
+    transit?: { detail: number; deepInsights: number };
+    synastry?: { detail: number; deepInsights: number };
   };
   aiMechanism: {
     autoGenerateOnPayment: boolean;

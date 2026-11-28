@@ -183,6 +183,20 @@ The result drives the report text, the AI prompt, and the tables and SVG chart
 wheel in `client/features/astrology/`. Charts saved before this calculation
 existed keep their three-point shape and are shown without a wheel.
 
+### Transits and synastry
+
+- **Transits** (`astrology_transit`): the planets on a chosen date and time
+  (read in the birthplace's zone) against the birth chart, with the natal house
+  each falls in. Orbs: 3° for conjunction, square, trine and opposition, 2° for
+  sextile.
+- **Synastry** (`astrology_synastry`): aspects between two birth charts and each
+  person's planets in the other's houses. Orbs: 6° conjunction and opposition,
+  5° square and trine, 4° sextile. There is no compatibility score.
+- Both use the three report tiers, with their own price categories (default
+  $5.99 detailed, $9.99 Deep Insights, editable in Admin settings).
+- A share link for either omits every birth instant and time zone. Planet
+  positions are still shown, and they indicate roughly when someone was born.
+
 ## API DTOs
 
 PostgreSQL rows remain `snake_case`. All JSON API responses pass through
@@ -384,10 +398,11 @@ Until you do, the free Pirata One (Google Fonts) is what actually renders.
 
 ## Known limitations — please read before relying on this
 
-- **Natal charts**: transits and synastry are not available yet (designed in
-  `docs/superpowers/specs/2026-11-28-transits-synastry-design.md`). The Ascendant
-  and houses are very sensitive to birth-time accuracy. Time zone boundaries are
-  approximate, so a birthplace near a border may need the zone chosen by hand.
+- **Birth charts**: the Ascendant and houses are very sensitive to birth-time
+  accuracy. Time zone boundaries are approximate, so a birthplace near a border
+  may need the zone chosen by hand. A shared natal reading still includes the
+  birth instant and time zone. The synastry wheel does not draw the second
+  person's angles; their aspects are in the table.
 - **Payments**: QR methods are displayed for customers, but there is no live
   bank/payment-provider confirmation feed. An admin must verify every submitted
   payment in Orders before the reading becomes `detail_paid` or Deep Insights
@@ -444,7 +459,7 @@ Once a Deep Insights report is ready, it also has its own PDF export action.
 The export endpoint requires both `detail_paid` access and a verified paid Deep
 Insights order, so it cannot be used to bypass the report gate.
 
-Pricing is per-category (tarot / astrology / spreads) and tier, set in
+Pricing is per-category (tarot / astrology / spreads / transit / synastry) and tier, set in
 **Admin → Settings → Report pricing** — never hardcoded in the client.
 
 Each new detailed report also generates an admin-only AI prompt containing the

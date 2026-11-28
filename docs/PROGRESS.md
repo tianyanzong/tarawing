@@ -956,16 +956,32 @@ promise. Corrected:
       unit tests, both builds, and 40/40 browser tests against a local
       production build. Wheel screenshots checked at desktop and 360px widths.
 
+## Batch 59 — Transits and synastry (DONE)
+- [x] Added `astrology_transit` and `astrology_synastry` readings with their
+      own simple, detailed and Deep Insights reports, prompts and PDF titles.
+      No compatibility score.
+- [x] Added price categories `transit` and `synastry` (defaults 599 / 999
+      cents), filled into existing settings at boot and editable in Admin
+      settings. A save without them keeps their prices.
+- [x] Share links for both omit birth instants and time zones.
+- [x] Added Transits and Synastry tabs, tables and a two-ring chart wheel.
+- [x] Design: `docs/superpowers/specs/2026-11-28-transits-synastry-design.md`;
+      plan: `docs/superpowers/plans/2026-11-28-transits-synastry.md`.
+- [x] Verified: 163/163 server tests with `TEST_DATABASE_URL` set, 17/17 client
+      unit tests, both builds, and 48/48 browser tests against a local
+      production build. Two-ring wheel checked at desktop and 360px widths.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
 - The draw gesture adds participation, not measurably better randomness than
   the server's own. On touch screens, dragging inside the gesture area does not
   scroll the page.
 - The deploy runs server tests without `TEST_DATABASE_URL` and does not run
   the browser tests.
-- Natal charts: transits and synastry are designed but not built
-  (`docs/superpowers/specs/2026-11-28-transits-synastry-design.md`, awaiting
-  approval). Time zone boundaries are approximate near borders. Chiron covers
-  1900-2100 only.
+- Birth charts: time zone boundaries are approximate near borders; Chiron
+  covers 1900-2100 only; no progressions, return or composite charts; the
+  synastry wheel does not draw the second person's angles
+- A shared transit or synastry reading omits birth instants and time zones, but
+  its planet positions still indicate roughly when someone was born
 - A shared natal reading exposes the birth instant (and now its time zone) to
   anyone with the link
 - Payment: manual QR methods with admin verification only; no automatic bank

@@ -2,16 +2,21 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
-import type { ReadingView, SpreadResult, NatalChartResult } from '@/lib/types';
+import type { ReadingView, SpreadResult, NatalChartResult, SynastryResult, TransitResult } from '@/lib/types';
 import CardDisplay from '@/components/CardDisplay';
 import ReportFlow from '@/components/ReportFlow';
 import ChartResult from '@/features/astrology/ChartResult';
+import PairedResult from '@/features/astrology/PairedResult';
 
 function isChart(basic: unknown): basic is NatalChartResult {
   return !!basic && typeof basic === 'object' && 'sun' in (basic as object);
 }
 function isSpread(basic: unknown): basic is SpreadResult {
   return !!basic && typeof basic === 'object' && 'cards' in (basic as object);
+}
+
+function isPaired(basic: unknown): basic is TransitResult | SynastryResult {
+  return !!basic && typeof basic === 'object' && 'kind' in (basic as object);
 }
 
 export default function ReadingDetailPage() {
@@ -32,6 +37,7 @@ export default function ReadingDetailPage() {
       {view.question && <p className="form-note" style={{ marginBottom: 20 }}>Question: {view.question}</p>}
 
       {isSpread(view.resultBasic) && <CardDisplay cards={view.resultBasic.cards} />}
+      {isPaired(view.resultBasic) && <PairedResult result={view.resultBasic} />}
       {isChart(view.resultBasic) && view.resultBasic.planets && <ChartResult chart={view.resultBasic} />}
       {isChart(view.resultBasic) && !view.resultBasic.planets && (
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 20 }}>

@@ -4,7 +4,11 @@ import { api, ApiError } from '@/lib/api';
 import type { AiAdapter, AiEndpoint, PaymentMethod, SiteSettings, SmtpSettings } from '@/lib/types';
 import SettingsTemplatesPanel from '@/components/SettingsTemplatesPanel';
 
-const CATEGORY_LABEL: Record<string, string> = { tarot: 'Tarot', astrology: 'Astrology', spreads: 'Spreads' };
+const CATEGORY_LABEL: Record<string, string> = {
+  tarot: 'Tarot', astrology: 'Astrology', spreads: 'Spreads', transit: 'Transits', synastry: 'Synastry',
+};
+const PRICE_CATEGORIES = ['tarot', 'astrology', 'spreads', 'transit', 'synastry'] as const;
+type PriceCategory = (typeof PRICE_CATEGORIES)[number];
 const ADAPTER_LABEL: Record<AiAdapter, string> = {
   anthropic: 'Anthropic',
   openai: 'OpenAI',
@@ -81,11 +85,11 @@ export default function AdminSettingsPage() {
     }
   }
 
-  function setTierPrice(category: 'tarot' | 'astrology' | 'spreads', tier: 'detail' | 'deepInsights', dollarStr: string) {
+  function setTierPrice(category: PriceCategory, tier: 'detail' | 'deepInsights', dollarStr: string) {
     if (!settings) return;
     setSettings({
       ...settings,
-      pricing: { ...settings.pricing, [category]: { ...settings.pricing[category], [tier]: toCents(dollarStr) } },
+      pricing: { ...settings.pricing, [category]: { ...settings.pricing[category]!, [tier]: toCents(dollarStr) } },
     });
   }
 
@@ -224,16 +228,16 @@ export default function AdminSettingsPage() {
           <table className="data-table">
             <thead><tr><th>Category</th><th>Detailed Report</th><th>Deep Insights Report</th></tr></thead>
             <tbody>
-              {(['tarot', 'astrology', 'spreads'] as const).map((cat) => (
+              {PRICE_CATEGORIES.filter((cat) => settings.pricing[cat]).map((cat) => (
                 <tr key={cat}>
                   <td>{CATEGORY_LABEL[cat]}</td>
                   <td>
                     <span style={{ marginRight: 4 }}>$</span>
-                    <input type="number" step="0.01" min="0" style={{ width: 90 }} value={dollars(settings.pricing[cat].detail)} onChange={(e) => setTierPrice(cat, 'detail', e.target.value)} />
+                    <input type="number" step="0.01" min="0" style={{ width: 90 }} value={dollars(settings.pricing[cat]!.detail)} onChange={(e) => setTierPrice(cat, 'detail', e.target.value)} />
                   </td>
                   <td>
                     <span style={{ marginRight: 4 }}>$</span>
-                    <input type="number" step="0.01" min="0" style={{ width: 90 }} value={dollars(settings.pricing[cat].deepInsights)} onChange={(e) => setTierPrice(cat, 'deepInsights', e.target.value)} />
+                    <input type="number" step="0.01" min="0" style={{ width: 90 }} value={dollars(settings.pricing[cat]!.deepInsights)} onChange={(e) => setTierPrice(cat, 'deepInsights', e.target.value)} />
                   </td>
                 </tr>
               ))}

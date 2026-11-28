@@ -49,7 +49,7 @@ tarawing/
 ├── server/            Express API (server.js boots it, app.js assembles it)
 │   ├── routes/        HTTP handlers, one file per domain (admin/ for the portal)
 │   ├── services/      business rules, card drawing, astrology, AI, mail, PDF
-│   ├── domain/        pure calculation with no I/O (shuffle/)
+│   ├── domain/        pure calculation with no I/O (shuffle/, astrology/)
 │   ├── repositories/  PostgreSQL queries
 │   ├── db/            schema + seed data
 │   ├── middlewares/   auth (user JWT + admin JWT/RBAC), zod validation
@@ -57,7 +57,7 @@ tarawing/
 │   ├── data/          tarot/lenormand/playing-card decks, spread layouts
 │   └── utils/         HTTP helpers, logger, pagination, API DTO serialization
 └── client/            Next.js app
-    ├── features/      feature code (draw/: gesture collector and ritual)
+    ├── features/      feature code (draw/: gesture ritual; astrology/: chart wheel)
     ├── app/           pages (App Router)
     │   ├── layout.tsx      root layout — deliberately bare (no Nav/Footer)
     │   ├── (site)/         public pages — this route group's own layout.tsx
@@ -156,6 +156,23 @@ optional: drawing works without it, by keyboard, and over plain HTTP (where
 Web Crypto is unavailable and the ritual is hidden). The digest is used once
 and not stored. Each spread's deck is fixed on the server.
 
+## How natal charts are calculated
+
+All calculation is on the server (`server/domain/astrology/`):
+
+- **Planets:** apparent geocentric longitudes (true ecliptic of date) for the Sun
+  through Pluto from [astronomy-engine](https://github.com/cosinekitty/astronomy)
+  (MIT, no data files). Tests compare them with NASA JPL Horizons.
+- **Ascendant, Midheaven and houses:** only when both birth time and location are
+  given. Houses are Placidus; inside the polar circles, where Placidus is
+  undefined, whole-sign houses are used and the chart says so.
+- **Aspects** between planets: conjunction (8° orb), sextile (6°), square (7°),
+  trine (8°) and opposition (8°).
+
+The result drives the report text, the AI prompt, and the tables and SVG chart
+wheel in `client/features/astrology/`. Charts saved before this calculation
+existed keep their three-point shape and are shown without a wheel.
+
 ## API DTOs
 
 PostgreSQL rows remain `snake_case`. All JSON API responses pass through
@@ -172,7 +189,7 @@ read raw database column names.
 cd server
 npm test
 
-# Client: card-art mapping and the draw gesture collector
+# Client: card-art mapping, draw gesture collector and chart wheel geometry
 cd client
 npm test
 
@@ -357,14 +374,12 @@ Until you do, the free Pirata One (Google Fonts) is what actually renders.
 
 ## Known limitations — please read before relying on this
 
-- **Planetary positions**: the natal chart calculates Sun, Moon, and
-  Ascendant using genuine Meeus low-precision astronomical formulas (no
-  external ephemeris dependency). Sun sign is highly accurate; Moon sign is
-  approximate to roughly ±0.3–0.6°; Ascendant is exact given its inputs but
-  very sensitive to birth-time accuracy. **Mercury, Venus, Mars, Jupiter,
-  and Saturn are not implemented** — `server/services/astrologyService.js`
-  has a `TODO(planets)` comment marking where a full ephemeris implementation
-  (e.g. VSOP87, or a library such as `astronomy-engine`) would need to be added.
+- **Natal charts**: planet positions are accurate to about an arcminute. The
+  Ascendant and houses are very sensitive to birth-time accuracy, and the time
+  zone is entered by hand (daylight saving included). Retrograde motion, lunar
+  nodes, Chiron, aspects to the angles, synastry and transits are not
+  calculated. Placidus cusps are tested against their geometric definition, not
+  against another astrology program.
 - **Payments**: QR methods are displayed for customers, but there is no live
   bank/payment-provider confirmation feed. An admin must verify every submitted
   payment in Orders before the reading becomes `detail_paid` or Deep Insights

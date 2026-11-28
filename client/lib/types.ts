@@ -33,13 +33,36 @@ export interface ZodiacPoint {
   precisionNote?: string;
 }
 
+export interface ChartPlanet extends ZodiacPoint {
+  body: string;
+  house: number | null;
+}
+
+export interface HouseCusp extends ZodiacPoint {
+  house: number;
+}
+
+export type AspectType = 'conjunction' | 'sextile' | 'square' | 'trine' | 'opposition';
+
+export interface ChartAspect {
+  a: string;
+  b: string;
+  type: AspectType;
+  orb: number;
+}
+
 export interface NatalChartResult {
   utcDate: string;
   sun: ZodiacPoint;
   moon: ZodiacPoint;
   ascendant: ZodiacPoint | null;
   caveats: string[];
-  planetsNote: string;
+  // Absent on charts saved before planets and houses were calculated.
+  midheaven?: ZodiacPoint | null;
+  planets?: ChartPlanet[];
+  houses?: { system: 'placidus' | 'whole_sign'; cusps: HouseCusp[] } | null;
+  aspects?: ChartAspect[];
+  planetsNote?: string;
 }
 
 export type ReadingCategory = 'tarot' | 'astrology' | 'spreads';

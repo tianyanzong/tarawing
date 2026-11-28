@@ -88,10 +88,12 @@ screenshots included.
   `authTokenService` and `paymentService` predate the split and still
   contain their own SQL.)
 - **`server/domain/` is pure calculation:** it requires only Node built-ins and
-  its own files, and takes randomness or time as arguments where tests need to
+  its own files (plus `astronomy-engine`, in `astrology/ephemeris.js` only), and takes randomness or time as arguments where tests need to
   reproduce a result. Card order always comes from `domain/shuffle` (one
   shuffler per reading); never use `Math.random()` for a draw, never let the
-  client supply cards, and never store the visitor's `entropy`.
+  client supply cards, and never store the visitor's `entropy`. In
+  `domain/astrology`, never report an Ascendant or houses without both birth
+  time and place, and keep charts saved in older shapes readable.
 - **New routes** go in the matching file under `routes/` with the full
   `/api/...` path, and need an entry in the route table of
   `tests/server/routes.integration.test.js`.
@@ -147,8 +149,8 @@ screenshots included.
   server modules and packages through the `serverRequire` helper
   (`createRequire` on `server/package.json`). `refs/` is local reference
   material and is git-ignored.
-- **Tests:** `cd client && npm test` runs card-art and gesture-collector unit
-  tests; `cd client && npm run test:e2e` runs the Playwright browser tests;
+- **Tests:** `cd client && npm test` runs card-art, gesture-collector and
+  chart-geometry unit tests; `cd client && npm run test:e2e` runs the Playwright browser tests;
   `cd server && npm test` runs unit, layering, deployment and PostgreSQL
   integration tests. Integration tests require `TEST_DATABASE_URL` pointing to
   a database whose name ends in `_test`. Run all of them before pushing `main`:
@@ -168,15 +170,14 @@ screenshots included.
   (Tarotheque's license is unverified and it is deliberately never
   bundled; Basteleur is genuinely free but self-hosted-only).
 - Do not silently "complete" the things flagged as incomplete in
-  `docs/PROGRESS.md`'s Known Limitations section (such as Mercury–Saturn
-  planetary positions or live payment gateways) by faking or hardcoding output
-  that looks real — either implement it properly or leave the honest gap in
+  `docs/PROGRESS.md`'s Known Limitations section (such as transits, synastry
+  or live payment gateways) by faking or hardcoding output that looks real — either implement it properly or leave the honest gap in
   place.
 
 ## Known limitations this agent should be aware of
 
 See `docs/PROGRESS.md` → "Known limitations to keep surfacing honestly" for
-the current list (planetary positions, manually verified payments, what the
+the current list (what charts leave out, manually verified payments, what the
 deployment does not test, etc.). Surface these again if your change touches
 them — don't let
 a prior "we'll fix it later" note go stale and silently become "this is

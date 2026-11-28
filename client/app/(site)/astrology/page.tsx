@@ -4,23 +4,10 @@ import { useSearchParams } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import type { NatalChartResult, SpreadResult } from '@/lib/types';
 import ReportFlow from '@/components/ReportFlow';
+import ChartResult from '@/features/astrology/ChartResult';
 import CardDisplay from '@/components/CardDisplay';
 import ShuffleRitual from '@/features/draw/components/ShuffleRitual';
 import { useDrawEntropy } from '@/features/draw/useDrawEntropy';
-
-function ZodiacRow({ label, point }: { label: string; point: NatalChartResult['sun'] | null }) {
-  if (!point) return null;
-  return (
-    <div className="panel" style={{ marginBottom: 14 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <span className="form-note">{label}</span>
-        <span style={{ fontFamily: 'var(--font-tarot)', fontSize: 24, color: 'var(--gold-bright)' }}>{point.sign}</span>
-      </div>
-      <div className="form-note">{point.degreeInSign}° into {point.sign}</div>
-      {point.precisionNote && <p className="form-error" style={{ marginTop: 8 }}>{point.precisionNote}</p>}
-    </div>
-  );
-}
 
 function NatalChartMode() {
   const [birthDate, setBirthDate] = useState('');
@@ -57,8 +44,8 @@ function NatalChartMode() {
   return (
     <>
       <p className="form-note" style={{ marginBottom: 30 }}>
-        Sun sign only needs your birth date. Moon sign and Ascendant need an exact
-        birth time — and Ascendant additionally needs your birth location.
+        Planet positions need your birth date. The Ascendant, Midheaven and houses
+        also need your exact birth time and birth location.
       </p>
 
       <div className="form-field">
@@ -69,12 +56,12 @@ function NatalChartMode() {
         <label>Birth time (optional, improves accuracy)</label>
         <input type="time" value={birthTime} onChange={(e) => setBirthTime(e.target.value)} />
       </div>
-      <div style={{ display: 'flex', gap: 14 }}>
-        <div className="form-field" style={{ flex: 1 }}>
-          <label>Latitude (optional — needed for Ascendant)</label>
+      <div className="form-row">
+        <div className="form-field">
+          <label>Latitude (optional — needed for houses)</label>
           <input type="number" step="0.0001" placeholder="e.g. 40.7128" value={latitude} onChange={(e) => setLatitude(e.target.value)} />
         </div>
-        <div className="form-field" style={{ flex: 1 }}>
+        <div className="form-field">
           <label>Longitude</label>
           <input type="number" step="0.0001" placeholder="e.g. -74.0060" value={longitude} onChange={(e) => setLongitude(e.target.value)} />
         </div>
@@ -95,11 +82,7 @@ function NatalChartMode() {
 
       {result && (
         <div style={{ marginTop: 30 }}>
-          <ZodiacRow label="Sun" point={result.chart.sun} />
-          <ZodiacRow label="Moon" point={result.chart.moon} />
-          <ZodiacRow label="Ascendant" point={result.chart.ascendant} />
-          {result.chart.caveats.map((c, i) => <p key={i} className="form-error">{c}</p>)}
-          <p className="form-note">{result.chart.planetsNote}</p>
+          <ChartResult chart={result.chart} />
           <ReportFlow readingId={result.id} />
         </div>
       )}

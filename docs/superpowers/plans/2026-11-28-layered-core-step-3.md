@@ -47,7 +47,7 @@
 
 **Interfaces:** `norm360(x)`, `signFromLongitude(lon)`, `ZODIAC`; `toUtcDate({birthDate,birthTime,timezoneOffsetMinutes}): Date`; `BODIES`, `planetLongitudes(date): [{body,longitude}]`, `skyFrame(date): {siderealDeg, obliquity}`; `findAspects(planets): [{a,b,type,orb}]`
 
-- [ ] Tests against JPL Horizons values (tolerance 0.025°), orb edges, wrap at 0°. FAIL, implement, PASS, commit.
+- [x] Tests against JPL Horizons values (tolerance 0.025°), orb edges, wrap at 0°. FAIL, implement, PASS, commit.
 
 ### Task 2: Angles and houses
 
@@ -55,13 +55,13 @@
 
 **Interfaces:** `chartAngles({ramc, latitude, obliquity}): {ascendant, midheaven}`; `houseCusps({ramc, latitude, obliquity}): {system, cusps: number[12]}`; `houseOf(longitude, cusps): 1..12`
 
-- [ ] Tests: each Placidus cusp sits at its third of the semi-arc; equator gives equal right-ascension steps; opposite cusps; polar fallback; Ascendant side. FAIL, implement, PASS, commit.
+- [x] Tests: each Placidus cusp sits at its third of the semi-arc; equator gives equal right-ascension steps; opposite cusps; polar fallback; Ascendant side. FAIL, implement, PASS, commit.
 
 ### Task 3: Chart, reports and prompts
 
 **Files:** Create `server/domain/astrology/chart.js`; Modify `server/services/{astrologyService,reportService,aiReading}.js`; Test `tests/server/astrologyService.test.js`, `reportService.test.js`, `aiReading.test.js`
 
-- [ ] Tests: result shape, null angles without time or place, report and prompt list planets, houses and aspects, old shape still reports. FAIL, implement, PASS, commit.
+- [x] Tests: result shape, null angles without time or place, report and prompt list planets, houses and aspects, old shape still reports. FAIL, implement, PASS, commit.
 
 ### Task 4: Tables and wheel
 
@@ -69,8 +69,8 @@
 
 **Interfaces:** `pointAt(longitude, anchor, radius, centre): {x,y}`; `spreadLabels(longitudes, minGap): number[]`
 
-- [ ] Geometry tests, then browser tests (full chart, no birth time, old record, phone width). FAIL, implement, PASS, commit.
+- [x] Geometry tests, then browser tests (full chart, no birth time, old record, phone width). FAIL, implement, PASS, commit.
 
 ### Task 5: Documentation and verification
 
-- [ ] Full suites, screenshots, `README.md`, `AGENTS.md`, `docs/PROGRESS.md`, spec status. Commit.
+- [x] Full suites, screenshots, `README.md`, `AGENTS.md`, `docs/PROGRESS.md`, spec status. Commit.

@@ -923,13 +923,37 @@ promise. Corrected:
       new browser tests were first run after the interface existed, so they
       were never observed failing.
 
+## Batch 57 — Layered refactor, step 3: planets, houses and chart wheel (DONE)
+- [x] Added `astronomy-engine` (MIT, server only). Sun through Pluto agree
+      with NASA JPL Horizons within 1.5 arcminutes at four instants.
+- [x] Added `server/domain/astrology/`: Ascendant, Midheaven, Placidus houses
+      with a whole-sign fallback inside the polar circles, and major aspects.
+- [x] The Ascendant, Midheaven and houses now require both birth time and
+      location; they are no longer derived from an assumed noon.
+- [x] Reports and AI prompts include planets, houses and aspects. Charts saved
+      in the old three-point shape still open and report.
+- [x] Added `client/features/astrology/`: SVG chart wheel and matching tables
+      on the astrology and saved-reading pages.
+- [x] Fixed the latitude/longitude row overflowing phone screens (present
+      before this step).
+- [x] Plan: `docs/superpowers/plans/2026-11-28-layered-core-step-3.md`.
+- [x] Verified: 133/133 server tests with `TEST_DATABASE_URL` set, 17/17
+      client unit tests, both builds, and 36/36 browser tests against a local
+      production build. Screenshots checked at desktop and 360px widths.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
 - The draw gesture adds participation, not measurably better randomness than
   the server's own. On touch screens, dragging inside the gesture area does not
   scroll the page.
 - The deploy runs server tests without `TEST_DATABASE_URL` and does not run
   the browser tests.
-- Mercury–Saturn planetary positions: not implemented (Sun/Moon/Ascendant only)
+- Natal charts: no retrograde motion, lunar nodes, Chiron, aspects to the
+  angles, synastry or transits. The time zone and daylight saving are entered by
+  hand. Placidus cusps are tested against their definition, not against another
+  astrology program.
+- Natal charts saved before Batch 57 (including a demo row already in an
+  existing database) keep three points and show no wheel
+- Natal form labels are not linked to their inputs, which screen readers need
 - Payment: manual QR methods with admin verification only; no automatic bank
   or payment-provider confirmation feed
 - Refunds only record what an admin did by hand: no money moves, there are no

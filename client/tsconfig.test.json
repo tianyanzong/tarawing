@@ -11,5 +11,5 @@
     "types": ["node"],
     "typeRoots": ["./node_modules/@types"]
   },
-  "include": ["lib/cardArt.ts", "../tests/client/cardArt.test.ts", "features/draw/entropy/collector.ts", "../tests/client/entropy.test.ts", "lib/types.ts"]
+  "include": ["lib/cardArt.ts", "../tests/client/cardArt.test.ts", "features/draw/entropy/collector.ts", "../tests/client/entropy.test.ts", "features/astrology/wheelGeometry.ts", "../tests/client/wheelGeometry.test.ts", "lib/types.ts"]
 }

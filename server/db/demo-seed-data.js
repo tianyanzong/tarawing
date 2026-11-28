@@ -1,4 +1,22 @@
 'use strict';
+const { computeNatalChart } = require('../services/astrologyService');
+const { generateSimpleReport } = require('../services/reportService');
+
+// The demo chart is computed, never hand-written, so it cannot drift from what
+// the app would produce for the same birth data.
+const DEMO_NATAL = {
+  type: 'astrology_natal',
+  question: 'What should I understand about my current chapter?',
+  inputData: {
+    type: 'astrology_natal',
+    birthDate: '1992-04-18',
+    birthTime: '08:30',
+    latitude: -33.8688,
+    longitude: 151.2093,
+    timezoneOffsetMinutes: 600,
+  },
+};
+const DEMO_NATAL_CHART = computeNatalChart(DEMO_NATAL.inputData);
 
 const DEMO_USER = {
   name: 'Demo Stargazer',
@@ -116,26 +134,10 @@ const DEMO_READINGS = [
   },
   {
     id: 'demo_rd_astrology_natal',
-    type: 'astrology_natal',
-    question: 'What should I understand about my current chapter?',
+    ...DEMO_NATAL,
     status: 'new',
-    inputData: {
-      type: 'astrology_natal',
-      birthDate: '1992-04-18',
-      birthTime: '08:30',
-      latitude: -33.8688,
-      longitude: 151.2093,
-      timezoneOffsetMinutes: 600,
-    },
-    resultBasic: {
-      utcDate: '1992-04-17T22:30:00.000Z',
-      sun: { sign: 'Aries', degreeInSign: 28.4, longitude: 28.4 },
-      moon: { sign: 'Cancer', degreeInSign: 12.7, longitude: 102.7 },
-      ascendant: { sign: 'Taurus', degreeInSign: 18.2, longitude: 48.2 },
-      caveats: ['Moon position is approximate to roughly +/-0.3-0.6 degrees.'],
-      planetsNote: 'Sun, Moon, and Ascendant only. Mercury-Saturn positions are not implemented.',
-    },
-    simpleReport: 'Aries Sun, Cancer Moon, and Taurus Rising combine momentum with a strong need for emotional and material stability.',
+    resultBasic: DEMO_NATAL_CHART,
+    simpleReport: generateSimpleReport({ ...DEMO_NATAL, result_basic: DEMO_NATAL_CHART }),
     detailedReport: null,
     deepInsightsReport: null,
     createdAt: '2026-10-23T09:00:00.000Z',

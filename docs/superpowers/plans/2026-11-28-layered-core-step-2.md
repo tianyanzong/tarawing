@@ -41,15 +41,15 @@
 - `createShuffler({ entropy?, randomBytes? }): { shuffle(items), coinFlip() }`
 - `drawCards(deckName, count, shuffler?)`, `drawSpread(spreadKey, shuffler?)`
 
-- [ ] Tests: known-answer stream, rejection of out-of-range words, argument validation, permutation, fixed-seed reproducibility, entropy sensitivity, position distribution within 5%, domain purity. Run: FAIL.
-- [ ] Implement. Run: PASS. Commit.
+- [x] Tests: known-answer stream, rejection of out-of-range words, argument validation, permutation, fixed-seed reproducibility, entropy sensitivity, position distribution within 5%, domain purity. Run: FAIL.
+- [x] Implement. Run: PASS. Commit.
 
 ### Task 2: Accept entropy at the API
 
 **Files:** Modify `server/schemas/index.js`, `server/services/readingService.js`; Test `tests/server/createReadingSchema.test.js`, `tests/server/routes.integration.test.js`
 
-- [ ] Tests: valid digest accepted, malformed rejected, stored `input_data` has no `entropy`. Run: FAIL.
-- [ ] Implement. Run: PASS. Commit.
+- [x] Tests: valid digest accepted, malformed rejected, stored `input_data` has no `entropy`. Run: FAIL.
+- [x] Implement. Run: PASS. Commit.
 
 ### Task 3: Collector and ritual
 
@@ -60,11 +60,11 @@
 - `useDrawEntropy(): { progress; addSample(x, y, t); collectEntropy(): Promise<string | undefined> }`
 - `<ShuffleRitual progress onSample />`
 
-- [ ] Unit tests for the collector. Run: FAIL. Implement. PASS.
-- [ ] Browser tests for the Review Focus lines. Run: FAIL. Implement UI. PASS.
-- [ ] Commit.
+- [x] Unit tests for the collector. Run: FAIL. Implement. PASS.
+- [x] Browser tests for the Review Focus lines. Run: FAIL. Implement UI. PASS.
+- [x] Commit.
 
 ### Task 4: Documentation and verification
 
-- [ ] Update `README.md`, `AGENTS.md`, `docs/PROGRESS.md`, the spec status.
-- [ ] Run server tests (with `TEST_DATABASE_URL`), client unit tests, both builds, full browser suite. Commit.
+- [x] Update `README.md`, `AGENTS.md`, `docs/PROGRESS.md`, the spec status.
+- [x] Run server tests (with `TEST_DATABASE_URL`), client unit tests, both builds, full browser suite. Commit.

@@ -42,17 +42,22 @@ can target another frontend with `PLAYWRIGHT_BASE_URL`.
 tarawing/
 ├── AGENTS.md          AI-agent contribution rules (kept at root — read this first)
 ├── README.md          this file (kept at root)
-├── docs/              PROGRESS.md (build log) + FONTS.md + future dev-process docs
+├── docs/              PROGRESS.md (build log), AUTO-DEPLOY.md, FONTS.md,
+│                      superpowers/ (designs and implementation plans)
+├── scripts/           server-side automatic deployment
+├── tests/             every test file: server/ and client/ (client/e2e/)
 ├── server/            Express API (server.js boots it, app.js assembles it)
 │   ├── routes/        HTTP handlers, one file per domain (admin/ for the portal)
 │   ├── services/      business rules, card drawing, astrology, AI, mail, PDF
-│   ├── repositories/  all other PostgreSQL queries
+│   ├── domain/        pure calculation with no I/O (shuffle/)
+│   ├── repositories/  PostgreSQL queries
 │   ├── db/            schema + seed data
 │   ├── middlewares/   auth (user JWT + admin JWT/RBAC), zod validation
 │   ├── schemas/       zod request schemas
 │   ├── data/          tarot/lenormand/playing-card decks, spread layouts
 │   └── utils/         HTTP helpers, logger, pagination, API DTO serialization
 └── client/            Next.js app
+    ├── features/      feature code (draw/: gesture collector and ritual)
     ├── app/           pages (App Router)
     │   ├── layout.tsx      root layout — deliberately bare (no Nav/Footer)
     │   ├── (site)/         public pages — this route group's own layout.tsx
@@ -70,7 +75,9 @@ tarawing/
 
 Prerequisites: Node.js, npm, and PostgreSQL. Create the development database
 and, if you want to run PostgreSQL integration tests, a separate test
-database whose name ends in `_test`:
+database whose name ends in `_test`. A development server creates tables and
+demo rows in whatever `DATABASE_URL` names, so never point it at the database
+the live site uses.
 
 ```bash
 createdb tarawing
@@ -121,24 +128,33 @@ The ones that matter most:
 
 ### Admin-managed AI and payment configuration
 
-The settings data model reserves ordered AI provider entries and QR payment
-methods in the existing JSONB settings row. This groundwork includes strict
-validation, AES-256-GCM encryption helpers for stored API keys, and admin-safe
-redaction. Deep Insights generation now tries enabled Anthropic, OpenAI,
-DeepSeek, or custom OpenAI-compatible providers in configured order, falling
-back after failures. The settings screens and admin payment-verification
-workflow are added in the following implementation batches.
+AI providers and QR payment methods live in the JSONB settings row and are
+managed in Admin settings. Stored API keys and the SMTP password are encrypted
+with AES-256-GCM and redacted in admin responses. Deep Insights generation
+tries the enabled Anthropic, OpenAI, DeepSeek, or custom OpenAI-compatible
+providers in the configured order, falling back after failures.
 
-The account model now supports optional mandatory email verification and
-single-use email tokens for verification and password recovery. SMTP settings
-and their password are stored with the existing secret-protection rules; the
-mail flow and settings UI are added in the following batches.
+Password recovery and email verification use single-use tokens. When mail is
+enabled, registration and resend requests send one-time links; when mandatory
+verification is enabled, unverified users cannot sign in. SMTP and that switch
+are on the **Features** settings tab.
 
-Password recovery and email-verification API flows are now implemented. When
-mail is enabled, registration and resend requests send one-time links; when
-mandatory verification is enabled, unverified users cannot sign in. The UI for
-these flows and the SMTP settings tab are available from the login and admin
-settings screens.
+## How cards are drawn
+
+Every draw happens on the server (`server/domain/shuffle/`):
+
+1. The browser may send `entropy`: a SHA-256 digest (Web Crypto) of the
+   visitor's pointer or touch gesture and the time of the Draw click.
+2. The server builds a seed as `HMAC-SHA256(32 random server bytes, entropy)`.
+3. The seed drives a stream of `HMAC-SHA256(seed, block counter)` blocks.
+   Indices come from rejection sampling, so a Fisher-Yates shuffle is unbiased;
+   Tarot reversals come from the same stream.
+
+The server bytes stay secret, so a client cannot predict or steer the cards.
+The gesture adds participation, not measurably better randomness. It is
+optional: drawing works without it, by keyboard, and over plain HTTP (where
+Web Crypto is unavailable and the ritual is hidden). The digest is used once
+and not stored. Each spread's deck is fixed on the server.
 
 ## API DTOs
 
@@ -152,15 +168,15 @@ read raw database column names.
 
 ```bash
 # All test files live under tests/server and tests/client.
-# Server: DTOs, pagination, spreads, SMTP/auth/report units, and PostgreSQL
+# Server: unit tests, layering rules, deployment script, and PostgreSQL
 cd server
 npm test
 
-# Client: card-art mapping
+# Client: card-art mapping and the draw gesture collector
 cd client
 npm test
 
-# Client browser smoke tests (uses local Chrome)
+# Client browser tests (uses local Chrome)
 cd client
 npm run test:e2e
 
@@ -237,7 +253,7 @@ Express is plain JavaScript, so no compiled output is produced. A successful
 startup logs `Tarawing API listening on :3301`. Verify database connectivity:
 
 ```bash
-curl --fail https://api.example.com/api/settings
+curl --fail https://api.example.com/api/health
 ```
 
 ### 3. Build and start the frontend
@@ -353,9 +369,14 @@ Until you do, the free Pirata One (Google Fonts) is what actually renders.
   bank/payment-provider confirmation feed. An admin must verify every submitted
   payment in Orders before the reading becomes `detail_paid` or Deep Insights
   can be generated.
-- **Integration tests require configuration.** The PostgreSQL suite is skipped
+- **Integration tests require configuration.** The PostgreSQL suites are skipped
   unless `TEST_DATABASE_URL` is set. The test database is protected by the
-  `_test` name requirement and uses an isolated temporary schema.
+  `_test` name requirement and uses isolated temporary schemas.
+- **Automatic deployment tests less than a developer should.** It runs without
+  `TEST_DATABASE_URL` and skips the browser tests; run both before pushing
+  `main`.
+- **Refunds are records only.** An admin returns the money by hand; there are no
+  partial refunds or customer refund requests.
 - **SMTP is not configured out of the box.** Mail delivery, password reset,
   email verification, and the Settings test button require a working SMTP
   account. Use the SMTP tab's test-email action after saving the server details.
@@ -431,17 +452,20 @@ payment must also be verified before AI or manual generation.
 ## Admin portal
 
 `/admin/login` → `/admin` (Overview, Users, Orders, Readings, Deep Insights
-Queue, Consultations, Content & FAQ, Settings, and — super-admin only —
+Queue, Consultations, Content & FAQ, Settings, Monitor, and — super-admin only —
 Admin accounts). Permissions are domain-scoped (`users`, `orders`,
 `readings`, `consults`, `settings`, `content`) and enforced both in the API
 (`requirePerm`) and hidden from the nav client-side for admins who lack them.
 
-Settings has five tabs: General, Report pricing, AI mechanism, Payment methods,
-and SMTP. AI providers can be added, enabled, reordered, and replaced without
-editing environment variables. Payment-method QR images are uploaded from the
-admin screen and can also be enabled, disabled, and reordered. SMTP manages the
-mail server, sender identity, reply-to address, public URL for links, encrypted
-password, and test delivery. Orders shows the owning user's email and exposes
-Verify/Reject controls for submitted QR payments.
+Settings has six tabs: General, Report pricing, AI mechanism, Payment methods,
+Features, and Templates. AI providers can be added, enabled, reordered, and
+replaced without editing environment variables. Payment-method QR images are
+uploaded from the admin screen and can also be enabled, disabled, and reordered.
+Features manages SMTP (server, sender identity, reply-to address, public URL for
+links, encrypted password, test delivery) and mandatory email verification;
+Templates manages email and PDF templates. Orders shows the owning user's email,
+exposes Verify/Reject controls for submitted QR payments, and a Refund control
+for paid orders. Refunding a detailed report returns it to unpaid, and its Deep
+Insights order has to be refunded first.
 
 See `docs/PROGRESS.md` for the full batch-by-batch build log.

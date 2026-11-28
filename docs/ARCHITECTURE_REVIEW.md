@@ -19,8 +19,10 @@ have since been implemented:
 - Readings, user orders, admin users/orders/readings use compound cursors and
   return `{ items, nextCursor }`.
 
-The route-file decomposition remains outstanding. API DTO normalization and
-PostgreSQL integration coverage are now implemented.
+API DTO normalization and PostgreSQL integration coverage are implemented, and
+the route-file decomposition was completed on 2026-11-28 (routes, services and
+repositories; see `docs/PROGRESS.md` Batch 53). The sections below describe the
+codebase as it was on the review date.
 
 ## Top three systemic issues
 

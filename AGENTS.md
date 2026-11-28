@@ -24,7 +24,8 @@ screenshots included.
 - **Auth:** JWT for both end users and admins (`jsonwebtoken`, `bcryptjs`)
 - **Validation:** Zod
 - **Package manager:** npm only. Do not introduce yarn/pnpm lockfiles.
-- **AI:** Anthropic Messages API, called directly from `server/services/aiReading.js`
+- **AI:** admin-configured Anthropic, OpenAI, DeepSeek or OpenAI-compatible
+  providers, called from `server/services/aiReading.js`
 
 ## Agent-specific interactions
 
@@ -60,6 +61,9 @@ screenshots included.
 - **`(dashboard)` inside `app/admin/` is the auth-guarded region.**
   `app/admin/login/` deliberately sits outside it. If you add a new admin
   page, it goes inside `(dashboard)`, or it won't be guarded.
+- **Feature code goes in `client/features/<name>/`** (for example `draw/`:
+  gesture collector, hook and ritual component); pages assemble it. Older code
+  still in `components/` and `lib/` moves in refactor step 4.
 - **All HTTP goes through `lib/api.ts`.** Don't call `fetch()` directly
   from a component — use `api.get/post/put/del`, which handles the auth
   header and error shape consistently.
@@ -83,6 +87,11 @@ screenshots included.
   Express. `tests/server/layering.test.js` enforces these rules. (`auditService`,
   `authTokenService` and `paymentService` predate the split and still
   contain their own SQL.)
+- **`server/domain/` is pure calculation:** it requires only Node built-ins and
+  its own files, and takes randomness or time as arguments where tests need to
+  reproduce a result. Card order always comes from `domain/shuffle` (one
+  shuffler per reading); never use `Math.random()` for a draw, never let the
+  client supply cards, and never store the visitor's `entropy`.
 - **New routes** go in the matching file under `routes/` with the full
   `/api/...` path, and need an entry in the route table of
   `tests/server/routes.integration.test.js`.
@@ -111,7 +120,7 @@ screenshots included.
 - **One JSONB-flexible `readings` table, not per-tool subtables.** The
   reference project uses eight-plus per-report-type tables; this project
   intentionally collapses that into a single `readings` table with
-  `input_data`/`result_basic`/`result_detailed` JSONB columns, because all
+  `input_data`/`result_basic` JSONB columns and report text columns, because all
   nine Tarawing tools share the same shape. Don't fragment it back out
   without a real reason — that was a deliberate simplification, documented
   in `server/db/index.js`.
@@ -138,11 +147,12 @@ screenshots included.
   server modules and packages through the `serverRequire` helper
   (`createRequire` on `server/package.json`). `refs/` is local reference
   material and is git-ignored.
-- **Tests:** `cd client && npm test` runs card-art unit tests;
-  `cd client && npm run test:e2e` runs Playwright route/auth/image/pagination
-  smoke tests; `cd server && npm test` runs DTO/pagination units and the
-  PostgreSQL integration suite. Integration tests require
-  `TEST_DATABASE_URL` pointing to a database whose name ends in `_test`.
+- **Tests:** `cd client && npm test` runs card-art and gesture-collector unit
+  tests; `cd client && npm run test:e2e` runs the Playwright browser tests;
+  `cd server && npm test` runs unit, layering, deployment and PostgreSQL
+  integration tests. Integration tests require `TEST_DATABASE_URL` pointing to
+  a database whose name ends in `_test`. Run all of them before pushing `main`:
+  the deployment skips the database and browser tests.
 
 ## Critical constraints — do not violate
 
@@ -158,15 +168,16 @@ screenshots included.
   (Tarotheque's license is unverified and it is deliberately never
   bundled; Basteleur is genuinely free but self-hosted-only).
 - Do not silently "complete" the things flagged as incomplete in
-  `docs/PROGRESS.md`'s Known Limitations section (Mercury–Saturn planetary
-  positions, live payment gateways, automated tests) by faking or
-  hardcoding output that looks real — either implement it properly or
-  leave the honest gap in place.
+  `docs/PROGRESS.md`'s Known Limitations section (such as Mercury–Saturn
+  planetary positions or live payment gateways) by faking or hardcoding output
+  that looks real — either implement it properly or leave the honest gap in
+  place.
 
 ## Known limitations this agent should be aware of
 
 See `docs/PROGRESS.md` → "Known limitations to keep surfacing honestly" for
-the current list (planetary positions, sandbox-only payments, no test
-suite, etc.). Surface these again if your change touches them — don't let
+the current list (planetary positions, manually verified payments, what the
+deployment does not test, etc.). Surface these again if your change touches
+them — don't let
 a prior "we'll fix it later" note go stale and silently become "this is
 fine now" just because nobody mentioned it in a while.

@@ -906,7 +906,27 @@ promise. Corrected:
       admin-order browser tests, and both builds. The rest of the browser suite
       was not run.
 
+## Batch 56 — Layered refactor, step 2: shuffle and draw ritual (DONE)
+- [x] Added pure `server/domain/shuffle/`: seed =
+      `HMAC-SHA256(32 server bytes, entropy)`, HMAC counter stream, rejection
+      sampling, Fisher-Yates. Card order and reversals come from one stream per
+      reading; `cardService` no longer calls `crypto.randomInt` itself.
+- [x] `POST /api/readings` accepts an optional `entropy` digest, uses it once
+      and does not store it.
+- [x] Added `client/features/draw/`: gesture collector (Web Crypto SHA-256),
+      hook and optional ritual on the Tarot, Spreads and Seven Planets pages.
+      Hidden where Web Crypto is unavailable; drawing never depends on it.
+- [x] Plan: `docs/superpowers/plans/2026-11-28-layered-core-step-2.md`.
+- [x] Verified: 114/114 server tests with `TEST_DATABASE_URL` set, 12/12 client
+      unit tests, both builds, and 31/31 browser tests against a local
+      production build. Screenshots checked at desktop and 360px widths. The
+      new browser tests were first run after the interface existed, so they
+      were never observed failing.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
+- The draw gesture adds participation, not measurably better randomness than
+  the server's own. On touch screens, dragging inside the gesture area does not
+  scroll the page.
 - The deploy runs server tests without `TEST_DATABASE_URL` and does not run
   the browser tests.
 - Mercury–Saturn planetary positions: not implemented (Sun/Moon/Ascendant only)

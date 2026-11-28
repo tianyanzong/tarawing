@@ -70,7 +70,7 @@ test('a full chart has ten planets in houses, both angles and aspects', () => {
   const chart = computeNatalChart(BIRTH);
   assert.deepEqual(
     chart.planets.map((planet) => planet.body),
-    ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'],
+    ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Chiron', 'North Node'],
   );
   assert.ok(chart.planets.every((planet) => planet.house >= 1 && planet.house <= 12));
   assert.equal(chart.houses.system, 'placidus');
@@ -90,7 +90,8 @@ test('without a birth time or place nothing that depends on them is invented', (
     assert.equal(chart.ascendant, null);
     assert.equal(chart.midheaven, null);
     assert.equal(chart.houses, null);
-    assert.equal(chart.planets.length, 10);
+    assert.equal(chart.planets.length, 12);
+    assert.ok(chart.aspects.every((aspect) => ![aspect.a, aspect.b].some((body) => ANGLES.includes(body))));
     assert.ok(chart.planets.every((planet) => planet.house === null));
     assert.ok(chart.caveats.some((caveat) => pattern.test(caveat)), chart.caveats.join(' '));
   }
@@ -104,4 +105,46 @@ test('a polar birthplace gets whole-sign houses and says so', () => {
   assert.ok(chart.houses.cusps.every((cusp) => cusp.degreeInSign === 0));
   assert.ok(chart.caveats.some((caveat) => /whole-sign/.test(caveat)));
   assert.ok(chart.planets.every((planet) => planet.house >= 1));
+});
+
+const ANGLES = ['Ascendant', 'Midheaven'];
+const motion = (birthDate) => Object.fromEntries(
+  computeNatalChart({ birthDate }).planets.map((planet) => [planet.body, planet.retrograde]),
+);
+
+test('marks retrograde bodies', () => {
+  // Mercury was retrograde 1-25 April 2024, Mars 30 October 2022 - 12 January 2023.
+  assert.equal(motion('2024-04-10').Mercury, true);
+  assert.equal(motion('2024-05-15').Mercury, false);
+  assert.equal(motion('2022-12-01').Mars, true);
+  const any = motion('2022-12-01');
+  assert.equal(any.Sun, false);
+  assert.equal(any.Moon, false);
+  assert.equal(any['North Node'], true);
+});
+
+test('aspects include the angles but never pair them with each other or the node', () => {
+  const seen = new Set();
+  for (let hour = 0; hour < 24; hour += 1) {
+    const chart = computeNatalChart({ ...BIRTH, birthTime: `${String(hour).padStart(2, '0')}:00` });
+    for (const { a, b } of chart.aspects) {
+      assert.ok(!(ANGLES.includes(a) && ANGLES.includes(b)), `${a} ${b}`);
+      assert.ok(![a, b].includes('North Node'));
+      seen.add(a); seen.add(b);
+    }
+  }
+  assert.ok(seen.has('Ascendant') && seen.has('Midheaven') && seen.has('Chiron'));
+});
+
+test('outside the Chiron table the chart leaves Chiron out and says so', () => {
+  const chart = computeNatalChart({ birthDate: '1850-06-01' });
+  assert.ok(!chart.planets.some((planet) => planet.body === 'Chiron'));
+  assert.ok(chart.caveats.some((caveat) => /Chiron/.test(caveat)));
+});
+
+test('the chart records which time zone it used', () => {
+  const { timezoneOffsetMinutes: _manual, ...detected } = BIRTH;
+  const chart = computeNatalChart(detected);
+  assert.deepEqual(chart.time, { timeZone: 'Australia/Sydney', offsetMinutes: 600, source: 'birthplace' });
+  assert.equal(chart.utcDate, '1992-04-17T22:30:00.000Z');
 });

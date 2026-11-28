@@ -58,3 +58,8 @@ test('accepts an optional 64-character lowercase hex gesture digest', () => {
 test('card readings still need no birth data', () => {
   assert.equal(S.createReading.safeParse({ type: 'tarot' }).success, true);
 });
+
+test('accepts an optional IANA time zone name', () => {
+  assert.equal(natal({ timeZone: 'Asia/Shanghai' }).success, true);
+  assertRejected('timeZone', ['Mars/Olympus', '', 'x'.repeat(80)]);
+});

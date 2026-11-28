@@ -9,11 +9,15 @@ const ASPECTS = [
   { type: 'opposition', angle: 180, orb: 8 },
 ];
 
-/** Major aspects between every pair of bodies, tightest first. */
-function findAspects(planets) {
+/**
+ * Major aspects between every pair of points, tightest first. Pairs for which
+ * `skip` returns true are left out.
+ */
+function findAspects(points, skip = () => false) {
   const found = [];
-  planets.forEach((first, index) => {
-    for (const second of planets.slice(index + 1)) {
+  points.forEach((first, index) => {
+    for (const second of points.slice(index + 1)) {
+      if (skip(first, second)) continue;
       const separation = Math.abs(norm360(first.longitude - second.longitude + 180) - 180);
       const match = ASPECTS.find((aspect) => Math.abs(separation - aspect.angle) <= aspect.orb + 1e-9);
       if (match) {

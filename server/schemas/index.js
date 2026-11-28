@@ -1,5 +1,6 @@
 'use strict';
 const { z } = require('zod');
+const { isValidTimeZone } = require('../domain/astrology/timezone');
 
 const READING_TYPES = [
   'astrology_natal', 'tarot', 'playing_cards', 'lenormand_pair',
@@ -184,6 +185,7 @@ const S = {
     birthPlace: z.string().optional(),
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
+    timeZone: z.string().max(64).refine(isValidTimeZone, 'Unknown time zone.').optional(),
     timezoneOffsetMinutes: utcOffsetMinutes.optional(),
     // SHA-256 of the visitor's draw gesture; mixed into the shuffle seed.
     entropy: z.string().regex(/^[0-9a-f]{64}$/, 'Entropy must be 64 lowercase hex characters.').optional(),

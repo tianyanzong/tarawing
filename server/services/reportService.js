@@ -117,16 +117,21 @@ const HOUSE_SYSTEMS = { placidus: 'Placidus', whole_sign: 'Whole-sign' };
 
 const aspectName = ({ a, b, type }) => `${a} ${type} ${b}`;
 
+// The mean node always moves backwards, so saying so about it means nothing.
+const isNotablyRetrograde = (planet) => !!planet.retrograde && planet.body !== 'North Node';
+
 /**
  * The chart as plain lines for prompts. Charts saved before planets and houses
  * existed have only the Sun, Moon and Ascendant.
  */
 function chartDataLines(chart) {
-  const position = (label, point, house) => (
-    `- ${label}: ${point.sign} at ${point.degreeInSign}°${house ? `, house ${house}` : ''}.`
+  const position = (label, point, house, retrograde) => (
+    `- ${label}: ${point.sign} at ${point.degreeInSign}°${house ? `, house ${house}` : ''}${retrograde ? ', retrograde' : ''}.`
   );
   const lines = chart.planets
-    ? chart.planets.map((planet) => position(planet.body, planet, planet.house))
+    ? chart.planets.map((planet) => position(
+      planet.body, planet, planet.house, isNotablyRetrograde(planet),
+    ))
     : ['sun', 'moon'].filter((key) => chart[key])
       .map((key) => position(key === 'sun' ? 'Sun' : 'Moon', chart[key]));
   if (chart.ascendant) lines.push(position('Ascendant', chart.ascendant));
@@ -146,7 +151,8 @@ function extendedChartLines(chart) {
     const theme = PLANET_THEMES[planet.body];
     if (!theme) continue;
     const house = planet.house ? `, house ${planet.house}` : '';
-    lines.push(`${planet.body} in ${planet.sign}${house} — ${theme}: here that tends to be ${ZODIAC_TRAITS[planet.sign]?.trait || 'distinctly itself'}.`);
+    const retrograde = isNotablyRetrograde(planet) ? ' (retrograde: turned inward or revisited)' : '';
+    lines.push(`${planet.body} in ${planet.sign}${house}${retrograde} — ${theme}: here that tends to be ${ZODIAC_TRAITS[planet.sign]?.trait || 'distinctly itself'}.`);
   }
   // Only the tightest few: a full list would bury what stands out.
   for (const aspect of (chart.aspects || []).slice(0, 5)) {

@@ -10,6 +10,8 @@ const PLANET_THEMES = {
   Uranus: 'where you need room to break the pattern',
   Neptune: 'where you imagine, idealise and blur edges',
   Pluto: 'where change runs deep and control matters',
+  Chiron: 'where an old sore spot can become something you help others with',
+  'North Node': 'the unfamiliar direction that asks you to stretch',
 };
 
 const ASPECT_NOTES = {

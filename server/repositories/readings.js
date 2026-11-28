@@ -1,6 +1,10 @@
 'use strict';
 
 const findById = (database, readingId) => database.one('SELECT * FROM readings WHERE id=$1', [readingId]);
+/** Holds the row until the transaction ends, serialising changes to paid access. */
+const findByIdForUpdate = (database, readingId) => database.one(
+  'SELECT * FROM readings WHERE id=$1 FOR UPDATE', [readingId],
+);
 const findOwnedOrAnonymous = (database, readingId, userId) => database.one(
   'SELECT * FROM readings WHERE id=$1 AND (user_id=$2 OR user_id IS NULL)', [readingId, userId],
 );
@@ -74,7 +78,7 @@ const countByType = (database) => database.all(
 );
 
 module.exports = {
-  assignOwner, changeStatus, countAll, countByType, deleteById, findById,
+  assignOwner, changeStatus, countAll, countByType, deleteById, findById, findByIdForUpdate,
   findOwnedOrAnonymous, findOwnerAndStatusById, findShared, findStatusById,
   findWithOwnerEmail, insertReading, saveAdminNotes, saveAiPromptIfMissing,
   saveDeepInsights, saveDetailedReport, saveSimpleReport, setShareKey,

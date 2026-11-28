@@ -30,4 +30,8 @@ router.post('/api/admin/orders/:id/reject-payment', requirePerm('orders'), ah(as
   res.json({ data: { rejected: true } });
 }));
 
+router.post('/api/admin/orders/:id/refund', requirePerm('orders'), ah(async (req, res) => {
+  res.json({ data: await payments.refundPayment(req.params.id, req.admin) });
+}));
+
 module.exports = router;

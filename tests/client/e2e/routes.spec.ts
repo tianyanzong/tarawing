@@ -512,6 +512,58 @@ test('admin orders show owner email and verification controls', async ({ page })
   await expect(page.getByRole('button', { name: 'Reject payment' }).first()).toBeVisible();
 });
 
+test('admin refunds a paid order only after confirming', async ({ page }) => {
+  let refundCalls = 0;
+  await useAdminSession(page);
+  await page.route(/\/api\/admin\/orders(?:\?.*)?$/, (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      data: {
+        items: [{
+          id: 'ord_paid_preview',
+          userId: USER.id,
+          userEmail: USER.email,
+          productCode: 'detail_tarot',
+          amountCents: 299,
+          currency: 'USD',
+          channel: 'qr:pm_paypal',
+          status: refundCalls ? 'refunded' : 'paid',
+          paidAt: '2026-10-26T10:00:00.000Z',
+          createdAt: '2026-10-26T10:00:00.000Z',
+        }],
+        nextCursor: null,
+      },
+    }),
+  }));
+  await page.route('**/api/admin/orders/ord_paid_preview/refund', (route) => {
+    refundCalls += 1;
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: { refunded: true } }),
+    });
+  });
+
+  await page.goto('/admin/orders');
+  const refundButton = page.getByRole('button', { name: 'Refund', exact: true });
+
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await refundButton.click();
+  expect(refundCalls).toBe(0);
+
+  let confirmation = '';
+  page.once('dialog', (dialog) => {
+    confirmation = dialog.message();
+    return dialog.accept();
+  });
+  await refundButton.click();
+  await expect(page.getByRole('cell', { name: 'refunded', exact: true })).toBeVisible();
+  await expect(refundButton).toHaveCount(0);
+  expect(confirmation).toContain('does not move money');
+  expect(refundCalls).toBe(1);
+});
+
 test('QR payment dialog keeps Deep Insights disabled until detail payment is verified', async ({ page }) => {
   await useUserSession(page);
   await page.route('**/api/readings/rd_payment_preview', (route) => route.fulfill({

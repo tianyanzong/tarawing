@@ -38,7 +38,7 @@ export default function AdminOrdersPage() {
     load();
   }
 
-  async function reviewPayment(id: string, action: 'verify-payment' | 'reject-payment') {
+  async function updatePayment(id: string, action: 'verify-payment' | 'reject-payment' | 'refund') {
     setBusyId(id);
     setError(null);
     try {
@@ -49,6 +49,11 @@ export default function AdminOrdersPage() {
     } finally {
       setBusyId(null);
     }
+  }
+
+  function refund(id: string) {
+    const warning = 'Mark this order as refunded? Tarawing does not move money, so return the payment to the customer yourself. This cannot be undone.';
+    if (confirm(warning)) updatePayment(id, 'refund');
   }
 
   const submitted = (orderStatus: string) => ['detail_tobepaid', 'deep_insights_tobepaid'].includes(orderStatus);
@@ -83,15 +88,22 @@ export default function AdminOrdersPage() {
               <td>
                 {submitted(o.status) ? (
                   <div className="table-actions">
-                    <button className="btn btn-primary btn-compact" onClick={() => reviewPayment(o.id, 'verify-payment')} disabled={busyId === o.id}>
+                    <button className="btn btn-primary btn-compact" onClick={() => updatePayment(o.id, 'verify-payment')} disabled={busyId === o.id}>
                       Verify payment
                     </button>
-                    <button className="btn btn-ghost btn-compact" onClick={() => reviewPayment(o.id, 'reject-payment')} disabled={busyId === o.id}>
+                    <button className="btn btn-ghost btn-compact" onClick={() => updatePayment(o.id, 'reject-payment')} disabled={busyId === o.id}>
                       Reject payment
                     </button>
                   </div>
                 ) : (
-                  <button className="btn btn-ghost btn-compact" onClick={() => remove(o.id)}>Remove</button>
+                  <div className="table-actions">
+                    {o.status === 'paid' && (
+                      <button className="btn btn-ghost btn-compact" onClick={() => refund(o.id)} disabled={busyId === o.id}>
+                        Refund
+                      </button>
+                    )}
+                    <button className="btn btn-ghost btn-compact" onClick={() => remove(o.id)}>Remove</button>
+                  </div>
                 )}
               </td>
             </tr>

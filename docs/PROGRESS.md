@@ -882,13 +882,9 @@ promise. Corrected:
       and after the split.
 
 ### Behaviour found while splitting (preserved, not fixed)
-- `POST /api/orders/:id/refund` lets a customer mark their own paid order
-  refunded with no admin step. The detailed report stays unlocked.
 - Any enabled admin can read `/api/admin/monitor`, while `/api/admin/audit-logs`
   (the same table) requires the `settings` permission.
 - A database error inside `requireActive` is reported as an expired session.
-- Verifying a Deep Insights payment whose detail report is no longer paid
-  answers 500 rather than a 4xx.
 
 ## Batch 54 — Test layout and automatic deployment (DONE)
 - [x] Moved all tests to `tests/server/` and `tests/client/`; `refs/` ignored.
@@ -896,12 +892,32 @@ promise. Corrected:
 - [x] Added cron-driven deployment of `main` with tests, build, atomic swap,
       health checks and rollback (`docs/AUTO-DEPLOY.md`).
 
+## Batch 55 — Admin-only refunds (DONE)
+- [x] Removed the customer refund route. Admins with the `orders` permission
+      record refunds with `POST /api/admin/orders/:id/refund` (Admin > Orders >
+      Refund), audited as `payment.refund`, with a customer notification.
+- [x] A refunded detail order returns the reading to `detail_unpaid`; Deep
+      Insights must be refunded first. A refunded Deep Insights order is hidden
+      and can be ordered again. Another paid detail order keeps the report paid.
+- [x] Verifying a Deep Insights payment without a paid detail report now
+      answers 400 instead of 500.
+- [x] Design: `docs/superpowers/specs/2026-11-28-admin-refund-design.md`.
+- [x] Verified: 102/102 server tests with `TEST_DATABASE_URL` set, the three
+      admin-order browser tests, and both builds. The rest of the browser suite
+      was not run.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
 - The deploy runs server tests without `TEST_DATABASE_URL` and does not run
   the browser tests.
 - Mercury–Saturn planetary positions: not implemented (Sun/Moon/Ascendant only)
 - Payment: manual QR methods with admin verification only; no automatic bank
   or payment-provider confirmation feed
+- Refunds only record what an admin did by hand: no money moves, there are no
+  partial refunds or customer refund requests, and a refund cannot be undone
+- An unpaid detailed report is readable (skip payment), so a refunded one is too
+- A removed order still counts as paid. Admin > Orders has no restore button, so
+  a removed paid Deep Insights order blocks the detail refund until it is
+  restored through the API
 - PostgreSQL integration tests are skipped unless `TEST_DATABASE_URL` is set
   to a separate database whose name ends in `_test`
 - PDF output has not been visually inspected page-by-page

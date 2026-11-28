@@ -46,7 +46,6 @@ const ROUTES = [
   ['GET', '/api/orders/:id', 'active'],
   ['POST', '/api/orders/:id/submit-payment', 'active'],
   ['POST', '/api/payments/notify/:channel', 'public'],
-  ['POST', '/api/orders/:id/refund', 'active'],
   ['GET', '/api/notifications', 'active'],
   ['GET', '/api/notifications/unread-count', 'active'],
   ['POST', '/api/notifications/:id/read', 'active'],
@@ -72,6 +71,7 @@ const ROUTES = [
   ['POST', '/api/admin/orders/:id/restore', 'perm:orders'],
   ['POST', '/api/admin/orders/:id/verify-payment', 'perm:orders'],
   ['POST', '/api/admin/orders/:id/reject-payment', 'perm:orders'],
+  ['POST', '/api/admin/orders/:id/refund', 'perm:orders'],
   ['GET', '/api/admin/readings', 'perm:readings'],
   ['GET', '/api/admin/readings/:id', 'perm:readings'],
   ['GET', '/api/admin/deep-insights-queue', 'perm:readings,orders'],
@@ -443,9 +443,13 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'POST', `/api/orders/${natalDeep.id}/submit-payment`, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
     await expect(200, 'POST', `/api/admin/orders/${natalDeep.id}/verify-payment`, { token: root });
 
-    await expect(200, 'POST', `/api/orders/${order.id}/refund`, { token: aliceToken });
-    await expect(400, 'POST', `/api/orders/${order.id}/refund`, { token: aliceToken });
-    await expect(404, 'POST', '/api/orders/missing/refund', { token: aliceToken });
+    // Refunds are admin-only; Deep Insights goes back before the detail order.
+    await expect(404, 'POST', `/api/orders/${order.id}/refund`, { token: aliceToken });
+    await expect(400, 'POST', `/api/admin/orders/${order.id}/refund`, { token: root });
+    await expect(200, 'POST', `/api/admin/orders/${deep.id}/refund`, { token: root });
+    await expect(200, 'POST', `/api/admin/orders/${order.id}/refund`, { token: root });
+    await expect(400, 'POST', `/api/admin/orders/${order.id}/refund`, { token: root });
+    await expect(404, 'POST', '/api/admin/orders/missing/refund', { token: root });
 
     const notices = await expect(200, 'GET', '/api/notifications', { token: aliceToken });
     const unread = await expect(200, 'GET', '/api/notifications/unread-count', { token: aliceToken });
@@ -525,7 +529,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'POST', '/api/auth/forgot-password', { body: { email: 'carol@example.test' } });
     await expect(502, 'POST', '/api/admin/settings/smtp/test', { token: root, body: { to: 'a@example.test' } });
     await expect(502, 'POST', `/api/admin/users/${alice.user.id}/contact`, { token: root, body: { subject: 's', body: 'b' } });
-    await expect(200, 'POST', `/api/admin/readings/${spreadId}/deep-insights/save-manual`, { token: root, body: { text: 'Edited' } });
+    await expect(200, 'POST', `/api/admin/readings/${natalId}/deep-insights/save-manual`, { token: root, body: { text: 'Edited' } });
 
     // Queued mail is sent after the response; give it time to fail and log.
     await new Promise((resolve) => setTimeout(resolve, 3000));

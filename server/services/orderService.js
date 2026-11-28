@@ -86,10 +86,4 @@ async function submitPayment(orderId, userId, paymentMethodId) {
   return { ...updated, paymentMethod: method.name };
 }
 
-async function refundOrder(orderId, userId) {
-  const order = await getOrder(orderId, userId);
-  if (order.status !== 'paid') throw new HttpError(400, 'Only paid orders can be refunded.');
-  await ordersRepo.markRefunded(db, order.id, now());
-}
-
-module.exports = { createOrder, getOrder, listOrders, refundOrder, submitPayment };
+module.exports = { createOrder, getOrder, listOrders, submitPayment };

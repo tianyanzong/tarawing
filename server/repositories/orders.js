@@ -56,8 +56,9 @@ const markPaid = (database, orderId, at) => database.run(
 const markFailed = (database, orderId, at) => database.run(
   'UPDATE orders SET status=\'failed\', updated_at=$1 WHERE id=$2', [at, orderId],
 );
+/** Only a paid order changes, so `rowCount` tells whether this call refunded it. */
 const markRefunded = (database, orderId, at) => database.run(
-  'UPDATE orders SET status=\'refunded\', updated_at=$1 WHERE id=$2', [at, orderId],
+  'UPDATE orders SET status=\'refunded\', updated_at=$1 WHERE id=$2 AND status=\'paid\'', [at, orderId],
 );
 const softDelete = (database, orderId, at) => database.run(
   'UPDATE orders SET deleted=true, updated_at=$1 WHERE id=$2', [at, orderId],

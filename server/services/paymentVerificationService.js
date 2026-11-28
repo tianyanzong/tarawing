@@ -1,5 +1,5 @@
 'use strict';
-// Admin-side verification of manual QR payments.
+// Admin-side verification and refunds of manual QR payments.
 const { db, id, now } = require('../db');
 const auditLogsRepo = require('../repositories/auditLogs');
 const notificationsRepo = require('../repositories/notifications');
@@ -40,7 +40,7 @@ async function verifyPayment(orderId, admin) {
   const at = now();
   await db.tx(async (tx) => {
     await ordersRepo.markPaid(tx, order.id, at);
-    const reading = await readingsRepo.findById(tx, order.reading_id);
+    const reading = await readingsRepo.findByIdForUpdate(tx, order.reading_id);
     if (!reading) throw new Error('Reading not found for verified order.');
 
     if (parsed.tier === 'detail') {
@@ -48,7 +48,7 @@ async function verifyPayment(orderId, admin) {
         status: DETAIL_PAID, ...detailedReportBundleFor(reading), at,
       });
     } else if (!canGenerateDeepInsights(reading.status)) {
-      throw new Error('Deep Insights cannot be verified before the detailed report is paid.');
+      throw new HttpError(400, 'Deep Insights cannot be verified before the detailed report is paid.');
     }
 
     await auditLogsRepo.insertAdminAction(tx, {
@@ -94,4 +94,42 @@ async function rejectPayment(orderId, admin) {
   });
 }
 
-module.exports = { deleteOrder, listOrdersForAdmin, rejectPayment, restoreOrder, verifyPayment };
+/** Takes the reading back to unpaid, unless another detail payment still covers it. */
+async function revokeDetailPayment(tx, order, category, at) {
+  await readingsRepo.findByIdForUpdate(tx, order.reading_id);
+  if (await ordersRepo.findPaid(tx, order.reading_id, order.product_code)) return;
+  if (await ordersRepo.findPaid(tx, order.reading_id, `deep_insights_${category}`)) {
+    throw new HttpError(400, 'Refund the Deep Insights order for this reading first.');
+  }
+  await readingsRepo.changeStatus(tx, order.reading_id, { from: DETAIL_PAID, to: DETAIL_UNPAID, at });
+}
+
+/** Records a refund the admin has made by hand; no money moves here. */
+async function refundPayment(orderId, admin) {
+  const order = await findActiveOrder(orderId);
+  const parsed = parseProductCode(order.product_code);
+  const at = now();
+
+  await db.tx(async (tx) => {
+    const { rowCount } = await ordersRepo.markRefunded(tx, order.id, at);
+    if (!rowCount) throw new HttpError(400, 'Only paid orders can be refunded.');
+    if (parsed?.tier === 'detail' && order.reading_id) {
+      await revokeDetailPayment(tx, order, parsed.category, at);
+    }
+    await auditLogsRepo.insertAdminAction(tx, {
+      id: id('log'), admin, action: 'payment.refund', target: order.id,
+      meta: { productCode: order.product_code, amountCents: order.amount_cents, userId: order.user_id },
+      at,
+    });
+    await notificationsRepo.insertNotification(tx, {
+      id: id('ntf'), userId: order.user_id, type: 'payment',
+      message: 'Your report payment was marked as refunded. That report no longer counts as paid.', at,
+    });
+  });
+
+  return { order: await ordersRepo.findById(db, order.id), refunded: true };
+}
+
+module.exports = {
+  deleteOrder, listOrdersForAdmin, refundPayment, rejectPayment, restoreOrder, verifyPayment,
+};

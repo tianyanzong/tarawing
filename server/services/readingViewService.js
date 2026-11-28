@@ -30,6 +30,8 @@ function detailPaymentView(order) {
 
 function deepInsightsView(order, reading) {
   if (!order) return { ...NO_DEEP_INSIGHTS };
+  // A refunded order is finished: the customer starts over with a new one.
+  if (order.status === 'refunded') return { ...NO_DEEP_INSIGHTS, orderStatus: order.status };
   const paid = order.status === 'paid';
   return {
     ordered: true,

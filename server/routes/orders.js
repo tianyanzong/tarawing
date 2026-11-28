@@ -35,9 +35,4 @@ router.post('/api/payments/notify/:channel', ah(async (req, res) => {
   res.status(501).json({ error: `Automatic payment confirmation for channel "${req.params.channel}" is not configured. QR payments are verified manually in Admin > Orders.` });
 }));
 
-router.post('/api/orders/:id/refund', requireActive, ah(async (req, res) => {
-  await orders.refundOrder(req.params.id, req.user.id);
-  res.json({ data: { refunded: true } });
-}));
-
 module.exports = router;

@@ -35,6 +35,7 @@ test('transits: birth data and a date give two rings and transit tables', async 
   await expect(page.locator('.chart-wheel__planet')).toHaveCount(charts.transit.natal.planets.length);
   await expect(page.locator('.chart-wheel__outer')).toHaveCount(charts.transit.transit.planets.length);
   await expect(page.locator('.chart-wheel__aspect')).toHaveCount(charts.transit.aspects.length);
+  await expect(page.locator('.chart-wheel__outer-angle')).toHaveCount(0);
   await expect(rows(page, 'Transit positions')).toHaveCount(charts.transit.transit.planets.length + 1);
   await expect(rows(page, 'Transit aspects')).toHaveCount(charts.transit.aspects.length + 1);
   await expect(page.getByText('Inner ring: birth chart. Outer ring: 2024-06-21.')).toBeVisible();
@@ -62,6 +63,34 @@ test('synastry: two people are sent separately and compared', async ({ page }) =
   await expect(page.getByRole('table', { name: "Ada's planets in Ben's houses" })).toBeVisible();
   await expect(page.getByRole('table', { name: "Ben's planets in Ada's houses" })).toBeVisible();
   await expect(page.getByText(/score|% compatible/i)).toHaveCount(0);
+
+  // The second person's angles are drawn too, in their own color.
+  const theirs = page.locator('.chart-wheel__outer-angle');
+  await expect(theirs).toHaveCount(2);
+  await expect(theirs.locator('text')).toHaveText(['ASC', 'MC']);
+  const fill = (selector: string) => page.locator(selector).first().evaluate((node) => getComputedStyle(node).fill);
+  expect(await fill('.chart-wheel__outer-angle text')).not.toBe(await fill('.chart-wheel__angle'));
+  await expect(page.getByText('Blue ASC and MC belong to Ben.')).toBeVisible();
+  // So every aspect in the table now has a line.
+  await expect(page.locator('.chart-wheel__aspect')).toHaveCount(charts.synastry.aspects.length);
+
+  const toAngle = charts.synastry.aspects.find((aspect) => aspect.b === 'Ascendant' || aspect.b === 'Midheaven')!;
+  const point = toAngle.b === 'Ascendant' ? charts.synastry.second.chart.ascendant! : charts.synastry.second.chart.midheaven!;
+  const angle = ((180 + point.longitude - charts.synastry.first.chart.ascendant!.longitude) * Math.PI) / 180;
+  const end = await page.locator(`.chart-wheel__aspect[data-pair="${toAngle.a}-${toAngle.b}"] .chart-aspect-line`)
+    .evaluate((node) => [Number(node.getAttribute('x2')), Number(node.getAttribute('y2'))]);
+  expect(end[0]).toBeCloseTo(220 + 70 * Math.cos(angle), 1);
+  expect(end[1]).toBeCloseTo(220 - 70 * Math.sin(angle), 1);
+
+  // The four angle labels stay apart.
+  const overlaps = await page.locator('.chart-wheel__angle, .chart-wheel__outer-angle text').evaluateAll((nodes) => {
+    const boxes = nodes.map((node) => node.getBoundingClientRect());
+    return boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => (
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1
+      && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+    ))).length;
+  });
+  expect(overlaps).toBe(0);
 });
 
 test('synastry without the partner\'s birth time explains the missing houses', async ({ page }) => {
@@ -74,6 +103,8 @@ test('synastry without the partner\'s birth time explains the missing houses', a
   await expect(wheel(page)).toBeVisible();
   await expect(page.getByRole('table', { name: "Ada's planets in Ben's houses" })).toHaveCount(0);
   await expect(page.getByText("Ben has no houses without a birth time and place.")).toBeVisible();
+  await expect(page.locator('.chart-wheel__outer-angle')).toHaveCount(0);
+  await expect(page.getByText(/Blue ASC and MC/)).toHaveCount(0);
 });
 
 test('synastry needs both birth dates before it asks the server', async ({ page }) => {

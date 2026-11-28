@@ -971,6 +971,19 @@ promise. Corrected:
       unit tests, both builds, and 48/48 browser tests against a local
       production build. Two-ring wheel checked at desktop and 360px widths.
 
+## Batch 60 — Forecasts, share privacy and synastry angles (DONE)
+- [x] Detailed reports and AI prompts add secondary progressions and solar and
+      lunar returns (natal and transit readings) or the midpoint composite chart
+      (synastry). Reports generated earlier are unchanged.
+- [x] Shared natal readings no longer include the birth instant or time zone.
+- [x] The synastry wheel draws the second person's Ascendant and Midheaven in
+      their own color, with every aspect to them.
+- [x] Released Batches 56-59 to the live site (commit 3024a83) and checked
+      pages, health and the new price categories.
+- [x] Verified: 174/174 server tests with `TEST_DATABASE_URL` set, 17/17 client
+      unit tests, both builds, and 48/48 browser tests against a local
+      production build.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
 - The draw gesture adds participation, not measurably better randomness than
   the server's own. On touch screens, dragging inside the gesture area does not
@@ -978,12 +991,10 @@ promise. Corrected:
 - The deploy runs server tests without `TEST_DATABASE_URL` and does not run
   the browser tests.
 - Birth charts: time zone boundaries are approximate near borders; Chiron
-  covers 1900-2100 only; no progressions, return or composite charts; the
-  synastry wheel does not draw the second person's angles
-- A shared transit or synastry reading omits birth instants and time zones, but
-  its planet positions still indicate roughly when someone was born
-- A shared natal reading exposes the birth instant (and now its time zone) to
-  anyone with the link
+  covers 1900-2100 only; returns are cast for the birthplace; no progressed
+  angles or composite houses
+- A shared birth chart omits birth instants and time zones, but its planet
+  positions still indicate roughly when someone was born (accepted by the owner)
 - Payment: manual QR methods with admin verification only; no automatic bank
   or payment-provider confirmation feed
 - Refunds only record what an admin did by hand: no money moves, there are no

@@ -99,15 +99,15 @@ function SynastryView({ result }: { result: SynastryResult }) {
       <Caveats caveats={result.caveats} />
       <p className="form-note" style={{ marginBottom: 8 }}>
         Inner ring: {first.name}. Outer ring: {second.name}.
+        {second.chart.ascendant && ` Blue ASC and MC belong to ${second.name}.`}
       </p>
       <ChartWheel
         chart={first.chart}
         outer={{
           planets: second.chart.planets ?? [],
-          // The second person's angles are not drawn, so neither are lines to them.
-          aspects: aspects
-            .filter((aspect) => !['Ascendant', 'Midheaven'].includes(aspect.b))
-            .map((aspect) => ({ ...aspect, inner: aspect.a, outer: aspect.b })),
+          ascendant: second.chart.ascendant,
+          midheaven: second.chart.midheaven,
+          aspects: aspects.map((aspect) => ({ ...aspect, inner: aspect.a, outer: aspect.b })),
         }}
       />
       <div className="chart-tables">

@@ -194,8 +194,25 @@ existed keep their three-point shape and are shown without a wheel.
   5° square and trine, 4° sextile. There is no compatibility score.
 - Both use the three report tiers, with their own price categories (default
   $5.99 detailed, $9.99 Deep Insights, editable in Admin settings).
-- A share link for either omits every birth instant and time zone. Planet
-  positions are still shown, and they indicate roughly when someone was born.
+- A share link for any birth chart (natal, transit or synastry) omits every
+  birth instant and time zone. Planet positions are still shown, and they
+  indicate roughly when someone was born.
+
+### What the detailed report adds
+
+Computed when the report is generated, and included in the AI prompt:
+
+- **Secondary progressions** (one day after birth for each year of life), with
+  the progressed personal planets and their contacts within 1° of the birth
+  chart.
+- **Solar and lunar returns**: the latest moment the Sun or Moon came back to
+  its birth position, cast for the birthplace. Both need an exact birth time and
+  place.
+- A natal report looks from the day it is generated; a transit report from its
+  transit date. A synastry report instead adds the **midpoint composite chart**
+  (no composite houses).
+
+Reports already generated are not rewritten.
 
 ## API DTOs
 
@@ -400,9 +417,8 @@ Until you do, the free Pirata One (Google Fonts) is what actually renders.
 
 - **Birth charts**: the Ascendant and houses are very sensitive to birth-time
   accuracy. Time zone boundaries are approximate, so a birthplace near a border
-  may need the zone chosen by hand. A shared natal reading still includes the
-  birth instant and time zone. The synastry wheel does not draw the second
-  person's angles; their aspects are in the table.
+  may need the zone chosen by hand. Returns are cast for the birthplace, not
+  where the person is now. Progressed angles are not calculated.
 - **Payments**: QR methods are displayed for customers, but there is no live
   bank/payment-provider confirmation feed. An admin must verify every submitted
   payment in Orders before the reading becomes `detail_paid` or Deep Insights

@@ -1,4 +1,4 @@
-import type { AspectType, ChartPlanet, NatalChartResult } from '@/lib/types';
+import type { AspectType, ChartPlanet, NatalChartResult, ZodiacPoint } from '@/lib/types';
 import { SIGNS, SIGN_GLYPHS, planetGlyph, showsRetrograde } from './glyphs';
 import { pointAt, spreadLabels } from './wheelGeometry';
 
@@ -18,6 +18,7 @@ const DOUBLE = {
 const SINGLE_GAP = 12.5; // leaves room for the larger degree text on phones
 const INNER_GAP = 12;
 const OUTER_GAP = 9;
+const ANGLE_GAP = 11;
 const ASPECT_TYPES: AspectType[] = ['conjunction', 'sextile', 'square', 'trine', 'opposition'];
 
 export interface WheelAspect {
@@ -33,7 +34,13 @@ export interface WheelAspect {
 interface ChartWheelProps {
   chart: NatalChartResult;
   /** Transits or a second person, drawn around the chart. */
-  outer?: { planets: ChartPlanet[]; aspects: WheelAspect[] };
+  outer?: {
+    planets: ChartPlanet[];
+    aspects: WheelAspect[];
+    /** A second person's angles; transits have none. */
+    ascendant?: ZodiacPoint | null;
+    midheaven?: ZodiacPoint | null;
+  };
 }
 
 const describe = (planet: ChartPlanet, house: number | null) => (
@@ -72,6 +79,8 @@ export default function ChartWheel({ chart, outer }: ChartWheelProps) {
   if (chart.ascendant) longitudeOf.set('Ascendant', chart.ascendant.longitude);
   if (chart.midheaven) longitudeOf.set('Midheaven', chart.midheaven.longitude);
   const outerLongitudeOf = new Map(outerPlanets.map((planet) => [planet.body, planet.longitude]));
+  if (outer?.ascendant) outerLongitudeOf.set('Ascendant', outer.ascendant.longitude);
+  if (outer?.midheaven) outerLongitudeOf.set('Midheaven', outer.midheaven.longitude);
   const lines = outer
     ? outer.aspects.map((aspect) => ({
       ...aspect, from: longitudeOf.get(aspect.inner), to: outerLongitudeOf.get(aspect.outer),
@@ -80,9 +89,13 @@ export default function ChartWheel({ chart, outer }: ChartWheelProps) {
       ...aspect, from: longitudeOf.get(aspect.a), to: longitudeOf.get(aspect.b),
     }));
   const angles = [
-    { name: 'ASC', point: chart.ascendant },
-    { name: 'MC', point: chart.midheaven },
-  ];
+    { name: 'ASC', point: chart.ascendant, second: false },
+    { name: 'MC', point: chart.midheaven, second: false },
+    { name: 'ASC', point: outer?.ascendant, second: true },
+    { name: 'MC', point: outer?.midheaven, second: true },
+  ].flatMap(({ point, ...angle }) => (point ? [{ ...angle, longitude: point.longitude }] : []));
+  // Two people's angles can nearly coincide, so their labels are spread too.
+  const angleLabelAt = spreadLabels(angles.map((angle) => angle.longitude), ANGLE_GAP);
 
   return (
     <figure style={{ margin: 0 }}>
@@ -123,9 +136,14 @@ export default function ChartWheel({ chart, outer }: ChartWheelProps) {
           );
         })}
 
-        {angles.map(({ name, point }) => point && (
-          <text key={name} className="chart-wheel__angle" {...label(point.longitude, R.angleLabel)}>{name}</text>
-        ))}
+        {angles.map(({ name, longitude, second }, index) => (second ? (
+          <g key={`second-${name}`} className="chart-wheel__outer-angle">
+            <line {...spoke(longitude, DOUBLE.planetEdge, R.outer)} />
+            <text {...label(angleLabelAt[index], R.angleLabel)}>{name}</text>
+          </g>
+        ) : (
+          <text key={name} className="chart-wheel__angle" {...label(angleLabelAt[index], R.angleLabel)}>{name}</text>
+        )))}
 
         {lines.map(({ a, b, type, orb, from, to }) => {
           if (from === undefined || to === undefined) return null;

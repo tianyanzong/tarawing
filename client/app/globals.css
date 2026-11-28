@@ -334,6 +334,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sky); }
 .chart-wheel__planet .chart-wheel__retrograde { font-size: 10px; }
 .chart-wheel__outer text { fill: var(--sky-bright); font-size: 17px; paint-order: stroke; stroke: var(--ink-panel); stroke-width: 4px; stroke-linejoin: round; }
 .chart-wheel__outer line { stroke: var(--sky-bright); stroke-width: 1; }
+/* A second person's Ascendant and Midheaven. */
+.chart-wheel__outer-angle line { stroke: var(--sky-bright); stroke-width: 2; stroke-dasharray: 5 3; }
+.chart-wheel__outer-angle text { fill: var(--sky-bright); font-size: 11px; font-weight: 700; }
 .chart-wheel__outer .chart-wheel__retrograde { font-size: 10px; }
 .chart-wheel--double .chart-wheel__planet text { font-size: 16px; }
 .person-fields { border: 1px solid var(--hairline); border-radius: 6px; padding: 16px 16px 0; margin: 0 0 18px; min-width: 0; }
@@ -342,7 +345,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sky); }
 /* The drawing shrinks on phones, so its small text grows to stay near 10px. */
 @media (max-width: 600px) {
   .chart-wheel__planet .chart-wheel__degree { font-size: 14px; }
-  .chart-wheel__house-number, .chart-wheel__angle { font-size: 14px; }
+  .chart-wheel__house-number, .chart-wheel__angle, .chart-wheel__outer-angle text { font-size: 14px; }
 }
 .chart-aspect-line { stroke-width: 1.4; }
 .chart-aspect-line--conjunction { stroke: var(--parchment); stroke-width: 2.4; }

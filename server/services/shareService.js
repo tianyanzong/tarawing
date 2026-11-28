@@ -4,10 +4,11 @@
 const withoutBirthMoment = ({ utcDate: _instant, time: _zone, ...rest }) => rest;
 
 /**
- * Transit and synastry results leave the owner's account without any birth
- * instant or time zone. A transit keeps its calendar date.
+ * Birth charts leave the owner's account without any birth instant or time
+ * zone. A transit keeps its calendar date.
  */
 function shareableResult(type, result) {
+  if (type === 'astrology_natal') return withoutBirthMoment(result);
   if (type === 'astrology_transit') {
     return {
       ...result,

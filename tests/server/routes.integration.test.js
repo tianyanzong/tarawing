@@ -490,6 +490,12 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
       assert.doesNotMatch(JSON.stringify(shared), /utcDate|timeZone|offsetMinutes|Australia|1992-04|1990-11/);
     }
 
+    const natalReading = await expect(201, 'POST', '/api/readings', { token: aliceToken, body: { type: 'astrology_natal', ...birth } });
+    const natalShare = await expect(200, 'POST', `/api/readings/${natalReading.id}/share`, { token: aliceToken });
+    const sharedNatal = await expect(200, 'GET', `/api/share/${natalShare.shareKey}`);
+    assert.doesNotMatch(JSON.stringify(sharedNatal), /utcDate|timeZone|offsetMinutes|Australia|1992-04/);
+    assert.ok(sharedNatal.resultBasic.planets.length > 0);
+
     // A save without the new categories keeps their prices; a save with them changes them.
     const price = (detail) => ({ detail, deepInsights: detail + 1 });
     const original = { tarot: price(299), astrology: price(599), spreads: price(399) };

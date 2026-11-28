@@ -81,3 +81,15 @@ test('shared results carry no birth instant or time zone', () => {
   const cards = { cards: [] };
   assert.equal(shareableResult('tarot', cards), cards);
 });
+
+test('a shared natal reading hides the birth instant and time zone', () => {
+  const { computeNatalChart } = serverRequire('./domain/astrology/chart');
+  const natal = computeNatalChart(BIRTH);
+  const shared = shareableResult('astrology_natal', natal);
+  assert.doesNotMatch(JSON.stringify(shared), /utcDate|timeZone|offsetMinutes|Australia|1992-04/);
+  assert.deepEqual(shared.planets, natal.planets);
+  assert.deepEqual(shared.houses, natal.houses);
+  assert.ok(natal.utcDate && natal.time, 'the stored reading is left untouched');
+  // Charts saved in the old shape carry the instant too.
+  assert.deepEqual(shareableResult('astrology_natal', { utcDate: '1992-04-17T22:30:00.000Z', sun: { sign: 'Aries' } }), { sun: { sign: 'Aries' } });
+});

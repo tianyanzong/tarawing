@@ -45,6 +45,16 @@ test('rejects timezone offsets outside real-world UTC offsets', () => {
   assertRejected('timezoneOffsetMinutes', [-721, 841, 90.5, 1e12]);
 });
 
+test('accepts an optional 64-character lowercase hex gesture digest', () => {
+  const parsed = S.createReading.parse({ type: 'tarot', entropy: '0123456789abcdef'.repeat(4) });
+  assert.equal(parsed.entropy, '0123456789abcdef'.repeat(4));
+  for (const entropy of ['', 'a'.repeat(63), 'a'.repeat(65), 'A'.repeat(64), 'g'.repeat(64), 42, null]) {
+    const result = S.createReading.safeParse({ type: 'tarot', entropy });
+    assert.equal(result.success, false, `${JSON.stringify(entropy)} was accepted`);
+    assert.equal(result.error.issues[0].path[0], 'entropy');
+  }
+});
+
 test('card readings still need no birth data', () => {
   assert.equal(S.createReading.safeParse({ type: 'tarot' }).success, true);
 });

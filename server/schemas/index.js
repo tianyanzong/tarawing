@@ -185,6 +185,8 @@ const S = {
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
     timezoneOffsetMinutes: utcOffsetMinutes.optional(),
+    // SHA-256 of the visitor's draw gesture; mixed into the shuffle seed.
+    entropy: z.string().regex(/^[0-9a-f]{64}$/, 'Entropy must be 64 lowercase hex characters.').optional(),
   }),
 
   // tier, not productCode: the price is looked up server-side from the

@@ -5,6 +5,7 @@ const readingsRepo = require('../repositories/readings');
 const { listUserReadings } = require('../repositories/lists');
 const { categoryOf } = require('../data/categories');
 const { SPREADS } = require('../data/spreads');
+const { createShuffler } = require('../domain/shuffle');
 const { HttpError } = require('../utils/http');
 const { computeNatalChart } = require('./astrologyService');
 const { drawCards, drawSpread } = require('./cardService');
@@ -19,23 +20,25 @@ const { getSiteSettings } = require('./settingsService');
 
 const notFound = () => new HttpError(404, 'Reading not found.');
 
-function computeResult(input) {
+function computeResult(input, entropy) {
   if (input.type === 'astrology_natal') {
     if (!input.birthDate) throw new HttpError(400, 'birthDate is required for a natal chart.');
     return computeNatalChart(input);
   }
   // Each spread's deck is fixed server-side, see cardService.SPREAD_DECK.
-  if (Object.keys(SPREADS).includes(input.type)) return drawSpread(input.type);
+  if (Object.keys(SPREADS).includes(input.type)) return drawSpread(input.type, createShuffler({ entropy }));
   if (['tarot', 'playing_cards'].includes(input.type)) {
     // Single-card / free-form draw of the named deck (default 1 card).
-    return { deck: input.type, cards: drawCards(input.type, 1).map((card) => ({ position: 'Draw', card })) };
+    const cards = drawCards(input.type, 1, createShuffler({ entropy }));
+    return { deck: input.type, cards: cards.map((card) => ({ position: 'Draw', card })) };
   }
   throw new HttpError(400, 'Unsupported reading type.');
 }
 
 /** Drawing is free and needs no account; `userId` is null for anonymous visitors. */
-async function createReading(input, userId) {
-  const resultBasic = computeResult(input);
+async function createReading({ entropy, ...input }, userId) {
+  // The gesture digest seeds this draw only; it is deliberately not stored.
+  const resultBasic = computeResult(input, entropy);
   const readingId = id('rd');
   const at = now();
   const question = input.question || null;

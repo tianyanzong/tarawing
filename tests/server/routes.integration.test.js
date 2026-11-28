@@ -287,6 +287,11 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     assert.equal(natal.resultBasic.ascendant.sign, 'Taurus');
     const tarot = await expect(201, 'POST', '/api/readings', { body: { type: 'tarot' } });
     assert.equal(tarot.resultBasic.cards.length, 1);
+    await expect(400, 'POST', '/api/readings', { body: { type: 'tarot', entropy: 'not-a-digest' } });
+    const gesture = await expect(201, 'POST', '/api/readings', { body: { type: 'hexagram', entropy: 'ab'.repeat(32) } });
+    assert.equal(gesture.resultBasic.cards.length, 7);
+    const stored = await database.one('SELECT input_data FROM readings WHERE id=$1', [gesture.id]);
+    assert.deepEqual(stored.input_data, { type: 'hexagram' }, 'the digest is used once and not kept');
     const spread = await expect(201, 'POST', '/api/readings', {
       token: aliceToken, body: { type: 'holy_triangle', question: 'Should I change jobs?' },
     });

@@ -12,6 +12,7 @@ const {
 const {
   PAIRED_TYPES, pairedAnalysis, pairedSummaryLines, readingDataLines,
 } = require('./pairedChartReport');
+const { forecastLines } = require('./forecastReport');
 
 const CARD_TYPES = new Set([
   'tarot', 'lenormand', 'playing_cards',
@@ -273,7 +274,7 @@ function detailedCardReport(reading) {
   });
 }
 
-function detailedAstrologyReport(reading) {
+function detailedAstrologyReport(reading, asOf) {
   const chart = reading.result_basic || {};
   const focus = detectQuestionFocus(reading.question);
   const guidance = FOCUS_GUIDANCE[focus];
@@ -298,6 +299,7 @@ function detailedAstrologyReport(reading) {
     lines.push(`Chart caveat: ${chart.caveats.join(' ')}`);
   }
   if (chart.planetsNote) lines.push(chart.planetsNote);
+  lines.push(...forecastLines(reading, asOf));
 
   const central = chart.sun && chart.moon
     ? `The chart combines a ${chart.sun.sign} Sun with a ${chart.moon.sign} Moon. Read together, this points to a tension between the way you want to act in the world and the way you need to feel secure. For a question about ${guidance.label}, that tension is the central clue: a sustainable decision has to satisfy both, not only the more visible impulse.`
@@ -315,7 +317,7 @@ function detailedAstrologyReport(reading) {
   });
 }
 
-function detailedPairedReport(reading) {
+function detailedPairedReport(reading, asOf) {
   const focus = detectQuestionFocus(reading.question);
   const guidance = FOCUS_GUIDANCE[focus];
   const { heading, lines, central } = pairedAnalysis(reading.result_basic);
@@ -324,7 +326,7 @@ function detailedPairedReport(reading) {
     focus,
     direct: `${guidance.direct} The chart contacts below show where to look first.`,
     central,
-    analysis: { heading, lines },
+    analysis: { heading, lines: [...lines, ...forecastLines(reading, asOf)] },
   });
 }
 
@@ -360,12 +362,13 @@ function buildDetailedAiPrompt(reading, detailedReport) {
   ].join('\n');
 }
 
-function generateDetailedReportBundle(reading) {
+/** `asOf` is the date progressions and returns look from. */
+function generateDetailedReportBundle(reading, { asOf = new Date() } = {}) {
   const detailedReport = CARD_TYPES.has(reading.type)
     ? detailedCardReport(reading)
     : reading.type === 'astrology_natal'
-      ? detailedAstrologyReport(reading)
-      : PAIRED_TYPES.has(reading.type) ? detailedPairedReport(reading) : null;
+      ? detailedAstrologyReport(reading, asOf)
+      : PAIRED_TYPES.has(reading.type) ? detailedPairedReport(reading, asOf) : null;
   if (!detailedReport) throw new Error(`No detailed-report generator for reading type: ${reading.type}`);
   return {
     detailedReport,

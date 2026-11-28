@@ -61,14 +61,40 @@ function pickBirth({ birthDate, birthTime, latitude, longitude, timeZone, timezo
   return { birthDate, birthTime, latitude, longitude, timeZone, timezoneOffsetMinutes };
 }
 
-/** Angles and houses depend on the exact time and place; null without both. */
-function localSky(utcDate, input) {
-  const { birthTime, latitude, longitude } = input;
-  if (!birthTime || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+/** Angles and houses for a place, or null without coordinates. */
+function localSky(utcDate, place) {
+  const { latitude, longitude } = place || {};
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
   const { siderealDeg, obliquity } = skyFrame(utcDate);
   // East longitude is positive.
   const sky = { ramc: norm360(siderealDeg + longitude), latitude, obliquity };
   return { ...chartAngles(sky), ...houseCusps(sky) };
+}
+
+/**
+ * The whole chart of one instant. Pass no `place` when the instant or the
+ * location is not exact enough for angles and houses.
+ */
+function chartAt(utcDate, place) {
+  const bodies = chartBodies(utcDate);
+  const sky = localSky(utcDate, place);
+  return {
+    utcDate: utcDate.toISOString(),
+    sun: zodiacPoint(bodies[0].longitude),
+    moon: zodiacPoint(bodies[1].longitude),
+    ascendant: sky ? zodiacPoint(sky.ascendant) : null,
+    midheaven: sky ? zodiacPoint(sky.midheaven) : null,
+    planets: placeBodies(bodies, sky?.cusps),
+    houses: sky ? {
+      system: sky.system,
+      cusps: sky.cusps.map((cusp, index) => ({ house: index + 1, ...zodiacPoint(cusp) })),
+    } : null,
+    // The angles do not pair up with each other. Untruncated longitudes keep orbs exact.
+    aspects: findAspects(
+      aspectPoints({ planets: bodies, ascendant: sky?.ascendant, midheaven: sky?.midheaven }),
+      (a, b) => a.isAngle && b.isAngle,
+    ),
+  };
 }
 
 /**
@@ -82,37 +108,19 @@ function localSky(utcDate, input) {
  */
 function computeNatalChart(input) {
   const { utcDate, time, caveats: timeCaveats } = resolveBirthInstant(input);
-  const bodies = chartBodies(utcDate);
-  const sky = localSky(utcDate, input);
-  const planets = placeBodies(bodies, sky?.cusps);
+  const chart = chartAt(utcDate, input.birthTime ? input : null);
 
   const caveats = [...timeCaveats];
   if (!input.birthTime) caveats.push(NO_TIME);
   if (!Number.isFinite(input.latitude) || !Number.isFinite(input.longitude)) caveats.push(NO_PLACE);
-  if (sky?.system === 'whole_sign') caveats.push(POLAR);
-  if (!bodies.some((point) => point.body === 'Chiron')) caveats.push(NO_CHIRON);
+  if (chart.houses?.system === 'whole_sign') caveats.push(POLAR);
+  if (!chart.planets.some((planet) => planet.body === 'Chiron')) caveats.push(NO_CHIRON);
 
-  const moon = zodiacPoint(bodies[1].longitude);
-  if (!input.birthTime) moon.precisionNote = 'Assumes noon; the Moon may be in the neighbouring sign.';
+  if (!input.birthTime) chart.moon.precisionNote = 'Assumes noon; the Moon may be in the neighbouring sign.';
 
-  return {
-    utcDate: utcDate.toISOString(),
-    time,
-    sun: zodiacPoint(bodies[0].longitude),
-    moon,
-    ascendant: sky ? zodiacPoint(sky.ascendant) : null,
-    midheaven: sky ? zodiacPoint(sky.midheaven) : null,
-    planets,
-    houses: sky ? {
-      system: sky.system,
-      cusps: sky.cusps.map((cusp, index) => ({ house: index + 1, ...zodiacPoint(cusp) })),
-    } : null,
-    aspects: findAspects(
-      aspectPoints({ planets: bodies, ascendant: sky?.ascendant, midheaven: sky?.midheaven }),
-      (a, b) => a.isAngle && b.isAngle,
-    ),
-    caveats,
-  };
+  return { ...chart, time, caveats };
 }
 
-module.exports = { aspectPoints, chartBodies, computeNatalChart, pickBirth, placeBodies };
+module.exports = {
+  aspectPoints, chartAt, chartBodies, computeNatalChart, pickBirth, placeBodies,
+};

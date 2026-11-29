@@ -1037,7 +1037,7 @@ its fonts from Google over this machine's connection.
   after about 10 s (the fifth after 1.0 s). It did not recur in four further
   loads and its cause was not found. "After" was 672 ms.
 
-## Batch 63 — Smaller header logo (DONE, not yet released)
+## Batch 63 — Smaller header logo (DONE)
 - [x] Added a full-resolution AVIF of the horizontal logo (100.3 → 52.8 KB),
       offered through `<picture>`; the original WebP remains for browsers without
       AVIF. Neither is re-encoded at a smaller size, keeping the sharpness fix of

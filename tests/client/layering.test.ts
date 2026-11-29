@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
@@ -51,6 +52,15 @@ test('card art manifests are only reached through the loader', () => {
 
 test('stylesheets fetch nothing from other sites', () => {
   assert.doesNotMatch(read('app/globals.css'), /@import url|url\(['"]?https?:/);
+});
+
+// The header logo exists twice. Whoever replaces the artwork has to make both;
+// docs/ARCHITECTURE_REVIEW.md gives the command. Then record the new checksum.
+test('the AVIF logo was made from the current WebP logo', () => {
+  const images = path.join(CLIENT, 'app/assets/images');
+  const checksum = createHash('sha256').update(readFileSync(path.join(images, 'logo-horizontal.webp'))).digest('hex');
+  assert.equal(checksum, '44f6c0000a93c5970035621abefc165e29aaf11dac7f9ce3373253af273ba099');
+  assert.ok(statSync(path.join(images, 'logo-horizontal.avif')).size < 60_000);
 });
 
 test('the reducer and persistence do not depend on React', () => {

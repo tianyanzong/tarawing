@@ -92,13 +92,24 @@ Recommended boundary:
 
 | Variant | Asset | Used by |
 | --- | --- | --- |
-| `horizontal` | `logo-horizontal.webp` | public Nav |
+| `horizontal` | `logo-horizontal.avif`, else `logo-horizontal.webp` | public Nav |
 | `square` | `square_icon.webp` | AdminShell |
 | `circular` | `round_icon.webp` | user workspace header |
 
 Logo dimensions are controlled with CSS variables, so a future collapsed
 Admin sidebar can override `--brand-logo-size` without changing component
 logic. `client/app/favicon.ico` uses the Next App Router favicon convention.
+
+The horizontal wordmark is sent as a file, never re-encoded at a smaller size,
+which blurred it. The AVIF has the same pixels as the WebP. After replacing
+`logo-horizontal.webp`, make the AVIF again from `client/`:
+
+```bash
+node -e "require('sharp')('app/assets/images/logo-horizontal.webp').avif({quality:70,effort:9,chromaSubsampling:'4:4:4'}).toFile('app/assets/images/logo-horizontal.avif')"
+```
+
+(`sharp` comes with Next.) Then put the WebP's new SHA-256 in
+`tests/client/layering.test.ts`, which fails until the two are in step.
 
 ## Performance guidance
 

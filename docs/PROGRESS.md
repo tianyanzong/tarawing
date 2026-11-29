@@ -1037,8 +1037,41 @@ its fonts from Google over this machine's connection.
   after about 10 s (the fifth after 1.0 s). It did not recur in four further
   loads and its cause was not found. "After" was 672 ms.
 
+## Batch 63 — Smaller header logo (DONE, not yet released)
+- [x] Added a full-resolution AVIF of the horizontal logo (100.3 → 52.8 KB),
+      offered through `<picture>`; the original WebP remains for browsers without
+      AVIF. Neither is re-encoded at a smaller size, keeping the sharpness fix of
+      Batch 46. At header size in Chrome, at 1x to 3x, under 0.005% of color
+      values differ from the old file by more than 24 of 255 (PSNR 45-49 dB).
+- [x] The logo is loaded eagerly but no longer preloaded, since the preload would
+      fetch the WebP as well.
+- [x] Verified: 51/51 client unit tests, the client build, and 72 browser tests
+      against a local production build (71 in the full run; a Batch 62 test
+      compared a card height too exactly, and after loosening it all performance
+      tests passed three times over). No server changes.
+
+Measured as in Batch 62, against the build of that batch. Pages other than home
+and astrology were repeated with 7 loads.
+
+| Page | Transferred, KB | Largest paint, ms |
+|---|---|---|
+| Home, desktop | 449 → 402 | 1680 → 1600 |
+| Home, phone | 484 → 437 | 860 → 860 |
+| Tarot, desktop | 337 → 290 | 1980 → 1708 |
+| Tarot, phone | 337 → 290 | 2000 → 1628 |
+| Astrology, desktop | 337 → 290 | 2052 → 1708 |
+| Astrology, phone | 337 → 290 | 2076 → 1704 |
+| Spreads, desktop | 337 → 290 | 1908 → 1952 |
+| Spreads, phone | 337 → 290 | 1876 → 1964 |
+
+- Spreads did not get faster: its largest element is text, not the logo, and it
+  measured 44-88 ms slower. The same build varied far more than that between two
+  runs on this machine (desktop spreads 3016 then 1952 ms), so these timings
+  cannot settle a difference of this size.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
-- The horizontal logo is sent unoptimized, about 100 KB on every public page
+- The header logo has two files; replacing the WebP means making the AVIF again
+  (a unit test fails until then). Browsers without AVIF still get about 100 KB
 - After a deployment the server encodes each image size once, so its first
   visitor waits longer; building needs access to Google Fonts
 - Tab memory: reopening a closed tab or restoring a browser session can bring

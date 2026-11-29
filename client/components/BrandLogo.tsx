@@ -1,13 +1,27 @@
-import Image from 'next/image';
+import Image, { type StaticImageData } from 'next/image';
 import horizontalLogo from '@/app/assets/images/logo-horizontal.webp';
+// The same pixels as the WebP, in about half the bytes. See docs/ARCHITECTURE_REVIEW.md.
+import horizontalLogoAvif from '@/app/assets/images/logo-horizontal.avif';
 import squareLogo from '@/app/assets/images/square_icon.webp';
 import circularLogo from '@/app/assets/images/round_icon.webp';
 
 export type BrandLogoVariant = 'horizontal' | 'square' | 'circular';
 
-const LOGOS = {
+interface Logo {
+  src: StaticImageData;
+  /** Offered first; `src` is for browsers that cannot show AVIF. */
+  avif?: StaticImageData;
+  alt: string;
+  sizes: string;
+  quality: number;
+  unoptimized: boolean;
+}
+
+const LOGOS: Record<BrandLogoVariant, Logo> = {
+  // Both files are sent as they are: re-encoding a smaller copy blurred the wordmark.
   horizontal: {
     src: horizontalLogo,
+    avif: horizontalLogoAvif,
     alt: 'Tarawing',
     sizes: '(max-width: 340px) calc(100vw - 40px), (max-width: 760px) 289px, 356px',
     quality: 90,
@@ -27,13 +41,7 @@ const LOGOS = {
     quality: 85,
     unoptimized: false,
   },
-} satisfies Record<BrandLogoVariant, {
-  src: typeof horizontalLogo;
-  alt: string;
-  sizes: string;
-  quality: number;
-  unoptimized: boolean;
-}>;
+};
 
 interface BrandLogoProps {
   variant: BrandLogoVariant;
@@ -49,16 +57,27 @@ export default function BrandLogo({
   alt,
 }: BrandLogoProps) {
   const logo = LOGOS[variant];
+  // `priority` would preload `src`, so an AVIF-capable browser would download both.
+  const preload = priority && !logo.avif;
 
-  return (
+  const image = (
     <Image
       src={logo.src}
       alt={alt ?? logo.alt}
       sizes={logo.sizes}
       quality={logo.quality}
       unoptimized={logo.unoptimized}
-      priority={priority}
+      priority={preload}
+      loading={priority && !preload ? 'eager' : undefined}
       className={`brand-logo brand-logo--${variant}${className ? ` ${className}` : ''}`}
     />
+  );
+  if (!logo.avif) return image;
+
+  return (
+    <picture className="brand-logo-picture">
+      <source srcSet={logo.avif.src} type="image/avif" />
+      {image}
+    </picture>
   );
 }

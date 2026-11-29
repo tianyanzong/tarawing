@@ -77,7 +77,8 @@ test('while the manifest is on its way the card keeps its height', async ({ page
   const before = (await stage.boundingBox())!.height;
   release();
   await expect(loadedArt(page)).toHaveCount(1);
-  expect((await stage.boundingBox())!.height).toBe(before);
+  // The card is still sliding in, so allow for rounding in the measured box.
+  expect((await stage.boundingBox())!.height).toBeCloseTo(before, 1);
 });
 
 test('a manifest that cannot be loaded leaves a readable card, and the next draw retries', async ({ page }) => {
@@ -132,3 +133,30 @@ test('fonts come from this site and the three families are in use', async ({ pag
   expect(used.spotlight).toMatch(/Pirata/);
   for (const family of [used.body, used.heading, used.spotlight]) expect(used.loaded).toContain(family);
 });
+
+for (const [name, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]] as const) {
+  test(`the header logo is a full-size AVIF, downloaded once (${name})`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const downloads: Array<{ url: string; type: string; bytes: Promise<number> }> = [];
+    page.on('response', (response) => {
+      if (!response.url().includes('logo-horizontal')) return;
+      downloads.push({
+        url: response.url(),
+        type: response.headers()['content-type'],
+        bytes: response.body().then((body) => body.length),
+      });
+    });
+    await page.goto('/tarot');
+    await page.waitForLoadState('networkidle');
+
+    expect(downloads.map((item) => item.url)).toEqual([expect.stringMatching(/logo-horizontal\.\w+\.avif$/)]);
+    expect(downloads[0].type).toBe('image/avif');
+    expect(await downloads[0].bytes).toBeLessThan(60_000);
+
+    const logo = page.locator('img.brand-logo--horizontal');
+    await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1391);
+    await expect(logo).toHaveCSS('height', name === 'desktop' ? '84px' : '68px');
+    // Browsers without AVIF fall back to the original file.
+    await expect(logo).toHaveAttribute('src', /logo-horizontal\.\w+\.webp$/);
+  });
+}

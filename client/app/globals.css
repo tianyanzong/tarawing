@@ -104,6 +104,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sky); }
 }
 .brand { display: flex; align-items: center; flex-shrink: 0; }
 .brand-logo { display: block; flex-shrink: 0; object-fit: contain; }
+.brand-logo-picture { display: contents; }
 .brand-logo--horizontal { width: auto; height: 84px; max-width: 400px; }
 .brand-logo--square, .brand-logo--circular {
   width: var(--brand-logo-size, 48px);

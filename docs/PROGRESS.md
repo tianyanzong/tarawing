@@ -1002,7 +1002,7 @@ promise. Corrected:
       unit tests, the client build, and 60/60 browser tests against a local
       production build. Tab history checked at desktop and 360px widths.
 
-## Batch 62 — Lighter first load (DONE, not yet released)
+## Batch 62 — Lighter first load (DONE)
 - [x] Split card art into one manifest per deck, downloaded when a draw is sent
       or a saved card is shown. A manifest that fails leaves a text card, and the
       next draw tries again.

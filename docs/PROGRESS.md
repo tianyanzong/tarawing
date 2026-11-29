@@ -1069,7 +1069,7 @@ and astrology were repeated with 7 loads.
   runs on this machine (desktop spreads 3016 then 1952 ms), so these timings
   cannot settle a difference of this size.
 
-## Batch 64 — Sign-in errors and Monitor permission (DONE, not yet released)
+## Batch 64 — Sign-in errors and Monitor permission (DONE)
 - [x] `GET /api/admin/monitor` now requires the `settings` permission, like the
       audit log it reads; Admin hides the Monitor link from admins without it.
       Such admins lose access they had before.

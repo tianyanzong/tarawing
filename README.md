@@ -544,6 +544,7 @@ Queue, Consultations, Content & FAQ, Settings, Monitor, and — super-admin only
 Admin accounts). Permissions are domain-scoped (`users`, `orders`,
 `readings`, `consults`, `settings`, `content`) and enforced both in the API
 (`requirePerm`) and hidden from the nav client-side for admins who lack them.
+Monitor, like the audit log behind it, needs `settings`.
 
 Settings has six tabs: General, Report pricing, AI mechanism, Payment methods,
 Features, and Templates. AI providers can be added, enabled, reordered, and

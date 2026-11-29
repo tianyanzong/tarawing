@@ -84,7 +84,7 @@ const ROUTES = [
   ['PUT', '/api/admin/settings', 'perm:settings'],
   ['POST', '/api/admin/settings/smtp/test', 'perm:settings'],
   ['GET', '/api/admin/audit-logs', 'perm:settings'],
-  ['GET', '/api/admin/monitor', 'admin'],
+  ['GET', '/api/admin/monitor', 'perm:settings'],
   ['GET', '/api/admin/articles', 'perm:content'],
   ['POST', '/api/admin/articles', 'perm:content'],
   ['DELETE', '/api/admin/articles/:id', 'perm:content'],

@@ -7,6 +7,7 @@
 'use strict';
 const jwt = require('jsonwebtoken');
 const { db } = require('../db');
+const { ah } = require('../utils/http');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'tarawing-secret-change-in-production';
 const ADMIN_PERMS = ['users', 'orders', 'readings', 'consults', 'settings', 'content'];
@@ -24,28 +25,45 @@ function signAdminToken(admin) {
   return jwt.sign({ kind: 'admin', id: admin.id, username: admin.username, role: admin.role }, JWT_SECRET, { expiresIn: '12h' });
 }
 
-async function requireUser(req, res, next) {
+/**
+ * The user named by the request's token, or null after answering 401. Only the
+ * token or a missing account ends a session: a failed lookup rejects instead.
+ */
+async function readUser(req, res) {
   const t = (req.headers.authorization || '').replace('Bearer ', '');
-  if (!t) return res.status(401).json({ error: 'Please sign in first.' });
-  try {
-    const d = jwt.verify(t, JWT_SECRET);
-    if (d.kind !== 'user') throw new Error('wrong kind');
-    const u = await db.one('SELECT * FROM users WHERE id=$1', [d.id]);
-    if (!u) return res.status(401).json({ error: 'Account not found.' });
-    req.user = u;
-    next();
-  } catch { res.status(401).json({ error: 'Your session has expired. Please sign in again.' }); }
+  if (!t) {
+    res.status(401).json({ error: 'Please sign in first.' });
+    return null;
+  }
+  let claims = null;
+  try { claims = jwt.verify(t, JWT_SECRET); } catch { /* answered below */ }
+  if (claims?.kind !== 'user') {
+    res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
+    return null;
+  }
+  const user = await db.one('SELECT * FROM users WHERE id=$1', [claims.id]);
+  if (!user) res.status(401).json({ error: 'Account not found.' });
+  return user;
 }
 
-async function requireActive(req, res, next) {
-  await requireUser(req, res, async () => {
-    if (['banned_temp', 'banned_perm'].includes(req.user.role)) {
-      return res.status(403).json({ error: 'This account has been suspended.' });
-    }
-    await db.run('UPDATE users SET last_active=$1 WHERE id=$2', [now(), req.user.id]);
-    next();
-  });
-}
+const requireUser = ah(async (req, res, next) => {
+  const user = await readUser(req, res);
+  if (!user) return;
+  req.user = user;
+  next();
+});
+
+const requireActive = ah(async (req, res, next) => {
+  const user = await readUser(req, res);
+  if (!user) return;
+  req.user = user;
+  if (['banned_temp', 'banned_perm'].includes(user.role)) {
+    res.status(403).json({ error: 'This account has been suspended.' });
+    return;
+  }
+  await db.run('UPDATE users SET last_active=$1 WHERE id=$2', [now(), user.id]);
+  next();
+});
 
 async function optAuth(req, _res, next) {
   const t = (req.headers.authorization || '').replace('Bearer ', '');

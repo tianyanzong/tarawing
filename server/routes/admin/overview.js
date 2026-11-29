@@ -17,7 +17,7 @@ router.get('/api/admin/audit-logs', requirePerm('settings'), ah(async (_req, res
   res.json({ data: await overview.listAuditLogs() });
 }));
 
-router.get('/api/admin/monitor', requireAdmin, validate(S.monitorQuery, 'query'), ah(async (req, res) => {
+router.get('/api/admin/monitor', requirePerm('settings'), validate(S.monitorQuery, 'query'), ah(async (req, res) => {
   res.json({ data: await overview.getMonitor(req.query) });
 }));
 

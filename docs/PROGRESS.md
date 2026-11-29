@@ -881,7 +881,7 @@ promise. Corrected:
       build, and an identical normalized transcript of 498 API calls before
       and after the split.
 
-### Behaviour found while splitting (preserved, not fixed)
+### Behaviour found while splitting (preserved then; fixed in Batch 64)
 - Any enabled admin can read `/api/admin/monitor`, while `/api/admin/audit-logs`
   (the same table) requires the `settings` permission.
 - A database error inside `requireActive` is reported as an expired session.
@@ -1069,7 +1069,23 @@ and astrology were repeated with 7 loads.
   runs on this machine (desktop spreads 3016 then 1952 ms), so these timings
   cannot settle a difference of this size.
 
+## Batch 64 — Sign-in errors and Monitor permission (DONE, not yet released)
+- [x] `GET /api/admin/monitor` now requires the `settings` permission, like the
+      audit log it reads; Admin hides the Monitor link from admins without it.
+      Such admins lose access they had before.
+- [x] A database failure during the end-user sign-in check now answers 500
+      instead of "session expired" (401), which signed the visitor out.
+- [x] A failed `last_active` update now answers 500. Reproduced before the fix:
+      the unhandled rejection ended the server process with exit code 1.
+- [x] Added `tests/server/authMiddleware.test.js`; it needs no database.
+- [x] Verified: 183/183 server tests with `TEST_DATABASE_URL` set, 51/51 client
+      unit tests, the type check, both builds, and 73/73 browser tests against a
+      local production build. The new tests were seen failing before the fix.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
+- A database failure in the admin sign-in check still answers 401, and the admin
+  page then signs the admin out. On routes where sign-in is optional it still
+  treats a signed-in visitor as anonymous
 - The header logo has two files; replacing the WebP means making the AVIF again
   (a unit test fails until then). Browsers without AVIF still get about 100 KB
 - After a deployment the server encodes each image size once, so its first

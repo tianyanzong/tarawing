@@ -503,6 +503,24 @@ test('admin monitor lists email errors and searches by date and event type', asy
   });
 });
 
+test('admin navigation offers Monitor only with the settings permission', async ({ page }) => {
+  let permissions = ['orders'];
+  await useAdminSession(page);
+  await page.route('**/api/admin/me', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ data: { ...ADMIN, role: 'admin', isSuper: false, permissions } }),
+  }));
+
+  await page.goto('/admin/orders');
+  await expect(page.getByRole('link', { name: 'Orders', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Monitor', exact: true })).toHaveCount(0);
+
+  permissions = ['settings'];
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Monitor', exact: true })).toBeVisible();
+});
+
 test('admin orders show owner email and verification controls', async ({ page }) => {
   await useAdminSession(page);
   await page.goto('/admin/orders');

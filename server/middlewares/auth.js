@@ -25,19 +25,28 @@ function signAdminToken(admin) {
   return jwt.sign({ kind: 'admin', id: admin.id, username: admin.username, role: admin.role }, JWT_SECRET, { expiresIn: '12h' });
 }
 
-/**
- * The user named by the request's token, or null after answering 401. Only the
- * token or a missing account ends a session: a failed lookup rejects instead.
- */
+const bearerToken = (req) => (req.headers.authorization || '').replace('Bearer ', '');
+
+/** The claims of a valid token of this kind, else null. */
+function readClaims(token, kind) {
+  try {
+    const claims = jwt.verify(token, JWT_SECRET);
+    return claims?.kind === kind ? claims : null;
+  } catch { return null; }
+}
+
+// In every check below only the token or the account itself can refuse a
+// sign-in. A failed database call rejects and is answered as a server error.
+
+/** The user named by the request's token, or null after answering 401. */
 async function readUser(req, res) {
-  const t = (req.headers.authorization || '').replace('Bearer ', '');
-  if (!t) {
+  const token = bearerToken(req);
+  if (!token) {
     res.status(401).json({ error: 'Please sign in first.' });
     return null;
   }
-  let claims = null;
-  try { claims = jwt.verify(t, JWT_SECRET); } catch { /* answered below */ }
-  if (claims?.kind !== 'user') {
+  const claims = readClaims(token, 'user');
+  if (!claims) {
     res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
     return null;
   }
@@ -65,54 +74,45 @@ const requireActive = ah(async (req, res, next) => {
   next();
 });
 
-async function optAuth(req, _res, next) {
-  const t = (req.headers.authorization || '').replace('Bearer ', '');
-  if (t) {
-    try {
-      const d = jwt.verify(t, JWT_SECRET);
-      if (d.kind === 'user') {
-        const u = await db.one('SELECT id FROM users WHERE id=$1', [d.id]);
-        if (u) req.uid = d.id;
-      }
-    } catch { /* not logged in — fine, this route is optional */ }
+// No usable token is fine here: the visitor carries on anonymously.
+const optAuth = ah(async (req, _res, next) => {
+  const claims = readClaims(bearerToken(req), 'user');
+  if (claims) {
+    const user = await db.one('SELECT id FROM users WHERE id=$1', [claims.id]);
+    if (user) req.uid = claims.id;
   }
   next();
-}
+});
 
+/** The enabled admin named by the request's token, or null. */
 async function resolveAdmin(req) {
-  const t = (req.headers.authorization || '').replace('Bearer ', '');
-  if (!t) return null;
-  try {
-    const d = jwt.verify(t, JWT_SECRET);
-    if (d.kind !== 'admin') return null;
-    const row = await db.one('SELECT * FROM admins WHERE id=$1', [d.id]);
-    if (!row || row.status !== 'enabled') return null;
-    return { id: row.id, username: row.username, role: row.role, permissions: parsePerms(row.permissions), isSuper: row.role === 'super' };
-  } catch { return null; }
+  const claims = readClaims(bearerToken(req), 'admin');
+  if (!claims) return null;
+  const row = await db.one('SELECT * FROM admins WHERE id=$1', [claims.id]);
+  if (!row || row.status !== 'enabled') return null;
+  return { id: row.id, username: row.username, role: row.role, permissions: parsePerms(row.permissions), isSuper: row.role === 'super' };
 }
 
-function requireAdmin(req, res, next) {
-  resolveAdmin(req).then((a) => {
-    if (!a) return res.status(401).json({ error: 'Admin authentication required.' });
-    req.admin = a;
+/** Admits the admins `allowed` accepts: others get 401, or 403 with `refusal`. */
+function adminGuard(allowed, refusal) {
+  return ah(async (req, res, next) => {
+    const admin = await resolveAdmin(req);
+    if (!admin) return res.status(401).json({ error: 'Admin authentication required.' });
+    req.admin = admin;
+    if (!allowed(admin)) return res.status(403).json({ error: refusal });
     next();
-  }).catch(() => res.status(401).json({ error: 'Admin authentication required.' }));
+  });
 }
+
+const requireAdmin = adminGuard(() => true);
+const requireSuper = adminGuard((admin) => admin.isSuper, 'Super admin only.');
 
 function requirePerm(domain) {
   const domains = Array.isArray(domain) ? domain : [domain];
-  return (req, res, next) => requireAdmin(req, res, () => {
-    const a = req.admin;
-    if (a.isSuper || domains.some((d) => a.permissions.includes(d))) return next();
-    return res.status(403).json({ error: 'Insufficient permissions for this module.' });
-  });
-}
-
-function requireSuper(req, res, next) {
-  requireAdmin(req, res, () => {
-    if (!req.admin.isSuper) return res.status(403).json({ error: 'Super admin only.' });
-    next();
-  });
+  return adminGuard(
+    (admin) => admin.isSuper || domains.some((d) => admin.permissions.includes(d)),
+    'Insufficient permissions for this module.',
+  );
 }
 
 // Minimal in-memory rate limiter — fine for a single-instance deployment;

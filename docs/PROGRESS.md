@@ -1077,15 +1077,19 @@ and astrology were repeated with 7 loads.
       instead of "session expired" (401), which signed the visitor out.
 - [x] A failed `last_active` update now answers 500. Reproduced before the fix:
       the unhandled rejection ended the server process with exit code 1.
+- [x] The admin check answers 500 instead of 401 on a database failure, which
+      signed the admin out. All three admin guards now share one middleware.
+- [x] Routes where sign-in is optional answer 500 on a database failure instead
+      of treating a signed-in visitor as anonymous. Requests without a valid
+      user token are unaffected.
 - [x] Added `tests/server/authMiddleware.test.js`; it needs no database.
-- [x] Verified: 183/183 server tests with `TEST_DATABASE_URL` set, 51/51 client
+- [x] Verified: 192/192 server tests with `TEST_DATABASE_URL` set, 51/51 client
       unit tests, the type check, both builds, and 73/73 browser tests against a
-      local production build. The new tests were seen failing before the fix.
+      local production build (run before the last two server-only fixes; no
+      client file changed since). The new tests were seen failing before the
+      fixes.
 
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
-- A database failure in the admin sign-in check still answers 401, and the admin
-  page then signs the admin out. On routes where sign-in is optional it still
-  treats a signed-in visitor as anonymous
 - The header logo has two files; replacing the WebP means making the AVIF again
   (a unit test fails until then). Browsers without AVIF still get about 100 KB
 - After a deployment the server encodes each image size once, so its first

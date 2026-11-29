@@ -31,7 +31,7 @@ async function request(t, route, { token, user = async () => USER, write = async
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
   const response = await fetch(`http://127.0.0.1:${server.address().port}${route}`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
     signal: AbortSignal.timeout(3000),
   });
   return { status: response.status, body: await response.json() };
@@ -86,4 +86,65 @@ test('an active account gets through and its activity is recorded', async (t) =>
   });
   assert.equal(response.status, 200);
   assert.deepEqual(writes, [['UPDATE users SET last_active=$1 WHERE id=$2', USER.id]]);
+});
+
+const ADMIN = { id: 'adm_stub', username: 'stub', role: 'admin', status: 'enabled', permissions: '[]' };
+const ADMIN_REQUIRED = { status: 401, body: { error: 'Admin authentication required.' } };
+// One route per admin guard: any admin, one permission, super admin.
+const ADMIN_GUARDED = ['/api/admin/me', '/api/admin/audit-logs', '/api/admin/admins'];
+
+for (const route of ADMIN_GUARDED) {
+  test(`${route}: a bad token or an unusable admin account is refused`, async (t) => {
+    const forged = jwt.sign({ kind: 'admin', id: ADMIN.id }, 'another-secret');
+    for (const token of [undefined, 'not-a-token', forged, signUserToken(USER)]) {
+      assert.deepEqual(await request(t, route, { token }), ADMIN_REQUIRED);
+      t.mock.restoreAll();
+    }
+    for (const row of [null, { ...ADMIN, status: 'disabled' }]) {
+      const response = await request(t, route, { token: signAdminToken(ADMIN), user: async () => row });
+      assert.deepEqual(response, ADMIN_REQUIRED);
+      t.mock.restoreAll();
+    }
+  });
+
+  test(`${route}: a failed admin lookup is a server error, not a sign-out`, async (t) => {
+    const response = await request(t, route, { token: signAdminToken(ADMIN), user: broken });
+    assert.deepEqual(response, { status: 500, body: { error: 'Internal server error.' } });
+  });
+}
+
+test('admin guards allow by permission and super admin role', async (t) => {
+  const cases = [
+    ['/api/admin/me', ADMIN, 200],
+    ['/api/admin/audit-logs', ADMIN, 403],
+    ['/api/admin/audit-logs', { ...ADMIN, permissions: '["settings"]' }, 200],
+    ['/api/admin/audit-logs', { ...ADMIN, role: 'super' }, 200],
+    ['/api/admin/admins', { ...ADMIN, permissions: '["settings"]' }, 403],
+    ['/api/admin/admins', { ...ADMIN, role: 'super' }, 200],
+  ];
+  for (const [route, row, status] of cases) {
+    const response = await request(t, route, { token: signAdminToken(ADMIN), user: async () => row });
+    assert.equal(response.status, status, `${route} as ${row.role} ${row.permissions}`);
+    t.mock.restoreAll();
+  }
+});
+
+// Reading a result is open to visitors; no stored reading makes it a 404.
+const OPTIONAL = '/api/readings/rd_stub';
+const failUserLookup = async (sql) => {
+  if (sql.includes('FROM users')) throw new Error('connection terminated');
+  return null;
+};
+
+test('optional sign-in lets visitors through, with or without a usable token', async (t) => {
+  for (const token of [undefined, 'not-a-token', signAdminToken(ADMIN)]) {
+    const response = await request(t, OPTIONAL, { token, user: failUserLookup });
+    assert.equal(response.status, 404);
+    t.mock.restoreAll();
+  }
+});
+
+test('optional sign-in does not turn a signed-in visitor anonymous when the lookup fails', async (t) => {
+  const response = await request(t, OPTIONAL, { token: signUserToken(USER), user: failUserLookup });
+  assert.deepEqual(response, { status: 500, body: { error: 'Internal server error.' } });
 });

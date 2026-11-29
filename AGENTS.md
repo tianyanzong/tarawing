@@ -72,6 +72,12 @@ screenshots included.
   when it was asked, so sign-out stays final. If a stored shape stops being
   readable, raise the version and key in `persist.ts`.
   `tests/client/layering.test.ts` enforces the folder and storage rules.
+- **Card art downloads per deck.** Add a card image to its manifest in
+  `features/draw/art/decks/`; import a manifest only through `art/load.ts`.
+  A new reading type that deals cards also needs its deck in
+  `art/deckCache.ts`.
+- **Fonts load only through `app/fonts.ts`** (`next/font`); no `@import` or
+  third-party stylesheet.
 - **All HTTP goes through `lib/api.ts`.** Don't call `fetch()` directly
   from a component — use `api.get/post/put/del`, which handles the auth
   header and error shape consistently.

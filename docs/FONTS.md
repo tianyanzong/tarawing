@@ -1,11 +1,36 @@
-# Fonts used for card names and astro content
+# Fonts
 
-`--font-tarot` in `client/app/globals.css` is the display font applied to
-tarot card names, spread/astrology headings, and zodiac sign labels:
+## What the site loads
+
+`client/app/fonts.ts` loads three fonts through `next/font/google`:
+
+| Font | Used for | Preloaded | License |
+|---|---|---|---|
+| Inter | body text, buttons, forms | yes | SIL OFL 1.1 |
+| Fraunces | headings (upright only, with optical size) | no | SIL OFL 1.1 |
+| Pirata One | tarot card names, spread and astrology headings, sign labels | no | SIL OFL 1.1 |
+
+The build downloads the files from Google Fonts and serves them from this site,
+so visitors make no request to Google and no stylesheet import delays the first
+paint. **A build therefore needs network access to `fonts.googleapis.com` and
+`fonts.gstatic.com`.** If it has none, the production build fails; the automatic
+deployment then keeps the previous release.
+
+`fonts.ts` defines `--font-inter`, `--font-fraunces` and `--font-pirata`;
+`globals.css` builds `--sans`, `--serif` and `--font-tarot` from them. The
+italic of Fraunces is not loaded; add `style: ['normal', 'italic']` if a design
+needs it.
+
+## The display font for cards
+
+`--font-tarot` is the display font:
 
 ```css
---font-tarot: 'Pirata One', var(--serif);
+--font-tarot: var(--font-pirata), var(--serif);
 ```
+
+[Pirata One](https://fonts.google.com/specimen/Pirata+One) is what renders. The
+two alternatives below are not bundled.
 
 ## Basteleur — free, but self-hosted
 
@@ -13,14 +38,13 @@ tarot card names, spread/astrology headings, and zodiac sign labels:
 font from **Velvetyne Type Foundry**, explicitly designed around Tarot de
 Marseille imagery — a very on-brand pick. It's released under a libre
 license (credit the designer and foundry when you use it), but it is not
-distributed on a public CDN, so it has to be self-hosted:
+distributed through Google Fonts, so its files have to be added:
 
 1. Download it from velvetyne.fr/fonts/basteleur (or their GitLab).
-2. Drop `Basteleur-Bold.woff2`/`.otf` and `Basteleur-Heavy.woff2`/`.otf`
-   into `client/public/fonts/`.
-3. Add matching `@font-face` declarations to `globals.css`, put
-   `'Basteleur'` before `'Pirata One'` in `--font-tarot`, and verify the
-   files return 200 in the browser.
+2. Put `Basteleur-Bold.woff2` and `Basteleur-Heavy.woff2` beside
+   `client/app/fonts.ts` (for example in `client/app/fonts/`).
+3. Load them there with `next/font/local`, add its variable to `fontVariables`,
+   and put it before `var(--font-pirata)` in `--font-tarot`.
 
 No files are bundled in this repo, and empty `@font-face` declarations are
 deliberately avoided because they make the browser request nonexistent
@@ -30,19 +54,9 @@ files on every page load.
 
 I could not confirm "Tarotheque" is freely licensed — it reads as a
 commercial display font. I didn't want to silently bundle or hotlink
-something that might not be legally clear, so it's declared first in the
-stack (in case you already own a license) but never shipped:
+something that might not be legally clear, so it is never shipped:
 
-- If you have a legitimate license for Tarotheque, drop `Tarotheque.woff2`
-  / `.otf` into `client/public/fonts/`, add its `@font-face` declaration,
-  and place it before `'Pirata One'` in `--font-tarot`.
+- If you have a legitimate license for Tarotheque, load your files with
+  `next/font/local` in the same way and put it first in `--font-tarot`.
 - It is not referenced until those licensed files actually exist, so the
   current build makes no request for it.
-
-## Pirata One — the working fallback
-
-[Pirata One](https://fonts.google.com/specimen/Pirata+One) is a free,
-Google Fonts–hosted blackletter display face, already wired up via the
-`@import` at the top of `globals.css`. Until Basteleur or Tarotheque files
-are added, this is what actually renders — a real mystical/tarot-adjacent
-look, with zero licensing ambiguity.

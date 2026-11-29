@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { fontVariables } from './fonts';
 
 // Deliberately minimal: no Nav/Footer here. Public-facing pages get them
 // from app/(site)/layout.tsx; admin pages (app/admin/...) sit outside that
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={fontVariables}>
       {/* Browser extensions can add attributes before React hydrates. */}
       <body suppressHydrationWarning>{children}</body>
     </html>

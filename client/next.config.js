@@ -3,6 +3,8 @@ const nextConfig = {
   reactStrictMode: true,
   images: {
     qualities: [75, 85, 90],
+    // AVIF is much smaller; browsers that cannot show it are sent WebP.
+    formats: ['image/avif', 'image/webp'],
   },
   async rewrites() {
     // In dev, proxy /api/* to the Express server so the client can call

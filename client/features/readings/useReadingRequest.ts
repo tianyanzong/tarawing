@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { preloadDeckArt } from '@/features/draw/art/load';
 import { api, ApiError } from '@/lib/api';
 import type { ReadingType } from '@/lib/types';
 import type { ResultBySurface, StoredReading, Surface } from '@/state/reducer';
@@ -31,6 +32,7 @@ export function useReadingRequest<S extends Surface>(surface: S) {
     dispatch({ type: 'requested', surface, requestId });
     try {
       const body = await buildBody();
+      preloadDeckArt(body.type);
       const response = await api.post<{ id: string; resultBasic: ResultBySurface[S] }>('/api/readings', body);
       dispatch({
         type: 'received',

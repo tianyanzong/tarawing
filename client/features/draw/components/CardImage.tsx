@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useState } from 'react';
 import type { Card } from '@/lib/types';
-import { getCardArtAsset } from '@/features/draw/art/assets';
+import { useCardArt } from '@/features/draw/art/useCardArt';
 
 interface CardImageProps {
   card: Card;
@@ -37,30 +37,35 @@ function ArtFallback({ card, unavailable = false }: { card: Card; unavailable?: 
 
 export default function CardImage({ card, priority = false }: CardImageProps) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
-  const asset = getCardArtAsset(card);
+  const art = useCardArt(card);
 
   // Unknown decks and malformed card data keep an explicit text fallback.
-  if (!asset) return <ArtFallback card={card} />;
-  if (status === 'error') return <ArtFallback card={card} unavailable />;
+  if (art.status === 'missing') return <ArtFallback card={card} />;
+  if (art.status === 'failed' || status === 'error') return <ArtFallback card={card} unavailable />;
 
+  // The stage has a fixed height, so nothing moves when the artwork arrives.
+  const { asset } = art;
+  const waiting = !asset || status === 'loading';
   return (
     <div
       className={`card-art-stage${card.reversed ? ' is-reversed' : ''}`}
-      style={{ aspectRatio: `${asset.width} / ${asset.height}` }}
-      aria-busy={status === 'loading'}
+      style={asset ? { aspectRatio: `${asset.width} / ${asset.height}` } : undefined}
+      aria-busy={waiting}
     >
-      {status === 'loading' && <span className="card-art-skeleton" aria-hidden="true" />}
-      <Image
-        src={asset}
-        alt={`${card.name}${card.reversed ? ' reversed' : ''} card artwork`}
-        fill
-        sizes="(max-width: 600px) 42vw, 180px"
-        priority={priority}
-        placeholder="blur"
-        className={`card-art-image${status === 'loaded' ? ' is-loaded' : ''}`}
-        onLoad={() => setStatus('loaded')}
-        onError={() => setStatus('error')}
-      />
+      {waiting && <span className="card-art-skeleton" aria-hidden="true" />}
+      {asset && (
+        <Image
+          src={asset}
+          alt={`${card.name}${card.reversed ? ' reversed' : ''} card artwork`}
+          fill
+          sizes="(max-width: 600px) 42vw, 180px"
+          priority={priority}
+          placeholder="blur"
+          className={`card-art-image${status === 'loaded' ? ' is-loaded' : ''}`}
+          onLoad={() => setStatus('loaded')}
+          onError={() => setStatus('error')}
+        />
+      )}
     </div>
   );
 }

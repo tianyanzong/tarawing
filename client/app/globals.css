@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,400..600&family=Inter:wght@400;500;600&family=Pirata+One&display=swap');
-
 /*
  * Tarotheque / Basteleur — see FONTS.md.
  * Neither font file is bundled. Do not add @font-face declarations until
@@ -39,9 +37,10 @@
   --aspect-tension: #B8434F; /* chart: square and opposition */
   --content-width: 1120px;
   --radius: 3px;
-  --serif: 'Fraunces', ui-serif, Georgia, serif;
-  --sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-tarot: 'Pirata One', var(--serif);
+  /* The --font-* names come from app/fonts.ts. */
+  --serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-tarot: var(--font-pirata), var(--serif);
 }
 
 * { box-sizing: border-box; }

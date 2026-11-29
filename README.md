@@ -427,11 +427,21 @@ decorative because the adjacent copy already explains the three engines.
 
 ## Fonts
 
-Card names and astro headings use `--font-tarot` (see `app/globals.css`).
-Basteleur is a real free/open tarot-themed font but must be self-hosted;
-Tarotheque's license couldn't be verified so it's never bundled. Both are
-optional drop-in files — see `docs/FONTS.md` for exactly what to add and where.
-Until you do, the free Pirata One (Google Fonts) is what actually renders.
+Inter, Fraunces and Pirata One are loaded with `next/font` (`app/fonts.ts`) and
+served from this site; **building needs access to Google Fonts**. Card names and
+astro headings use `--font-tarot`, which is Pirata One. Basteleur is a real
+free/open tarot-themed font you can add yourself; Tarotheque's license couldn't
+be verified so it's never bundled. See `docs/FONTS.md`.
+
+## What a page downloads
+
+- Each deck's card art manifest is a separate script, requested when a draw is
+  sent or a saved card is shown. Pages without cards download none.
+- Optimized images are sent as AVIF, or WebP to browsers without it. The server
+  encodes each size once after a deployment, so its first visitor waits a
+  little longer.
+- Measured sizes for the change that introduced this are in `docs/PROGRESS.md`
+  (Batch 62).
 
 ## Known limitations — please read before relying on this
 

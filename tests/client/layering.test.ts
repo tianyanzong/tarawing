@@ -45,6 +45,14 @@ test('shared code never imports a page', () => {
   assert.deepEqual(matching(/from '@\/app\/(?!assets\/)/, shared), []);
 });
 
+test('card art manifests are only reached through the loader', () => {
+  assert.deepEqual(matching(/['/](?:art\/)?decks\//), ['features/draw/art/load.ts']);
+});
+
+test('stylesheets fetch nothing from other sites', () => {
+  assert.doesNotMatch(read('app/globals.css'), /@import url|url\(['"]?https?:/);
+});
+
 test('the reducer and persistence do not depend on React', () => {
   assert.deepEqual(matching(/from 'react'/, ['state/reducer.ts', 'state/persist.ts']), []);
 });

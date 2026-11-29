@@ -1002,7 +1002,45 @@ promise. Corrected:
       unit tests, the client build, and 60/60 browser tests against a local
       production build. Tab history checked at desktop and 360px widths.
 
+## Batch 62 — Lighter first load (DONE, not yet released)
+- [x] Split card art into one manifest per deck, downloaded when a draw is sent
+      or a saved card is shown. A manifest that fails leaves a text card, and the
+      next draw tries again.
+- [x] Optimized images are sent as AVIF (WebP to browsers without it); the
+      homepage artwork uses quality 85.
+- [x] Fonts load through `next/font` and are served from this site; removed the
+      CSS `@import`. Builds now need access to Google Fonts (checked from the
+      live server).
+- [x] Plan: `docs/superpowers/plans/2026-11-29-layered-core-step-5.md`.
+- [x] Verified: 50/50 client unit tests, 174/174 server tests with
+      `TEST_DATABASE_URL` set, the client build, and 70/70 browser tests against
+      a local production build (64 in the full run; 6 new tests had a faulty
+      check, and all 10 new tests passed after it was corrected).
+
+Measured on a local production build with an empty browser cache, before and
+after. Bytes are transferred sizes including prefetched pages; paint times are
+the median of 5 loads limited to 1.6 Mbit/s with 150 ms latency. "Before" took
+its fonts from Google over this machine's connection.
+
+| Page | Transferred, KB | First paint, ms | Largest paint, ms |
+|---|---|---|---|
+| Home, desktop | 505 → 449 | 1148 → 880 | 2664 → 1680 |
+| Home, phone | 611 → 484 | 1116 → 860 | 1116 → 860 |
+| Tarot, desktop | 349 → 337 | 964 → 692 | 2124 → 1980 |
+| Tarot, phone | 349 → 337 | 932 → 684 | 2088 → 2000 |
+| Spreads, phone | 349 → 337 | 940 → 648 | 1824 → 1876 |
+| Astrology, phone | 349 → 337 | 940 → 692 | 2140 → 2076 |
+
+- A draw: tarot 33.7 → 22.7 KB, Lenormand Pair 26.7 → 19.0 KB, manifest included.
+- Script on first load: 165 → 152 KB. Font bytes are unchanged.
+- Desktop spreads is left out: four of the five "before" loads first painted
+  after about 10 s (the fifth after 1.0 s). It did not recur in four further
+  loads and its cause was not found. "After" was 672 ms.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
+- The horizontal logo is sent unoptimized, about 100 KB on every public page
+- After a deployment the server encodes each image size once, so its first
+  visitor waits longer; building needs access to Google Fonts
 - Tab memory: reopening a closed tab or restoring a browser session can bring
   back the forms, including birth details; a visitor who is not signed in keeps
   them until the tab is closed. A restored result is the copy made when it was

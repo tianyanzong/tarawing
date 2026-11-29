@@ -35,6 +35,8 @@ git push origin main
 2. `merge --ff-only`；锁文件变化或缺少 `node_modules` 时 `npm ci`。
 3. 服务端测试与构建、前端单测与 `next build`。任一步失败，线上不动。
    服务器上不设置 `TEST_DATABASE_URL`，数据库集成测试会跳过；浏览器测试不在发布流程里。
+   `next build` 会从 Google Fonts 下载字体，服务器连不上 `fonts.googleapis.com` 或
+   `fonts.gstatic.com` 时构建失败，线上保持原版本。
 4. 组装发布目录，**只复制**线上的 `server/.env`（以及 `client/.env*`），从不修改。
 5. 原子切换、重启两个 PM2 进程、健康检查；失败则换回上一版并重启。
 

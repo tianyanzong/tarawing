@@ -17,6 +17,7 @@
     "features/astrology/wheelGeometry.ts", "../tests/client/wheelGeometry.test.ts",
     "state/reducer.ts", "state/persist.ts", "../tests/client/sessionState.test.ts",
     "../tests/client/layering.test.ts",
+    "features/draw/art/deckCache.ts", "../tests/client/deckArt.test.ts",
     "lib/types.ts"
   ]
 }

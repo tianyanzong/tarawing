@@ -75,7 +75,8 @@ Recommended boundary:
 
 - `client/features/draw/art/resolver.ts` is a pure resolver. It maps card data
   to stable asset keys and is covered by unit tests.
-- `client/features/draw/art/assets.ts` uses static imports, allowing Next to
+- `client/features/draw/art/decks/` holds one manifest per deck, loaded on
+  demand through `art/load.ts`. Each uses static imports, allowing Next to
   validate every asset path at build time and generate optimized image metadata.
 - `client/features/draw/components/CardImage.tsx` owns image loading, skeleton
   state, reversed-card rotation, lazy loading, and error fallback.

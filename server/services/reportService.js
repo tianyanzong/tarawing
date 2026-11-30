@@ -6,6 +6,7 @@
 'use strict';
 const { ASPECT_NOTES, PLANET_THEMES } = require('../data/chartThemes');
 const { ZODIAC_TRAITS, elementPairNote } = require('../data/zodiacTraits');
+const { cardAnalysis, cardSummaryLines } = require('./cardReport');
 const {
   HOUSE_SYSTEMS, aspectName, chartDataLines, isNotablyRetrograde,
 } = require('./chartText');
@@ -103,21 +104,12 @@ function detectQuestionFocus(question = '') {
   return 'general';
 }
 
-function cardLine(dc) {
-  const orientation = dc.card.reversed != null ? (dc.card.reversed ? ' (reversed)' : '') : '';
-  return `${dc.position}: ${dc.card.name}${orientation} — ${dc.card.meaning}`;
-}
-
 function simpleCardReport(reading) {
   const cards = reading.result_basic?.cards || [];
   const lead = reading.question
     ? `Here's a quick read on "${reading.question}":`
     : "Here's a quick read on your draw:";
-  const lines = cards.map(cardLine);
-  const closing = cards.length > 1
-    ? `Together, these cards move from ${cards[0].card.name} toward ${cards[cards.length - 1].card.name} — that arc is worth sitting with before you act on any single card alone.`
-    : 'Sit with this one a moment before you act on it — a single card is a prompt, not a verdict.';
-  return [lead, '', ...lines, '', closing].join('\n');
+  return [lead, '', ...cardSummaryLines(reading.type, cards)].join('\n');
 }
 
 /** Report lines for everything beyond the Sun, Moon and Ascendant. */
@@ -160,20 +152,6 @@ function simplePairedReport(reading) {
     ? `On "${reading.question}", here is what stands out:`
     : 'Here is what stands out:';
   return [lead, '', ...pairedSummaryLines(reading.result_basic)].join('\n');
-}
-
-function cardRole(index, total) {
-  if (total === 1) return 'This card is the central lens for the question.';
-  if (index === 0) return 'This position describes the foundation that the rest of the reading builds from.';
-  if (index === total - 1) return 'This position describes the likely direction if the current pattern continues.';
-  return 'This position shows the pressure or adjustment needed between the opening and the likely outcome.';
-}
-
-function cardAction(dc) {
-  if (dc.card.reversed) {
-    return `Because ${dc.card.name} is reversed, treat its usual meaning as delayed, internal, or blocked. Ask what would need to change for that energy to move more freely.`;
-  }
-  return `Use ${dc.card.name} as an instruction to notice where its theme is already active in the situation.`;
 }
 
 function reflectionQuestions(focus) {
@@ -237,26 +215,7 @@ function detailedCardReport(reading) {
   const cards = reading.result_basic?.cards || [];
   const focus = detectQuestionFocus(reading.question);
   const guidance = FOCUS_GUIDANCE[focus];
-  const first = cards[0]?.card;
-  const last = cards[cards.length - 1]?.card;
-  const reversed = cards.filter((entry) => entry.card.reversed);
-  const firstMeaning = String(first?.meaning || '').replace(/[.\s]+$/, '');
-  const lastMeaning = String(last?.meaning || '').replace(/[.\s]+$/, '');
-
-  const central = cards.length > 1
-    ? `The arc runs from ${first.name} toward ${last.name}. The situation begins with "${firstMeaning}" and is being pushed toward "${lastMeaning}." The reading is therefore less about a fixed outcome than about how deliberately you handle that shift in ${guidance.label}.`
-    : cards.length === 1
-      ? `${cards[0].card.name} frames this question through "${cards[0].card.meaning}." One card is a focus for reflection, not proof that a particular outcome is inevitable.`
-      : 'No card data was available, so the guidance stays focused on the question and the decisions around it.';
-
-  const lines = cards.map((entry, index) => {
-    const line = cardLine(entry);
-    return `${line}\n${cardRole(index, cards.length)} ${cardAction(entry)}`;
-  });
-
-  if (reversed.length) {
-    lines.push('', `${reversed.length} card${reversed.length > 1 ? 's are' : ' is'} reversed. The reversed position points to something delayed, internalised, or resisted rather than a simple reversal of meaning.`);
-  }
+  const { heading, lines, central } = cardAnalysis(reading.type, cards, guidance.label);
 
   const relevantGuidance = focus === 'general'
     ? guidance.practical
@@ -266,10 +225,7 @@ function detailedCardReport(reading) {
     focus,
     direct: `${guidance.direct} The cards suggest that the quality of the next step matters more than forcing an immediate final answer.`,
     central,
-    analysis: {
-      heading: 'CARD-BY-CARD GUIDANCE',
-      lines,
-    },
+    analysis: { heading, lines },
     practical: relevantGuidance,
   });
 }

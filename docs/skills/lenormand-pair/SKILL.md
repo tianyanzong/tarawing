@@ -36,7 +36,7 @@ Two cards read as one phrase: a subject and what changes it.
 
 - Swapping the order of the cards.
 - Using reversals: this deck has none.
-- The site's template report calls the second card "the likely direction"; as a reader, treat it as the modifier.
+- Treating the second card as an outcome; it is the modifier.
 
 ## Worked example
 

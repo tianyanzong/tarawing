@@ -148,3 +148,188 @@ test('a chart saved in the old three-point shape still produces every report', (
   assert.match(generateDetailedReportBundle(reading).aiPrompt, /- Moon: Cancer at 12\.7/);
   assert.match(buildPrompt({ type: reading.type, chart: reading.result_basic }), /- Sun: Aries at 28\.4/);
 });
+
+const { SPREADS } = serverRequire('./data/spreads');
+const { detailedReportBundleFor } = serverRequire('./services/reportService');
+
+// The approved sentence for every position name the site can deal.
+const ROLES = {
+  Draw: 'This card is the central lens for the question.',
+  Subject: 'This card names what the matter is about.',
+  Modifier: 'This card colours or changes the Subject; read the two together as one phrase.',
+  Past: 'This position shows what led to the situation.',
+  Present: 'This position shows what is active now and can still be worked with.',
+  Future: 'This position shows where things are heading from here; it is not settled.',
+  'The Querent': 'This card stands for you, the person asking, as you are now.',
+  'What Helps': 'This position shows support you can draw on.',
+  'What Hinders': 'This position shows the obstacle in the way, which may not be obvious yet.',
+  'The Foundation': 'This position shows what the situation rests on.',
+  'The Outcome': 'This position shows where things head if the balance of help and hindrance stays as it is.',
+  'Internal Influence': 'This position shows what is at work inside you.',
+  'External Influence': 'This position shows what acts on the situation from outside.',
+  Advice: 'This position suggests what to do; read it as guidance for action, not as an event.',
+  'Likely Outcome': 'This position shows where things may lead if you act on the advice.',
+  'Root Cause': 'This position shows where the situation began.',
+  'Present State': 'This position shows how things stand now.',
+  'Hidden Influence': 'This position suggests something not yet in view; treat it as a possibility to check, not an established fact.',
+  'What Blocks You': 'This position shows what stands in your way.',
+  'What Supports You': 'This position shows a resource you can lean on.',
+  'Near Future': 'This position shows what is approaching.',
+  'Deeper Lesson': 'This position shows what the situation is asking you to learn.',
+  'Ultimate Outcome': 'This position shows the longer-range result the current course points toward; it remains open.',
+  'Sun — Core Self': 'This card speaks to your identity and vitality.',
+  'Moon — Emotions': 'This card speaks to your feelings and what you need to feel settled.',
+  'Mercury — Mind & Communication': 'This card speaks to how you think and talk things through.',
+  'Venus — Love & Values': 'This card speaks to what you care for and consider worthwhile.',
+  'Mars — Drive & Conflict': 'This card speaks to how you act and where friction shows up.',
+  'Jupiter — Growth & Luck': 'This card speaks to where there is room to grow and where opportunity may open.',
+  'Saturn — Discipline & Limits': 'This card speaks to your duties, your limits, and where steadiness is asked of you.',
+};
+
+const FOCUS = 'work, career, and the project';
+
+/** Cards named A, B, C... in position order, with meanings "Meaning A." and so on. */
+function dealt(type, positions = SPREADS[type].positions) {
+  return {
+    type,
+    question: 'How can I move this project forward at work?',
+    result_basic: {
+      cards: positions.map((position, index) => {
+        const name = String.fromCharCode(65 + index);
+        return { position, card: { name, meaning: `Meaning ${name}.` } };
+      }),
+    },
+  };
+}
+
+const SINGLE_TYPES = ['tarot', 'playing_cards', 'lenormand'];
+const everyReading = () => [
+  ...Object.keys(SPREADS).map((type) => dealt(type)),
+  ...SINGLE_TYPES.map((type) => dealt(type, ['Draw'])),
+];
+
+/** The text under one heading of a detailed report. */
+function section(report, heading) {
+  const start = report.indexOf(`${heading}\n`) + heading.length + 1;
+  return report.slice(start, report.indexOf('\n\n', start));
+}
+
+const lastLine = (text) => text.split('\n').at(-1);
+
+const LAYOUT_TEXT = {
+  lenormand_pair: {
+    central: `These two cards make one phrase, not a sequence. A is the subject ("Meaning A"), and B colours or changes it ("Meaning B"). For ${FOCUS}, put the two into one concrete sentence before weighing either alone.`,
+    closing: 'Read these two as one phrase: A is the subject and B colours it. Make one sentence from the pair before you weigh either card alone.',
+  },
+  holy_triangle: {
+    central: `The arc runs from A through B toward C. It begins with "Meaning A" and leads toward "Meaning C." B marks where you are now. The reading is therefore less about a fixed outcome than about how deliberately you handle that shift in ${FOCUS}.`,
+    closing: 'Together, these cards move from A through B toward C — that arc is worth sitting with, and the present card is where you can act.',
+  },
+  gypsy_cross: {
+    central: `A stands for you now, and D is what the situation rests on. The heart of the spread is the balance between B, which helps, and C, which hinders. E shows where things head if that balance does not change. For ${FOCUS}, ask which side of it you can actually strengthen or reduce.`,
+    closing: 'Weigh B (what helps) against C (what hinders) first; E shows where things head only while that balance stays as it is.',
+  },
+  hexagram: {
+    central: `The time line runs from A through B to C. D works from inside and E from outside. F is the card to act on, and G shows where that may lead. For ${FOCUS}, turn the advice into one or two actions.`,
+    closing: 'Read the line from A through B to C first, then let F (advice) shape what you do before you look to G as the likely outcome.',
+  },
+  solomon_star: {
+    central: `A marks where this began and B how it stands now, with C as a possible influence not yet in view. D stands in the way and E is there to lean on. F is approaching, H remains an open longer result, and G is the thread that joins them. For ${FOCUS}, start with the block and the support.`,
+    closing: 'Set D (what blocks you) beside E (what supports you), then let G tie the picture together; H remains open.',
+  },
+  seven_planets: {
+    central: `These cards are not a sequence: each speaks to its own area. A and B describe who you are and what you need; C, D and E, how you think, relate and act; F and G, where to grow and where to hold back. For ${FOCUS}, begin with the area closest to your question.`,
+    closing: 'These seven cards are not a sequence: each speaks to its own area of life. Start with the one closest to your question.',
+  },
+};
+
+const NEUTRAL = {
+  central: `Read each card through its position, then consider what they say together. For ${FOCUS}, start with the position closest to your question.`,
+  closing: 'Read each card through its position before you act on any single card alone.',
+};
+
+const SINGLE_CLOSING = 'Sit with this one a moment before you act on it — a single card is a prompt, not a verdict.';
+
+test('every position of every layout gets its own role sentence', () => {
+  for (const reading of everyReading()) {
+    const report = generateDetailedReport(reading);
+    for (const { position, card } of reading.result_basic.cards) {
+      assert.ok(ROLES[position], `no approved sentence for ${position}`);
+      const expected = `${position}: ${card.name} — ${card.meaning}\n${ROLES[position]} Use ${card.name} as a prompt to ask how its theme applies here.`;
+      assert.ok(report.includes(expected), `${reading.type} / ${position}:\n${report}`);
+    }
+  }
+});
+
+test('each layout has its own central pattern and closing line', () => {
+  assert.deepEqual(Object.keys(LAYOUT_TEXT).sort(), Object.keys(SPREADS).sort());
+  for (const [type, { central, closing }] of Object.entries(LAYOUT_TEXT)) {
+    assert.equal(section(generateDetailedReport(dealt(type)), 'CENTRAL PATTERN'), central, type);
+    assert.equal(lastLine(generateSimpleReport(dealt(type))), closing, type);
+  }
+});
+
+test('a single card is quoted once, without a doubled period', () => {
+  for (const type of SINGLE_TYPES) {
+    const reading = dealt(type, ['Draw']);
+    assert.equal(
+      section(generateDetailedReport(reading), 'CENTRAL PATTERN'),
+      'A frames this question through "Meaning A." One card is a focus for reflection, not proof that a particular outcome is inevitable.',
+    );
+    assert.equal(lastLine(generateSimpleReport(reading)), SINGLE_CLOSING);
+  }
+});
+
+test('only the time-based layouts describe movement from card to card', () => {
+  const timed = new Set(['holy_triangle', 'hexagram']);
+  for (const reading of everyReading().filter((entry) => !timed.has(entry.type))) {
+    const text = `${generateSimpleReport(reading)}\n${generateDetailedReport(reading)}`;
+    assert.doesNotMatch(text, /arc runs|move from|time line|foundation that the rest|likely direction|being pushed/i, reading.type);
+  }
+});
+
+test('layout text picks cards by position and names reversed ones', () => {
+  const reading = dealt('gypsy_cross');
+  reading.result_basic.cards[2].card.reversed = true;
+  reading.result_basic.cards.reverse();
+  assert.match(
+    section(generateDetailedReport(reading), 'CENTRAL PATTERN'),
+    /^A stands for you now, and D is what the situation rests on\. .*between B, which helps, and C \(reversed\), which hinders\. E shows/,
+  );
+  assert.match(lastLine(generateSimpleReport(reading)), /^Weigh B \(what helps\) against C \(reversed\) \(what hinders\) first; E /);
+});
+
+test('a reversed card is read against its position', () => {
+  const reading = dealt('solomon_star');
+  reading.result_basic.cards[3].card.reversed = true;
+  const expected = `${ROLES['What Blocks You']} Because D is reversed, read its theme as delayed, turned inward, or blocked, and ask what that means here.`;
+  assert.ok(generateDetailedReport(reading).includes(expected));
+});
+
+test('unrecognised or incomplete positions get neutral wording', () => {
+  const readings = [
+    dealt('holy_triangle', ['Past', 'Present', 'constructor']),
+    dealt('gypsy_cross', SPREADS.gypsy_cross.positions.slice(0, 3)),
+    dealt('hexagram', ['Past']),
+    dealt('tarot', ['Past', 'Present', 'Future']),
+  ];
+  for (const reading of readings) {
+    assert.equal(section(generateDetailedReport(reading), 'CENTRAL PATTERN'), NEUTRAL.central, reading.type);
+    assert.equal(lastLine(generateSimpleReport(reading)), NEUTRAL.closing, reading.type);
+  }
+  // An unknown position has no role sentence: its card line is followed by the action alone.
+  assert.ok(generateDetailedReport(readings[0]).includes(
+    'constructor: C — Meaning C.\nUse C as a prompt to ask how its theme applies here.',
+  ));
+});
+
+test('a reading without cards keeps its wording', () => {
+  const reading = dealt('holy_triangle', []);
+  assert.match(generateDetailedReport(reading), /No card data was available/);
+  assert.equal(lastLine(generateSimpleReport(reading)), SINGLE_CLOSING);
+});
+
+test('a stored detailed report is returned as saved', () => {
+  const stored = { ...dealt('seven_planets'), detailed_report: 'Saved earlier.', ai_prompt: 'Saved prompt.' };
+  assert.deepEqual(detailedReportBundleFor(stored), { detailedReport: 'Saved earlier.', aiPrompt: 'Saved prompt.' });
+});

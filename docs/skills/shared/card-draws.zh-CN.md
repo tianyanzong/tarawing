@@ -48,9 +48,11 @@
 3. `server/data/categories.js`（价格类别）。
 4. `server/schemas/index.js` 的 `READING_TYPES`。
 5. `server/services/reportService.js` 的 `CARD_TYPES`。
-6. `client/features/draw/art/deckCache.ts`，以及
+6. 报告措辞：每个新牌位名称在 `server/data/spreadText.js` 里加一句说明，并在
+   `server/services/cardReport.js` 里写这个牌阵的核心模式和结尾句。
+7. `client/features/draw/art/deckCache.ts`，以及
    `client/app/(site)/spreads/page.tsx` 的 `SPREAD_OPTIONS`。
-7. 测试，以及 `docs/skills/` 里中英文两份 skill。
+8. 测试，以及 `docs/skills/` 里中英文两份 skill。
 
 ### 测试
 

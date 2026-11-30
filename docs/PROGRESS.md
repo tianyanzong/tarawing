@@ -1105,10 +1105,25 @@ and astrology were repeated with 7 loads.
 - [x] The interpretation advice and sample readings are new text. They were not
       trialled with an AI agent, and no code or test changed.
 
+## Batch 66 — Card report wording follows position names (DONE, not yet released)
+- [x] Detailed card reports word each card by its position name instead of its
+      order. Role sentences are in `server/data/spreadText.js`.
+- [x] Each layout has its own central pattern and simple-report closing line, in
+      `server/services/cardReport.js`. Only Holy Triangle and Hexagram describe
+      movement through time; unknown or missing positions get neutral wording.
+- [x] The sentence after each role no longer calls a theme "already active", and
+      the reversed one asks what the reversal means in that position. Single
+      draws no longer double the period after the quoted meaning.
+- [x] Stored reports are not rewritten, so readings that already have a simple or
+      detailed report keep the old wording.
+- [x] Design and plan:
+      `refs/superpowers/specs/2026-12-01-position-aware-report-wording-design.md`,
+      `refs/superpowers/plans/2026-12-01-position-aware-report-wording.md`.
+- [x] Verified: 201/201 server tests with `TEST_DATABASE_URL` set and the server
+      build. The new wording tests were seen failing before the fix. No client
+      file changed; the client and browser tests were not run.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
-- The detailed card report words each card's role by its order (first, middle,
-  last), not by its position name, so positions such as "What Helps" or the Sun
-  can read wrongly
 - The AI request allows 1200 output tokens while Deep Insights asks for up to
   about 900 words; truncation has not been measured
 - The header logo has two files; replacing the WebP means making the AVIF again

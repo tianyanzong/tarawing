@@ -51,15 +51,17 @@ practical guidance and actions.
 | Part | Files in `server/services/` |
 |---|---|
 | Simple and detailed text, AI prompt | `reportService.js` |
+| Card wording by position | `cardReport.js`, with `server/data/spreadText.js` |
 | Provider calls and fallback order | `aiReading.js` |
 | When Deep Insights is generated or queued | `deepInsightsService.js` |
 | Payment states | `reportFlowService.js` |
 | PDF | `pdfService.js` |
 
 - Reports already stored on a reading are not rewritten when the wording changes.
-- The detailed card report describes each card's role by its order (first, middle,
-  last), not by its position name, so "What Helps" or the Sun position can get wording
-  that does not fit. Interpret by the position names in each skill.
+- Card reports are worded by position name, never by card order: each position has its
+  own sentence, and each layout its own central pattern and closing line. Only Holy
+  Triangle and Hexagram describe movement through time. A position the code does not
+  know, or a layout missing one, gets neutral wording.
 - The AI request allows 1200 output tokens. A report near 900 words may be cut short;
   this has not been measured.
 - Tests: `tests/server/reportService.test.js`, `aiReading.test.js`,

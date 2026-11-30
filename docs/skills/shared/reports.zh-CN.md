@@ -52,14 +52,16 @@
 | 部分 | `server/services/` 下的文件 |
 |---|---|
 | 简版与详细报告文字、AI 提示词 | `reportService.js` |
+| 按牌位的抽牌措辞 | `cardReport.js`，以及 `server/data/spreadText.js` |
 | 调用服务商与回退顺序 | `aiReading.js` |
 | Deep Insights 何时生成或排队 | `deepInsightsService.js` |
 | 付款状态 | `reportFlowService.js` |
 | PDF | `pdfService.js` |
 
 - 措辞修改后，已经存下的报告不会重写。
-- 详细抽牌报告按牌的顺序（首张、中间、末张）描述每张牌的作用，而不是按牌位名称，
-  因此 “What Helps” 或 Sun 牌位可能配上不贴切的说明。解读时以各 skill 里的牌位为准。
+- 抽牌报告按牌位名称措辞，不看牌的顺序：每个牌位有自己的说明句，每种牌阵有自己的
+  核心模式和结尾句。只有 Holy Triangle 和 Hexagram 描述时间上的推进。遇到代码不认识
+  的牌位，或牌阵缺少某个牌位时，使用中性措辞。
 - AI 请求最多返回 1200 个 token。接近 900 词的报告可能被截断，尚未实测。
 - 测试：`tests/server/reportService.test.js`、`aiReading.test.js`、
   `reportFlowService.test.js`、`pdfService.test.js`。

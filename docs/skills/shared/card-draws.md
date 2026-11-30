@@ -52,9 +52,11 @@ Shared by every skill that deals cards.
 3. `server/data/categories.js` (price category).
 4. `READING_TYPES` in `server/schemas/index.js`.
 5. `CARD_TYPES` in `server/services/reportService.js`.
-6. `client/features/draw/art/deckCache.ts` and `SPREAD_OPTIONS` in
+6. Report wording: a sentence for each new position name in `server/data/spreadText.js`,
+   and the layout's central pattern and closing line in `server/services/cardReport.js`.
+7. `client/features/draw/art/deckCache.ts` and `SPREAD_OPTIONS` in
    `client/app/(site)/spreads/page.tsx`.
-7. Tests, and a skill in `docs/skills/` in both languages.
+8. Tests, and a skill in `docs/skills/` in both languages.
 
 ### Tests
 

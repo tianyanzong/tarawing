@@ -165,6 +165,10 @@ screenshots included.
   server modules and packages through the `serverRequire` helper
   (`createRequire` on `server/package.json`). `refs/` is local reference
   material and is git-ignored.
+- **Method guides:** `docs/skills/<method>/` holds how to interpret each reading
+  type and where its code lives (`SKILL.md` and `SKILL.zh-CN.md`). Read the one
+  for the method you change, and update both languages when its positions, deck,
+  orbs, report sections or boundaries change.
 - **Design and plan documents** go in `refs/superpowers/specs/` and
   `refs/superpowers/plans/`, never under `docs/`: they are not part of the
   repository.

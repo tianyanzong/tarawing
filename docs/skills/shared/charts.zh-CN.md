@@ -1,0 +1,77 @@
+# 出生数据与星盘计算
+
+本命盘、行运、合盘三个 skill 共用。
+
+## 一个人的输入
+
+| 字段 | 规则 |
+|---|---|
+| `birthDate` | 必填，真实存在的日期，`YYYY-MM-DD` |
+| `birthTime` | 选填，24 小时制 `HH:mm`；不填按中午计算 |
+| `latitude`、`longitude` | 选填；东经、北纬为正 |
+| `timeZone` | 选填，IANA 时区名 |
+| `timezoneOffsetMinutes` | 选填，相对 UTC 向东的分钟数，-720 到 840 |
+
+换算钟表时间时，先用手填的偏移；没有就用选定的时区；再没有就用出生地时区（含历史
+夏令时）；都没有则按 UTC 读。因拨钟而不存在或出现两次的时刻会写进 `caveats`。
+
+## 计算内容
+
+- 太阳到冥王星的地心视黄经（回归黄道），与 NASA JPL 和瑞士星历参考值相差约 1.5 角分以内。
+- 凯龙星（仅 1900 到 2100 年）和平均北交点。平均交点永远逆行，它的逆行标记没有解读意义。
+- 上升点、中天和宫位**只在出生时间和地点都有时给出**。
+- Placidus 宫位；极圈内改用整宫制。
+- 星体与轴点之间的主要相位（北交点不参与，轴点之间不算），按容许度从紧到松排列。
+
+| 相位 | 角度 | 本命容许度 | 行运容许度 | 合盘容许度 |
+|---|---|---|---|---|
+| 合 conjunction | 0° | 8° | 3° | 6° |
+| 六合 sextile | 60° | 6° | 2° | 4° |
+| 刑 square | 90° | 7° | 3° | 5° |
+| 拱 trine | 120° | 8° | 3° | 5° |
+| 冲 opposition | 180° | 8° | 3° | 6° |
+
+## 解读
+
+- 凡是影响结论的 `caveats` 都要说出来。没有出生时间时，说明月亮是按中午算的，
+  并且没有上升点和宫位。
+- 绝不推断或猜测上升点和宫位。
+- 先读最紧的相位；容许度越小，分量越重。
+- 星座措辞见 [zodiacTraits.js](../../../server/data/zodiacTraits.js)，行星、轴点和相位
+  措辞见 [chartThemes.js](../../../server/data/chartThemes.js)。
+- 星盘用来描述倾向和时机供人思考，不预言事件。
+
+## 开发
+
+### 代码位置
+
+| 部分 | 文件 |
+|---|---|
+| 时间与时区 | `server/domain/astrology/time.js`、`timezone.js`、`zoneLookup.js` |
+| 星体位置 | `ephemeris.js`（唯一使用 `astronomy-engine` 处）、`chiron.js`、`lunarNode.js` |
+| 轴点、宫位、相位 | `angles.js`、`houses/`、`aspects.js` |
+| 星盘组装 | `chart.js`、`transit.js`、`synastry.js`、`composite.js`、`forecast.js` |
+| 报告文字 | `server/services/chartText.js`、`pairedChartReport.js`、`forecastReport.js`、`reportService.js` |
+| 分享 | `server/services/shareService.js` |
+| 界面 | `client/features/astrology/`、`client/app/(site)/astrology/page.tsx` |
+
+### 必须遵守
+
+- `server/domain/` 是纯计算，除自带数据文件外不做 IO。
+- 没有出生时间和地点时，不输出上升点和宫位。
+- 旧结构保存的星盘（只有太阳、月亮、上升）必须仍能打开。
+- 分享链接返回的任何星盘内容都要经过 `shareService.js`：不含出生时刻和时区。
+
+### 已知局限
+
+- 时区边界在国境附近是近似的。
+- 分享出去的行星位置仍能大致看出出生时间段。
+- 返照盘按出生地起盘；没有推运轴点，也没有组合盘宫位。
+
+### 测试
+
+`tests/server/astrologyService.test.js`、`aspects.test.js`、`houses.test.js`、
+`ephemeris.test.js`、`swissReference.test.js`、`timezone.test.js`、
+`pairedCharts.test.js`、`pairedChartReport.test.js`、`forecast.test.js`；
+`tests/client/wheelGeometry.test.ts`；浏览器测试 `tests/client/e2e/chart.spec.ts`、
+`paired.spec.ts`。

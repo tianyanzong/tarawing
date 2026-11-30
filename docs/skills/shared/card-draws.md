@@ -1,0 +1,63 @@
+# Card draws
+
+Shared by every skill that deals cards.
+
+## Interpreting
+
+1. Read the question first. Without one, read the draw as "what should I understand right now?".
+2. Read the position before the card: the position says what the card is about.
+3. Quote the card's meaning from the deck data, then apply it to the question. Do not
+   replace it with a different tradition's meaning in the same reading.
+4. Connect the cards into one account. A list of separate meanings is not a reading.
+5. Reversed (tarot only): read the theme as delayed, turned inward or blocked, not as
+   its opposite.
+6. A draw is a prompt for reflection. Do not offer a redraw because a card is unwelcome,
+   and do not present an outcome as fixed.
+
+## Developing
+
+### How a draw works
+
+1. The page sends `POST /api/readings` with `type`, an optional `question` and an optional
+   `entropy` (64 hex characters, SHA-256 of the visitor's gesture).
+2. [readingService.js](../../../server/services/readingService.js) calls
+   [cardService.js](../../../server/services/cardService.js).
+3. [domain/shuffle](../../../server/domain/shuffle/index.js) builds the seed as
+   `HMAC-SHA256(32 server bytes, entropy)`, streams `HMAC-SHA256(seed, counter)`, and runs
+   Fisher-Yates with rejection sampling. Tarot reversals are coin flips from the same stream.
+4. The result is stored as `resultBasic.cards`: a list of `{ position, card }`. Single
+   draws also store `deck`; layouts store `spread`, `label` and `deck`.
+
+### Rules that must hold
+
+- Card order comes only from `domain/shuffle`, one shuffler per reading. Never
+  `Math.random()`.
+- The client never supplies cards or chooses a layout's deck.
+- `entropy` is used once and never stored. Drawing works without it.
+- The gesture adds participation. Do not describe it as making the draw more random.
+- Drawing needs no account.
+
+### Client
+
+- Ritual and gesture digest: `client/features/draw/` (`ShuffleRitual`, `useDrawEntropy`,
+  `entropy/collector.ts`). The ritual is hidden where Web Crypto is unavailable.
+- Cards: `features/draw/components/CardDisplay.tsx`. Art downloads per deck through
+  `features/draw/art/load.ts`; `art/deckCache.ts` maps each reading type to its deck.
+- Requests and tab memory: `features/readings/useReadingRequest.ts`, `client/state/`.
+
+### Adding a new layout
+
+1. `server/data/spreads.js` (label, card count, positions).
+2. `SPREAD_DECK` in `server/services/cardService.js`.
+3. `server/data/categories.js` (price category).
+4. `READING_TYPES` in `server/schemas/index.js`.
+5. `CARD_TYPES` in `server/services/reportService.js`.
+6. `client/features/draw/art/deckCache.ts` and `SPREAD_OPTIONS` in
+   `client/app/(site)/spreads/page.tsx`.
+7. Tests, and a skill in `docs/skills/` in both languages.
+
+### Tests
+
+`tests/server/spreads.test.js`, `shuffle.test.js`, `createReadingSchema.test.js`,
+`reportService.test.js`; `tests/client/entropy.test.ts`, `cardArt.test.ts`,
+`deckArt.test.ts`; browser: `tests/client/e2e/draw.spec.ts`.

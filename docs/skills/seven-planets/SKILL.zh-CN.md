@@ -1,0 +1,73 @@
+---
+name: seven-planets
+description: "在为 Tarawing 解读七行星塔罗牌阵，或修改网站对它的发牌、展示和报告（类型 seven_planets）时使用。"
+---
+
+# 七行星牌阵
+
+为七颗古典行星各代表的生活领域发一张塔罗牌。不需要出生数据，也不计算星体位置。
+
+## 速查
+
+|  |  |
+|---|---|
+| 解读类型 | `seven_planets` |
+| 页面 | `/astrology?mode=seven_planets` |
+| 牌组 | 78 张塔罗牌，分正逆位 |
+| 张数 | 7 |
+| 价格类别 | `astrology` |
+| 牌义数据 | [tarotDeck.js](../../../server/data/tarotDeck.js) |
+
+## 牌位
+
+| 牌位 | 读作 |
+|---|---|
+| Sun — Core Self | 太阳：核心自我 |
+| Moon — Emotions | 月亮：情绪 |
+| Mercury — Mind & Communication | 水星：思维与沟通 |
+| Venus — Love & Values | 金星：爱与价值 |
+| Mars — Drive & Conflict | 火星：行动与冲突 |
+| Jupiter — Growth & Luck | 木星：成长与机遇 |
+| Saturn — Discipline & Limits | 土星：纪律与限制 |
+
+## 解读步骤
+
+1. 每张牌都放在对应行星的领域里读。
+2. 分组：Sun 与 Moon（你是谁、需要什么），Mercury、Venus、Mars（如何相处与行动），Jupiter 与 Saturn（何处发展、何处收敛）。
+3. 有提问时，从与问题最贴近的行星读起。
+4. 指出最需要关注的领域，并给一个行动步骤。
+
+## 常见错误
+
+- 声称某颗行星在天上或提问者星盘中的位置。
+- 掺入出生数据。
+- 把七张牌分成好牌坏牌。
+
+## 示例
+
+提问："What should I focus on this year?"
+
+| 牌位 | 牌 | 读作 |
+|---|---|---|
+| Jupiter — Growth & Luck | Ace of Pentacles (upright) | A fresh spark of work, resources, and material security. |
+| Saturn — Discipline & Limits | Four of Wands (reversed) | Stagnation or over-caution around passion, ambition, and creative drive. |
+
+只列出示例中讨论到的牌。
+
+**解读：**成长牌指向工作或资源上的新开端，限制牌则显示创造动力方面停滞、过于保守。今年把力气放在一个新的实际项目上，并给旧项目定一个收尾日期。
+
+## 报告
+
+- 简版报告：逐张列出牌位和牌义，末尾一句总结。
+- 详细报告小节：CARD-BY-CARD GUIDANCE
+
+## 开发
+
+- 牌位与张数：`server/data/spreads.js` 的 `SPREADS.seven_planets`；牌组：`cardService.js` 的 `SPREAD_DECK.seven_planets = 'tarot'`。
+- 界面：`client/app/(site)/astrology/page.tsx` 的 `seven_planets` 标签。
+- 修改牌位、牌组或牌义时先改代码，再同步本页的中英文两版。
+
+## 共用规则
+
+- [抽牌类规则](../shared/card-draws.zh-CN.md)
+- [报告与边界](../shared/reports.zh-CN.md)

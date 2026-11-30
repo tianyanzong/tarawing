@@ -1,0 +1,73 @@
+---
+name: seven-planets
+description: "Use when interpreting the Seven Planets tarot layout for Tarawing, or when changing how the site deals, shows or reports it (reading type seven_planets)."
+---
+
+# Seven Planets Layout
+
+Seven tarot cards, one for each classical planet's area of life. It needs no birth data and calculates no positions.
+
+## Quick reference
+
+|  |  |
+|---|---|
+| Reading type | `seven_planets` |
+| Page | `/astrology?mode=seven_planets` |
+| Deck | 78 tarot cards, upright or reversed |
+| Cards | 7 |
+| Price category | `astrology` |
+| Card meanings | [tarotDeck.js](../../../server/data/tarotDeck.js) |
+
+## Positions
+
+| Position | Reads as |
+|---|---|
+| Sun — Core Self | Identity and vitality |
+| Moon — Emotions | Feelings and needs |
+| Mercury — Mind & Communication | Thinking and talking |
+| Venus — Love & Values | Affection and worth |
+| Mars — Drive & Conflict | Action and friction |
+| Jupiter — Growth & Luck | Expansion and opportunity |
+| Saturn — Discipline & Limits | Duty and boundaries |
+
+## How to read it
+
+1. Read each card inside its planet's area.
+2. Group them: Sun and Moon (who you are and what you need), Mercury, Venus and Mars (how you relate and act), Jupiter and Saturn (where to grow and where to hold back).
+3. With a question, begin at the planet closest to it.
+4. Name the area that most needs attention and give one step for it.
+
+## Common mistakes
+
+- Claiming where any planet is in the sky or in the querent's chart.
+- Mixing in birth data.
+- Ranking the seven cards as good or bad.
+
+## Worked example
+
+Question: "What should I focus on this year?"
+
+| Position | Card | Reads as |
+|---|---|---|
+| Jupiter — Growth & Luck | Ace of Pentacles (upright) | A fresh spark of work, resources, and material security. |
+| Saturn — Discipline & Limits | Four of Wands (reversed) | Stagnation or over-caution around passion, ambition, and creative drive. |
+
+Only the cards discussed are shown.
+
+**Reading:** Growth points to a fresh opening in work or resources, while the limit card shows stalled consolidation around creative drive. Put this year's effort into one new practical venture and set a date to stop polishing the old one.
+
+## Reports
+
+- Simple report: Each card with its position and meaning, then a closing line.
+- Detailed report section: CARD-BY-CARD GUIDANCE
+
+## Developing
+
+- Positions and card count: `SPREADS.seven_planets` in `server/data/spreads.js`; deck: `SPREAD_DECK.seven_planets = 'tarot'` in `cardService.js`.
+- Interface: the `seven_planets` tab in `client/app/(site)/astrology/page.tsx`.
+- Change positions, deck or meanings in the code first, then this page in both languages.
+
+## Shared rules
+
+- [Card draws](../shared/card-draws.md)
+- [Reports and boundaries](../shared/reports.md)

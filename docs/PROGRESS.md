@@ -1092,7 +1092,25 @@ and astrology were repeated with 7 loads.
       client file changed since). The new tests were seen failing before the
       fixes.
 
+## Batch 65 — Divination skills and local design documents (DONE, not yet released)
+- [x] Moved `docs/superpowers/` to `refs/superpowers/` (git-ignored). Earlier
+      commits still contain those files.
+- [x] Added `docs/skills/`: one skill for each of the 11 reading types, covering
+      interpretation and development, in English and Chinese, plus shared pages
+      for card draws, chart calculation and reports.
+- [x] Checked when written: reading types, positions, card counts, example cards,
+      orbs and example chart results against the server code; links, file names
+      and code symbols resolve. The checks were one-off and are not part of the
+      test suites, so later code changes need the pages updated by hand.
+- [x] The interpretation advice and sample readings are new text. They were not
+      trialled with an AI agent, and no code or test changed.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
+- The detailed card report words each card's role by its order (first, middle,
+  last), not by its position name, so positions such as "What Helps" or the Sun
+  can read wrongly
+- The AI request allows 1200 output tokens while Deep Insights asks for up to
+  about 900 words; truncation has not been measured
 - The header logo has two files; replacing the WebP means making the AVIF again
   (a unit test fails until then). Browsers without AVIF still get about 100 KB
 - After a deployment the server encodes each image size once, so its first

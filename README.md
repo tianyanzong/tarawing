@@ -42,7 +42,8 @@ can target another frontend with `PLAYWRIGHT_BASE_URL`.
 tarawing/
 ├── AGENTS.md          AI-agent contribution rules (kept at root — read this first)
 ├── README.md          this file (kept at root)
-├── docs/              PROGRESS.md (build log), AUTO-DEPLOY.md, FONTS.md
+├── docs/              PROGRESS.md (build log), AUTO-DEPLOY.md, FONTS.md,
+│                      skills/ (one guide per reading type, English and 中文)
 ├── scripts/           server-side automatic deployment
 ├── tests/             every test file: server/ and client/ (client/e2e/)
 ├── server/            Express API (server.js boots it, app.js assembles it)

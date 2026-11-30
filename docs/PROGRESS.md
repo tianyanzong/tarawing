@@ -10,6 +10,9 @@ See `../AGENTS.md` for the actual coding rules/constraints this project
 follows, and `../README.md` for setup and architecture from a human's
 perspective. This file is the historical log of how it got here.
 
+Design and plan documents named below live in `refs/superpowers/`, which is
+local only and not part of the repository (earlier commits still contain them).
+
 ---
 
 ## Batch 1 — Backend core (DONE)
@@ -852,7 +855,7 @@ promise. Corrected:
 
 ## Batch 51 — Layered refactor, step 0: Ascendant fix and birth-data validation (DONE)
 - [x] Wrote the refactor design in
-      `docs/superpowers/specs/2026-11-28-layered-core-refactor-design.md`.
+      `refs/superpowers/specs/2026-11-28-layered-core-refactor-design.md`.
 - [x] Fixed `ascendantLongitude()`, which returned the Descendant: every
       Ascendant computed before this batch is 180° off.
 - [x] `createReading` now rejects impossible birth dates, non-`HH:mm` times,
@@ -901,7 +904,7 @@ promise. Corrected:
       and can be ordered again. Another paid detail order keeps the report paid.
 - [x] Verifying a Deep Insights payment without a paid detail report now
       answers 400 instead of 500.
-- [x] Design: `docs/superpowers/specs/2026-11-28-admin-refund-design.md`.
+- [x] Design: `refs/superpowers/specs/2026-11-28-admin-refund-design.md`.
 - [x] Verified: 102/102 server tests with `TEST_DATABASE_URL` set, the three
       admin-order browser tests, and both builds. The rest of the browser suite
       was not run.
@@ -916,7 +919,7 @@ promise. Corrected:
 - [x] Added `client/features/draw/`: gesture collector (Web Crypto SHA-256),
       hook and optional ritual on the Tarot, Spreads and Seven Planets pages.
       Hidden where Web Crypto is unavailable; drawing never depends on it.
-- [x] Plan: `docs/superpowers/plans/2026-11-28-layered-core-step-2.md`.
+- [x] Plan: `refs/superpowers/plans/2026-11-28-layered-core-step-2.md`.
 - [x] Verified: 114/114 server tests with `TEST_DATABASE_URL` set, 12/12 client
       unit tests, both builds, and 31/31 browser tests against a local
       production build. Screenshots checked at desktop and 360px widths. The
@@ -936,7 +939,7 @@ promise. Corrected:
       on the astrology and saved-reading pages.
 - [x] Fixed the latitude/longitude row overflowing phone screens (present
       before this step).
-- [x] Plan: `docs/superpowers/plans/2026-11-28-layered-core-step-3.md`.
+- [x] Plan: `refs/superpowers/plans/2026-11-28-layered-core-step-3.md`.
 - [x] Verified: 133/133 server tests with `TEST_DATABASE_URL` set, 17/17
       client unit tests, both builds, and 36/36 browser tests against a local
       production build. Screenshots checked at desktop and 360px widths.
@@ -965,8 +968,8 @@ promise. Corrected:
       settings. A save without them keeps their prices.
 - [x] Share links for both omit birth instants and time zones.
 - [x] Added Transits and Synastry tabs, tables and a two-ring chart wheel.
-- [x] Design: `docs/superpowers/specs/2026-11-28-transits-synastry-design.md`;
-      plan: `docs/superpowers/plans/2026-11-28-transits-synastry.md`.
+- [x] Design: `refs/superpowers/specs/2026-11-28-transits-synastry-design.md`;
+      plan: `refs/superpowers/plans/2026-11-28-transits-synastry.md`.
 - [x] Verified: 163/163 server tests with `TEST_DATABASE_URL` set, 17/17 client
       unit tests, both builds, and 48/48 browser tests against a local
       production build. Two-ring wheel checked at desktop and 360px widths.
@@ -997,7 +1000,7 @@ promise. Corrected:
       enforces this and where storage and `fetch` may be used.
 - [x] Labelled the tarot and spread form fields; noted tab storage in the
       privacy page. No server or database changes.
-- [x] Plan: `docs/superpowers/plans/2026-11-29-layered-core-step-4.md`.
+- [x] Plan: `refs/superpowers/plans/2026-11-29-layered-core-step-4.md`.
 - [x] Verified: 174/174 server tests with `TEST_DATABASE_URL` set, 40/40 client
       unit tests, the client build, and 60/60 browser tests against a local
       production build. Tab history checked at desktop and 360px widths.
@@ -1011,7 +1014,7 @@ promise. Corrected:
 - [x] Fonts load through `next/font` and are served from this site; removed the
       CSS `@import`. Builds now need access to Google Fonts (checked from the
       live server).
-- [x] Plan: `docs/superpowers/plans/2026-11-29-layered-core-step-5.md`.
+- [x] Plan: `refs/superpowers/plans/2026-11-29-layered-core-step-5.md`.
 - [x] Verified: 50/50 client unit tests, 174/174 server tests with
       `TEST_DATABASE_URL` set, the client build, and 70/70 browser tests against
       a local production build (64 in the full run; 6 new tests had a faulty

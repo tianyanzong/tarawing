@@ -165,6 +165,9 @@ screenshots included.
   server modules and packages through the `serverRequire` helper
   (`createRequire` on `server/package.json`). `refs/` is local reference
   material and is git-ignored.
+- **Design and plan documents** go in `refs/superpowers/specs/` and
+  `refs/superpowers/plans/`, never under `docs/`: they are not part of the
+  repository.
 - **Tests:** `cd client && npm test` runs card-art, gesture-collector,
   chart-geometry, tab-state and client layering tests; `cd client && npm run test:e2e` runs the Playwright browser tests;
   `cd server && npm test` runs unit, layering, deployment and PostgreSQL

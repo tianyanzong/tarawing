@@ -482,8 +482,9 @@ be verified so it's never bundled. See `docs/FONTS.md`.
   hand-authored entries (see comments in `server/data/tarotDeck.js` for why —
   this also keeps the interpretations original rather than reproducing any
   single author's copyrighted card-meaning text).
-- **PDF export** uses `pdfkit`. Generation is covered by server code paths but
-  has not been visually inspected page-by-page in this environment.
+- **PDF export prints only Latin text.** `pdfkit`'s built-in fonts have no
+  Chinese or other non-Latin characters, so such a question, name or report comes
+  out garbled.
 - `npm install`, `next build`, local browser rendering, unit tests, Playwright,
   and PostgreSQL integration tests have been run in this environment.
 

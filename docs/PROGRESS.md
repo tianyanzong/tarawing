@@ -1124,9 +1124,49 @@ and astrology were repeated with 7 loads.
       local production build. The new wording tests were seen failing before the
       fix.
 
+## Batch 67 — Deep Insights generation (DONE, not yet released)
+- [x] The AI request allows 4000 output tokens (was 1200).
+- [x] A reply stopped at the token limit counts as a failed provider, so a
+      cut-off report is never saved or announced.
+- [x] Each provider has 55 seconds.
+- [x] A verified payment answers at once and the report is generated in the
+      background. It is saved only if the reading still has none; until then, or
+      if every provider fails, the order stays in the admin queue.
+- [x] Design: `refs/superpowers/specs/2026-12-01-followups-design.md`.
+- [x] Not tried against a real AI provider.
+
+## Batch 68 — Sign-ins after password changes, removed orders (DONE, not yet released)
+- [x] Added `users.token_version` (added at boot). Changing or resetting a
+      password raises it and refuses older user tokens; the tab that changes the
+      password receives a new one. Tokens issued before this count as version 0,
+      so the release signs nobody out.
+- [x] Admin > Orders can show removed orders and restore them.
+
+## Batch 69 — Next.js 16, CI and PDF review (DONE, not yet released)
+- [x] Upgraded to Next.js 16.4.6 and React 19.3 (15.x gets security fixes only
+      until 2027-01-31). `npm audit --omit=dev` reports no client advisories.
+      Turbopack emits the AVIF logo unchanged and warns that it cannot optimize it.
+- [x] Removed the client `lint` script: `next lint` no longer exists. ESLint is
+      not set up.
+- [x] Added `.github/workflows/ci.yml`: server tests with PostgreSQL, client
+      tests, build and browser tests. It has not run yet.
+- [x] Viewed sample detailed-report PDFs page by page (a spread, a birth chart,
+      synastry through the default template, a Chinese question). What was found is
+      listed under known limitations; nothing in the PDF output was changed.
+- [x] Verified (Batches 67-69): 214/214 server tests with `TEST_DATABASE_URL` set
+      (also with `TZ=UTC`), 51/51 client unit tests, both builds, and 75/75 browser
+      tests against a local production build on Next.js 16.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
-- The AI request allows 1200 output tokens while Deep Insights asks for up to
-  about 900 words; truncation has not been measured
+- Admin > Generate waits for the providers. When more than one is tried it can
+  outlast the 60-second proxy limit and show an error although the report is saved.
+  A restart during background generation leaves the order in the queue
+- PDF export uses fonts without Chinese or other non-Latin characters: such text
+  in a question, name or report prints as garbage. A footer can fall alone on the
+  last page
+- Two sentences in the birth-chart detailed report are ungrammatical (the Moon
+  sentence, and "Add the question ... Sun and ... Moon")
+- No lint is configured
 - The header logo has two files; replacing the WebP means making the AVIF again
   (a unit test fails until then). Browsers without AVIF still get about 100 KB
 - After a deployment the server encodes each image size once, so its first
@@ -1138,8 +1178,8 @@ and astrology were repeated with 7 loads.
 - The draw gesture adds participation, not measurably better randomness than
   the server's own. On touch screens, dragging inside the gesture area does not
   scroll the page.
-- The deploy runs server tests without `TEST_DATABASE_URL` and does not run
-  the browser tests.
+- The deploy runs server tests without `TEST_DATABASE_URL`, does not run the
+  browser tests and does not wait for CI.
 - Birth charts: time zone boundaries are approximate near borders; Chiron
   covers 1900-2100 only; returns are cast for the birthplace; no progressed
   angles or composite houses
@@ -1150,12 +1190,11 @@ and astrology were repeated with 7 loads.
 - Refunds only record what an admin did by hand: no money moves, there are no
   partial refunds or customer refund requests, and a refund cannot be undone
 - An unpaid detailed report is readable (skip payment), so a refunded one is too
-- A removed order still counts as paid. Admin > Orders has no restore button, so
-  a removed paid Deep Insights order blocks the detail refund until it is
-  restored through the API
+- A removed order still counts as paid, so a removed paid Deep Insights order
+  blocks the detail refund until it is restored (Admin > Orders > Show removed)
 - PostgreSQL integration tests are skipped unless `TEST_DATABASE_URL` is set
   to a separate database whose name ends in `_test`
-- PDF output has not been visually inspected page-by-page
 - SMTP delivery requires a configured provider; automated tests use an injected
   transport and do not send external email
-- Existing stateless JWT sessions survive password reset
+- Sign-ins end only when the password changes: there is no session list or
+  "sign out everywhere", and admin tokens last 12 hours regardless

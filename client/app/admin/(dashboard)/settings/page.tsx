@@ -395,6 +395,7 @@ export default function AdminSettingsPage() {
                   </div>
                 </div>
                 {method.qrImage
+                  // eslint-disable-next-line @next/next/no-img-element -- an uploaded data: image, which the optimizer cannot improve
                   ? <img className="qr-preview" src={method.qrImage} alt={`${method.name} QR code`} />
                   : <div className="qr-preview qr-preview--empty">No QR image</div>}
               </div>

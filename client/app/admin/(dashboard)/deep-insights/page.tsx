@@ -21,7 +21,7 @@ export default function DeepInsightsQueuePage() {
     <div>
       <h1 style={{ fontSize: 28, marginBottom: 10 }}>Deep Insights Queue</h1>
       <p className="form-note" style={{ marginBottom: 20 }}>
-        Paid Deep Insights orders whose report hasn't been generated yet — either
+        Paid Deep Insights orders whose report hasn&apos;t been generated yet — either
         because auto-generation is off in Settings, or a prior AI attempt failed.
       </p>
       {error && <p className="form-error">{error}</p>}

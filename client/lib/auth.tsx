@@ -41,7 +41,7 @@ interface AuthContextValue<T> {
   updateSession: (session: T) => void;
 }
 
-interface SessionConfig<T> {
+interface SessionConfig {
   tokenKey: string;
   endpoint: string;
   admin: boolean;
@@ -50,7 +50,7 @@ interface SessionConfig<T> {
   clearToken: () => void;
 }
 
-const USER_CONFIG: SessionConfig<User> = {
+const USER_CONFIG: SessionConfig = {
   tokenKey: 'tarawing_token',
   endpoint: '/api/auth/me',
   admin: false,
@@ -59,7 +59,7 @@ const USER_CONFIG: SessionConfig<User> = {
   clearToken: clearUserToken,
 };
 
-const ADMIN_CONFIG: SessionConfig<AdminIdentity> = {
+const ADMIN_CONFIG: SessionConfig = {
   tokenKey: 'tarawing_admin_token',
   endpoint: '/api/admin/me',
   admin: true,
@@ -87,7 +87,7 @@ function getJwtExpiryMs(token: string | null) {
   }
 }
 
-function useSession<T>(config: SessionConfig<T>): AuthContextValue<T> {
+function useSession<T>(config: SessionConfig): AuthContextValue<T> {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [session, setSession] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -205,12 +205,12 @@ function useSession<T>(config: SessionConfig<T>): AuthContextValue<T> {
 }
 
 export function UserAuthProvider({ children }: { children: React.ReactNode }) {
-  const value = useSession(USER_CONFIG);
+  const value = useSession<User>(USER_CONFIG);
   return <UserAuthContext.Provider value={value}>{children}</UserAuthContext.Provider>;
 }
 
 export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
-  const value = useSession(ADMIN_CONFIG);
+  const value = useSession<AdminIdentity>(ADMIN_CONFIG);
   return <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>;
 }
 

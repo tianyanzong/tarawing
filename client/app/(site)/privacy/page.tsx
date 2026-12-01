@@ -10,12 +10,12 @@ export default function PrivacyPage() {
           <p>Account details (name, email, hashed password), the questions and birth details you submit for a reading, and the readings/orders tied to your account. Birth date, time, and place are used only to compute your chart and are stored against your account, never shared or sold.</p>
         </section>
         <section>
-          <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>What we don't do</h2>
-          <p>We don't sell your data to third parties. We don't use your birth details or questions for anything beyond generating and storing your own readings.</p>
+          <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>What we don&apos;t do</h2>
+          <p>We don&apos;t sell your data to third parties. We don&apos;t use your birth details or questions for anything beyond generating and storing your own readings.</p>
         </section>
         <section>
           <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>AI-generated readings</h2>
-          <p>When you request an AI reading, your question, drawn cards, or chart data are sent to our AI provider to generate the interpretation text. This is used only to produce your reading, not to train models on your personal data beyond the provider's standard API terms.</p>
+          <p>When you request an AI reading, your question, drawn cards, or chart data are sent to our AI provider to generate the interpretation text. This is used only to produce your reading, not to train models on your personal data beyond the provider&apos;s standard API terms.</p>
         </section>
         <section>
           <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>Payments</h2>
@@ -27,7 +27,7 @@ export default function PrivacyPage() {
         </section>
         <section>
           <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>Cookies & sessions</h2>
-          <p>We use a browser-stored login token to keep you signed in. We don't use third-party advertising trackers.</p>
+          <p>We use a browser-stored login token to keep you signed in. We don&apos;t use third-party advertising trackers.</p>
           <p style={{ marginTop: 10 }}>What you type into the reading forms (including birth details), the readings you make and any free report shown without an account are also kept in this browser tab, so a refresh does not lose them. They are removed when you close the tab or sign out; reopening a closed tab can bring them back.</p>
         </section>
         <section>

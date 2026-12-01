@@ -76,6 +76,7 @@ export default function PaymentDialog({
                   onChange={() => onSelect(method.id)}
                 />
                 <span>{method.name}</span>
+                {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded data: image, which the optimizer cannot improve */}
                 <img src={method.qrImage} alt={`${method.name} QR code`} />
               </label>
             ))}

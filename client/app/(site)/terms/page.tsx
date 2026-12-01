@@ -23,7 +23,7 @@ export default function TermsPage() {
         </section>
         <section>
           <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>5. Acceptable use</h2>
-          <p>Don't use Tarawing to harass, defraud, or make decisions on behalf of someone else without their knowledge. Don't attempt to scrape, resell, or automate bulk access to readings or card/chart data without permission.</p>
+          <p>Don&apos;t use Tarawing to harass, defraud, or make decisions on behalf of someone else without their knowledge. Don&apos;t attempt to scrape, resell, or automate bulk access to readings or card/chart data without permission.</p>
         </section>
         <section>
           <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>6. Changes</h2>

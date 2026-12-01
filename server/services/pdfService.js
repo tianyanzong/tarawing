@@ -5,8 +5,20 @@
  * PDFDocument itself so the caller can `.pipe(res)` directly.
  */
 'use strict';
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
 const PDFDocument = require('pdfkit');
 const { DEFAULT_PDF_TEMPLATE_CONTENT } = require('../data/defaultTemplates');
+
+// The built-in PDF fonts hold only these characters. Text with any other one is
+// set in Noto Sans SC (see assets/fonts/OFL.txt), which has Chinese and Japanese.
+const BUILT_IN_ONLY = /^[\t\n\r\x20-\x7e\xa0-\xff\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178]*$/;
+const UNICODE_FONT = 'NotoSansSC';
+// Read once, when the server starts, never while answering a request.
+const unicodeFontFile = readFileSync(path.join(__dirname, '..', 'assets', 'fonts', 'NotoSansSC-Regular.otf'));
+/** The footer may use the bottom margin, down to this far from the page edge. */
+const PAGE_EDGE = 24;
+const FOOTER_GAP = { least: 4, wanted: 24 };
 
 const CATEGORY_LABEL = {
   tarot: 'Tarot', astrology: 'Astrology', spreads: 'Sacred Layout Spread', transit: 'Transits', synastry: 'Synastry',
@@ -61,9 +73,43 @@ function renderTemplateString(value, variables) {
   });
 }
 
+/** Selects `builtIn`, or the Unicode font when `text` needs it. */
+function useFont(doc, builtIn, text) {
+  if (BUILT_IN_ONLY.test(text)) return doc.font(builtIn);
+  return doc.font(UNICODE_FONT);
+}
+
+function write(doc, builtIn, text, options) {
+  useFont(doc, builtIn, String(text)).text(text, options);
+}
+
+/**
+ * Writes the footer under the report without letting it take a page of its own:
+ * it closes up to the text and, if need be, runs into the bottom margin. Set the
+ * size and color first.
+ */
+function writeFooter(doc, text, options) {
+  useFont(doc, 'Helvetica', text);
+  const { margins } = doc.page;
+  const width = doc.page.width - margins.left - margins.right;
+  const height = doc.heightOfString(text, { ...options, width });
+  const lowest = doc.page.height - PAGE_EDGE - height;
+
+  // Only a footer too long for the margin continues onto the next page.
+  if (lowest < doc.y + FOOTER_GAP.least) {
+    doc.moveDown(2).text(text, margins.left, doc.y, { ...options, width });
+    return;
+  }
+  const { bottom } = margins;
+  margins.bottom = PAGE_EDGE;
+  doc.text(text, margins.left, Math.min(doc.y + FOOTER_GAP.wanted, lowest), { ...options, width });
+  margins.bottom = bottom;
+}
+
 function renderReportPdf(reading, category, tier = 'detail', template = null) {
   const doc = new PDFDocument({ size: 'A4', margins: { top: 64, bottom: 64, left: 64, right: 64 } });
   const content = getPdfReportContent(reading, category, tier);
+  doc.registerFont(UNICODE_FONT, unicodeFontFile);
 
   doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(22).text('Tarawing', { continued: false });
   doc.fillColor(MUTED).font('Helvetica').fontSize(11).text('Read the Cosmos. Find Your Path.');
@@ -72,24 +118,30 @@ function renderReportPdf(reading, category, tier = 'detail', template = null) {
   doc.moveDown(1);
 
   if (template) {
-    doc.fillColor(INK).font('Helvetica').fontSize(11.5).text(
-      renderPdfTemplate(template, content, reading, category),
-      { align: 'left', lineGap: 4 },
-    );
+    const options = { align: 'left', lineGap: 4 };
+    const rendered = renderPdfTemplate(template, content, reading, category).trimEnd();
+    doc.fillColor(INK).fontSize(11.5);
+    // A footer that closes the template is placed like the built-in one.
+    if (content.footer && rendered.endsWith(content.footer)) {
+      write(doc, 'Helvetica', rendered.slice(0, -content.footer.length).trimEnd(), options);
+      writeFooter(doc, content.footer, options);
+    } else {
+      write(doc, 'Helvetica', rendered, options);
+    }
   } else {
-    doc.fillColor(INK).font('Helvetica-Bold').fontSize(16).text(content.title);
-    doc.font('Helvetica').fontSize(10).fillColor(MUTED)
-      .text(`Type: ${reading.type.replace(/_/g, ' ')}`)
-      .text(`Generated: ${new Date(reading.updated_at || reading.created_at).toLocaleString()}`);
-    if (reading.question) doc.text(`Question: "${reading.question}"`);
+    doc.fillColor(INK).fontSize(16);
+    write(doc, 'Helvetica-Bold', content.title);
+    doc.fontSize(10).fillColor(MUTED);
+    write(doc, 'Helvetica', `Type: ${reading.type.replace(/_/g, ' ')}`);
+    write(doc, 'Helvetica', `Generated: ${new Date(reading.updated_at || reading.created_at).toLocaleString()}`);
+    if (reading.question) write(doc, 'Helvetica', `Question: "${reading.question}"`);
     doc.moveDown(1);
 
-    doc.fillColor(INK).font('Helvetica').fontSize(12).text(content.body, {
-      align: 'left', lineGap: 4,
-    });
+    doc.fillColor(INK).fontSize(12);
+    write(doc, 'Helvetica', content.body, { align: 'left', lineGap: 4 });
 
-    doc.moveDown(2);
-    doc.fillColor(MUTED).fontSize(9).text(content.footer, { align: 'left' });
+    doc.fillColor(MUTED).fontSize(9);
+    writeFooter(doc, content.footer, { align: 'left' });
   }
 
   doc.end();

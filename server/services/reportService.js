@@ -241,10 +241,10 @@ function detailedAstrologyReport(reading, asOf) {
   }
   if (chart.moon) {
     const trait = ZODIAC_TRAITS[chart.moon.sign];
-    lines.push(`${chart.moon.sign} Moon at ${chart.moon.degreeInSign}° — emotionally, you tend to process through ${trait?.trait || 'your own instinctive pattern'}.`);
+    lines.push(`${chart.moon.sign} Moon at ${chart.moon.degreeInSign}° — your emotional style tends to be ${trait?.trait || 'distinctly your own'}.`);
   }
   if (chart.sun && chart.moon) {
-    lines.push(`Sun and Moon together: ${elementPairNote(ZODIAC_TRAITS[chart.sun.sign]?.element, ZODIAC_TRAITS[chart.moon.sign]?.element)} Add the question ${chart.sun.sign} Sun and ${chart.moon.sign} Moon, and the practical task is to align what you consciously want with what you emotionally need.`);
+    lines.push(`Sun and Moon together: ${elementPairNote(ZODIAC_TRAITS[chart.sun.sign]?.element, ZODIAC_TRAITS[chart.moon.sign]?.element)}. For your ${chart.sun.sign} Sun and ${chart.moon.sign} Moon, the practical task is to align what you consciously want with what you emotionally need.`);
   }
   if (chart.ascendant) {
     const trait = ZODIAC_TRAITS[chart.ascendant.sign];
@@ -258,7 +258,7 @@ function detailedAstrologyReport(reading, asOf) {
   lines.push(...forecastLines(reading, asOf));
 
   const central = chart.sun && chart.moon
-    ? `The chart combines a ${chart.sun.sign} Sun with a ${chart.moon.sign} Moon. Read together, this points to a tension between the way you want to act in the world and the way you need to feel secure. For a question about ${guidance.label}, that tension is the central clue: a sustainable decision has to satisfy both, not only the more visible impulse.`
+    ? `The chart combines the Sun in ${chart.sun.sign} with the Moon in ${chart.moon.sign}. Read together, this points to a tension between the way you want to act in the world and the way you need to feel secure. For a question about ${guidance.label}, that tension is the central clue: a sustainable decision has to satisfy both, not only the more visible impulse.`
     : `The available chart points suggest that the question is best approached through ${guidance.label}, using the chart as a lens rather than a fixed verdict.`;
 
   return reportShell({

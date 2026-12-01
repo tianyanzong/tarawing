@@ -333,3 +333,28 @@ test('a stored detailed report is returned as saved', () => {
   const stored = { ...dealt('seven_planets'), detailed_report: 'Saved earlier.', ai_prompt: 'Saved prompt.' };
   assert.deepEqual(detailedReportBundleFor(stored), { detailedReport: 'Saved earlier.', aiPrompt: 'Saved prompt.' });
 });
+
+const { ZODIAC_TRAITS } = serverRequire('./data/zodiacTraits');
+
+test('a birth chart report words the Sun and Moon in whole sentences for every sign', () => {
+  for (const [sign, { trait }] of Object.entries(ZODIAC_TRAITS)) {
+    const report = generateDetailedReport({
+      type: 'astrology_natal',
+      question: 'What should I focus on in my career?',
+      result_basic: { sun: { sign, degreeInSign: 1.5 }, moon: { sign, degreeInSign: 2.5 } },
+    });
+    assert.ok(report.includes(`The chart combines the Sun in ${sign} with the Moon in ${sign}. Read together,`), report);
+    assert.ok(report.includes(`${sign} Moon at 2.5° — your emotional style tends to be ${trait}.\n`), report);
+    const together = report.split('\n').find((line) => line.startsWith('Sun and Moon together: '));
+    assert.match(together, /^Sun and Moon together: [^.]+\. For your \w+ Sun and \w+ Moon, the practical task is to align what you consciously want with what you emotionally need\.$/);
+  }
+});
+
+test('a Moon sign without a description still reads as a sentence', () => {
+  const report = generateDetailedReport({
+    type: 'astrology_natal',
+    question: null,
+    result_basic: { moon: { sign: 'Ophiuchus', degreeInSign: 3 } },
+  });
+  assert.ok(report.includes('Ophiuchus Moon at 3° — your emotional style tends to be distinctly your own.\n'), report);
+});

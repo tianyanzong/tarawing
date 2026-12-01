@@ -1092,7 +1092,7 @@ and astrology were repeated with 7 loads.
       client file changed since). The new tests were seen failing before the
       fixes.
 
-## Batch 65 — Divination skills and local design documents (DONE, not yet released)
+## Batch 65 — Divination skills and local design documents (DONE)
 - [x] Moved `docs/superpowers/` to `refs/superpowers/` (git-ignored). Earlier
       commits still contain those files.
 - [x] Added `docs/skills/`: one skill for each of the 11 reading types, covering
@@ -1105,7 +1105,7 @@ and astrology were repeated with 7 loads.
 - [x] The interpretation advice and sample readings are new text. They were not
       trialled with an AI agent, and no code or test changed.
 
-## Batch 66 — Card report wording follows position names (DONE, not yet released)
+## Batch 66 — Card report wording follows position names (DONE)
 - [x] Detailed card reports word each card by its position name instead of its
       order. Role sentences are in `server/data/spreadText.js`.
 - [x] Each layout has its own central pattern and simple-report closing line, in
@@ -1119,9 +1119,10 @@ and astrology were repeated with 7 loads.
 - [x] Design and plan:
       `refs/superpowers/specs/2026-12-01-position-aware-report-wording-design.md`,
       `refs/superpowers/plans/2026-12-01-position-aware-report-wording.md`.
-- [x] Verified: 201/201 server tests with `TEST_DATABASE_URL` set and the server
-      build. The new wording tests were seen failing before the fix. No client
-      file changed; the client and browser tests were not run.
+- [x] Verified: 201/201 server tests with `TEST_DATABASE_URL` set, 51/51 client
+      unit tests, the type check, both builds, and 73/73 browser tests against a
+      local production build. The new wording tests were seen failing before the
+      fix.
 
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
 - The AI request allows 1200 output tokens while Deep Insights asks for up to

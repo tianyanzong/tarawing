@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // `next dev` would otherwise write client/AGENTS.md; the project's own is at the root.
+  agentRules: false,
   images: {
     qualities: [75, 85, 90],
     // AVIF is much smaller; browsers that cannot show it are sent WebP.

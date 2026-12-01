@@ -1124,7 +1124,7 @@ and astrology were repeated with 7 loads.
       local production build. The new wording tests were seen failing before the
       fix.
 
-## Batch 67 — Deep Insights generation (DONE, not yet released)
+## Batch 67 — Deep Insights generation (DONE)
 - [x] The AI request allows 4000 output tokens (was 1200).
 - [x] A reply stopped at the token limit counts as a failed provider, so a
       cut-off report is never saved or announced.
@@ -1135,21 +1135,21 @@ and astrology were repeated with 7 loads.
 - [x] Design: `refs/superpowers/specs/2026-12-01-followups-design.md`.
 - [x] Not tried against a real AI provider.
 
-## Batch 68 — Sign-ins after password changes, removed orders (DONE, not yet released)
+## Batch 68 — Sign-ins after password changes, removed orders (DONE)
 - [x] Added `users.token_version` (added at boot). Changing or resetting a
       password raises it and refuses older user tokens; the tab that changes the
       password receives a new one. Tokens issued before this count as version 0,
       so the release signs nobody out.
 - [x] Admin > Orders can show removed orders and restore them.
 
-## Batch 69 — Next.js 16, CI and PDF review (DONE, not yet released)
+## Batch 69 — Next.js 16, CI and PDF review (DONE)
 - [x] Upgraded to Next.js 16.4.6 and React 19.3 (15.x gets security fixes only
       until 2027-01-31). `npm audit --omit=dev` reports no client advisories.
       Turbopack emits the AVIF logo unchanged and warns that it cannot optimize it.
 - [x] Removed the client `lint` script: `next lint` no longer exists. ESLint is
       not set up.
 - [x] Added `.github/workflows/ci.yml`: server tests with PostgreSQL, client
-      tests, build and browser tests. It has not run yet.
+      tests, build and browser tests. It first ran on commit c485db9 and passed.
 - [x] Viewed sample detailed-report PDFs page by page (a spread, a birth chart,
       synastry through the default template, a Chinese question). What was found is
       listed under known limitations; nothing in the PDF output was changed.
@@ -1157,7 +1157,7 @@ and astrology were repeated with 7 loads.
       (also with `TZ=UTC`), 51/51 client unit tests, both builds, and 75/75 browser
       tests against a local production build on Next.js 16.
 
-## Batch 70 — Chinese PDFs, report sentences and lint (DONE, not yet released)
+## Batch 70 — Chinese PDFs, report sentences and lint (DONE)
 - [x] PDF text outside the built-in fonts is set in Noto Sans SC, bundled in
       `server/assets/fonts/` with its OFL licence (about 8 MB). Reports with only
       Latin text look as before.

@@ -62,7 +62,9 @@ practical guidance and actions.
   own sentence, and each layout its own central pattern and closing line. Only Holy
   Triangle and Hexagram describe movement through time. A position the code does not
   know, or a layout missing one, gets neutral wording.
-- The AI request allows 1200 output tokens. A report near 900 words may be cut short;
-  this has not been measured.
+- The AI request allows 4000 output tokens and 55 seconds per provider. A reply stopped
+  at the token limit counts as a failed provider, so a cut-off report is never saved.
+- After a verified payment the report is written in the background and saved only if
+  the reading still has none. Until then the order stays in the admin queue.
 - Tests: `tests/server/reportService.test.js`, `aiReading.test.js`,
   `reportFlowService.test.js`, `pdfService.test.js`.

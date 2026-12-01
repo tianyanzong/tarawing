@@ -62,6 +62,9 @@
 - 抽牌报告按牌位名称措辞，不看牌的顺序：每个牌位有自己的说明句，每种牌阵有自己的
   核心模式和结尾句。只有 Holy Triangle 和 Hexagram 描述时间上的推进。遇到代码不认识
   的牌位，或牌阵缺少某个牌位时，使用中性措辞。
-- AI 请求最多返回 1200 个 token。接近 900 词的报告可能被截断，尚未实测。
+- AI 请求最多返回 4000 个 token，每个服务商限时 55 秒。因达到上限而停止的回复算该
+  服务商失败，被截断的报告不会保存。
+- 付款核验后，报告在后台生成，只在这条记录还没有报告时写入。写入之前订单留在后台
+  队列里。
 - 测试：`tests/server/reportService.test.js`、`aiReading.test.js`、
   `reportFlowService.test.js`、`pdfService.test.js`。

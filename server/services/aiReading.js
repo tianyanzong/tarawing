@@ -16,6 +16,12 @@ const DEFAULT_BASE_URL = {
   deepseek: 'https://api.deepseek.com/v1',
 };
 
+// Room for the longest report asked for (about 900 words), with a wide margin.
+const MAX_OUTPUT_TOKENS = 4000;
+// Per provider. Below the 60 seconds nginx gives an `/api/` request, so an admin
+// generating by hand normally still receives the answer.
+const REQUEST_TIMEOUT_MS = 55_000;
+
 function buildPrompt({ type, question, cards, chart }) {
   const lines = [];
   lines.push(`You are a warm, insightful diviner writing a personalized ${type.replace(/_/g, ' ')} reading for Tarawing, an astrology/tarot site.`);
@@ -76,7 +82,7 @@ function buildProviderRequest(endpoint, prompt, apiKey) {
       },
       body: {
         model: endpoint.model,
-        max_tokens: 1200,
+        max_tokens: MAX_OUTPUT_TOKENS,
         messages: [{ role: 'user', content: prompt }],
       },
     };
@@ -90,7 +96,7 @@ function buildProviderRequest(endpoint, prompt, apiKey) {
     },
     body: {
       model: endpoint.model,
-      max_tokens: 1200,
+      max_tokens: MAX_OUTPUT_TOKENS,
       messages: [{ role: 'user', content: prompt }],
     },
   };
@@ -107,10 +113,17 @@ function extractProviderText(adapter, responseBody) {
   return String(responseBody.choices?.[0]?.message?.content || '').trim();
 }
 
+/** True when the provider stopped because it ran out of output tokens. */
+function wasCutOff(adapter, responseBody) {
+  if (adapter === 'anthropic') return responseBody.stop_reason === 'max_tokens';
+  return responseBody.choices?.[0]?.finish_reason === 'length';
+}
+
 async function generateAiReading(payload, dependencies = {}) {
   const loadEndpoints = dependencies.loadEndpoints || getAiEndpoints;
   const fetchImpl = dependencies.fetchImpl || global.fetch;
   const log = dependencies.logger || logger;
+  const timeoutMs = dependencies.timeoutMs || REQUEST_TIMEOUT_MS;
   const prompt = typeof payload.prompt === 'string' && payload.prompt.trim()
     ? payload.prompt.trim()
     : buildPrompt(payload);
@@ -149,6 +162,8 @@ async function generateAiReading(payload, dependencies = {}) {
         method: 'POST',
         headers: request.headers,
         body: JSON.stringify(request.body),
+        // Covers reading the body too.
+        signal: AbortSignal.timeout(timeoutMs),
       });
 
       if (!response.ok) {
@@ -166,6 +181,15 @@ async function generateAiReading(payload, dependencies = {}) {
         responseBody = JSON.parse(raw);
       } catch {
         log.error('AI provider returned malformed JSON', {
+          providerId: endpoint.id,
+          providerName: endpoint.name,
+        });
+        continue;
+      }
+
+      // Half a report must never be saved or sent to the customer.
+      if (wasCutOff(endpoint.adapter, responseBody)) {
+        log.error('AI provider reply was cut off at the token limit', {
           providerId: endpoint.id,
           providerName: endpoint.name,
         });

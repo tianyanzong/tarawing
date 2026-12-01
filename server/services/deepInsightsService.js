@@ -62,7 +62,9 @@ async function finishDeepInsightsPayment(order, userId, database = db) {
     return { status: 'queued', error: generated.error };
   }
 
-  await readingsRepo.saveDeepInsights(database, order.reading_id, generated.text, now());
+  // Generation runs in the background, so an admin may have written one meanwhile.
+  const saved = await readingsRepo.saveDeepInsightsIfMissing(database, order.reading_id, generated.text, now());
+  if (!saved.rowCount) return { status: 'superseded' };
   await notifyReportReady(database, order.reading_id, userId, 'deep_insights');
   return { status: 'ready', provider: generated.providerName };
 }

@@ -7,6 +7,7 @@ const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const { listAdminOrders } = require('../repositories/lists');
 const { HttpError } = require('../utils/http');
+const { logger } = require('../utils/logger');
 const { finishDeepInsightsPayment } = require('./deepInsightsService');
 const { parseProductCode } = require('./paymentService');
 const {
@@ -61,7 +62,11 @@ async function verifyPayment(orderId, admin) {
   if (parsed.tier === 'detail') {
     await notifyReportReady(db, order.reading_id, order.user_id, 'detail');
   } else {
-    await finishDeepInsightsPayment(order, order.user_id, db);
+    // Writing the report can take longer than the request may. Until it is
+    // saved, or if it fails, the order stays in the admin's Deep Insights queue.
+    finishDeepInsightsPayment(order, order.user_id, db).catch((err) => {
+      logger.error('Deep Insights generation failed after verified payment', { err, orderId: order.id });
+    });
   }
 
   return { order: await ordersRepo.findById(db, order.id), verified: true };

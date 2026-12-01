@@ -166,3 +166,67 @@ test('uses an explicit stored prompt instead of rebuilding it from reading data'
   assert.equal(result.ok, true);
   assert.equal(requestBody.messages[0].content, 'Use this stored admin prompt verbatim.');
 });
+
+const reply = (body) => new Response(JSON.stringify(body), { status: 200 });
+const BACKUP = 'https://backup.example.com';
+const TRUNCATED = [
+  ['anthropic', { content: [{ type: 'text', text: 'Cut off mid' }], stop_reason: 'max_tokens' }],
+  ['openai', { choices: [{ message: { content: 'Cut off mid' }, finish_reason: 'length' }] }],
+];
+
+for (const [adapter, truncated] of TRUNCATED) {
+  test(`${adapter}: a reply cut off at the token limit is not accepted`, async () => {
+    const result = await generateAiReading(
+      { type: 'tarot', cards: [] },
+      {
+        fetchImpl: async (url) => (url.startsWith(BACKUP)
+          ? reply({ choices: [{ message: { content: 'Whole answer' }, finish_reason: 'stop' }] })
+          : reply(truncated)),
+        logger: silentLogger,
+        loadEndpoints: async () => [
+          endpoint({ id: 'short', adapter, order: 0 }),
+          endpoint({ id: 'backup', baseUrl: BACKUP, order: 1 }),
+        ],
+      },
+    );
+
+    assert.equal(result.text, 'Whole answer');
+    assert.equal(result.providerId, 'backup');
+  });
+}
+
+test('gives up on a provider that does not answer in time and tries the next', async () => {
+  let aborted = false;
+  const stalled = (signal) => new Promise((_resolve, reject) => {
+    const never = setTimeout(() => reject(new Error('never aborted')), 1000);
+    signal?.addEventListener('abort', () => {
+      aborted = true;
+      clearTimeout(never);
+      reject(signal.reason);
+    });
+  });
+  const result = await generateAiReading(
+    { type: 'tarot', cards: [] },
+    {
+      timeoutMs: 20,
+      fetchImpl: async (url, { signal }) => (url.startsWith(BACKUP)
+        ? reply({ choices: [{ message: { content: 'Backup answer' } }] })
+        : stalled(signal)),
+      logger: silentLogger,
+      loadEndpoints: async () => [
+        endpoint({ id: 'slow', order: 0 }),
+        endpoint({ id: 'backup', baseUrl: BACKUP, order: 1 }),
+      ],
+    },
+  );
+
+  assert.equal(aborted, true);
+  assert.equal(result.providerId, 'backup');
+});
+
+test('allows enough output for a 900-word report', () => {
+  for (const adapter of ['anthropic', 'openai']) {
+    const request = buildProviderRequest(endpoint({ adapter }), 'Prompt', 'sk');
+    assert.equal(request.body.max_tokens, 4000);
+  }
+});

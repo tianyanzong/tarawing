@@ -66,6 +66,12 @@ const saveAiPromptIfMissing = (database, readingId, aiPrompt, at) => database.ru
 const saveDeepInsights = (database, readingId, text, at) => database.run(
   'UPDATE readings SET deep_insights_report=$1, updated_at=$2 WHERE id=$3', [text, at, readingId],
 );
+/** Writes only an empty report, so `rowCount` tells whether this text was kept. */
+const saveDeepInsightsIfMissing = (database, readingId, text, at) => database.run(
+  `UPDATE readings SET deep_insights_report=$1, updated_at=$2
+   WHERE id=$3 AND deep_insights_report IS NULL`,
+  [text, at, readingId],
+);
 const saveAdminNotes = (database, readingId, notes, at) => database.run(
   'UPDATE readings SET admin_notes=$1, updated_at=$2 WHERE id=$3', [notes, at, readingId],
 );
@@ -81,5 +87,5 @@ module.exports = {
   assignOwner, changeStatus, countAll, countByType, deleteById, findById, findByIdForUpdate,
   findOwnedOrAnonymous, findOwnerAndStatusById, findShared, findStatusById,
   findWithOwnerEmail, insertReading, saveAdminNotes, saveAiPromptIfMissing,
-  saveDeepInsights, saveDetailedReport, saveSimpleReport, setShareKey,
+  saveDeepInsights, saveDeepInsightsIfMissing, saveDetailedReport,saveSimpleReport, setShareKey,
 };

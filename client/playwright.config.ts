@@ -21,7 +21,8 @@ export default defineConfig({
     channel: 'chrome',
   },
   webServer: {
-    command: 'npm run dev',
+    // CI has already built the client, so it tests what would be deployed.
+    command: process.env.CI ? 'npm run start' : 'npm run dev',
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

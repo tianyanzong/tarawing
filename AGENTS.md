@@ -177,7 +177,9 @@ screenshots included.
   `cd server && npm test` runs unit, layering, deployment and PostgreSQL
   integration tests. Integration tests require `TEST_DATABASE_URL` pointing to
   a database whose name ends in `_test`. Run all of them before pushing `main`:
-  the deployment skips the database and browser tests.
+  the deployment skips the database and browser tests. GitHub Actions
+  (`.github/workflows/ci.yml`) runs them all on every push, but the deployment
+  does not wait for it.
 
 ## Critical constraints — do not violate
 

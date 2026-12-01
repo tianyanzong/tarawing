@@ -272,6 +272,10 @@ demo-seed idempotency and cursor pagination; the other boots the API and
 exercises every route. Both are skipped when `TEST_DATABASE_URL` is unset and
 refuse to run against a database whose name does not end in `_test`.
 
+GitHub Actions (`.github/workflows/ci.yml`) runs every suite, including the
+PostgreSQL and browser tests, on each push and pull request. It reports only:
+the server deploys `main` without waiting for it.
+
 ## Production deployment
 
 The live server deploys automatically whenever `main` is pushed; see
@@ -461,8 +465,8 @@ be verified so it's never bundled. See `docs/FONTS.md`.
   unless `TEST_DATABASE_URL` is set. The test database is protected by the
   `_test` name requirement and uses isolated temporary schemas.
 - **Automatic deployment tests less than a developer should.** It runs without
-  `TEST_DATABASE_URL` and skips the browser tests; run both before pushing
-  `main`.
+  `TEST_DATABASE_URL` and skips the browser tests, and does not wait for CI; run
+  both before pushing `main`.
 - **Refunds are records only.** An admin returns the money by hand; there are no
   partial refunds or customer refund requests.
 - **SMTP is not configured out of the box.** Mail delivery, password reset,

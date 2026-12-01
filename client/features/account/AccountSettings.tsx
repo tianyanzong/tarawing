@@ -5,7 +5,7 @@ import { useUserAuth } from '@/lib/auth';
 import type { User } from '@/lib/types';
 
 export default function AccountSettings() {
-  const { session: user, updateSession } = useUserAuth();
+  const { session: user, signIn, updateSession } = useUserAuth();
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -37,7 +37,11 @@ export default function AccountSettings() {
     e.preventDefault();
     setPasswordBusy(true); setPasswordError(null); setPasswordSaved(false);
     try {
-      await api.post('/api/auth/change-password', { currentPassword, newPassword });
+      // The change ends every earlier sign-in, this tab's included: take the new token.
+      const { token } = await api.post<{ token: string }>(
+        '/api/auth/change-password', { currentPassword, newPassword },
+      );
+      await signIn(token, user ?? undefined);
       setCurrentPassword(''); setNewPassword('');
       setPasswordSaved(true);
       setTimeout(() => setPasswordSaved(false), 2500);

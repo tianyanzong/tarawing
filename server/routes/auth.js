@@ -25,8 +25,7 @@ router.put('/api/auth/me', requireActive, validate(S.updateProfile), ah(async (r
 }));
 
 router.post('/api/auth/change-password', requireActive, validate(S.changePassword), ah(async (req, res) => {
-  await accounts.changePassword(req.user, req.body);
-  res.json({ data: { ok: true } });
+  res.json({ data: { ok: true, ...await accounts.changePassword(req.user, req.body) } });
 }));
 
 router.post('/api/auth/forgot-password', authRateLimit, validate(S.forgotPassword), ah(async (req, res) => {

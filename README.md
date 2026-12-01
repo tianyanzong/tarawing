@@ -468,8 +468,9 @@ be verified so it's never bundled. See `docs/FONTS.md`.
 - **SMTP is not configured out of the box.** Mail delivery, password reset,
   email verification, and the Settings test button require a working SMTP
   account. Use the SMTP tab's test-email action after saving the server details.
-- **Existing JWT sessions are not revoked by a password reset.** Tokens remain
-  stateless until the auth-session model is strengthened.
+- **Only a password change ends sign-ins.** Changing or resetting a password
+  signs out every other session of that user. There is no list of sessions and no
+  "sign out everywhere" control, and admin tokens last 12 hours regardless.
 - **Dependency audit:** `npm audit --omit=dev` reports zero known
   vulnerabilities for the current lockfile.
 - **Tarot deck**: 22 Major Arcana are hand-written; the 56 Minor Arcana are
@@ -529,7 +530,8 @@ button once signed in, replacing the "Sign in" link.
 The login page links to password recovery. Password reset, email verification,
 and resend-verification pages use the SMTP configuration and one-time token
 flow. Registration asks for verification only when the General setting requires
-it; otherwise the default remains non-blocking.
+it; otherwise the default remains non-blocking. Changing or resetting a password
+ends that user's other sign-ins; the tab that changes it stays signed in.
 
 Report payment dialogs show the enabled QR payment methods. Detailed reports
 can be opened without paying and remain `detail_unpaid`; a submitted payment
@@ -555,6 +557,8 @@ links, encrypted password, test delivery) and mandatory email verification;
 Templates manages email and PDF templates. Orders shows the owning user's email,
 exposes Verify/Reject controls for submitted QR payments, and a Refund control
 for paid orders. Refunding a detailed report returns it to unpaid, and its Deep
-Insights order has to be refunded first.
+Insights order has to be refunded first. "Show removed orders" lists removed
+orders, which can be restored. A verified Deep Insights payment starts AI
+generation in the background; until a report is saved the order stays queued.
 
 See `docs/PROGRESS.md` for the full batch-by-batch build log.

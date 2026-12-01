@@ -19,8 +19,12 @@ function parsePerms(raw) {
 }
 
 function signUserToken(user) {
-  return jwt.sign({ kind: 'user', id: user.id }, JWT_SECRET, { expiresIn: '30d' });
+  return jwt.sign(
+    { kind: 'user', id: user.id, ver: user.token_version || 0 }, JWT_SECRET, { expiresIn: '30d' },
+  );
 }
+/** False once the password has changed. Tokens without a version count as 0. */
+const isCurrent = (claims, user) => (claims.ver || 0) === (user.token_version || 0);
 function signAdminToken(admin) {
   return jwt.sign({ kind: 'admin', id: admin.id, username: admin.username, role: admin.role }, JWT_SECRET, { expiresIn: '12h' });
 }
@@ -45,14 +49,18 @@ async function readUser(req, res) {
     res.status(401).json({ error: 'Please sign in first.' });
     return null;
   }
-  const claims = readClaims(token, 'user');
-  if (!claims) {
+  const expired = () => {
     res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
     return null;
-  }
+  };
+  const claims = readClaims(token, 'user');
+  if (!claims) return expired();
   const user = await db.one('SELECT * FROM users WHERE id=$1', [claims.id]);
-  if (!user) res.status(401).json({ error: 'Account not found.' });
-  return user;
+  if (!user) {
+    res.status(401).json({ error: 'Account not found.' });
+    return null;
+  }
+  return isCurrent(claims, user) ? user : expired();
 }
 
 const requireUser = ah(async (req, res, next) => {
@@ -78,8 +86,8 @@ const requireActive = ah(async (req, res, next) => {
 const optAuth = ah(async (req, _res, next) => {
   const claims = readClaims(bearerToken(req), 'user');
   if (claims) {
-    const user = await db.one('SELECT id FROM users WHERE id=$1', [claims.id]);
-    if (user) req.uid = claims.id;
+    const user = await db.one('SELECT id, token_version FROM users WHERE id=$1', [claims.id]);
+    if (user && isCurrent(claims, user)) req.uid = claims.id;
   }
   next();
 });

@@ -12,7 +12,7 @@ const { selectEmailTemplate, sendPasswordResetEmail } = require('./mailService')
 const { getSiteSettings } = require('./settingsService');
 
 function withoutPassword(user) {
-  const { password: _password, ...safe } = user;
+  const { password: _password, token_version: _version, ...safe } = user;
   return safe;
 }
 
@@ -84,7 +84,9 @@ async function changePassword(user, { currentPassword, newPassword }) {
   if (!(await bcrypt.compare(currentPassword, user.password))) {
     throw new HttpError(401, 'Current password is incorrect.');
   }
-  await usersRepo.updatePassword(db, user.id, await bcrypt.hash(newPassword, 10), now());
+  const updated = await usersRepo.updatePassword(db, user.id, await bcrypt.hash(newPassword, 10), now());
+  // The session making the change carries on with a token for the new password.
+  return { token: signUserToken(updated) };
 }
 
 async function requestPasswordReset(email) {

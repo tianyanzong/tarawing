@@ -67,8 +67,9 @@ function listAdminUsers(database, { q = '', limit, cursor = null }) {
   });
 }
 
-function listAdminOrders(database, { status = '', limit, cursor = null }) {
-  const where = ['o.deleted=false'];
+/** `removed` lists the soft-deleted orders instead of the live ones. */
+function listAdminOrders(database, { status = '', removed = false, limit, cursor = null }) {
+  const where = [removed ? 'o.deleted=true' : 'o.deleted=false'];
   const params = [];
   if (status) {
     params.push(status);

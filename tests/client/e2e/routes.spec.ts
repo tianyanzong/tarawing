@@ -1108,3 +1108,60 @@ test('page content aligns with the public navigation and footer width', async ({
     expect(Math.abs(widths.footer! - widths.nav!)).toBeLessThanOrEqual(1);
   }
 });
+
+test('changing the password keeps this tab signed in with the new token', async ({ page }) => {
+  await useUserSession(page);
+  await page.route('**/api/auth/change-password', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ data: { ok: true, token: 'token-after-change' } }),
+  }));
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'Account', exact: false }).click();
+
+  const form = page.locator('form', { has: page.getByRole('heading', { name: 'Change password' }) });
+  await form.locator('input[type=password]').nth(0).fill('old-password');
+  await form.locator('input[type=password]').nth(1).fill('new-password');
+  await form.getByRole('button', { name: 'Change password' }).click();
+
+  await expect(form.getByText('Password updated.')).toBeVisible();
+  // The init script restores the preview token on every load, so read it in place.
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('tarawing_token')))
+    .toBe('token-after-change');
+});
+
+test('admin orders can list removed orders and restore one', async ({ page }) => {
+  let restored = false;
+  const removedOrder = {
+    id: 'ord_removed', userId: USER.id, userEmail: 'removed@example.test', productCode: 'detail_tarot',
+    amountCents: 299, currency: 'USD', channel: 'qr:pm_paypal', status: 'paid',
+    paidAt: '2026-10-26T10:00:00.000Z', createdAt: '2026-10-26T10:00:00.000Z',
+  };
+  await useAdminSession(page);
+  await page.route(/\/api\/admin\/orders(?:\?.*)?$/, (route) => {
+    const removed = new URL(route.request().url()).searchParams.get('removed') === 'true';
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: { items: removed && !restored ? [removedOrder] : [], nextCursor: null } }),
+    });
+  });
+  await page.route('**/api/admin/orders/ord_removed/restore', (route) => {
+    restored = true;
+    return route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify({ data: { restored: true } }),
+    });
+  });
+
+  await page.goto('/admin/orders');
+  await expect(page.getByText('No orders match this filter.')).toBeVisible();
+  await page.getByLabel('Show removed orders').check();
+  await expect(page.getByRole('cell', { name: removedOrder.userEmail })).toBeVisible();
+  // A removed order is only restored, never refunded or removed again.
+  await expect(page.getByRole('button', { name: 'Refund', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Remove', exact: true })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect(page.getByText('No removed orders.')).toBeVisible();
+  expect(restored).toBe(true);
+});

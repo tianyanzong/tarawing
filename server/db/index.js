@@ -99,6 +99,8 @@ async function initSchema(database = db) {
     updated_at   TEXT NOT NULL
   )`);
   await database.run('ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TEXT');
+  // Raised by every password change; sign-in tokens carrying an older number are refused.
+  await database.run('ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0');
   const verifiedBackfill = await database.one(
     'SELECT key FROM schema_migrations WHERE key=$1',
     ['users.email_verified_at_backfill_v1'],

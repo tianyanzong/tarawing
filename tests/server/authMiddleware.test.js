@@ -22,7 +22,9 @@ const EXPIRED = 'Your session has expired. Please sign in again.';
 const broken = async () => { throw new Error('connection terminated'); };
 
 /** Calls the real app; `user` and `write` replace the two database calls. */
-async function request(t, route, { token, user = async () => USER, write = async () => ({}) }) {
+async function request(t, route, {
+  token, user = async () => USER, write = async () => ({}), method = 'GET', body,
+}) {
   t.mock.method(db, 'one', user);
   t.mock.method(db, 'run', write);
   t.mock.method(db, 'all', async () => []);
@@ -31,7 +33,12 @@ async function request(t, route, { token, user = async () => USER, write = async
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
   const response = await fetch(`http://127.0.0.1:${server.address().port}${route}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    method,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(3000),
   });
   return { status: response.status, body: await response.json() };
@@ -147,4 +154,44 @@ test('optional sign-in lets visitors through, with or without a usable token', a
 test('optional sign-in does not turn a signed-in visitor anonymous when the lookup fails', async (t) => {
   const response = await request(t, OPTIONAL, { token: signUserToken(USER), user: failUserLookup });
   assert.deepEqual(response, { status: 500, body: { error: 'Internal server error.' } });
+});
+
+const CHANGED = { ...USER, password: 'hash', token_version: 1 };
+
+for (const route of GUARDED) {
+  test(`${route}: a token issued before a password change is an expired session`, async (t) => {
+    const response = await request(t, route, { token: signUserToken(USER), user: async () => CHANGED });
+    assert.deepEqual(response, { status: 401, body: { error: EXPIRED } });
+  });
+}
+
+test('a token issued after a password change signs in, without exposing the version', async (t) => {
+  const response = await request(t, '/api/auth/me', {
+    token: signUserToken(CHANGED), user: async () => CHANGED,
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.data, { id: USER.id, email: USER.email, role: USER.role });
+});
+
+test('a token from before tokens carried a version stays valid until a password changes', async (t) => {
+  const legacy = jwt.sign({ kind: 'user', id: USER.id }, process.env.JWT_SECRET || 'tarawing-secret-change-in-production');
+  const response = await request(t, '/api/auth/me', {
+    token: legacy, user: async () => ({ ...USER, token_version: 0 }),
+  });
+  assert.equal(response.status, 200);
+});
+
+test('optional sign-in treats a token from before a password change as a visitor', async (t) => {
+  let readingLookups = 0;
+  let userId = null;
+  const response = await request(t, '/api/consultations', {
+    method: 'POST',
+    body: { question: 'Still mine?', name: 'Old tab' },
+    token: signUserToken(USER),
+    user: async () => CHANGED,
+    write: async (_sql, params) => { readingLookups += 1; [, userId] = params; },
+  });
+  assert.equal(response.status, 201);
+  assert.equal(readingLookups, 1);
+  assert.equal(userId, null);
 });

@@ -41,15 +41,19 @@ function updateProfile(database, userId, { name, email, at }) {
   );
 }
 
-const updatePassword = (database, userId, passwordHash, at) => database.run(
-  'UPDATE users SET password=$1, updated_at=$2 WHERE id=$3', [passwordHash, at, userId],
+/** Ends every earlier sign-in; returns the row so a new token can be signed. */
+const updatePassword = (database, userId, passwordHash, at) => database.one(
+  `UPDATE users SET password=$1, token_version=token_version+1, updated_at=$2 WHERE id=$3
+   RETURNING *`,
+  [passwordHash, at, userId],
 );
 
 /** A reset link proves mailbox ownership, so it also verifies the email. */
 function resetPassword(database, userId, passwordHash, at) {
   return database.run(
     `UPDATE users
-     SET password=$1, email_verified_at=COALESCE(email_verified_at,$2), updated_at=$2
+     SET password=$1, token_version=token_version+1,
+         email_verified_at=COALESCE(email_verified_at,$2), updated_at=$2
      WHERE id=$3`,
     [passwordHash, at, userId],
   );

@@ -8,7 +8,8 @@ const router = Router();
 
 router.get('/api/admin/orders', requirePerm('orders'), ah(async (req, res) => {
   const { limit, cursor } = readPage(req);
-  res.json({ data: await payments.listOrdersForAdmin({ status: req.query.status || '', limit, cursor }) });
+  const filters = { status: req.query.status || '', removed: req.query.removed === 'true' };
+  res.json({ data: await payments.listOrdersForAdmin({ ...filters, limit, cursor }) });
 }));
 
 router.delete('/api/admin/orders/:id', requirePerm('orders'), ah(async (req, res) => {

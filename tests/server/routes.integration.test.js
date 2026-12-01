@@ -251,9 +251,14 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(401, 'POST', '/api/auth/change-password', {
       token: aliceToken, body: { currentPassword: 'nope', newPassword: 'alice-password-2' },
     });
-    await expect(200, 'POST', '/api/auth/change-password', {
+    const beforeChange = aliceToken;
+    const changed = await expect(200, 'POST', '/api/auth/change-password', {
       token: aliceToken, body: { currentPassword: 'alice-password', newPassword: 'alice-password-2' },
     });
+    aliceToken = changed.token;
+    await expect(401, 'GET', '/api/auth/me', { token: beforeChange });
+    const current = await expect(200, 'GET', '/api/auth/me', { token: aliceToken });
+    assert.equal(current.tokenVersion, undefined);
 
     await expect(200, 'POST', '/api/auth/forgot-password', { body: { email: 'nobody@example.test' } });
     await expect(400, 'POST', '/api/auth/reset-password', {
@@ -263,6 +268,10 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'POST', '/api/auth/reset-password', {
       body: { token: reset.token, newPassword: 'alice-password-3' },
     });
+    await expect(401, 'GET', '/api/auth/me', { token: aliceToken });
+    ({ token: aliceToken } = await expect(200, 'POST', '/api/auth/login', {
+      body: { email: 'alice2@example.test', password: 'alice-password-3' },
+    }));
 
     await expect(400, 'POST', '/api/auth/verify-email', { body: { token: 'x'.repeat(64) } });
     const verification = await createAuthToken(database, alice.user.id, 'email_verification');
@@ -531,8 +540,16 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
 
     const orders = await expect(200, 'GET', '/api/admin/orders?status=paid&limit=2', { token: root });
     await expect(400, 'GET', '/api/admin/orders?cursor=broken', { token: root });
-    await expect(200, 'DELETE', `/api/admin/orders/${orders.items[0].id}`, { token: root });
-    await expect(200, 'POST', `/api/admin/orders/${orders.items[0].id}/restore`, { token: root });
+    const gone = orders.items[0].id;
+    const listed = async (query) => (await expect(200, 'GET', `/api/admin/orders?limit=100${query}`, { token: root }))
+      .items.map((item) => item.id);
+    await expect(200, 'DELETE', `/api/admin/orders/${gone}`, { token: root });
+    assert.equal((await listed('')).includes(gone), false);
+    assert.deepEqual(await listed('&removed=true'), [gone]);
+    assert.deepEqual(await listed('&removed=true&status=failed'), []);
+    await expect(200, 'POST', `/api/admin/orders/${gone}/restore`, { token: root });
+    assert.equal((await listed('')).includes(gone), true);
+    assert.deepEqual(await listed('&removed=true'), []);
 
     await expect(200, 'GET', '/api/admin/readings?type=holy_triangle', { token: root });
     await expect(400, 'GET', '/api/admin/readings?cursor=broken', { token: root });

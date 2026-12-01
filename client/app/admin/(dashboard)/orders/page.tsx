@@ -8,15 +8,17 @@ export default function AdminOrdersPage() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
+  const [removed, setRemoved] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function load(cursor?: string, nextStatus = status) {
+  async function load(cursor?: string, nextStatus = status, nextRemoved = removed) {
     setLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams();
       if (nextStatus) params.set('status', nextStatus);
+      if (nextRemoved) params.set('removed', 'true');
       if (cursor) params.set('cursor', cursor);
       const query = params.toString();
       const page = await api.get<CursorPage<Order>>(
@@ -38,7 +40,7 @@ export default function AdminOrdersPage() {
     load();
   }
 
-  async function updatePayment(id: string, action: 'verify-payment' | 'reject-payment' | 'refund') {
+  async function updatePayment(id: string, action: 'verify-payment' | 'reject-payment' | 'refund' | 'restore') {
     setBusyId(id);
     setError(null);
     try {
@@ -61,7 +63,7 @@ export default function AdminOrdersPage() {
   return (
     <div>
       <h1 style={{ fontSize: 28, marginBottom: 20 }}>Orders</h1>
-      <div style={{ marginBottom: 20 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginBottom: 20 }}>
         <select value={status} onChange={(e) => { const next = e.target.value; setStatus(next); load(undefined, next); }} style={{ background: 'var(--ink-panel)', color: 'var(--parchment)', border: '1px solid var(--hairline)', borderRadius: 3, padding: '8px 10px' }}>
           <option value="">All statuses</option>
           <option value="pending">pending</option>
@@ -72,6 +74,14 @@ export default function AdminOrdersPage() {
           <option value="refunded">refunded</option>
           <option value="cancelled">cancelled</option>
         </select>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <input
+            type="checkbox"
+            checked={removed}
+            onChange={(e) => { const next = e.target.checked; setRemoved(next); setOrders(null); load(undefined, status, next); }}
+          />
+          Show removed orders
+        </label>
       </div>
       {error && <p className="form-error">{error}</p>}
       <table className="data-table">
@@ -86,7 +96,13 @@ export default function AdminOrdersPage() {
               <td><span className={`tag ${o.status === 'paid' ? 'tag--gold' : ''}`}>{o.status}</span></td>
               <td>{new Date(o.createdAt).toLocaleDateString()}</td>
               <td>
-                {submitted(o.status) ? (
+                {removed ? (
+                  <div className="table-actions">
+                    <button className="btn btn-ghost btn-compact" onClick={() => updatePayment(o.id, 'restore')} disabled={busyId === o.id}>
+                      Restore
+                    </button>
+                  </div>
+                ) : submitted(o.status) ? (
                   <div className="table-actions">
                     <button className="btn btn-primary btn-compact" onClick={() => updatePayment(o.id, 'verify-payment')} disabled={busyId === o.id}>
                       Verify payment
@@ -108,7 +124,9 @@ export default function AdminOrdersPage() {
               </td>
             </tr>
           ))}
-          {orders && orders.length === 0 && <tr><td colSpan={7} className="form-note">No orders match this filter.</td></tr>}
+          {orders && orders.length === 0 && (
+            <tr><td colSpan={7} className="form-note">{removed ? 'No removed orders.' : 'No orders match this filter.'}</td></tr>
+          )}
         </tbody>
       </table>
       {nextCursor && (

@@ -23,6 +23,8 @@ screenshots included.
 - **Database:** PostgreSQL (`pg`, raw parameterized SQL — no ORM)
 - **Auth:** JWT for both end users and admins (`jsonwebtoken`, `bcryptjs`)
 - **Validation:** Zod
+- **Runtime:** Node.js 24 (CI and the live server); the tools need at least
+  20.19, 22.13 or 24
 - **Package manager:** npm only. Do not introduce yarn/pnpm lockfiles.
 - **AI:** admin-configured Anthropic, OpenAI, DeepSeek or OpenAI-compatible
   providers, called from `server/services/aiReading.js`
@@ -99,7 +101,7 @@ screenshots included.
   the environment, prepares the database and listens; `app.js` assembles
   Express. `tests/server/layering.test.js` enforces these rules. (`auditService`,
   `authTokenService` and `paymentService` predate the split and still
-  contain their own SQL.)
+  contain their own SQL, and `middlewares/auth.js` looks accounts up itself.)
 - **`server/domain/` is pure calculation:** it requires only Node built-ins and
   its own files (plus `astronomy-engine` in `astrology/ephemeris.js` and
   `@photostructure/tz-lookup` in `astrology/zoneLookup.js`), and takes randomness or time as arguments where tests need to
@@ -125,6 +127,19 @@ screenshots included.
   `requireActive` / `optAuth` for end users, `requireAdmin` /
   `requirePerm(domain)` / `requireSuper` for admins — don't hand-roll a
   JWT check in a route.
+- **A password change ends other sign-ins.** User tokens carry
+  `users.token_version`: anything that changes a password must raise it, and
+  `withoutPassword` keeps it out of responses.
+- **Card reports are worded by position name, never by card order.** A new
+  position needs a sentence in `data/spreadText.js`; a new layout needs its
+  central pattern and closing line in `services/cardReport.js`.
+- **Deep Insights are never partial or overwritten by automation.** A provider
+  reply cut off at the token limit counts as a failure. Generation after a
+  verified payment runs in the background and saves only into an empty report
+  (`saveDeepInsightsIfMissing`).
+- **PDF text may need the bundled font.** Write it through the helpers in
+  `services/pdfService.js`, which switch to `server/assets/fonts/` for
+  characters Helvetica lacks and keep the footer with the report.
 
 ### 3. Database (PostgreSQL)
 - **Zero tolerance for SQL injection.** Parameterized queries only
@@ -139,16 +154,23 @@ screenshots included.
   reference project uses eight-plus per-report-type tables; this project
   intentionally collapses that into a single `readings` table with
   `input_data`/`result_basic` JSONB columns and report text columns, because all
-  nine Tarawing tools share the same shape. Don't fragment it back out
+  eleven reading types share the same shape. Don't fragment it back out
   without a real reason — that was a deliberate simplification, documented
   in `server/db/index.js`.
+- **Schema changes run at boot.** There are no migration files: add idempotent
+  statements to `server/db/index.js` (such as `ADD COLUMN IF NOT EXISTS`) that
+  keep existing rows valid. The next deployment applies them to the live
+  database.
 - **`DB_REINIT=true` is dev-only.** The server refuses to boot with it set
   when `NODE_ENV=production`. Don't remove that guard.
 
 ## Project control commands
 
-- **Run backend:** `cd server && npm run dev` (nodemon-style `node --watch`)
-- **Run frontend:** `cd client && npm run dev`
+- **Run backend:** `cd server && npm run dev` (nodemon-style `node --watch`).
+  Starting it creates schema and demo rows in whatever `DATABASE_URL` names, so
+  check that it is not the live database first.
+- **Run frontend:** `cd client && npm run dev`. It rewrites
+  `client/next-env.d.ts`; restore that file before committing.
 - **Run both:** from the repo root, `npm install && npm run dev`
   (uses `concurrently`)
 - **Build frontend:** `cd client && npm run build`
@@ -177,10 +199,10 @@ screenshots included.
   chart-geometry, tab-state and client layering tests; `cd client && npm run test:e2e` runs the Playwright browser tests;
   `cd server && npm test` runs unit, layering, deployment and PostgreSQL
   integration tests. Integration tests require `TEST_DATABASE_URL` pointing to
-  a database whose name ends in `_test`. Run all of them before pushing `main`:
-  the deployment skips the database and browser tests. GitHub Actions
-  (`.github/workflows/ci.yml`) runs them all on every push, but the deployment
-  does not wait for it.
+  a database whose name ends in `_test`. Run all of them, and lint, before
+  pushing `main`: the deployment skips the database and browser tests. GitHub
+  Actions (`.github/workflows/ci.yml`) runs them all on every push, but the
+  deployment does not wait for it.
 
 ## Critical constraints — do not violate
 
@@ -194,7 +216,8 @@ screenshots included.
 - Do not bundle or hotlink font files without checking the license first
   — see `docs/FONTS.md` for the reasoning behind the current font stack
   (Tarotheque's license is unverified and it is deliberately never
-  bundled; Basteleur is genuinely free but self-hosted-only).
+  bundled; Basteleur is genuinely free but self-hosted-only). The one bundled
+  font, Noto Sans SC for PDFs, ships with its licence (`OFL.txt`).
 - Do not silently "complete" the things flagged as incomplete in
   `docs/PROGRESS.md`'s Known Limitations section (such as live payment
   gateways) by faking or hardcoding output that looks real — either implement it properly or leave the honest gap in

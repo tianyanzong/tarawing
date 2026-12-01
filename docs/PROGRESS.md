@@ -1177,6 +1177,9 @@ and astrology were repeated with 7 loads.
 - [x] Updated `docs/skills/` (shared report pages and index, both languages) and
       `README.md` for Batches 67-70: Node.js versions, AI limits, PDF fonts and
       footer, lint, CI, proxy timeout and current limitations.
+- [x] Updated `AGENTS.md`: runtime version, eleven reading types, and the rules
+      for sign-ins, card report wording, Deep Insights, PDF text, schema changes
+      and the files `next dev` rewrites.
 - [x] Recorded that the `backup_20261128` schema was deleted.
 - [x] No code changed.
 

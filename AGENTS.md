@@ -18,7 +18,7 @@ screenshots included.
 
 ## Tech stack & tooling
 
-- **Frontend:** Next.js 15, App Router, React 18, TypeScript
+- **Frontend:** Next.js 16 (Turbopack), App Router, React 19, TypeScript
 - **Backend:** Node.js, Express 4 (REST API, not a framework like NestJS)
 - **Database:** PostgreSQL (`pg`, raw parameterized SQL — no ORM)
 - **Auth:** JWT for both end users and admins (`jsonwebtoken`, `bcryptjs`)

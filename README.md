@@ -16,7 +16,7 @@ follows. `docs/PROGRESS.md` has the full batch-by-batch build log.
 
 ## Stack
 
-- **Frontend**: Next.js 15 (App Router) — chosen per `tech_stack.txt`'s
+- **Frontend**: Next.js 16 with React 19 (App Router) — chosen per `tech_stack.txt`'s
   Next.js/Nuxt recommendation, for the same SSR/SEO reasons it gives.
 - **Backend**: Node.js + Express 4 + PostgreSQL (`pg`), JWT auth (`jsonwebtoken`),
   password hashing (`bcryptjs`), validation (`zod`).

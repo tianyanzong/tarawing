@@ -37,6 +37,8 @@
 - 紧扣提问和这次的牌或星盘要点。语气温和、踏实。
 - 区分洞见与确定性。
 - 只输出报告本身。
+- PDF 能打印拉丁字母、中文、日文、希腊字母和西里尔字母。不要用表情符号和其他文字
+  （如韩文、阿拉伯文），它们打印出来是空白。
 
 ## 边界
 
@@ -56,7 +58,7 @@
 | 调用服务商与回退顺序 | `aiReading.js` |
 | Deep Insights 何时生成或排队 | `deepInsightsService.js` |
 | 付款状态 | `reportFlowService.js` |
-| PDF | `pdfService.js` |
+| PDF | `pdfService.js`，字体在 `server/assets/fonts/` |
 
 - 措辞修改后，已经存下的报告不会重写。
 - 抽牌报告按牌位名称措辞，不看牌的顺序：每个牌位有自己的说明句，每种牌阵有自己的
@@ -66,5 +68,9 @@
   服务商失败，被截断的报告不会保存。
 - 付款核验后，报告在后台生成，只在这条记录还没有报告时写入。写入之前订单留在后台
   队列里。
+- 后台手动生成会等待结果返回。如果需要尝试第二个服务商，代理可能显示错误，但报告
+  其实已经保存。
+- PDF 里只要出现内置字体没有的字符，这段文字就改用 Noto Sans SC：只有常规字重，生成
+  也更慢。页脚留在报告的最后一页，适用于内置版式和以 `{{footer}}` 结尾的模板。
 - 测试：`tests/server/reportService.test.js`、`aiReading.test.js`、
-  `reportFlowService.test.js`、`pdfService.test.js`。
+  `paymentVerification.test.js`、`reportFlowService.test.js`、`pdfService.test.js`。

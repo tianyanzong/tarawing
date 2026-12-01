@@ -36,6 +36,8 @@ practical guidance and actions.
 - Be specific to the question and to these cards or chart points. Warm, grounded language.
 - Separate insight from certainty.
 - Return only the report.
+- The PDF can print Latin, Chinese, Japanese, Greek and Cyrillic text. Leave out emoji
+  and other scripts, such as Korean or Arabic: they come out blank.
 
 ## Boundaries
 
@@ -55,7 +57,7 @@ practical guidance and actions.
 | Provider calls and fallback order | `aiReading.js` |
 | When Deep Insights is generated or queued | `deepInsightsService.js` |
 | Payment states | `reportFlowService.js` |
-| PDF | `pdfService.js` |
+| PDF | `pdfService.js`, with the font in `server/assets/fonts/` |
 
 - Reports already stored on a reading are not rewritten when the wording changes.
 - Card reports are worded by position name, never by card order: each position has its
@@ -66,5 +68,10 @@ practical guidance and actions.
   at the token limit counts as a failed provider, so a cut-off report is never saved.
 - After a verified payment the report is written in the background and saved only if
   the reading still has none. Until then the order stays in the admin queue.
+- Admin generation by hand waits for the answer. If a second provider has to be tried,
+  the proxy may show an error although the report is saved.
+- PDF text with any character the built-in fonts lack is set in Noto Sans SC, which is
+  regular weight only and slower to render. The footer stays on the report's last page,
+  for the built-in layout and for templates that end with `{{footer}}`.
 - Tests: `tests/server/reportService.test.js`, `aiReading.test.js`,
-  `reportFlowService.test.js`, `pdfService.test.js`.
+  `paymentVerification.test.js`, `reportFlowService.test.js`, `pdfService.test.js`.

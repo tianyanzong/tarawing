@@ -871,8 +871,8 @@ promise. Corrected:
 - [x] This is the database the live site uses.
 - [x] Copied every table of the `tarawing` database into the
       `backup_20261128` schema, verified row counts, then rebuilt it through
-      `DB_REINIT` and the seed functions. Drop that schema when no longer
-      needed: `DROP SCHEMA backup_20261128 CASCADE;`
+      `DB_REINIT` and the seed functions. The owner had the schema deleted on
+      2026-12-01, without an export.
 
 ## Batch 53 — Layered refactor, step 1: server split (DONE)
 - [x] Added HTTP tests covering all 70 routes: guards, per-domain admin
@@ -1173,7 +1173,15 @@ and astrology were repeated with 7 loads.
       unit tests, the type check, lint, both builds, 75/75 browser tests against a
       local production build, and a clean `npm ci` of both packages.
 
+## Batch 71 — Documentation refresh (DONE)
+- [x] Updated `docs/skills/` (shared report pages and index, both languages) and
+      `README.md` for Batches 67-70: Node.js versions, AI limits, PDF fonts and
+      footer, lint, CI, proxy timeout and current limitations.
+- [x] Recorded that the `backup_20261128` schema was deleted.
+- [x] No code changed.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
+- Admin tables are wider than a phone screen and scroll sideways
 - Admin > Generate waits for the providers. When more than one is tried it can
   outlast the 60-second proxy limit and show an error although the report is saved.
   A restart during background generation leaves the order in the queue

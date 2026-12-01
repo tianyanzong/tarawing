@@ -24,4 +24,4 @@ One skill for every Tarawing reading type: how to read it, then where it lives i
 
 ## Keeping them true
 
-The code is the authority. When positions, decks, orbs, report sections or boundaries change, update the matching pages in both languages. People and questions in the examples are fictional. The reading steps, common mistakes and sample readings are advice to a reader; the site code does not enforce them.
+The code is the authority. When positions, decks, orbs, report sections or boundaries change, update the matching pages in both languages. After changing code, run `npm run lint` from the repository root and the tests each page names; GitHub Actions runs every suite on each push. People and questions in the examples are fictional. The reading steps, common mistakes and sample readings are advice to a reader; the site code does not enforce them.

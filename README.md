@@ -44,6 +44,7 @@ tarawing/
 ├── README.md          this file (kept at root)
 ├── docs/              PROGRESS.md (build log), AUTO-DEPLOY.md, FONTS.md,
 │                      skills/ (one guide per reading type, English and 中文)
+├── .github/workflows/ CI: lint, tests and builds on every push
 ├── scripts/           server-side automatic deployment
 ├── tests/             every test file: server/ and client/ (client/e2e/)
 ├── server/            Express API (server.js boots it, app.js assembles it)
@@ -54,7 +55,8 @@ tarawing/
 │   ├── db/            schema + seed data
 │   ├── middlewares/   auth (user JWT + admin JWT/RBAC), zod validation
 │   ├── schemas/       zod request schemas
-│   ├── data/          tarot/lenormand/playing-card decks, spread layouts
+│   ├── data/          decks, spread layouts, report wording, templates
+│   ├── assets/fonts/  the font PDF reports use for non-Latin text
 │   └── utils/         HTTP helpers, logger, pagination, API DTO serialization
 └── client/            Next.js app
     ├── features/      feature code: draw/ (ritual, cards, card art), astrology/,
@@ -74,9 +76,11 @@ tarawing/
 
 ## First run
 
-Prerequisites: Node.js, npm, and PostgreSQL. Create the development database
-and, if you want to run PostgreSQL integration tests, a separate test
-database whose name ends in `_test`. A development server creates tables and
+Prerequisites: Node.js, npm, and PostgreSQL. Use Node.js 24, which CI and the
+live server run; the tools need at least 20.19, 22.13 or 24.
+
+Create the development database and, if you want to run PostgreSQL integration
+tests, a separate test database whose name ends in `_test`. A development server creates tables and
 demo rows in whatever `DATABASE_URL` names, so never point it at the database
 the live site uses.
 
@@ -133,7 +137,9 @@ AI providers and QR payment methods live in the JSONB settings row and are
 managed in Admin settings. Stored API keys and the SMTP password are encrypted
 with AES-256-GCM and redacted in admin responses. Deep Insights generation
 tries the enabled Anthropic, OpenAI, DeepSeek, or custom OpenAI-compatible
-providers in the configured order, falling back after failures.
+providers in the configured order, falling back after failures. Each provider
+gets 55 seconds and 4000 output tokens; a reply cut off at that limit counts as
+a failure, so half a report is never saved.
 
 Password recovery and email verification use single-use tokens. When mail is
 enabled, registration and resend requests send one-time links; when mandatory
@@ -254,7 +260,8 @@ npm test
 cd client
 npm test
 
-# Client browser tests (uses local Chrome)
+# Client browser tests (uses local Chrome). Starts the development server
+# unless one is already on port 3300; with CI=true it serves the built client.
 cd client
 npm run test:e2e
 
@@ -319,8 +326,8 @@ The server refuses to start in production if either value is missing or still
 uses a placeholder. `DB_REINIT=true` is also refused in production and must
 never be used against a database containing real data.
 
-The normal production boot creates missing tables and indexes, seeds admin
-settings/FAQ/articles, and does **not** seed the demo user. This project does
+The normal production boot creates missing tables, columns and indexes, seeds
+admin settings/FAQ/articles, and does **not** seed the demo user. This project does
 not yet have versioned migrations, so take a backup and apply deliberate schema
 migrations before deploying breaking database changes.
 
@@ -379,7 +386,9 @@ location / {
 }
 ```
 
-Use the equivalent block with `3301` on the API hostname. Forward HTTPS headers
+Use the equivalent block with `3301` on the API hostname. Keep the API proxy's
+read timeout at 60 seconds (the Nginx default) or more: generating a report by
+hand waits up to 55 seconds for each AI provider. Forward HTTPS headers
 through the proxy and test both the frontend and authenticated API requests
 after every deployment.
 
@@ -387,6 +396,7 @@ after every deployment.
 
 ```bash
 # From the repository root
+npm run lint
 npm run build
 
 # Server, with TEST_DATABASE_URL configured
@@ -438,7 +448,11 @@ Inter, Fraunces and Pirata One are loaded with `next/font` (`app/fonts.ts`) and
 served from this site; **building needs access to Google Fonts**. Card names and
 astro headings use `--font-tarot`, which is Pirata One. Basteleur is a real
 free/open tarot-themed font you can add yourself; Tarotheque's license couldn't
-be verified so it's never bundled. See `docs/FONTS.md`.
+be verified so it's never bundled.
+
+PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
+`server/assets/fonts/`, SIL OFL 1.1) for text Helvetica cannot print. See
+`docs/FONTS.md`.
 
 ## What a page downloads
 
@@ -448,7 +462,8 @@ be verified so it's never bundled. See `docs/FONTS.md`.
   encodes each size once after a deployment, so its first visitor waits a
   little longer.
 - Measured sizes for the change that introduced this are in `docs/PROGRESS.md`
-  (Batch 62).
+  (Batches 62 and 63). They were taken on Next.js 15 and have not been measured
+  again since the upgrade.
 
 ## Known limitations — please read before relying on this
 
@@ -478,8 +493,15 @@ be verified so it's never bundled. See `docs/FONTS.md`.
 - **Only a password change ends sign-ins.** Changing or resetting a password
   signs out every other session of that user. There is no list of sessions and no
   "sign out everywhere" control, and admin tokens last 12 hours regardless.
-- **Dependency audit:** `npm audit --omit=dev` reports zero known
-  vulnerabilities for the current lockfile.
+- **AI generation:** it has not been tried against a real provider since the
+  limits changed. Generating by hand can show a proxy error when more than one
+  provider is tried, although the report is saved. A restart during automatic
+  generation leaves the order in the Deep Insights queue.
+- **Admin tables on phones** are wider than the screen and scroll sideways.
+- **Lint** reports no errors but 16 `set-state-in-effect` warnings in older
+  pages. Tests and `scripts/` are not linted, and the deployment does not lint.
+- **Dependency audit:** `npm audit` reported no known vulnerabilities for the
+  lockfiles on 2026-12-01.
 - **Tarot deck**: 22 Major Arcana are hand-written; the 56 Minor Arcana are
   assembled from a suit-theme × rank-theme table rather than 56 individually
   hand-authored entries (see comments in `server/data/tarotDeck.js` for why —
@@ -487,7 +509,7 @@ be verified so it's never bundled. See `docs/FONTS.md`.
   single author's copyrighted card-meaning text).
 - **PDF export covers Latin, Chinese and Japanese** (with Greek and Cyrillic).
   Korean, Arabic, emoji and other scripts come out blank. Chinese text renders
-  noticeably slower than Latin text.
+  noticeably slower than Latin text, and there is no bold Chinese face.
 - `npm install`, `next build`, local browser rendering, unit tests, Playwright,
   and PostgreSQL integration tests have been run in this environment.
 
@@ -498,7 +520,7 @@ Every reading goes through three tiers, free to paid to paid:
 1. **Simple report (free)** — click "Generate report" after drawing/casting.
    Written by a deterministic, non-AI algorithm (`server/services/reportService.js`)
    that combines the actual cards/positions or chart points into templated
-   prose. No AI call, no cost.
+   prose. Card reports are worded by each position's name. No AI call, no cost.
 2. **Detailed report (optional payment)** — deterministic guidance tailored to
    the user's question, with a direct response, central pattern, card-by-card
    or chart-point analysis, practical guidance, a seven-day plan, reflection
@@ -512,11 +534,14 @@ Every reading goes through three tiers, free to paid to paid:
    Depending on the admin's **AI mechanism** setting, this either generates
    automatically after an admin verifies payment, or lands in the admin
    portal's **Deep Insights Queue** for a human to generate (one click, via
-   AI) or write by hand.
+   AI) or write by hand. Automatic generation runs in the background and never
+   replaces a report already written.
 
 Once a Deep Insights report is ready, it also has its own PDF export action.
 The export endpoint requires both `detail_paid` access and a verified paid Deep
-Insights order, so it cannot be used to bypass the report gate.
+Insights order, so it cannot be used to bypass the report gate. The closing
+note of a PDF stays on its last page (for the built-in layout and templates that
+end with `{{footer}}`).
 
 Pricing is per-category (tarot / astrology / spreads / transit / synastry) and tier, set in
 **Admin → Settings → Report pricing** — never hardcoded in the client.

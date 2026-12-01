@@ -21,6 +21,16 @@ deployment then keeps the previous release.
 italic of Fraunces is not loaded; add `style: ['normal', 'italic']` if a design
 needs it.
 
+## The font for PDF reports
+
+The server's PDF export uses `pdfkit`'s built-in Helvetica. Text with any
+character Helvetica lacks is set in
+`server/assets/fonts/NotoSansSC-Regular.otf` (Noto Sans SC, release Sans2.004 of
+[notofonts/noto-cjk](https://github.com/notofonts/noto-cjk), SIL OFL 1.1; the
+licence is beside it in `OFL.txt`). It is read once when the server starts and
+only the glyphs used are embedded in each PDF. There is no bold file, so titles
+in that font are regular weight.
+
 ## The display font for cards
 
 `--font-tarot` is the display font:

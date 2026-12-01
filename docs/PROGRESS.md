@@ -1157,16 +1157,34 @@ and astrology were repeated with 7 loads.
       (also with `TZ=UTC`), 51/51 client unit tests, both builds, and 75/75 browser
       tests against a local production build on Next.js 16.
 
+## Batch 70 — Chinese PDFs, report sentences and lint (DONE, not yet released)
+- [x] PDF text outside the built-in fonts is set in Noto Sans SC, bundled in
+      `server/assets/fonts/` with its OFL licence (about 8 MB). Reports with only
+      Latin text look as before.
+- [x] The PDF footer closes up to the report and may use the bottom margin, so it
+      no longer takes a page of its own or overlaps the text. This covers the
+      built-in layout and templates that end with `{{footer}}`.
+- [x] Rewrote the birth chart report's Moon line and Sun-Moon line, and the
+      opening that read "a Aries Sun". Stored reports are unchanged.
+- [x] Added ESLint 10: `npm run lint` in both packages and at the root, and in
+      CI. Fixed the errors it found (apostrophes in page text, footer links now use
+      `next/link`, an unused type parameter).
+- [x] Verified: 222/222 server tests with `TEST_DATABASE_URL` set, 51/51 client
+      unit tests, the type check, lint, both builds, 75/75 browser tests against a
+      local production build, and a clean `npm ci` of both packages.
+
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
 - Admin > Generate waits for the providers. When more than one is tried it can
   outlast the 60-second proxy limit and show an error although the report is saved.
   A restart during background generation leaves the order in the queue
-- PDF export uses fonts without Chinese or other non-Latin characters: such text
-  in a question, name or report prints as garbage. A footer can fall alone on the
-  last page
-- Two sentences in the birth-chart detailed report are ungrammatical (the Moon
-  sentence, and "Add the question ... Sun and ... Moon")
-- No lint is configured
+- PDF export covers Latin, Chinese and Japanese (also Greek and Cyrillic).
+  Korean, Arabic, emoji and other scripts print as blanks or boxes
+- A PDF with Chinese text takes several times longer to render than a Latin one,
+  and the server does nothing else meanwhile. Not timed on the live server
+- Lint: 16 `react-hooks/set-state-in-effect` warnings in pages that load data in
+  an effect; tests and `scripts/` are not linted; the deploy does not lint.
+  The React, import and accessibility plugins in `eslint-config-next` do not
+  declare ESLint 10 support, so npm warns about their peer dependency
 - The header logo has two files; replacing the WebP means making the AVIF again
   (a unit test fails until then). Browsers without AVIF still get about 100 KB
 - After a deployment the server encodes each image size once, so its first

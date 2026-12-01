@@ -155,8 +155,9 @@ screenshots included.
 - **Build backend validation:** `cd server && npm run build`
 - **Build both:** from the repo root, `npm run build`
 - **Type-check frontend:** `cd client && npx tsc --noEmit`
-- **Lint:** not yet configured — if you add one, wire it into both
-  `package.json`s and mention it here.
+- **Lint:** `npm run lint` from the root, or in `server/` or `client/` (ESLint,
+  configured in each folder's `eslint.config.*`). Errors fail CI. The
+  `set-state-in-effect` warnings are older code; do not add more.
 - **Deployment:** pushing `main` deploys to the live server within a few
   minutes (`scripts/pm2-auto-deploy.mjs`, see `docs/AUTO-DEPLOY.md`). Treat a
   push to `main` as a release.

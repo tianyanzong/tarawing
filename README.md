@@ -261,6 +261,9 @@ npm run test:e2e
 # Optional: run Playwright against another frontend origin
 PLAYWRIGHT_BASE_URL=http://localhost:3300 npm run test:e2e
 
+# Lint both packages (from the repository root)
+npm run lint
+
 # Client production build
 cd client
 npm run build
@@ -482,9 +485,9 @@ be verified so it's never bundled. See `docs/FONTS.md`.
   hand-authored entries (see comments in `server/data/tarotDeck.js` for why —
   this also keeps the interpretations original rather than reproducing any
   single author's copyrighted card-meaning text).
-- **PDF export prints only Latin text.** `pdfkit`'s built-in fonts have no
-  Chinese or other non-Latin characters, so such a question, name or report comes
-  out garbled.
+- **PDF export covers Latin, Chinese and Japanese** (with Greek and Cyrillic).
+  Korean, Arabic, emoji and other scripts come out blank. Chinese text renders
+  noticeably slower than Latin text.
 - `npm install`, `next build`, local browser rendering, unit tests, Playwright,
   and PostgreSQL integration tests have been run in this environment.
 

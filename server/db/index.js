@@ -505,6 +505,7 @@ async function normalizeBrandText(database = db) {
 async function updateLegacyFaq(database = db) {
   const old = 'Basic readings (Holy Triangle spread, single-card draws, Sun-sign summaries) are free. Detailed interpretations, deeper spreads, and full natal chart reports are unlocked through affordable one-time purchases.';
   const next = FAQ_SEED.find((f) => f.q === 'Is Tarawing free?');
+  if (!next) return;
   await database.run('UPDATE faq SET answer=$1 WHERE question=$2 AND answer=$3', [next.a, next.q, old]);
 }
 

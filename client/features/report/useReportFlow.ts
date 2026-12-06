@@ -68,8 +68,12 @@ export function useReportFlow(readingId: string) {
 
   // The free report is shown without being asked for. Signing in asks again, so
   // that the report is saved to the account.
+  // Opening someone else's anonymous link while signed in must not claim it, so a
+  // signed-in visitor only asks for a reading that is theirs or was drawn in this tab.
+  const inThisTab = state.history.some((item) => item.id === readingId)
+    || Object.values(state.results).some((item) => item.id === readingId);
   const wanted = !!view?.owned && !view.simpleReport && status !== 'loading'
-    && (status === 'authenticated' || !state.simpleReports[readingId]);
+    && (status === 'authenticated' ? (view.mine || inThisTab) : !state.simpleReports[readingId]);
   useEffect(() => {
     const key = `${readingId}:${status}`;
     if (!wanted || asked.current === key) return;

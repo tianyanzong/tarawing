@@ -82,9 +82,9 @@ function listAdminOrders(database, { status = '', removed = false, q = '', limit
     where.push(`o.status=$${params.length}`);
   }
   if (q) {
-    params.push(`%${q.replace(/^TW-/i, '')}%`);
+    params.push(`%${q.replace(/^TW-/i, '').replace(/[\\%_]/g, '\\$&')}%`);
     const n = `$${params.length}`;
-    where.push(`(u.email ILIKE ${n} OR RIGHT(o.id,8) ILIKE ${n} OR o.payment_reference ILIKE ${n})`);
+    where.push(`(u.email ILIKE ${n} ESCAPE '\\' OR RIGHT(o.id,8) ILIKE ${n} ESCAPE '\\' OR o.payment_reference ILIKE ${n} ESCAPE '\\')`);
   }
 
   return queryPage(database, {

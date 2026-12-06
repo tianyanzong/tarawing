@@ -11,7 +11,7 @@ const ENGLISH = [
   /\b(want|wanting) to die\b(?! of (laughter|embarrassment))/i,
   /\b(don'?t|do not|no longer) want to (live|be alive)\b/i,
   /\bbetter off dead\b/i,
-  /\b(should|will|can) i (kill|murder) (him|her|them|someone|somebody|my \w+)\b/i,
+  /\b(should|will|can) i (kill|murder) (him|her|them|someone|somebody|my (boss|wife|husband|partner|ex|mother|father|mom|dad|brother|sister|friend|neighbou?r|roommate|colleague|co-?worker|landlord|teacher|son|daughter|child|children|parents?))\b/i,
   /\bi (want|am going|plan) to (kill|murder|hurt) (him|her|them|someone|somebody)\b/i,
 ];
 // "想死你了" means "I miss you terribly", so 想死 must not be followed by 你, 我, 他 or 她.

@@ -92,17 +92,17 @@ function extractProviderText(adapter, responseBody) {
   return String(responseBody.choices?.[0]?.message?.content || '').trim();
 }
 
-/**
- * True when the provider says it did not simply finish: out of tokens, refused or
- * filtered. A reply without a stated reason is taken as finished.
- */
+// Stop reasons that mean the text is partial or withheld. Any other reason, such
+// as the "end_turn" or "eos" some gateways send, is taken as a finished reply.
+const UNFINISHED = {
+  anthropic: ['max_tokens', 'refusal', 'model_context_window_exceeded'],
+  openai: ['length', 'content_filter'],
+};
+
+/** True when the provider ran out of tokens, refused or filtered the reply. */
 function didNotFinish(adapter, responseBody) {
-  if (adapter === 'anthropic') {
-    const reason = responseBody.stop_reason;
-    return !!reason && !['end_turn', 'stop_sequence'].includes(reason);
-  }
-  const reason = responseBody.choices?.[0]?.finish_reason;
-  return !!reason && reason !== 'stop';
+  if (adapter === 'anthropic') return UNFINISHED.anthropic.includes(responseBody.stop_reason);
+  return UNFINISHED.openai.includes(responseBody.choices?.[0]?.finish_reason);
 }
 
 /** `review` may refuse a reply, which sends the request to the next provider. */

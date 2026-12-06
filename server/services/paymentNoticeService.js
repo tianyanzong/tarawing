@@ -8,7 +8,16 @@ const { sendContactEmail } = require('./mailService');
 const { getSiteSettings } = require('./settingsService');
 
 const canSend = (smtp) => !!(smtp?.enabled && smtp.host && smtp.fromEmail);
-const link = (smtp, path) => (smtp.publicSiteUrl ? new URL(path, smtp.publicSiteUrl).toString() : path);
+// No link rather than a wrong one: the seeded site URL points at localhost.
+function link(smtp, path) {
+  try {
+    const url = new URL(path, smtp.publicSiteUrl || '');
+    return /^(localhost|127\.|\[::1\])/.test(url.hostname) ? '' : url.toString();
+  } catch {
+    return '';
+  }
+}
+const body = (smtp, lines, path) => [...lines, '', link(smtp, path)].join('\n').trim();
 
 function reportFailure(database, eventType, target, error) {
   logger.error('Notice email failed', { err: error, eventType, target });
@@ -27,7 +36,7 @@ async function emailAdmin(database, { subject, lines, path }) {
     const settings = await getSiteSettings(database);
     if (!settings.adminNotifyEmail || !canSend(settings.smtp)) return;
     await sendContactEmail(settings.smtp, settings.adminNotifyEmail, {
-      subject, body: [...lines, '', link(settings.smtp, path)].join('\n'),
+      subject, body: body(settings.smtp, lines, path),
     });
   } catch (error) {
     await reportFailure(database, 'email.admin_notice.error', 'admin', error);
@@ -41,7 +50,7 @@ async function emailCustomer(database, userId, { subject, lines, path }) {
     const user = await usersRepo.findContactById(database, userId);
     if (!user?.email) return;
     await sendContactEmail(settings.smtp, user.email, {
-      subject, body: [...lines, '', link(settings.smtp, path)].join('\n'),
+      subject, body: body(settings.smtp, lines, path),
     });
   } catch (error) {
     await reportFailure(database, 'email.payment_notice.error', userId, error);

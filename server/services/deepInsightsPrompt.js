@@ -92,6 +92,8 @@ function reviewAiReport(raw) {
     .replace(/^\s{0,3}#{1,6}\s+/gm, '')
     .replace(/\*\*|__|`/g, '')
     .replace(/^(\s*)\*\s+/gm, '$1- ')
+    .replace(/\[([^\]\n]+)\]\((https?:[^)\s]+)\)/g, '$1 ($2)')
+    .replace(/(^|[\s(])([*_])(\S|\S[^*_\n]*?\S)\2(?=[\s).,;:!?]|$)/gm, '$1$3')
     .trim();
   if (text.length < MIN_REPORT_CHARS) return { ok: false, reason: 'The AI reply was too short to be a report.' };
   return { ok: true, text };

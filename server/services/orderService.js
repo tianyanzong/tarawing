@@ -78,6 +78,10 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
   const status = verificationStatusForTier(parsed.tier);
   const at = now();
   await db.tx(async (tx) => {
+    // Shares the lock deleteReading takes, so one of the two waits for the other.
+    if (!(await readingsRepo.findByIdForUpdate(tx, order.reading_id))) {
+      throw new HttpError(400, 'The reading for this order no longer exists.');
+    }
     await ordersRepo.markSubmitted(tx, order.id, {
       status, channel: `qr:${method.id}`, methodName: method.name, reference: paymentReference || null, at,
     });

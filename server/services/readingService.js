@@ -106,15 +106,19 @@ async function getReadingView(readingId, userId) {
 /** Deleting must not lose a payment being checked or a report still owed. */
 async function deleteReading(readingId, userId) {
   await claimReading(readingId, userId);
-  for (const order of await ordersRepo.listUnfinished(db, readingId)) {
-    if (order.status !== 'paid') {
-      throw new HttpError(409, 'A payment for this reading is being verified. You can delete it afterwards.');
+  // The row lock keeps a payment submitted meanwhile from slipping past the check.
+  await db.tx(async (tx) => {
+    if (!(await readingsRepo.findByIdForUpdate(tx, readingId))) throw notFound();
+    for (const order of await ordersRepo.listUnfinished(tx, readingId)) {
+      if (order.status !== 'paid') {
+        throw new HttpError(409, 'A payment for this reading is being verified. You can delete it afterwards.');
+      }
+      if (order.product_code.startsWith('deep_insights_') && !order.delivered) {
+        throw new HttpError(409, 'Your paid Deep Insights report is still being prepared. You can delete the reading once it arrives.');
+      }
     }
-    if (order.product_code.startsWith('deep_insights_') && !order.delivered) {
-      throw new HttpError(409, 'Your paid Deep Insights report is still being prepared. You can delete the reading once it arrives.');
-    }
-  }
-  await readingsRepo.deleteById(db, readingId);
+    await readingsRepo.deleteById(tx, readingId);
+  });
 }
 
 /**

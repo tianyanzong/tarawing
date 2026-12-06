@@ -240,3 +240,26 @@ test('a reply the review turns down goes to the next provider', async () => {
   });
   assert.equal(result.providerId, 'b');
 });
+
+test('a reply with an unfamiliar stop reason such as end_turn is still accepted', async () => {
+  const result = await generateAiReading(PROMPT, {
+    fetchImpl: async () => reply({ choices: [{ message: { content: 'Whole answer' }, finish_reason: 'end_turn' }] }),
+    logger: silentLogger,
+    loadEndpoints: async () => [endpoint({ id: 'gateway', adapter: 'openai' })],
+  });
+  assert.equal(result.text, 'Whole answer');
+});
+
+test('a refused or filtered reply is not accepted', async () => {
+  for (const [adapter, body] of [
+    ['anthropic', { content: [{ type: 'text', text: 'No.' }], stop_reason: 'refusal' }],
+    ['openai', { choices: [{ message: { content: 'No.' }, finish_reason: 'content_filter' }] }],
+  ]) {
+    const result = await generateAiReading(PROMPT, {
+      fetchImpl: async () => reply(body),
+      logger: silentLogger,
+      loadEndpoints: async () => [endpoint({ id: 'only', adapter })],
+    });
+    assert.equal(result.ok, false);
+  }
+});

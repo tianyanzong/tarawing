@@ -79,3 +79,17 @@ test('refusals, flagged and very short replies are not kept', () => {
   assert.equal(reviewAiReport(`[[NEEDS_REVIEW]] The question mentions harm. ${LONG}`).ok, false);
   assert.equal(reviewAiReport('').ok, false);
 });
+
+test('killing a project or a habit is not a crisis, killing a person is', () => {
+  assert.equal(crisisSupport('Should I kill my startup?'), null);
+  assert.equal(crisisSupport('Can I kill my procrastination?'), null);
+  assert.ok(crisisSupport('Should I kill my boss?'));
+});
+
+test('italics and links are turned into plain text', () => {
+  const result = reviewAiReport(`Take *one* step, _gently_, and see [the guide](https://example.com/a). 2 * 3 stays.
+
+${LONG}`);
+  assert.equal(result.ok, true);
+  assert.ok(result.text.startsWith('Take one step, gently, and see the guide (https://example.com/a). 2 * 3 stays.'));
+});

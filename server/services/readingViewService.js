@@ -63,7 +63,7 @@ async function buildReadingView(r, forUserId) {
 
   return {
     id: r.id, type: r.type, category, question: r.question, status: r.status,
-    createdAt: r.created_at, owned,
+    createdAt: r.created_at, owned, mine: !!r.user_id && r.user_id === forUserId,
     resultBasic: owned ? r.result_basic : null,
     simpleReport: owned ? (r.simple_report || null) : null,
     detailedUnlocked: detailAccess.accessible,

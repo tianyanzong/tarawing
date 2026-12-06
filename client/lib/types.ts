@@ -142,6 +142,8 @@ export interface ReadingView {
   status: string;
   createdAt: string;
   owned: boolean;
+  /** Saved to the signed-in account, not an anonymous reading. */
+  mine: boolean;
   resultBasic: ReadingResult | null;
   simpleReport: string | null;
   detailedUnlocked: boolean;

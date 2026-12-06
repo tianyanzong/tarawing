@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
+import { typeLabel } from '@/lib/labels';
 import type { DeepInsightsQueueItem } from '@/lib/types';
 
 export default function DeepInsightsQueuePage() {
@@ -21,26 +22,28 @@ export default function DeepInsightsQueuePage() {
     <div>
       <h1 style={{ fontSize: 28, marginBottom: 10 }}>Deep Insights Queue</h1>
       <p className="form-note" style={{ marginBottom: 20 }}>
-        Paid Deep Insights orders whose report hasn&apos;t been generated yet — either
-        because auto-generation is off in Settings, or a prior AI attempt failed.
+        Paid Deep Insights orders not yet published: drafts waiting for review, and
+        reports still to be written.
       </p>
       {error && <p className="form-error">{error}</p>}
-      <table className="data-table">
-        <thead><tr><th>Type</th><th>User</th><th>Category</th><th>Question</th><th>Paid</th><th></th></tr></thead>
-        <tbody>
-          {rows?.map((r) => (
-            <tr key={r.orderId}>
-              <td>{r.type.replace(/_/g, ' ')}</td>
-              <td>{r.userEmail || '-'}</td>
-              <td>{r.category}</td>
-              <td>{r.question || '—'}</td>
-              <td>{r.paidAt ? new Date(r.paidAt).toLocaleString() : '—'}</td>
-              <td><Link href={`/admin/readings?id=${r.readingId}`} className="btn btn-ghost">Open in Readings</Link></td>
-            </tr>
-          ))}
-          {rows && rows.length === 0 && <tr><td colSpan={6} className="form-note">Nothing pending - the queue is empty.</td></tr>}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="data-table">
+          <thead><tr><th>Type</th><th>User</th><th>Stage</th><th>Question</th><th>Paid</th><th></th></tr></thead>
+          <tbody>
+            {rows?.map((r) => (
+              <tr key={r.orderId}>
+                <td>{typeLabel(r.type)}</td>
+                <td>{r.userEmail || '-'}</td>
+                <td><span className={`tag ${r.hasDraft ? 'tag--gold' : ''}`}>{r.hasDraft ? 'Draft to review' : 'To write'}</span></td>
+                <td>{r.question || '—'}</td>
+                <td>{r.paidAt ? new Date(r.paidAt).toLocaleString() : '—'}</td>
+                <td><Link href={`/admin/readings?id=${r.readingId}`} className="btn btn-ghost">Open in Readings</Link></td>
+              </tr>
+            ))}
+            {rows && rows.length === 0 && <tr><td colSpan={6} className="form-note">Nothing pending - the queue is empty.</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

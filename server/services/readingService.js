@@ -4,22 +4,27 @@ const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const { listUserReadings } = require('../repositories/lists');
 const { categoryOf } = require('../data/categories');
+const { crisisSupport } = require('../domain/safety/crisis');
 const { SPREADS } = require('../data/spreads');
 const { createShuffler } = require('../domain/shuffle');
 const { HttpError } = require('../utils/http');
 const { computeNatalChart, computeSynastryChart, computeTransitChart } = require('./astrologyService');
 const { drawCards, drawSpread } = require('./cardService');
 const { hasPaidDeepInsightsOrder } = require('./deepInsightsService');
-const { resolvePriceCents } = require('./paymentService');
 const { renderReportPdf, selectPdfTemplate } = require('./pdfService');
-const { DETAIL_UNPAID, canGenerateDeepInsights, detailAccessFromStatus } = require('./reportFlowService');
-const { notifyReportReady } = require('./reportNotificationService');
+const { DETAIL_UNPAID, detailAccessFromStatus } = require('./reportFlowService');
 const { detailedReportBundleFor, generateSimpleReport } = require('./reportService');
 const { buildReadingView } = require('./readingViewService');
 const { shareableResult } = require('./shareService');
 const { getSiteSettings } = require('./settingsService');
 
 const notFound = () => new HttpError(404, 'Reading not found.');
+
+/** Stops anything being read into a question that asks for help instead. */
+function refuseCrisis(question) {
+  const support = crisisSupport(question);
+  if (support) throw new HttpError(422, support, { code: 'SUPPORT' });
+}
 const ASTROLOGY = {
   astrology_natal: computeNatalChart,
   astrology_transit: computeTransitChart,
@@ -47,6 +52,8 @@ function computeResult(input, entropy) {
 
 /** Drawing is free and needs no account; `userId` is null for anonymous visitors. */
 async function createReading({ entropy, ...input }, userId) {
+  // Nothing is drawn or stored for a question that asks for help.
+  refuseCrisis(input.question);
   // The gesture digest seeds this draw only; it is deliberately not stored.
   const resultBasic = computeResult(input, entropy);
   const readingId = id('rd');
@@ -96,8 +103,17 @@ async function getReadingView(readingId, userId) {
   return buildReadingView(await findVisibleReading(readingId, userId), userId);
 }
 
+/** Deleting must not lose a payment being checked or a report still owed. */
 async function deleteReading(readingId, userId) {
   await claimReading(readingId, userId);
+  for (const order of await ordersRepo.listUnfinished(db, readingId)) {
+    if (order.status !== 'paid') {
+      throw new HttpError(409, 'A payment for this reading is being verified. You can delete it afterwards.');
+    }
+    if (order.product_code.startsWith('deep_insights_') && !order.delivered) {
+      throw new HttpError(409, 'Your paid Deep Insights report is still being prepared. You can delete the reading once it arrives.');
+    }
+  }
   await readingsRepo.deleteById(db, readingId);
 }
 
@@ -109,6 +125,8 @@ async function deleteReading(readingId, userId) {
  */
 async function getSimpleReport(readingId, userId) {
   const reading = await findVisibleReading(readingId, userId);
+  const support = crisisSupport(reading.question);
+  if (support) return { simpleReport: support, saved: false };
   if (reading.simple_report) return { simpleReport: reading.simple_report, saved: !!reading.user_id };
   const text = generateSimpleReport(reading);
   if (!userId) return { simpleReport: text, saved: false };
@@ -116,45 +134,31 @@ async function getSimpleReport(readingId, userId) {
   return { simpleReport: text, saved: true };
 }
 
-/** Opens the detailed report without payment, leaving it marked unpaid. */
-async function skipDetailPayment(readingId, userId) {
+/** The detailed report is free to anyone signed in. */
+async function openDetail(readingId, userId) {
   const reading = await claimReading(readingId, userId);
-  const category = categoryOf(reading.type);
-  if (!category) throw new HttpError(400, 'This reading type has no detailed report.');
+  if (!categoryOf(reading.type)) throw new HttpError(400, 'This reading type has no detailed report.');
+  refuseCrisis(reading.question);
 
-  const at = now();
-  const productCode = `detail_${category}`;
-  if (!(await ordersRepo.findLatest(db, reading.id, productCode))) {
-    const amountCents = await resolvePriceCents(db, category, 'detail');
-    await ordersRepo.insertPending(db, {
-      id: id('ord'), userId, readingId: reading.id, productCode, amountCents, at,
-    });
-  }
-
-  let generatedReport = false;
-  if (!['detail_tobepaid', 'detail_paid'].includes(reading.status)) {
+  if (!detailAccessFromStatus(reading.status).accessible || !reading.detailed_report) {
     await readingsRepo.saveDetailedReport(db, reading.id, {
-      status: DETAIL_UNPAID, ...detailedReportBundleFor(reading), at,
+      status: ['detail_tobepaid', 'detail_paid'].includes(reading.status) ? reading.status : DETAIL_UNPAID,
+      ...detailedReportBundleFor(reading),
+      at: now(),
     });
-    generatedReport = true;
   }
-
-  const updated = await readingsRepo.findById(db, reading.id);
-  if (generatedReport) await notifyReportReady(db, reading.id, userId, 'detail');
-  return buildReadingView(updated, userId);
+  return buildReadingView(await readingsRepo.findById(db, reading.id), userId);
 }
 
 /** Checks access and resolves the template; `render()` produces the PDF stream. */
 async function preparePdfExport(readingId, userId, tier) {
   const reading = await claimReading(readingId, userId);
   if (tier === 'deep_insights') {
-    if (!canGenerateDeepInsights(reading.status)
-      || !(await hasPaidDeepInsightsOrder(db, reading))
-      || !reading.deep_insights_report) {
+    if (!(await hasPaidDeepInsightsOrder(db, reading)) || !reading.deep_insights_report) {
       throw new HttpError(402, 'A verified Deep Insights report is required before export.');
     }
   } else if (!detailAccessFromStatus(reading.status).accessible || !reading.detailed_report) {
-    throw new HttpError(402, 'The detailed report is locked. Unlock it first.');
+    throw new HttpError(402, 'Open the detailed report before exporting it.');
   }
   const settings = await getSiteSettings();
   const template = selectPdfTemplate(settings.pdfTemplates, tier);
@@ -186,5 +190,5 @@ async function getSharedReading(shareKey) {
 
 module.exports = {
   claimReading, createReading, deleteReading, getReadingView, getSharedReading,
-  getSimpleReport, listReadings, preparePdfExport, shareReading, skipDetailPayment,
+  getSimpleReport, listReadings, openDetail, preparePdfExport, shareReading,
 };

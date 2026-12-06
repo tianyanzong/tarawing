@@ -10,9 +10,8 @@ const json = (route: Route, status: number, body: unknown) => route.fulfill({
 const view = (id: string) => ({
   id, type: 'tarot', category: 'tarot', question: null, status: 'new', createdAt: '2026-11-29T00:00:00.000Z',
   owned: true, resultBasic: null, simpleReport: null, detailedUnlocked: false, detailedReport: null,
-  detailPayment: { orderId: null, orderStatus: null, amountCents: null },
   deepInsights: { ordered: false, paid: false, ready: false, pending: false, submitted: false, report: null, orderId: null, orderStatus: null },
-  pricing: { detailCents: 299, deepInsightsCents: 499 },
+  pricing: { deepInsightsCents: 499 },
 });
 
 interface Server {
@@ -75,7 +74,7 @@ test('a tarot draw, the question and the deck survive a refresh', async ({ page 
   await expect(page.getByLabel('Your question')).toHaveValue('Will it rain?');
   await expect(page.getByLabel('Deck')).toHaveValue('playing_cards');
   await expect(page).toHaveURL(/\?deck=playing_cards$/);
-  await expect(page.getByRole('button', { name: 'Generate report' })).toBeVisible();
+  await expect(page.getByText('A short free report.')).toBeVisible();
   expect(server.created).toHaveLength(1);
 });
 
@@ -159,7 +158,6 @@ test('a free report shown without an account is still there after a refresh', as
   const server = await mockApi(page);
   await page.goto('/tarot');
   await draw(page);
-  await page.getByRole('button', { name: 'Generate report' }).click();
   await expect(page.getByText('A short free report.')).toBeVisible();
 
   await page.reload();

@@ -477,8 +477,7 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
   when it was drawn.
 - **Payments**: QR methods are displayed for customers, but there is no live
   bank/payment-provider confirmation feed. An admin must verify every submitted
-  payment in Orders before the reading becomes `detail_paid` or Deep Insights
-  can be generated.
+  payment in Orders before Deep Insights can be written.
 - **Integration tests require configuration.** The PostgreSQL suites are skipped
   unless `TEST_DATABASE_URL` is set. The test database is protected by the
   `_test` name requirement and uses isolated temporary schemas.
@@ -494,19 +493,18 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
   signs out every other session of that user. There is no list of sessions and no
   "sign out everywhere" control, and admin tokens last 12 hours regardless.
 - **AI generation:** it has not been tried against a real provider since the
-  limits changed. Generating by hand can show a proxy error when more than one
-  provider is tried, although the report is saved. A restart during automatic
-  generation leaves the order in the Deep Insights queue.
+  limits or the prompt changed. Generating by hand can show a proxy error when
+  more than one provider is tried, although the draft is saved. A restart during
+  automatic generation leaves the order in the Deep Insights queue.
 - **Admin tables on phones** are wider than the screen and scroll sideways.
 - **Lint** reports no errors but 16 `set-state-in-effect` warnings in older
   pages. Tests and `scripts/` are not linted, and the deployment does not lint.
 - **Dependency audit:** `npm audit` reported no known vulnerabilities for the
   lockfiles on 2026-12-01.
-- **Tarot deck**: 22 Major Arcana are hand-written; the 56 Minor Arcana are
-  assembled from a suit-theme × rank-theme table rather than 56 individually
-  hand-authored entries (see comments in `server/data/tarotDeck.js` for why —
-  this also keeps the interpretations original rather than reproducing any
-  single author's copyrighted card-meaning text).
+- **Card meanings**: all 78 tarot, 36 Lenormand and 52 playing cards have their
+  own short meanings in the site's own words. The minor arcana were checked
+  against Waite's *Pictorial Key to the Tarot*; cartomancy has no single canon.
+  Readings stored earlier keep the meanings they were drawn with.
 - **PDF export covers Latin, Chinese and Japanese** (with Greek and Cyrillic).
   Korean, Arabic, emoji and other scripts come out blank. Chinese text renders
   noticeably slower than Latin text, and there is no bold Chinese face.
@@ -517,40 +515,37 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
 
 Every reading goes through three tiers, free to paid to paid:
 
-1. **Simple report (free)** — click "Generate report" after drawing/casting.
-   Written by a deterministic, non-AI algorithm (`server/services/reportService.js`)
-   that combines the actual cards/positions or chart points into templated
-   prose. Card reports are worded by each position's name. No AI call, no cost.
-2. **Detailed report (optional payment)** — deterministic guidance tailored to
-   the user's question, with a direct response, central pattern, card-by-card
-   or chart-point analysis, practical guidance, a seven-day plan, reflection
-   questions, and safety boundaries. Users can skip payment and keep the
-   report with `detail_unpaid`, or submit a QR payment for admin verification.
-   The reading becomes `detail_tobepaid` while waiting and `detail_paid` only
-   after an admin verifies the order. Accessible detailed reports can be
-   exported as a PDF.
-3. **Deep Insights report (paid, separate order, requires tier 2 first)** —
-   a bespoke AI-written interpretation (`server/services/aiReading.js`).
-   Depending on the admin's **AI mechanism** setting, this either generates
-   automatically after an admin verifies payment, or lands in the admin
-   portal's **Deep Insights Queue** for a human to generate (one click, via
-   AI) or write by hand. Automatic generation runs in the background and never
-   replaces a report already written.
+1. **Simple report (free, no account)** — shown as soon as a draw or chart is on
+   screen. Written by a deterministic, non-AI algorithm
+   (`server/services/reportService.js`): what the cards or points say together,
+   then each one in its position, with a chart's caveats. Saved when signed in.
+2. **Detailed report (free, signed in)** — deterministic guidance tailored to the
+   question, with a direct response, central pattern, card-by-card or chart-point
+   analysis, practical guidance, a seven-day plan, reflection questions and safety
+   boundaries. It can be exported as a PDF. When **Admin → Settings → General**
+   has the donation prompt on, the message and the payment QR codes are offered
+   beside it; a donation creates no order.
+3. **Deep Insights report (paid once)** — an AI-written or hand-written
+   interpretation. The customer pays by QR code, writes the order reference
+   (`TW-XXXXXXXX`) on the payment and submits it; an admin verifies it in Orders.
+   With auto-drafting on, a verified payment produces a **draft**. Nothing reaches
+   the customer until an admin presses **Publish to customer** in Admin →
+   Readings. The first publication notifies the customer.
 
-Once a Deep Insights report is ready, it also has its own PDF export action.
-The export endpoint requires both `detail_paid` access and a verified paid Deep
-Insights order, so it cannot be used to bypass the report gate. The closing
-note of a PDF stays on its last page (for the built-in layout and templates that
-end with `{{footer}}`).
+A question about self-harm or harming someone is answered with support contacts:
+no cards are drawn, no chart is cast and nothing is stored
+(`server/domain/safety/crisis.js`). Keyword matching is a safety net, not a
+guarantee.
 
-Pricing is per-category (tarot / astrology / spreads / transit / synastry) and tier, set in
-**Admin → Settings → Report pricing** — never hardcoded in the client.
+Prices are per category (tarot / astrology / spreads / transit / synastry), set in
+**Admin → Settings → Report pricing**. An order that has not been submitted takes
+the current price when the customer opens it again.
 
-Each new detailed report also generates an admin-only AI prompt containing the
-user question, reading data, authoritative report, requested Deep Insights
-structure, tone, length, and safety constraints. Admin Readings displays the
-prompt with a Copy action and uses it for Generate via AI. It is never included
-in owner-facing reading responses.
+The AI prompt is built when generation runs (`deepInsightsPrompt.js`): rules in
+the system prompt (language of the question, plain text, safety), and the reading
+as one JSON data block. Refused, filtered, cut-off or very short replies are not
+kept, Markdown marks are removed, and failures appear in Admin → Monitor. Admin
+Readings shows the prompt for copying.
 
 ## User accounts
 
@@ -566,11 +561,9 @@ flow. Registration asks for verification only when the General setting requires
 it; otherwise the default remains non-blocking. Changing or resetting a password
 ends that user's other sign-ins; the tab that changes it stays signed in.
 
-Report payment dialogs show the enabled QR payment methods. Detailed reports
-can be opened without paying and remain `detail_unpaid`; a submitted payment
-becomes `detail_tobepaid` until an admin verifies it as `detail_paid`. Deep
-Insights remains visible but disabled until that verification, and its own
-payment must also be verified before AI or manual generation.
+Signed-in users can delete a reading from the dashboard or the reading page,
+except while a payment for it is being verified or a paid Deep Insights report is
+still unpublished. The dashboard shows unread payment and report messages.
 
 ## Admin portal
 
@@ -587,11 +580,13 @@ replaced without editing environment variables. Payment-method QR images are
 uploaded from the admin screen and can also be enabled, disabled, and reordered.
 Features manages SMTP (server, sender identity, reply-to address, public URL for
 links, encrypted password, test delivery) and mandatory email verification;
-Templates manages email and PDF templates. Orders shows the owning user's email,
-exposes Verify/Reject controls for submitted QR payments, and a Refund control
-for paid orders. Refunding a detailed report returns it to unpaid, and its Deep
-Insights order has to be refunded first. "Show removed orders" lists removed
-orders, which can be restored. A verified Deep Insights payment starts AI
-generation in the background; until a report is saved the order stays queued.
+Templates manages email and PDF templates. General also holds the address that is
+emailed when a payment is submitted or a draft is ready (needs SMTP). Overview
+shows how many payments and reports are waiting. Orders opens on **Awaiting
+verification**, can be searched by email, order reference or payment reference,
+and shows the method name, submission time and reading link. Rejecting asks for an
+optional reason that the customer sees. Refunding an old detailed-report order
+and a Deep Insights order are independent. "Show removed orders" lists removed
+orders, which can be restored.
 
 See `docs/PROGRESS.md` for the full batch-by-batch build log.

@@ -49,12 +49,12 @@ description: "在为 Tarawing 解读七行星塔罗牌阵，或修改网站对�
 
 | 牌位 | 牌 | 读作 |
 |---|---|---|
-| Jupiter — Growth & Luck | Ace of Pentacles (upright) | A fresh spark of work, resources, and material security. |
-| Saturn — Discipline & Limits | Four of Wands (reversed) | Stagnation or over-caution around passion, ambition, and creative drive. |
+| Jupiter — Growth & Luck | Ace of Pentacles (upright) | A solid new opportunity in money, work or health. |
+| Saturn — Discipline & Limits | Four of Wands (reversed) | Unease at home or a celebration put off; the joy is quieter or private. |
 
 只列出示例中讨论到的牌。
 
-**解读：**成长牌指向工作或资源上的新开端，限制牌则显示创造动力方面停滞、过于保守。今年把力气放在一个新的实际项目上，并给旧项目定一个收尾日期。
+**解读：**成长牌指向工作、金钱或健康上扎实的新机会，限制牌则显示家里的不安或一场推迟的庆祝。今年把力气放在一个实际的新开端上，并给家里的事定一个明确而从容的时间。
 
 ## 报告
 

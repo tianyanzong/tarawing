@@ -8,7 +8,6 @@ const assert = require('node:assert/strict');
 const { categoryOf } = serverRequire('./data/categories');
 const { computeSynastryChart } = serverRequire('./domain/astrology/synastry');
 const { computeTransitChart } = serverRequire('./domain/astrology/transit');
-const { buildPrompt } = serverRequire('./services/aiReading');
 const { getPdfReportContent } = serverRequire('./services/pdfService');
 const { generateDetailedReportBundle, generateSimpleReport } = serverRequire('./services/reportService');
 const { shareableResult } = serverRequire('./services/shareService');
@@ -44,7 +43,6 @@ test('transit reports name the tightest transit in every tier', () => {
   }
   for (const text of ['Birth chart:', '- Sun: Aries', 'Transits on 2024-06-21:', phrase]) {
     assert.ok(aiPrompt.includes(text), `AI prompt is missing ${text}`);
-    assert.ok(buildPrompt({ type: transit.type, chart: transit.result_basic }).includes(text), `provider prompt is missing ${text}`);
   }
 });
 

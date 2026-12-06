@@ -49,12 +49,12 @@ Question: "What should I focus on this year?"
 
 | Position | Card | Reads as |
 |---|---|---|
-| Jupiter — Growth & Luck | Ace of Pentacles (upright) | A fresh spark of work, resources, and material security. |
-| Saturn — Discipline & Limits | Four of Wands (reversed) | Stagnation or over-caution around passion, ambition, and creative drive. |
+| Jupiter — Growth & Luck | Ace of Pentacles (upright) | A solid new opportunity in money, work or health. |
+| Saturn — Discipline & Limits | Four of Wands (reversed) | Unease at home or a celebration put off; the joy is quieter or private. |
 
 Only the cards discussed are shown.
 
-**Reading:** Growth points to a fresh opening in work or resources, while the limit card shows stalled consolidation around creative drive. Put this year's effort into one new practical venture and set a date to stop polishing the old one.
+**Reading:** Growth points to a solid new opening in work, money or health, while the limit card shows unease at home or a celebration put off. Put this year's effort into one practical new start and give the home matter a calm, definite date.
 
 ## Reports
 

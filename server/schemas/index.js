@@ -208,12 +208,17 @@ const S = {
   // tier, not productCode: the price is looked up server-side from the
   // reading's category + the live settings.pricing blob, never supplied
   // by the client. See paymentService.resolvePriceCents.
+  // Only Deep Insights is sold; the detailed report is free.
   createOrder: z.object({
     readingId: z.string().min(1),
-    tier: z.enum(['detail', 'deep_insights']),
+    tier: z.literal('deep_insights'),
   }),
   submitPayment: z.object({
     paymentMethodId: z.string().min(1).max(80),
+    paymentReference: z.string().trim().max(80).optional(),
+  }),
+  rejectPayment: z.object({
+    reason: z.string().trim().max(300).optional(),
   }),
   exportPdfQuery: z.object({
     tier: z.enum(['detail', 'deep_insights']).default('detail'),
@@ -250,6 +255,7 @@ const S = {
     donationEnabled: z.boolean().optional(),
     donationMessage: z.string().max(1000).optional(),
     supportEmail: z.string().email().optional(),
+    adminNotifyEmail: optionalEmail.optional(),
     requireEmailVerification: z.boolean().optional(),
     pricing: z.object({
       tarot: price,

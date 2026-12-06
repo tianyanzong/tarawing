@@ -31,4 +31,22 @@ const POINT_THEMES = {
   Midheaven: 'your public direction',
 };
 
-module.exports = { ASPECT_NOTES, PLANET_THEMES, POINT_THEMES };
+// The same points without "you", for readings about two named people.
+const POINT_TOPICS = {
+  Sun: 'sense of self',
+  Moon: 'emotional needs',
+  Mercury: 'way of thinking and talking',
+  Venus: 'values and way of drawing close',
+  Mars: 'way of acting and defending',
+  Jupiter: 'search for growth and meaning',
+  Saturn: 'sense of structure and patience',
+  Uranus: 'need for room',
+  Neptune: 'imagination and ideals',
+  Pluto: 'relationship to change and control',
+  Chiron: 'old sore spot',
+  'North Node': 'direction of stretch',
+  Ascendant: 'way of meeting the world',
+  Midheaven: 'public direction',
+};
+
+module.exports = { ASPECT_NOTES, PLANET_THEMES, POINT_THEMES, POINT_TOPICS };

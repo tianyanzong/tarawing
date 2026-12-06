@@ -36,7 +36,7 @@ const ROUTES = [
   ['GET', '/api/readings/:id', 'optional'],
   ['DELETE', '/api/readings/:id', 'active'],
   ['POST', '/api/readings/:id/simple-report', 'optional'],
-  ['POST', '/api/readings/:id/detail/skip-payment', 'active'],
+  ['POST', '/api/readings/:id/detail', 'active'],
   ['GET', '/api/readings/:id/export-pdf', 'active'],
   ['POST', '/api/readings/:id/share', 'active'],
   ['GET', '/api/share/:key', 'public'],
@@ -76,6 +76,7 @@ const ROUTES = [
   ['GET', '/api/admin/readings/:id', 'perm:readings'],
   ['GET', '/api/admin/deep-insights-queue', 'perm:readings,orders'],
   ['POST', '/api/admin/readings/:id/deep-insights/generate-ai', 'perm:readings,orders'],
+  ['POST', '/api/admin/readings/:id/deep-insights/save-draft', 'perm:readings,orders'],
   ['POST', '/api/admin/readings/:id/deep-insights/save-manual', 'perm:readings,orders'],
   ['POST', '/api/admin/readings/:id/notes', 'perm:readings'],
   ['GET', '/api/admin/consultations', 'perm:consults'],
@@ -388,82 +389,121 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
   });
 
   await t.test('payments and reports', async () => {
-    await expect(404, 'POST', '/api/readings/missing/detail/skip-payment', { token: aliceToken });
-    await expect(400, 'POST', '/api/orders', { token: aliceToken, body: { readingId: spreadId, tier: 'deep_insights' } });
-    await expect(404, 'POST', '/api/orders', { token: aliceToken, body: { readingId: 'missing', tier: 'detail' } });
+    const deepOrder = async (readingId) => {
+      const order = await expect(201, 'POST', '/api/orders', { token: aliceToken, body: { readingId, tier: 'deep_insights' } });
+      await expect(200, 'POST', `/api/orders/${order.id}/submit-payment`, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
+      return order;
+    };
+    const view = () => expect(200, 'GET', `/api/readings/${spreadId}`, { token: aliceToken });
 
-    const order = await expect(201, 'POST', '/api/orders', { token: aliceToken, body: { readingId: spreadId, tier: 'detail' } });
-    const reused = await expect(200, 'POST', '/api/orders', { token: aliceToken, body: { readingId: spreadId, tier: 'detail' } });
-    assert.equal(reused.reused, true);
+    // The detailed report is free: no order is created for it.
+    await expect(404, 'POST', '/api/readings/missing/detail', { token: aliceToken });
+    await expect(400, 'POST', '/api/orders', { token: aliceToken, body: { readingId: spreadId, tier: 'detail' } });
+    const opened = await expect(200, 'POST', `/api/readings/${spreadId}/detail`, { token: aliceToken });
+    assert.match(opened.detailedReport, /CARD-BY-CARD GUIDANCE/);
+    const none = await database.one('SELECT COUNT(*)::int AS c FROM orders WHERE reading_id=$1', [spreadId]);
+    assert.equal(none.c, 0);
+    const pdf = await expect(200, 'GET', `/api/readings/${spreadId}/export-pdf`, { token: aliceToken });
+    assert.equal(pdf.magic, '%PDF');
+
+    await expect(404, 'POST', '/api/orders', { token: aliceToken, body: { readingId: 'missing', tier: 'deep_insights' } });
+    const order = await expect(201, 'POST', '/api/orders', { token: aliceToken, body: { readingId: spreadId, tier: 'deep_insights' } });
+    assert.match(order.reference, /^TW-[0-9A-F]{8}$/);
+    const reused = await expect(200, 'POST', '/api/orders', { token: aliceToken, body: { readingId: spreadId, tier: 'deep_insights' } });
+    assert.deepEqual([reused.reused, reused.id, reused.reference], [true, order.id, order.reference]);
     await expect(200, 'GET', '/api/orders', { token: aliceToken });
     await expect(400, 'GET', '/api/orders?cursor=broken', { token: aliceToken });
     await expect(200, 'GET', `/api/orders/${order.id}`, { token: aliceToken });
     await expect(404, 'GET', '/api/orders/missing', { token: aliceToken });
 
     const submit = `/api/orders/${order.id}/submit-payment`;
+    const paying = { paymentMethodId: 'qr1', paymentReference: 'BANK-778899' };
     await expect(400, 'POST', submit, { token: aliceToken, body: { paymentMethodId: 'missing' } });
-    await expect(404, 'POST', '/api/orders/missing/submit-payment', { token: aliceToken, body: { paymentMethodId: 'qr1' } });
+    await expect(404, 'POST', '/api/orders/missing/submit-payment', { token: aliceToken, body: paying });
     await expect(400, 'POST', `/api/admin/orders/${order.id}/verify-payment`, { token: root });
-    const submitted = await expect(200, 'POST', submit, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
-    assert.equal(submitted.status, 'detail_tobepaid');
-    const again = await expect(200, 'POST', submit, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
-    assert.equal(again.alreadySubmitted, true);
+    const submitted = await expect(200, 'POST', submit, { token: aliceToken, body: paying });
+    assert.equal(submitted.status, 'deep_insights_tobepaid');
+    assert.equal((await expect(200, 'POST', submit, { token: aliceToken, body: paying })).alreadySubmitted, true);
+    // A payment being checked cannot be lost by deleting the reading.
+    await expect(409, 'DELETE', `/api/readings/${spreadId}`, { token: aliceToken });
+
+    // Admins can find what is waiting, by status, reference or email.
+    for (const query of ['status=to_verify', `q=${order.reference}`, 'q=BANK-778', 'q=alice']) {
+      const found = await expect(200, 'GET', `/api/admin/orders?${query}`, { token: root });
+      const row = found.items.find((item) => item.id === order.id);
+      assert.ok(row, query);
+      assert.deepEqual([row.paymentReference, row.paymentMethodName], ['BANK-778899', 'Test QR']);
+      assert.ok(row.submittedAt);
+    }
+    const waiting = (await expect(200, 'GET', '/api/admin/stats', { token: root })).waiting;
+    assert.equal(waiting.awaitingVerification, 1);
+    assert.ok(waiting.oldestSubmittedAt);
 
     await expect(404, 'POST', '/api/admin/orders/missing/verify-payment', { token: root });
     await expect(404, 'POST', '/api/admin/orders/missing/reject-payment', { token: root });
-    await expect(200, 'POST', `/api/admin/orders/${order.id}/reject-payment`, { token: root });
+    await expect(200, 'POST', `/api/admin/orders/${order.id}/reject-payment`, { token: root, body: { reason: 'Amount did not match' } });
     await expect(400, 'POST', `/api/admin/orders/${order.id}/reject-payment`, { token: root });
-    const rejected = await expect(200, 'GET', `/api/readings/${spreadId}`, { token: aliceToken });
-    assert.equal(rejected.status, 'detail_unpaid');
-
-    await expect(200, 'POST', submit, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
-    await expect(200, 'POST', `/api/admin/orders/${order.id}/verify-payment`, { token: root });
-    const verified = await expect(200, 'POST', `/api/admin/orders/${order.id}/verify-payment`, { token: root });
-    assert.equal(verified.alreadyVerified, true);
-    await expect(400, 'POST', submit, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
-    await expect(200, 'POST', `/api/readings/${spreadId}/detail/skip-payment`, { token: aliceToken });
-    const pdf = await expect(200, 'GET', `/api/readings/${spreadId}/export-pdf`, { token: aliceToken });
-    assert.equal(pdf.magic, '%PDF');
+    const rejected = (await view()).deepInsights;
+    assert.deepEqual([rejected.orderStatus, rejected.reviewNote, rejected.reference], ['failed', 'Amount did not match', order.reference]);
 
     await expect(402, 'POST', `/api/admin/readings/${spreadId}/deep-insights/generate-ai`, { token: root });
     await expect(402, 'POST', `/api/admin/readings/${spreadId}/deep-insights/save-manual`, { token: root, body: { text: 'Too early' } });
+    await expect(402, 'POST', `/api/admin/readings/${spreadId}/deep-insights/save-draft`, { token: root, body: { text: 'Too early' } });
 
-    const deep = await expect(201, 'POST', '/api/orders', { token: aliceToken, body: { readingId: spreadId, tier: 'deep_insights' } });
-    await expect(200, 'POST', `/api/orders/${deep.id}/submit-payment`, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
-    await expect(200, 'POST', `/api/admin/orders/${deep.id}/verify-payment`, { token: root });
+    await expect(200, 'POST', submit, { token: aliceToken, body: paying });
+    await expect(200, 'POST', `/api/admin/orders/${order.id}/verify-payment`, { token: root });
+    assert.equal((await expect(200, 'POST', `/api/admin/orders/${order.id}/verify-payment`, { token: root })).alreadyVerified, true);
+    await expect(400, 'POST', submit, { token: aliceToken, body: paying });
+    await expect(400, 'POST', '/api/orders', { token: aliceToken, body: { readingId: spreadId, tier: 'deep_insights' } });
     const queue = await expect(200, 'GET', '/api/admin/deep-insights-queue', { token: root });
-    assert.ok(queue.some((row) => row.orderId === deep.id));
+    assert.ok(queue.some((row) => row.orderId === order.id));
+    await expect(409, 'DELETE', `/api/readings/${spreadId}`, { token: aliceToken });
+
     await expect(404, 'POST', '/api/admin/readings/missing/deep-insights/generate-ai', { token: root });
     await expect(502, 'POST', `/api/admin/readings/${spreadId}/deep-insights/generate-ai`, { token: root });
     await expect(400, 'POST', `/api/admin/readings/${spreadId}/deep-insights/save-manual`, { token: root, body: { text: '' } });
     await expect(404, 'POST', '/api/admin/readings/missing/deep-insights/save-manual', { token: root, body: { text: 'x' } });
-    await expect(200, 'POST', `/api/admin/readings/${spreadId}/deep-insights/save-manual`, { token: root, body: { text: 'Manual insight' } });
-    const view = await expect(200, 'GET', `/api/readings/${spreadId}`, { token: aliceToken });
-    assert.equal(view.deepInsights.report, 'Manual insight');
+
+    // A draft stays with the admin until it is published.
+    await expect(200, 'POST', `/api/admin/readings/${spreadId}/deep-insights/save-draft`, { token: root, body: { text: 'Draft only' } });
+    const drafted = await view();
+    assert.deepEqual([drafted.deepInsights.pending, drafted.deepInsights.report], [true, null]);
+    assert.doesNotMatch(JSON.stringify(drafted), /Draft only/);
+    assert.equal((await expect(200, 'GET', `/api/admin/readings/${spreadId}`, { token: root })).deepInsightsDraft, 'Draft only');
+    assert.equal((await expect(200, 'GET', '/api/admin/stats', { token: root })).waiting.draftsToReview, 1);
+
+    const announced = async () => (await database.one(
+      "SELECT COUNT(*)::int AS c FROM notifications WHERE type='report' AND user_id=$1", [alice.user.id],
+    )).c;
+    const before = await announced();
+    const publish = `/api/admin/readings/${spreadId}/deep-insights/save-manual`;
+    await expect(200, 'POST', publish, { token: root, body: { text: 'Manual insight' } });
+    await expect(200, 'POST', publish, { token: root, body: { text: 'Manual insight, revised' } });
+    assert.equal(await announced(), before + 1, 'only the first publication is announced');
+    assert.equal((await view()).deepInsights.report, 'Manual insight, revised');
     await expect(200, 'GET', `/api/readings/${spreadId}/export-pdf?tier=deep_insights`, { token: aliceToken });
 
     // An anonymous draw is claimed by the first account that acts on it.
-    const skipped = await expect(200, 'POST', `/api/readings/${natalId}/detail/skip-payment`, { token: aliceToken });
-    assert.equal(skipped.status, 'detail_unpaid');
-    await database.run('UPDATE readings SET ai_prompt=NULL WHERE id=$1', [natalId]);
+    const claimed = await expect(200, 'POST', `/api/readings/${natalId}/detail`, { token: aliceToken });
+    assert.equal(claimed.status, 'detail_unpaid');
     await expect(200, 'GET', `/api/admin/readings/${natalId}`, { token: root });
 
     // Auto-generation switched off: a verified Deep Insights order only queues.
     await expect(200, 'PUT', '/api/admin/settings', { token: root, body: { aiMechanism: { autoGenerateOnPayment: false, endpoints: [] } } });
-    const natalDetail = await expect(200, 'POST', '/api/orders', { token: aliceToken, body: { readingId: natalId, tier: 'detail' } });
-    await expect(200, 'POST', `/api/orders/${natalDetail.id}/submit-payment`, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
-    await expect(200, 'POST', `/api/admin/orders/${natalDetail.id}/verify-payment`, { token: root });
-    const natalDeep = await expect(201, 'POST', '/api/orders', { token: aliceToken, body: { readingId: natalId, tier: 'deep_insights' } });
-    await expect(200, 'POST', `/api/orders/${natalDeep.id}/submit-payment`, { token: aliceToken, body: { paymentMethodId: 'qr1' } });
+    const natalDeep = await deepOrder(natalId);
     await expect(200, 'POST', `/api/admin/orders/${natalDeep.id}/verify-payment`, { token: root });
 
-    // Refunds are admin-only; Deep Insights goes back before the detail order.
     await expect(404, 'POST', `/api/orders/${order.id}/refund`, { token: aliceToken });
-    await expect(400, 'POST', `/api/admin/orders/${order.id}/refund`, { token: root });
-    await expect(200, 'POST', `/api/admin/orders/${deep.id}/refund`, { token: root });
     await expect(200, 'POST', `/api/admin/orders/${order.id}/refund`, { token: root });
     await expect(400, 'POST', `/api/admin/orders/${order.id}/refund`, { token: root });
     await expect(404, 'POST', '/api/admin/orders/missing/refund', { token: root });
+
+    // A question asking for help is answered with help, and nothing is stored.
+    const count = async () => (await database.one('SELECT COUNT(*)::int AS c FROM readings')).c;
+    const stored = await count();
+    const help = await expect(422, 'POST', '/api/readings', { body: { type: 'tarot', question: 'I want to end my life' } });
+    assert.match(help.error, /988/);
+    assert.equal(await count(), stored);
 
     const notices = await expect(200, 'GET', '/api/notifications', { token: aliceToken });
     const unread = await expect(200, 'GET', '/api/notifications/unread-count', { token: aliceToken });
@@ -491,8 +531,8 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     for (const reading of [transit, pair]) {
       await expect(200, 'POST', `/api/readings/${reading.id}/simple-report`, { token: aliceToken });
       const view = await expect(200, 'GET', `/api/readings/${reading.id}`, { token: aliceToken });
-      assert.deepEqual(view.pricing, { detailCents: 599, deepInsightsCents: 999 });
-      const detail = await expect(200, 'POST', `/api/readings/${reading.id}/detail/skip-payment`, { token: aliceToken });
+      assert.deepEqual(view.pricing, { deepInsightsCents: 999 });
+      const detail = await expect(200, 'POST', `/api/readings/${reading.id}/detail`, { token: aliceToken });
       assert.match(detail.detailedReport, /GUIDANCE/);
       const share = await expect(200, 'POST', `/api/readings/${reading.id}/share`, { token: aliceToken });
       const shared = await expect(200, 'GET', `/api/share/${share.shareKey}`);
@@ -517,8 +557,12 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     const later = await expect(201, 'POST', '/api/readings', {
       token: aliceToken, body: { type: 'astrology_transit', ...birth },
     });
-    const order = await expect(201, 'POST', '/api/orders', { token: aliceToken, body: { readingId: later.id, tier: 'detail' } });
-    assert.equal(order.amountCents, 111);
+    const order = await expect(201, 'POST', '/api/orders', { token: aliceToken, body: { readingId: later.id, tier: 'deep_insights' } });
+    assert.equal(order.amountCents, 112);
+    // An order nobody has paid yet follows a later price change.
+    await expect(200, 'PUT', '/api/admin/settings', { token: root, body: { pricing: { ...original, transit: price(500) } } });
+    const again = await expect(200, 'POST', '/api/orders', { token: aliceToken, body: { readingId: later.id, tier: 'deep_insights' } });
+    assert.deepEqual([again.id, again.amountCents, again.reference], [order.id, 501, order.reference]);
   });
 
   await t.test('admin management', async () => {

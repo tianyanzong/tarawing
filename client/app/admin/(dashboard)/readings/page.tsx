@@ -1,6 +1,7 @@
 'use client';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import DeepInsightsEditor from '@/features/admin/DeepInsightsEditor';
 import { api, ApiError } from '@/lib/api';
 import type { AdminReadingDetail, AdminReadingSummary, CursorPage } from '@/lib/types';
 
@@ -11,9 +12,7 @@ function AdminReadingsPageContent() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [selected, setSelected] = useState<AdminReadingDetail | null>(null);
   const [notes, setNotes] = useState('');
-  const [manualText, setManualText] = useState('');
   const [promptCopied, setPromptCopied] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function load(cursor?: string) {
@@ -36,7 +35,6 @@ function AdminReadingsPageContent() {
     const r = await api.get<AdminReadingDetail>(`/api/admin/readings/${id}`, true);
     setSelected(r);
     setNotes(r.adminNotes || '');
-    setManualText(r.deepInsightsReport || '');
     setPromptCopied(false);
   }
 
@@ -45,33 +43,6 @@ function AdminReadingsPageContent() {
     const deepLinkId = params.get('id');
     if (deepLinkId) open(deepLinkId);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  async function generateAi() {
-    if (!selected) return;
-    setBusy(true); setError(null);
-    try {
-      const res = await api.post<{ deepInsightsReport: string }>(`/api/admin/readings/${selected.id}/deep-insights/generate-ai`, {}, true);
-      setSelected({ ...selected, deepInsightsReport: res.deepInsightsReport });
-      setManualText(res.deepInsightsReport);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'AI generation failed.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function saveManual() {
-    if (!selected) return;
-    setBusy(true); setError(null);
-    try {
-      await api.post(`/api/admin/readings/${selected.id}/deep-insights/save-manual`, { text: manualText }, true);
-      setSelected({ ...selected, deepInsightsReport: manualText });
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not save the report.');
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function saveNotes() {
     if (!selected) return;
@@ -135,7 +106,7 @@ function AdminReadingsPageContent() {
           )}
           {selected.detailedReport && (
             <div className="form-field">
-              <label>Detailed report (paid, algorithmic)</label>
+              <label>Detailed report (free, algorithmic)</label>
               <p className="form-note" style={{ whiteSpace: 'pre-wrap' }}>{selected.detailedReport}</p>
             </div>
           )}
@@ -158,16 +129,7 @@ function AdminReadingsPageContent() {
           )}
 
           <hr style={{ border: 'none', borderTop: '1px solid var(--hairline)', margin: '18px 0' }} />
-          <h3 style={{ fontSize: 16, marginBottom: 10 }}>Deep Insights Report</h3>
-          {error && <p className="form-error">{error}</p>}
-          <button className="btn btn-primary" onClick={generateAi} disabled={busy} style={{ marginBottom: 14 }}>
-            {busy ? 'Working…' : selected.deepInsightsReport ? 'Regenerate via AI' : 'Generate via AI'}
-          </button>
-          <div className="form-field">
-            <label>Or write/edit manually</label>
-            <textarea rows={6} value={manualText} onChange={(e) => setManualText(e.target.value)} />
-          </div>
-          <button className="btn btn-ghost" onClick={saveManual} disabled={busy}>Save manual text</button>
+          <DeepInsightsEditor key={selected.id} reading={selected} />
         </div>
       )}
     </div>

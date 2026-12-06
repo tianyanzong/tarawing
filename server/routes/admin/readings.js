@@ -27,11 +27,17 @@ router.get('/api/admin/deep-insights-queue', canWriteReports, ah(async (_req, re
 }));
 
 router.post('/api/admin/readings/:id/deep-insights/generate-ai', canWriteReports, ah(async (req, res) => {
-  res.json({ data: { deepInsightsReport: await deepInsights.generateForAdmin(req.params.id) } });
+  res.json({ data: { deepInsightsDraft: await deepInsights.generateForAdmin(req.params.id) } });
 }));
 
+router.post('/api/admin/readings/:id/deep-insights/save-draft', canWriteReports, validate(S.saveAiText), ah(async (req, res) => {
+  await deepInsights.saveDraft(req.params.id, req.body.text);
+  res.json({ data: { ok: true } });
+}));
+
+// Publishing: the customer sees this text.
 router.post('/api/admin/readings/:id/deep-insights/save-manual', canWriteReports, validate(S.saveAiText), ah(async (req, res) => {
-  await deepInsights.saveManualReport(req.params.id, req.body.text);
+  await deepInsights.publishReport(req.params.id, req.body.text);
   res.json({ data: { ok: true } });
 }));
 

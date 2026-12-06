@@ -1,6 +1,6 @@
 'use strict';
 // Free basic draw/chart, no login required. Login required for the report
-// pipeline (free simple report -> paid detailed report -> paid Deep Insights).
+// pipeline (free simple and detailed reports -> paid Deep Insights).
 const { Router } = require('express');
 const { optAuth, requireActive } = require('../middlewares/auth');
 const { validate } = require('../middlewares/validate');
@@ -31,8 +31,8 @@ router.post('/api/readings/:id/simple-report', optAuth, ah(async (req, res) => {
   res.json({ data: await readings.getSimpleReport(req.params.id, req.uid) });
 }));
 
-router.post('/api/readings/:id/detail/skip-payment', requireActive, ah(async (req, res) => {
-  res.json({ data: await readings.skipDetailPayment(req.params.id, req.user.id) });
+router.post('/api/readings/:id/detail', requireActive, ah(async (req, res) => {
+  res.json({ data: await readings.openDetail(req.params.id, req.user.id) });
 }));
 
 // Paid reports can be exported independently of their text rendering.

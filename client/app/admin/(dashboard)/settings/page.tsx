@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import type { AiAdapter, AiEndpoint, PaymentMethod, SiteSettings, SmtpSettings } from '@/lib/types';
+import PriceInput from '@/features/admin/PriceInput';
 import SettingsTemplatesPanel from '@/features/admin/SettingsTemplatesPanel';
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -24,8 +25,6 @@ const DEFAULT_BASE_URL: Record<AiAdapter, string> = {
 
 type SettingsTab = 'general' | 'pricing' | 'ai' | 'payments' | 'features' | 'templates';
 
-function dollars(cents: number) { return (cents / 100).toFixed(2); }
-function toCents(dollarStr: string) { return Math.round(Number(dollarStr || '0') * 100); }
 function newId(prefix: string) {
   const suffix = typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
@@ -85,11 +84,11 @@ export default function AdminSettingsPage() {
     }
   }
 
-  function setTierPrice(category: PriceCategory, tier: 'detail' | 'deepInsights', dollarStr: string) {
+  function setDeepInsightsPrice(category: PriceCategory, cents: number) {
     if (!settings) return;
     setSettings({
       ...settings,
-      pricing: { ...settings.pricing, [category]: { ...settings.pricing[category]!, [tier]: toCents(dollarStr) } },
+      pricing: { ...settings.pricing, [category]: { ...settings.pricing[category]!, deepInsights: cents } },
     });
   }
 
@@ -215,7 +214,11 @@ export default function AdminSettingsPage() {
           <div className="form-field"><label>Tagline</label><input value={settings.tagline} onChange={(e) => setSettings({ ...settings, tagline: e.target.value })} /></div>
           <div className="form-field"><label>Support email</label><input value={settings.supportEmail} onChange={(e) => setSettings({ ...settings, supportEmail: e.target.value })} /></div>
           <div className="form-field">
-            <label><input type="checkbox" checked={settings.donationEnabled} onChange={(e) => setSettings({ ...settings, donationEnabled: e.target.checked })} style={{ marginRight: 8 }} />Show donation prompt</label>
+            <label htmlFor="admin-notify-email">Notify this address of payments and drafts (needs SMTP)</label>
+            <input id="admin-notify-email" type="email" value={settings.adminNotifyEmail ?? ''} onChange={(e) => setSettings({ ...settings, adminNotifyEmail: e.target.value.trim() })} />
+          </div>
+          <div className="form-field">
+            <label><input type="checkbox" checked={settings.donationEnabled} onChange={(e) => setSettings({ ...settings, donationEnabled: e.target.checked })} style={{ marginRight: 8 }} />Ask for a donation beside the free detailed report (donations use the payment QR codes)</label>
           </div>
           <div className="form-field"><label>Donation message</label><textarea rows={3} value={settings.donationMessage} onChange={(e) => setSettings({ ...settings, donationMessage: e.target.value })} /></div>
         </div>
@@ -224,20 +227,20 @@ export default function AdminSettingsPage() {
       {tab === 'pricing' && (
         <div className="panel settings-panel">
           <h2 style={{ fontSize: 18, marginBottom: 6 }}>Report pricing</h2>
-          <p className="form-note" style={{ marginBottom: 16 }}>Per-category price (USD) for each paid report tier.</p>
+          <p className="form-note" style={{ marginBottom: 16 }}>Per-category price (USD) of the Deep Insights report. The simple and detailed reports are free.</p>
           <table className="data-table">
-            <thead><tr><th>Category</th><th>Detailed Report</th><th>Deep Insights Report</th></tr></thead>
+            <thead><tr><th>Category</th><th>Deep Insights Report</th></tr></thead>
             <tbody>
               {PRICE_CATEGORIES.filter((cat) => settings.pricing[cat]).map((cat) => (
                 <tr key={cat}>
                   <td>{CATEGORY_LABEL[cat]}</td>
                   <td>
                     <span style={{ marginRight: 4 }}>$</span>
-                    <input type="number" step="0.01" min="0" style={{ width: 90 }} value={dollars(settings.pricing[cat]!.detail)} onChange={(e) => setTierPrice(cat, 'detail', e.target.value)} />
-                  </td>
-                  <td>
-                    <span style={{ marginRight: 4 }}>$</span>
-                    <input type="number" step="0.01" min="0" style={{ width: 90 }} value={dollars(settings.pricing[cat]!.deepInsights)} onChange={(e) => setTierPrice(cat, 'deepInsights', e.target.value)} />
+                    <PriceInput
+                      label={`${CATEGORY_LABEL[cat]} Deep Insights price`}
+                      cents={settings.pricing[cat]!.deepInsights}
+                      onChange={(cents) => setDeepInsightsPrice(cat, cents)}
+                    />
                   </td>
                 </tr>
               ))}
@@ -267,7 +270,7 @@ export default function AdminSettingsPage() {
                 })}
                 style={{ marginRight: 8 }}
               />
-              Auto-generate after an admin verifies Deep Insights payment
+              Draft with AI after an admin verifies a Deep Insights payment (publishing stays manual)
             </label>
           </div>
 

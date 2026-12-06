@@ -1,5 +1,7 @@
 'use strict';
 
+// A reading's status records how its detailed report was opened. The detailed
+// report is free; the paid statuses remain for orders made while it was not.
 const DETAIL_UNPAID = 'detail_unpaid';
 const DETAIL_TOBEPAID = 'detail_tobepaid';
 const DETAIL_PAID = 'detail_paid';
@@ -10,10 +12,6 @@ function detailAccessFromStatus(status) {
     accessible: [DETAIL_UNPAID, DETAIL_TOBEPAID, DETAIL_PAID, 'detail_unlocked'].includes(status),
     paid: status === DETAIL_PAID,
   };
-}
-
-function canGenerateDeepInsights(status) {
-  return status === DETAIL_PAID;
 }
 
 function verificationStatusForTier(tier) {
@@ -32,14 +30,19 @@ function isSubmittedOrderStatus(orderStatus) {
   return submittedOrderStatus(orderStatus) !== null;
 }
 
+/** The short code a customer writes on a payment, and an admin looks it up by. */
+function orderReference(orderId) {
+  return `TW-${String(orderId).slice(-8).toUpperCase()}`;
+}
+
 module.exports = {
   DEEP_INSIGHTS_TOBEPAID,
   DETAIL_PAID,
   DETAIL_TOBEPAID,
   DETAIL_UNPAID,
-  canGenerateDeepInsights,
   detailAccessFromStatus,
   isSubmittedOrderStatus,
+  orderReference,
   submittedOrderStatus,
   verificationStatusForTier,
 };

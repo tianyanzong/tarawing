@@ -67,13 +67,24 @@ function listAdminUsers(database, { q = '', limit, cursor = null }) {
   });
 }
 
-/** `removed` lists the soft-deleted orders instead of the live ones. */
-function listAdminOrders(database, { status = '', removed = false, limit, cursor = null }) {
+/**
+ * `removed` lists the soft-deleted orders instead of the live ones. The status
+ * `to_verify` is every submitted payment; `q` matches an email, an order
+ * reference or the customer's own payment reference.
+ */
+function listAdminOrders(database, { status = '', removed = false, q = '', limit, cursor = null }) {
   const where = [removed ? 'o.deleted=true' : 'o.deleted=false'];
   const params = [];
-  if (status) {
+  if (status === 'to_verify') {
+    where.push("o.status IN ('detail_tobepaid','deep_insights_tobepaid')");
+  } else if (status) {
     params.push(status);
     where.push(`o.status=$${params.length}`);
+  }
+  if (q) {
+    params.push(`%${q.replace(/^TW-/i, '')}%`);
+    const n = `$${params.length}`;
+    where.push(`(u.email ILIKE ${n} OR RIGHT(o.id,8) ILIKE ${n} OR o.payment_reference ILIKE ${n})`);
   }
 
   return queryPage(database, {

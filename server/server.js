@@ -15,7 +15,7 @@ require('dotenv').config();
 const { logger } = require('./utils/logger');
 const {
   initSchema, ensureSuperAdmin, seedDemoData, seedFaq, seedArticles,
-  seedSettings, normalizeBrandText,
+  seedSettings, normalizeBrandText, updateLegacyFaq,
 } = require('./db');
 const { createApp } = require('./app');
 
@@ -40,6 +40,7 @@ const PORT = process.env.PORT || 3301;
   await seedArticles();
   if (process.env.NODE_ENV !== 'production') await seedDemoData();
   await normalizeBrandText();
+  await updateLegacyFaq();
   app.listen(PORT, () => logger.info(`Tarawing API listening on :${PORT}`));
 })().catch((err) => {
   if (err.code === '3D000') {

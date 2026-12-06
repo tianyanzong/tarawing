@@ -178,7 +178,7 @@ test('the admin can price transits and synastry', async ({ page }) => {
   await page.getByRole('button', { name: 'Report pricing' }).click();
   const transitRow = page.getByRole('row', { name: /Transits/ });
   await expect(page.getByRole('row', { name: /Synastry/ })).toBeVisible();
-  await transitRow.getByRole('spinbutton').first().fill('7.5');
+  await transitRow.getByRole('textbox').fill('7.5');
   await page.getByRole('button', { name: /^Save/ }).first().click();
-  await expect.poll(() => saved?.pricing?.transit?.detail).toBe(750);
+  await expect.poll(() => saved?.pricing?.transit?.deepInsights).toBe(750);
 });

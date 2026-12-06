@@ -47,13 +47,13 @@ Question: "Why do we keep arguing?"
 
 | Position | Card | Reads as |
 |---|---|---|
-| The Querent | 7 of Hearts | Points to a test of patience within love and relationships. |
-| What Helps | K of Clubs | Points to an authoritative, mature influence steering work, ambition, and communication. |
-| What Hinders | 10 of Spades | Points to completion or a full cycle in challenge, effort, and hard truth. |
+| The Querent | 7 of Hearts | Indecision of the heart; hopes need testing. |
+| What Helps | King of Clubs | Skilled, dependable leadership in work. |
+| What Hinders | 10 of Spades | A heavy burden or restriction at the end of a cycle. |
 
 Only the cards discussed are shown.
 
-**Reading:** Patience in love is being tested (7 of Hearts). A steady, experienced voice on how you communicate can help (K of Clubs), while a long cycle of effort or hard truth weighs against you (10 of Spades).
+**Reading:** Hopes in love are being tested (7 of Hearts). Steady, experienced handling of the practical side can help (King of Clubs), while a heavy load at the end of a cycle weighs against you (10 of Spades).
 
 ## Reports
 

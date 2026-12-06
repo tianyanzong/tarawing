@@ -8,7 +8,7 @@ const FAQ_SEED = [
   { q: 'Do I need to create an account?', a: 'You can draw a free basic reading without an account. Creating a free account lets you save your reading history and unlock detailed interpretations.', category: 'general', order: 5 },
   { q: 'How does the AI reading work?', a: 'Once cards (or a chart) are drawn, Tarawing sends the exact card meanings, spread positions, and your question to an AI model, which writes a personalized interpretation rather than pulling from a fixed template library.', category: 'general', order: 6 },
   { q: 'Can I get a PDF of my reading?', a: 'Yes, detailed readings can be exported as a PDF from your dashboard.', category: 'general', order: 7 },
-  { q: 'Is Tarawing free?', a: 'Basic readings (Holy Triangle spread, single-card draws, Sun-sign summaries) are free. Detailed interpretations, deeper spreads, and full natal chart reports are unlocked through affordable one-time purchases.', category: 'pricing', order: 8 },
+  { q: 'Is Tarawing free?', a: 'Every draw and chart is free, with a simple report. Signing in adds the detailed report, also free. A personal Deep Insights report is an optional one-time purchase.', category: 'pricing', order: 8 },
 ];
 
 const ARTICLE_SEED = [

@@ -1,35 +1,32 @@
 'use client';
 import Link from 'next/link';
 import { useUserAuth } from '@/lib/auth';
+import { money } from '@/lib/labels';
+import DonationPrompt from './DonationPrompt';
 import PaymentDialog from './PaymentDialog';
 import { useReportFlow } from './useReportFlow';
-
-const fmt = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 export default function ReportFlow({ readingId }: { readingId: string }) {
   const { status } = useUserAuth();
   const {
-    view, simpleReport: simpleReportText, busy, error, payment, refresh, generateSimpleReport, exportPdf,
+    view, simpleReport: simpleReportText, busy, error, payment, refresh, generateSimpleReport, openDetail, exportPdf,
   } = useReportFlow(readingId);
-  const openPayment = payment.open;
 
   if (!view) {
     return error ? <p className="form-error" style={{ marginTop: 20 }}>{error}</p> : null;
   }
 
-  const detailedPaid = !!view.detailedPaid;
-  const detailOrderStatus = view.detailPayment?.orderStatus;
-  const deepOrderStatus = view.deepInsights.orderStatus;
-  const deepSubmitted = !!view.deepInsights.submitted || deepOrderStatus === 'deep_insights_tobepaid';
+  const signedIn = status === 'authenticated' && !!view.pricing;
+  const deep = view.deepInsights;
+  const submitted = !!deep.submitted || deep.orderStatus === 'deep_insights_tobepaid';
 
   return (
     <div style={{ marginTop: 28 }}>
-      {error && <p className="form-error">{error}</p>}
+      {error && !payment.session && <p className="form-error">{error}</p>}
 
-      {!simpleReportText && (
-        <button className="btn btn-primary" onClick={generateSimpleReport} disabled={busy === 'simple'}>
-          {busy === 'simple' ? 'Generating...' : 'Generate report'}
-        </button>
+      {!simpleReportText && busy === 'simple' && <p className="form-note">Writing your free report…</p>}
+      {!simpleReportText && busy !== 'simple' && error && (
+        <button className="btn btn-primary" onClick={generateSimpleReport}>Try the free report again</button>
       )}
 
       {simpleReportText && (
@@ -42,28 +39,16 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
       {simpleReportText && (status === 'anonymous' || status === 'error') && (
         <div className="panel">
           <p className="form-note">
-            <Link href="/login" style={{ color: 'var(--gold-bright)' }}>Sign in</Link> to save this report to your
-            dashboard{view.pricing ? `, unlock the detailed report (${fmt(view.pricing.detailCents)}), and order a Deep Insights report (${fmt(view.pricing.deepInsightsCents)})` : ' and unlock deeper reports'}.
+            <Link href="/login" style={{ color: 'var(--gold-bright)' }}>Sign in</Link> to save this report and read the
+            detailed report free of charge{view.pricing ? `. A personal Deep Insights report is ${money(view.pricing.deepInsightsCents)}` : ''}.
           </p>
         </div>
       )}
 
-      {simpleReportText && status === 'authenticated' && view.pricing && (
-        <div className="report-actions">
-          {!view.detailedUnlocked && (
-            <button className="btn btn-primary" onClick={() => openPayment('detail')} disabled={busy === 'open-payment'}>
-              View Detailed Report ({fmt(view.pricing.detailCents)})
-            </button>
-          )}
-          {view.detailedUnlocked && !detailedPaid && detailOrderStatus !== 'detail_tobepaid' && (
-            <button className="btn btn-primary" onClick={() => openPayment('detail')} disabled={busy === 'open-payment'}>
-              Pay detailed report ({fmt(view.pricing.detailCents)})
-            </button>
-          )}
-          {detailOrderStatus === 'detail_tobepaid' && (
-            <span className="report-status-note">Payment submitted. Deep Insights unlocks after admin verification.</span>
-          )}
-        </div>
+      {simpleReportText && signedIn && !view.detailedUnlocked && (
+        <button className="btn btn-primary" onClick={openDetail} disabled={busy === 'detail'}>
+          {busy === 'detail' ? 'Opening...' : 'View Detailed Report (free)'}
+        </button>
       )}
 
       {view.detailedUnlocked && view.detailedReport && (
@@ -74,13 +59,14 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
               {busy === 'pdf-detail' ? 'Exporting...' : 'Export as PDF'}
             </button>
           </div>
+          <DonationPrompt />
           <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>{view.detailedReport}</p>
         </div>
       )}
 
-      {view.detailedUnlocked && (
-        <div className="deep-insights-flow">
-          {view.deepInsights.ready && view.deepInsights.report && (
+      {signedIn && (simpleReportText || deep.ordered) && (
+        <div className="deep-insights-flow" style={{ marginTop: 20 }}>
+          {deep.ready && deep.report && (
             <div className="panel" style={{ borderColor: 'var(--gold)' }}>
               <div className="report-section-heading" style={{ marginBottom: 10 }}>
                 <h3 className="heading-tarot" style={{ fontSize: 17, color: 'var(--gold-bright)' }}>Deep Insights Report</h3>
@@ -92,58 +78,59 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
                   {busy === 'pdf-deep-insights' ? 'Exporting...' : 'Export Deep Insights PDF'}
                 </button>
               </div>
-              <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>{view.deepInsights.report}</p>
+              <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>{deep.report}</p>
             </div>
           )}
 
-          {view.deepInsights.pending && (
+          {deep.pending && (
             <div className="panel">
               <p className="form-note" style={{ marginBottom: 10 }}>
-                Your Deep Insights payment has been verified and the report is being prepared. Check back soon.
+                Your payment has been verified. Your Deep Insights report is being prepared and checked
+                before it appears here. Order reference: {deep.reference}.
               </p>
               <button className="btn btn-ghost" onClick={refresh}>Check again</button>
             </div>
           )}
 
-          {deepSubmitted && (
+          {submitted && (
             <div className="panel">
               <p className="form-note">
-                Deep Insights payment submitted. The report will be generated only after an admin verifies the payment.
+                Payment submitted for order {deep.reference}. The report is prepared once an admin has verified the payment.
               </p>
             </div>
           )}
 
-          {!view.deepInsights.paid && !deepSubmitted && view.pricing && (
-            <button
-              className="btn btn-primary"
-              onClick={() => openPayment('deep_insights')}
-              disabled={!detailedPaid || busy === 'open-payment'}
-            >
-              {view.deepInsights.ordered
-                ? `Complete Deep Insights payment (${fmt(view.pricing.deepInsightsCents)})`
-                : `Get Deep Insights Report (${fmt(view.pricing.deepInsightsCents)})`}
-            </button>
+          {deep.orderStatus === 'failed' && (
+            <p className="form-error">
+              We could not verify the payment for order {deep.reference}.
+              {deep.reviewNote ? ` Reason: ${deep.reviewNote}.` : ''} You can submit it again.
+            </p>
           )}
 
-          {!detailedPaid && (
-            <p className="form-note" style={{ marginTop: 10 }}>
-              Deep Insights is enabled only after the detailed-report payment has been verified.
-            </p>
+          {deep.orderStatus === 'refunded' && (
+            <p className="form-note">Order {deep.reference} was marked as refunded.</p>
+          )}
+
+          {!deep.paid && !submitted && view.pricing && (
+            <button className="btn btn-primary" onClick={payment.open} disabled={busy === 'open-payment'}>
+              {deep.orderStatus === 'failed' ? 'Submit payment again' : 'Get Deep Insights Report'} ({money(view.pricing.deepInsightsCents)})
+            </button>
           )}
         </div>
       )}
 
       {payment.session && (
         <PaymentDialog
-          tier={payment.session.tier}
           amountCents={payment.session.amountCents}
+          reference={payment.session.reference}
           methods={payment.methods}
           selectedMethodId={payment.selectedMethodId}
-          busy={busy === 'skip' || busy === 'complete-payment'}
+          paymentReference={payment.reference}
+          busy={busy === 'complete-payment'}
           error={error}
           onSelect={payment.select}
+          onPaymentReference={payment.setReference}
           onClose={payment.close}
-          onSkip={payment.skip}
           onComplete={payment.complete}
         />
       )}

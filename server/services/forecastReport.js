@@ -1,5 +1,5 @@
 'use strict';
-// Sections of the paid detailed report that look beyond the birth chart:
+// Sections of the detailed report that look beyond the birth chart:
 // secondary progressions and returns, or the composite chart of a pair.
 const { ASPECT_NOTES, POINT_THEMES } = require('../data/chartThemes');
 const { compositeChart } = require('../domain/astrology/composite');

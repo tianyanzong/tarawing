@@ -47,13 +47,13 @@ description: "在为 Tarawing 解读五张扑克牌的吉普赛十字牌阵，�
 
 | 牌位 | 牌 | 读作 |
 |---|---|---|
-| The Querent | 7 of Hearts | Points to a test of patience within love and relationships. |
-| What Helps | K of Clubs | Points to an authoritative, mature influence steering work, ambition, and communication. |
-| What Hinders | 10 of Spades | Points to completion or a full cycle in challenge, effort, and hard truth. |
+| The Querent | 7 of Hearts | Indecision of the heart; hopes need testing. |
+| What Helps | King of Clubs | Skilled, dependable leadership in work. |
+| What Hinders | 10 of Spades | A heavy burden or restriction at the end of a cycle. |
 
 只列出示例中讨论到的牌。
 
-**解读：**感情里的耐心正在受考验（红心 7）。在沟通上一个沉稳、有经验的声音能帮忙（梅花 K），而一段漫长的付出或难以面对的实情正在拖累你们（黑桃 10）。
+**解读：**感情里的期待正在接受检验（红心 7）。在实际事务上沉稳、有经验的处理能帮忙（梅花 K），而一个周期末尾的沉重负担正在拖累你们（黑桃 10）。
 
 ## 报告
 

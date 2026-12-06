@@ -43,9 +43,9 @@ description: "在为 Tarawing 解读单张扑克牌占卜，或修改网站对�
 
 | 牌位 | 牌 | 读作 |
 |---|---|---|
-| Draw | 9 of Diamonds | Points to a wish nearing fulfillment in money and material matters. |
+| Draw | 9 of Diamonds | A welcome surprise or gain in money matters. |
 
-**解读：**方块说明这确实是金钱事务，九表示心愿接近达成。目标看起来不远了，放松之前再核对一遍数字。这是供思考的提示，不是财务建议。
+**解读：**方块说明这确实是金钱事务，这张九带来意外的好消息或进账。预算可能比担心的顺利，指望它之前先核对数字。这是供思考的提示，不是财务建议。
 
 ## 报告
 

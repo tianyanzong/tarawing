@@ -10,8 +10,8 @@ const {
   DETAIL_PAID,
   DETAIL_TOBEPAID,
   DETAIL_UNPAID,
-  canGenerateDeepInsights,
   detailAccessFromStatus,
+  orderReference,
   submittedOrderStatus,
   verificationStatusForTier,
 } = serverRequire('./services/reportFlowService');
@@ -24,11 +24,14 @@ test('maps report statuses to detail access and paid entitlement', () => {
   assert.deepEqual(detailAccessFromStatus(DETAIL_PAID), { accessible: true, paid: true });
 });
 
-test('Deep Insights requires a verified detail payment', () => {
-  assert.equal(canGenerateDeepInsights('new'), false);
-  assert.equal(canGenerateDeepInsights(DETAIL_UNPAID), false);
-  assert.equal(canGenerateDeepInsights(DETAIL_TOBEPAID), false);
-  assert.equal(canGenerateDeepInsights(DETAIL_PAID), true);
+test('an order has a short reference a customer can write on a payment', () => {
+  assert.equal(orderReference('ord_0123456789abcdef0a1b'), 'TW-CDEF0A1B');
+});
+
+test('only Deep Insights can be ordered, with an optional payment reference', () => {
+  assert.equal(S.createOrder.safeParse({ readingId: 'rd', tier: 'detail' }).success, false);
+  assert.equal(S.createOrder.safeParse({ readingId: 'rd', tier: 'deep_insights' }).success, true);
+  assert.equal(S.submitPayment.safeParse({ paymentMethodId: 'pm', paymentReference: 'x'.repeat(81) }).success, false);
 });
 
 test('maps payment tiers to submitted and verified states', () => {

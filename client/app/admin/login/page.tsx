@@ -45,10 +45,6 @@ export default function AdminLoginPage() {
             {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
-        <p className="form-note" style={{ marginTop: 18 }}>
-          Bootstrap credentials: username from <code>ADMIN_USERNAME</code> (default <code>admin</code>),
-          password from <code>ADMIN_TOKEN</code> in <code>server/.env</code>.
-        </p>
       </div>
     </div>
   );

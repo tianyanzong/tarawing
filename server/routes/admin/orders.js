@@ -1,6 +1,8 @@
 'use strict';
 const { Router } = require('express');
 const { requirePerm } = require('../../middlewares/auth');
+const { validate } = require('../../middlewares/validate');
+const { S } = require('../../schemas');
 const payments = require('../../services/paymentVerificationService');
 const { ah, readPage } = require('../../utils/http');
 
@@ -8,7 +10,11 @@ const router = Router();
 
 router.get('/api/admin/orders', requirePerm('orders'), ah(async (req, res) => {
   const { limit, cursor } = readPage(req);
-  const filters = { status: req.query.status || '', removed: req.query.removed === 'true' };
+  const filters = {
+    status: req.query.status || '',
+    removed: req.query.removed === 'true',
+    q: String(req.query.q || '').trim().slice(0, 120),
+  };
   res.json({ data: await payments.listOrdersForAdmin({ ...filters, limit, cursor }) });
 }));
 
@@ -26,8 +32,8 @@ router.post('/api/admin/orders/:id/verify-payment', requirePerm('orders'), ah(as
   res.json({ data: await payments.verifyPayment(req.params.id, req.admin) });
 }));
 
-router.post('/api/admin/orders/:id/reject-payment', requirePerm('orders'), ah(async (req, res) => {
-  await payments.rejectPayment(req.params.id, req.admin);
+router.post('/api/admin/orders/:id/reject-payment', requirePerm('orders'), validate(S.rejectPayment), ah(async (req, res) => {
+  await payments.rejectPayment(req.params.id, req.admin, req.body.reason);
   res.json({ data: { rejected: true } });
 }));
 

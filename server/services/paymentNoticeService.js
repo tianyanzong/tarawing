@@ -1,0 +1,56 @@
+// Emails about payments and drafts. Nothing waits for them: with SMTP off or
+// failing, the admin overview and the reading page still show the same facts.
+'use strict';
+const usersRepo = require('../repositories/users');
+const { logger } = require('../utils/logger');
+const { recordAuditEvent } = require('./auditService');
+const { sendContactEmail } = require('./mailService');
+const { getSiteSettings } = require('./settingsService');
+
+const canSend = (smtp) => !!(smtp?.enabled && smtp.host && smtp.fromEmail);
+const link = (smtp, path) => (smtp.publicSiteUrl ? new URL(path, smtp.publicSiteUrl).toString() : path);
+
+function reportFailure(database, eventType, target, error) {
+  logger.error('Notice email failed', { err: error, eventType, target });
+  return recordAuditEvent(database, {
+    eventType,
+    message: 'Notice email failed',
+    level: 'error',
+    target,
+    metadata: { errorName: error?.name, errorMessage: error?.message },
+  }).catch((logError) => logger.error('Could not persist notice email error log', { err: logError }));
+}
+
+/** To the address set in Admin > Settings > General, when there is one. */
+async function emailAdmin(database, { subject, lines, path }) {
+  try {
+    const settings = await getSiteSettings(database);
+    if (!settings.adminNotifyEmail || !canSend(settings.smtp)) return;
+    await sendContactEmail(settings.smtp, settings.adminNotifyEmail, {
+      subject, body: [...lines, '', link(settings.smtp, path)].join('\n'),
+    });
+  } catch (error) {
+    await reportFailure(database, 'email.admin_notice.error', 'admin', error);
+  }
+}
+
+async function emailCustomer(database, userId, { subject, lines, path }) {
+  try {
+    const settings = await getSiteSettings(database);
+    if (!canSend(settings.smtp)) return;
+    const user = await usersRepo.findContactById(database, userId);
+    if (!user?.email) return;
+    await sendContactEmail(settings.smtp, user.email, {
+      subject, body: [...lines, '', link(settings.smtp, path)].join('\n'),
+    });
+  } catch (error) {
+    await reportFailure(database, 'email.payment_notice.error', userId, error);
+  }
+}
+
+/** Starts a notice without making the caller wait for the mail server. */
+function inBackground(send) {
+  send.catch((err) => logger.error('Notice email failed', { err }));
+}
+
+module.exports = { emailAdmin, emailCustomer, inBackground };

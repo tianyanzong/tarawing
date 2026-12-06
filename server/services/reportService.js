@@ -4,15 +4,14 @@
  * paid Deep Insights stage.
  */
 'use strict';
-const { ASPECT_NOTES, PLANET_THEMES } = require('../data/chartThemes');
+const { ASPECT_NOTES, PLANET_THEMES, POINT_THEMES } = require('../data/chartThemes');
 const { ZODIAC_TRAITS, elementPairNote } = require('../data/zodiacTraits');
 const { cardAnalysis, cardSummaryLines } = require('./cardReport');
+const { buildDeepInsightsPrompt } = require('./deepInsightsPrompt');
 const {
   HOUSE_SYSTEMS, aspectName, chartDataLines, isNotablyRetrograde,
 } = require('./chartText');
-const {
-  PAIRED_TYPES, pairedAnalysis, pairedSummaryLines, readingDataLines,
-} = require('./pairedChartReport');
+const { PAIRED_TYPES, pairedAnalysis, pairedSummaryLines } = require('./pairedChartReport');
 const { forecastLines } = require('./forecastReport');
 
 const CARD_TYPES = new Set([
@@ -63,7 +62,7 @@ const FOCUS_GUIDANCE = {
   },
   transition: {
     label: 'change and transition',
-    direct: 'The spread points to transition: something needs to be released or renegotiated before the next chapter has room to become real.',
+    direct: 'This is a question of transition: something needs to be released or renegotiated before the next chapter has room to become real.',
     practical: 'Do not confuse movement with progress. Decide what must end, what can continue in a different form, and what evidence you need before making the larger change.',
     actions: [
       'Name what you are leaving behind, not only what you hope to gain.',
@@ -73,7 +72,7 @@ const FOCUS_GUIDANCE = {
   },
   decision: {
     label: 'a decision between competing options',
-    direct: 'The cards do not remove the need to choose. They highlight the values, costs, and likely consequences that deserve to shape the choice.',
+    direct: 'A reading does not remove the need to choose. It highlights the values, costs, and likely consequences that deserve to shape the choice.',
     practical: 'Compare the options by what they ask you to sacrifice, how reversible they are, and whether they move you toward the life you are actually trying to build.',
     actions: [
       'Write the strongest case for each option without arguing against it.',
@@ -83,12 +82,12 @@ const FOCUS_GUIDANCE = {
   },
   general: {
     label: 'the situation behind your question',
-    direct: 'The draw is less useful as a yes-or-no verdict than as a map of the tension you need to respond to more deliberately.',
+    direct: 'A reading is less useful as a yes-or-no verdict than as a map of what you can respond to more deliberately.',
     practical: 'Turn the reading into one concrete action, one boundary, and one question you are willing to answer honestly before repeating the same pattern.',
     actions: [
       'Choose one action that can be completed without waiting for perfect certainty.',
       'Write down what would count as meaningful evidence of change.',
-      'Review the result after seven days before drawing again.',
+      'Review the result after seven days before asking again.',
     ],
   },
 };
@@ -109,7 +108,16 @@ function simpleCardReport(reading) {
   const lead = reading.question
     ? `Here's a quick read on "${reading.question}":`
     : "Here's a quick read on your draw:";
-  return [lead, '', ...cardSummaryLines(reading.type, cards)].join('\n');
+  return [lead, '', ...cardSummaryLines(reading.type, cards, { asked: !!reading.question })].join('\n');
+}
+
+const TENSE = new Set(['square', 'opposition']);
+const FLOWING = new Set(['trine', 'sextile']);
+
+/** How this chart's Sun and Moon stand to each other, from its own aspects. */
+function sunMoonAspect(chart) {
+  const pair = (aspect) => [aspect.a, aspect.b].sort().join() === 'Moon,Sun';
+  return (chart.aspects || []).find(pair)?.type || null;
 }
 
 /** Report lines for everything beyond the Sun, Moon and Ascendant. */
@@ -135,12 +143,21 @@ function extendedChartLines(chart) {
 
 function simpleAstrologyReport(reading) {
   const chart = reading.result_basic || {};
+  const trait = (point) => ZODIAC_TRAITS[point.sign]?.trait || 'a sign in its own right';
   const parts = [];
-  if (chart.sun) parts.push(`Sun in ${chart.sun.sign} — ${ZODIAC_TRAITS[chart.sun.sign]?.trait || 'a sign in its own right'}.`);
-  if (chart.moon) parts.push(`Moon in ${chart.moon.sign} — ${ZODIAC_TRAITS[chart.moon.sign]?.trait || 'a sign in its own right'}.`);
-  if (chart.ascendant) parts.push(`Ascendant in ${chart.ascendant.sign} — this is the first impression you tend to give.`);
-  const tightest = chart.aspects?.[0];
-  if (tightest) parts.push(`Closest aspect: ${aspectName(tightest)} — ${ASPECT_NOTES[tightest.type]}.`);
+  if (chart.sun) parts.push(`Sun in ${chart.sun.sign} — ${trait(chart.sun)}. This is the core of how you act and what you aim at.`);
+  if (chart.moon) parts.push(`Moon in ${chart.moon.sign} — ${trait(chart.moon)}. This is what you need in order to feel settled.`);
+  if (chart.ascendant) parts.push(`Ascendant in ${chart.ascendant.sign} — ${trait(chart.ascendant)}. This is the first impression you tend to give.`);
+  if (chart.sun && chart.moon) {
+    parts.push(`Sun and Moon together: ${elementPairNote(ZODIAC_TRAITS[chart.sun.sign]?.element, ZODIAC_TRAITS[chart.moon.sign]?.element)}.`);
+  }
+  const closest = (chart.aspects || []).slice(0, 3);
+  if (closest.length) {
+    parts.push('', 'CLOSEST ASPECTS', ...closest.map(
+      (aspect) => `${aspectName(aspect)} — ${ASPECT_NOTES[aspect.type]}. It concerns ${POINT_THEMES[aspect.a] || aspect.a} and ${POINT_THEMES[aspect.b] || aspect.b}.`,
+    ));
+  }
+  if (chart.caveats?.length) parts.push('', 'WHAT LIMITS THIS READING', ...chart.caveats);
   const lead = reading.question
     ? `On "${reading.question}", here's what your chart offers at a glance:`
     : "Here's what your chart offers at a glance:";
@@ -182,13 +199,12 @@ function reflectionQuestions(focus) {
   ];
 }
 
-function reportShell({ reading, focus, direct, central, analysis, practical }) {
+function reportShell({ reading, focus, direct, central, analysis }) {
   const guidance = FOCUS_GUIDANCE[focus];
-  const question = reading.question || 'What should I understand about this situation?';
   const questions = reflectionQuestions(focus);
   return [
     'DIRECT RESPONSE',
-    `You asked: "${question}"`,
+    ...(reading.question ? [`You asked: "${reading.question}"`] : []),
     direct,
     '',
     'CENTRAL PATTERN',
@@ -198,7 +214,7 @@ function reportShell({ reading, focus, direct, central, analysis, practical }) {
     ...analysis.lines,
     '',
     'PRACTICAL GUIDANCE',
-    practical || guidance.practical,
+    guidance.practical,
     '',
     'NEXT 7 DAYS',
     ...guidance.actions.map((action, index) => `${index + 1}. ${action}`),
@@ -215,19 +231,51 @@ function detailedCardReport(reading) {
   const cards = reading.result_basic?.cards || [];
   const focus = detectQuestionFocus(reading.question);
   const guidance = FOCUS_GUIDANCE[focus];
-  const { heading, lines, central } = cardAnalysis(reading.type, cards, guidance.label);
+  const asked = !!reading.question;
+  const label = !asked ? 'this situation' : guidance.label;
+  const { heading, lines, central } = cardAnalysis(reading.type, cards, label, { asked });
 
-  const relevantGuidance = focus === 'general'
-    ? guidance.practical
-    : `${guidance.direct} ${guidance.practical}`;
   return reportShell({
     reading,
     focus,
     direct: `${guidance.direct} The cards suggest that the quality of the next step matters more than forcing an immediate final answer.`,
     central,
     analysis: { heading, lines },
-    practical: relevantGuidance,
   });
+}
+
+/** The central pattern of a birth chart, worded after its own Sun-Moon relationship. */
+function natalPattern(chart, label, focus) {
+  if (!chart.sun || !chart.moon) {
+    return {
+      central: 'The available chart points are a lens on how you tend to approach things, not a fixed verdict.',
+      closing: 'Use the chart as a lens rather than a verdict.',
+    };
+  }
+  const subject = !label || focus === 'general' ? '' : `For a question about ${label}, `;
+  const start = `The chart combines the Sun in ${chart.sun.sign} with the Moon in ${chart.moon.sign}. Read together,`;
+  const sentence = (text) => `${subject}${subject ? text : text[0].toUpperCase() + text.slice(1)}`;
+  const aspect = sunMoonAspect(chart);
+  if (TENSE.has(aspect)) {
+    return {
+      central: `${start} with the two in ${aspect}, this points to a tension between the way you want to act in the world and the way you need to feel secure. ${sentence('that tension is the central clue: a sustainable decision has to satisfy both, not only the more visible impulse.')}`,
+      closing: 'Your chart suggests that the answer becomes clearer when you stop treating your first instinct and emotional need as competing answers.',
+    };
+  }
+  if (FLOWING.has(aspect) || aspect === 'conjunction') {
+    const how = aspect === 'conjunction'
+      ? 'what you want and what you need act as one'
+      : 'the way you want to act and the way you need to feel secure can support each other';
+    return {
+      central: `${start} with the two in ${aspect}, ${how}. ${sentence('that agreement is something to build on, and to check rather than assume.')}`,
+      closing: 'Your chart suggests your instinct and your emotional needs can pull the same way here.',
+    };
+  }
+  const note = elementPairNote(ZODIAC_TRAITS[chart.sun.sign]?.element, ZODIAC_TRAITS[chart.moon.sign]?.element);
+  return {
+    central: `${start} the mix is ${note}. ${sentence('notice which of the two is speaking before you decide.')}`,
+    closing: 'Your chart shows how you tend to approach this; it is not a verdict.',
+  };
 }
 
 function detailedAstrologyReport(reading, asOf) {
@@ -257,14 +305,12 @@ function detailedAstrologyReport(reading, asOf) {
   if (chart.planetsNote) lines.push(chart.planetsNote);
   lines.push(...forecastLines(reading, asOf));
 
-  const central = chart.sun && chart.moon
-    ? `The chart combines the Sun in ${chart.sun.sign} with the Moon in ${chart.moon.sign}. Read together, this points to a tension between the way you want to act in the world and the way you need to feel secure. For a question about ${guidance.label}, that tension is the central clue: a sustainable decision has to satisfy both, not only the more visible impulse.`
-    : `The available chart points suggest that the question is best approached through ${guidance.label}, using the chart as a lens rather than a fixed verdict.`;
+  const { central, closing } = natalPattern(chart, reading.question ? guidance.label : null, focus);
 
   return reportShell({
     reading,
     focus,
-    direct: `${guidance.direct} Your chart suggests that the answer becomes clearer when you stop treating your first instinct and emotional need as competing answers.`,
+    direct: `${guidance.direct} ${closing}`,
     central,
     analysis: {
       heading: 'CHART-POINT GUIDANCE',
@@ -286,36 +332,10 @@ function detailedPairedReport(reading, asOf) {
   });
 }
 
-function buildDetailedAiPrompt(reading, detailedReport) {
-  const cards = reading.result_basic?.cards || [];
-  const chart = reading.type.startsWith('astrology_') ? reading.result_basic || {} : null;
-  const dataLines = [];
-  for (const entry of cards) {
-    const orientation = entry.card.reversed != null ? (entry.card.reversed ? ' reversed' : ' upright') : '';
-    dataLines.push(`- ${entry.position}: ${entry.card.name}${orientation} — ${entry.card.meaning}`);
-  }
-  if (chart) dataLines.push(...readingDataLines(chart));
-
-  return [
-    'You are writing a Tarawing Deep Insights report for one specific user.',
-    '',
-    'User question',
-    `"${reading.question || 'What should I understand about this situation?'}"`,
-    '',
-    'Reading data',
-    ...(dataLines.length ? dataLines : ['- The detailed report contains the available reading context.']),
-    '',
-    'Authoritative detailed report',
-    '---',
-    detailedReport,
-    '---',
-    '',
-    'Task',
-    'Write a cohesive Deep Insights report of roughly 700-900 words. Begin with a direct answer to the user question, then develop the central pattern, the most important choices, a practical seven-day plan, and several reflective questions.',
-    'Treat the detailed report as established context: deepen it rather than repeating it line by line. Be specific to the user question and the drawn cards or chart points. Use warm, grounded language and distinguish insight from certainty.',
-    'Do not provide medical, legal, or financial advice, diagnose medical or mental-health conditions, or promise that a prediction will happen. If the question involves health, legal, or high-impact financial risk, recommend qualified professional support.',
-    'Return only the finished report text, without commentary about the prompt.',
-  ].join('\n');
+/** Both halves of the Deep Insights prompt, for an admin to read or copy. */
+function buildDetailedAiPrompt(reading, options) {
+  const { system, user } = buildDeepInsightsPrompt(reading, options);
+  return `${system}\n\n${user}`;
 }
 
 /** `asOf` is the date progressions and returns look from. */
@@ -328,7 +348,7 @@ function generateDetailedReportBundle(reading, { asOf = new Date() } = {}) {
   if (!detailedReport) throw new Error(`No detailed-report generator for reading type: ${reading.type}`);
   return {
     detailedReport,
-    aiPrompt: buildDetailedAiPrompt(reading, detailedReport),
+    aiPrompt: buildDetailedAiPrompt(reading, { asOf }),
   };
 }
 
@@ -337,7 +357,7 @@ function detailedReportBundleFor(reading) {
   if (reading.detailed_report) {
     return {
       detailedReport: reading.detailed_report,
-      aiPrompt: reading.ai_prompt || buildDetailedAiPrompt(reading, reading.detailed_report),
+      aiPrompt: reading.ai_prompt || buildDetailedAiPrompt(reading),
     };
   }
   return generateDetailedReportBundle(reading);

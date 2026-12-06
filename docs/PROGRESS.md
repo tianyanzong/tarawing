@@ -1227,3 +1227,29 @@ and astrology were repeated with 7 loads.
   transport and do not send external email
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
+
+## Batch 72 — Review priorities and free detailed reports (DONE, not yet released)
+- [x] Each of the 56 minor arcana and 52 playing cards has its own meaning
+      (checked against Waite's Pictorial Key and a public-domain cartomancy
+      book). Playing cards are named in full. Stored readings keep their text.
+- [x] Detailed report wording follows the reading: no "draw" for charts, tension
+      only for a square or opposition between Sun and Moon, no invented
+      question, no repeated sentence, synastry names the two people.
+- [x] The simple report is fuller and appears without a click. The detailed
+      report is free to signed-in users, with the donation prompt beside it.
+      Deep Insights is one payment.
+- [x] Orders carry a reference, the customer's payment number, the method name
+      and submission time. Admins see what is waiting and can be emailed;
+      customers see why a payment was rejected.
+- [x] The admin price field keeps what is typed. The admin sign-in page no
+      longer says where the bootstrap password comes from.
+- [x] Customers can delete readings. The FAQ page shows the support email.
+- [x] Crisis questions get support contacts. AI text is a draft until published.
+
+### Known limitations added or changed by Batch 72
+- Crisis detection is keyword matching in English and Chinese and will miss cases
+- The new prompt has not been tried against a real AI provider
+- Viewing an anonymous reading while signed in now saves it to that account,
+  because the free report is asked for at once
+- The live FAQ and terms in the database keep their old wording until edited
+- `AGENTS.md` still describes the earlier Deep Insights saving rule

@@ -6,12 +6,13 @@ Shared by every skill.
 
 | Stage | Written by | Access |
 |---|---|---|
-| Simple report | Fixed rules, no AI | Free; shown without an account, saved when signed in |
-| Detailed report | Fixed rules, no AI | Signed in; can be opened before payment and stays marked unpaid |
-| Deep Insights | AI provider or an admin | Verified detailed payment, then its own verified payment |
+| Simple report | Fixed rules, no AI | Free and shown at once; no account needed, saved when signed in |
+| Detailed report | Fixed rules, no AI | Free, signed in; a donation may be offered beside it |
+| Deep Insights | AI provider or an admin, published by an admin | One verified payment |
 
 Prices are per category and set in Admin settings. A share link only ever shows the draw
-or chart and the simple report.
+or chart and the simple report. A question about self-harm or harming someone gets
+support contacts instead: nothing is drawn or stored.
 
 ## Detailed report layout
 
@@ -52,11 +53,14 @@ practical guidance and actions.
 
 | Part | Files in `server/services/` |
 |---|---|
-| Simple and detailed text, AI prompt | `reportService.js` |
+| Simple and detailed text | `reportService.js` |
 | Card wording by position | `cardReport.js`, with `server/data/spreadText.js` |
+| AI prompt and reply checks | `deepInsightsPrompt.js` |
 | Provider calls and fallback order | `aiReading.js` |
-| When Deep Insights is generated or queued | `deepInsightsService.js` |
-| Payment states | `reportFlowService.js` |
+| Drafting, queueing and publishing | `deepInsightsService.js` |
+| Payment states and order references | `reportFlowService.js` |
+| Payment and draft emails | `paymentNoticeService.js` |
+| Crisis questions | `server/domain/safety/crisis.js` |
 | PDF | `pdfService.js`, with the font in `server/assets/fonts/` |
 
 - Reports already stored on a reading are not rewritten when the wording changes.
@@ -64,14 +68,16 @@ practical guidance and actions.
   own sentence, and each layout its own central pattern and closing line. Only Holy
   Triangle and Hexagram describe movement through time. A position the code does not
   know, or a layout missing one, gets neutral wording.
-- The AI request allows 4000 output tokens and 55 seconds per provider. A reply stopped
-  at the token limit counts as a failed provider, so a cut-off report is never saved.
-- After a verified payment the report is written in the background and saved only if
-  the reading still has none. Until then the order stays in the admin queue.
-- Admin generation by hand waits for the answer. If a second provider has to be tried,
-  the proxy may show an error although the report is saved.
+- The prompt is built when generation runs: rules in the system prompt (language of the
+  question, plain text, safety) and the reading in one JSON data block.
+- The AI request allows 4000 output tokens and 55 seconds per provider. Refused,
+  filtered, cut-off or very short replies are not kept, Markdown marks are removed and
+  failures are recorded in Admin > Monitor.
+- AI text is only a draft: the customer sees it when an admin publishes it, and only the
+  first publication sends a notice.
 - PDF text with any character the built-in fonts lack is set in Noto Sans SC, which is
   regular weight only and slower to render. The footer stays on the report's last page,
   for the built-in layout and for templates that end with `{{footer}}`.
-- Tests: `tests/server/reportService.test.js`, `aiReading.test.js`,
-  `paymentVerification.test.js`, `reportFlowService.test.js`, `pdfService.test.js`.
+- Tests: `tests/server/reportService.test.js`, `reportWording.test.js`,
+  `safetyAndPrompt.test.js`, `aiReading.test.js`, `paymentVerification.test.js`,
+  `reportFlowService.test.js`, `pdfService.test.js`.

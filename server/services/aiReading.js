@@ -8,7 +8,6 @@
 const { logger } = require('../utils/logger');
 const { decryptSecret } = require('./settingsSecurity');
 const { getAiEndpoints } = require('./paymentService');
-const { readingDataLines } = require('./pairedChartReport');
 
 const DEFAULT_BASE_URL = {
   anthropic: 'https://api.anthropic.com',
@@ -21,27 +20,6 @@ const MAX_OUTPUT_TOKENS = 4000;
 // Per provider. Below the 60 seconds nginx gives an `/api/` request, so an admin
 // generating by hand normally still receives the answer.
 const REQUEST_TIMEOUT_MS = 55_000;
-
-function buildPrompt({ type, question, cards, chart }) {
-  const lines = [];
-  lines.push(`You are a warm, insightful diviner writing a personalized ${type.replace(/_/g, ' ')} reading for Tarawing, an astrology/tarot site.`);
-  if (question) lines.push(`The querent's question: "${question}"`);
-  if (cards && cards.length) {
-    lines.push('Cards drawn:');
-    for (const c of cards) {
-      const cardName = c.card?.name || c.name;
-      const orientation = c.card?.reversed != null ? (c.card.reversed ? ' (reversed)' : ' (upright)') : '';
-      const meaning = c.card?.meaning || c.meaning;
-      lines.push(`- ${c.position ? c.position + ': ' : ''}${cardName}${orientation} — ${meaning}`);
-    }
-  }
-  if (chart) {
-    lines.push('Chart data:', ...readingDataLines(chart));
-  }
-  lines.push('');
-  lines.push('Write a cohesive, specific interpretation (roughly 400-600 words) that weaves the positions/cards or chart points together into one narrative rather than listing them mechanically. Be honest and grounded rather than vague — avoid generic filler that could apply to anyone. Do not diagnose medical, legal, or financial matters; frame guidance as reflection, not certainty.');
-  return lines.join('\n');
-}
 
 function providerUrl(endpoint) {
   const defaultBase = DEFAULT_BASE_URL[endpoint.adapter];
@@ -70,7 +48,7 @@ function providerUrl(endpoint) {
   return url.toString();
 }
 
-function buildProviderRequest(endpoint, prompt, apiKey) {
+function buildProviderRequest(endpoint, { system, user }, apiKey) {
   const url = providerUrl(endpoint);
   if (endpoint.adapter === 'anthropic') {
     return {
@@ -83,7 +61,8 @@ function buildProviderRequest(endpoint, prompt, apiKey) {
       body: {
         model: endpoint.model,
         max_tokens: MAX_OUTPUT_TOKENS,
-        messages: [{ role: 'user', content: prompt }],
+        system,
+        messages: [{ role: 'user', content: user }],
       },
     };
   }
@@ -97,7 +76,7 @@ function buildProviderRequest(endpoint, prompt, apiKey) {
     body: {
       model: endpoint.model,
       max_tokens: MAX_OUTPUT_TOKENS,
-      messages: [{ role: 'user', content: prompt }],
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
     },
   };
 }
@@ -113,20 +92,26 @@ function extractProviderText(adapter, responseBody) {
   return String(responseBody.choices?.[0]?.message?.content || '').trim();
 }
 
-/** True when the provider stopped because it ran out of output tokens. */
-function wasCutOff(adapter, responseBody) {
-  if (adapter === 'anthropic') return responseBody.stop_reason === 'max_tokens';
-  return responseBody.choices?.[0]?.finish_reason === 'length';
+/**
+ * True when the provider says it did not simply finish: out of tokens, refused or
+ * filtered. A reply without a stated reason is taken as finished.
+ */
+function didNotFinish(adapter, responseBody) {
+  if (adapter === 'anthropic') {
+    const reason = responseBody.stop_reason;
+    return !!reason && !['end_turn', 'stop_sequence'].includes(reason);
+  }
+  const reason = responseBody.choices?.[0]?.finish_reason;
+  return !!reason && reason !== 'stop';
 }
 
-async function generateAiReading(payload, dependencies = {}) {
+/** `review` may refuse a reply, which sends the request to the next provider. */
+async function generateAiReading(prompt, dependencies = {}) {
   const loadEndpoints = dependencies.loadEndpoints || getAiEndpoints;
   const fetchImpl = dependencies.fetchImpl || global.fetch;
   const log = dependencies.logger || logger;
   const timeoutMs = dependencies.timeoutMs || REQUEST_TIMEOUT_MS;
-  const prompt = typeof payload.prompt === 'string' && payload.prompt.trim()
-    ? payload.prompt.trim()
-    : buildPrompt(payload);
+  const review = dependencies.review || ((text) => ({ ok: true, text }));
 
   let endpoints;
   try {
@@ -145,6 +130,7 @@ async function generateAiReading(payload, dependencies = {}) {
   }
 
   let attempts = 0;
+  let refusal = null;
   for (const endpoint of candidates) {
     if (!endpoint.apiKeyEncrypted) {
       log.error('AI provider has no API key', {
@@ -188,8 +174,8 @@ async function generateAiReading(payload, dependencies = {}) {
       }
 
       // Half a report must never be saved or sent to the customer.
-      if (wasCutOff(endpoint.adapter, responseBody)) {
-        log.error('AI provider reply was cut off at the token limit', {
+      if (didNotFinish(endpoint.adapter, responseBody)) {
+        log.error('AI provider reply was cut off or refused', {
           providerId: endpoint.id,
           providerName: endpoint.name,
         });
@@ -205,9 +191,20 @@ async function generateAiReading(payload, dependencies = {}) {
         continue;
       }
 
+      const checked = review(text);
+      if (!checked.ok) {
+        refusal = checked.reason;
+        log.error('AI provider reply was not usable', {
+          providerId: endpoint.id,
+          providerName: endpoint.name,
+          reason: checked.reason,
+        });
+        continue;
+      }
+
       return {
         ok: true,
-        text,
+        text: checked.text,
         providerId: endpoint.id,
         providerName: endpoint.name,
       };
@@ -225,12 +222,11 @@ async function generateAiReading(payload, dependencies = {}) {
   }
   return {
     ok: false,
-    error: 'All enabled AI providers failed. Check Admin > Settings > AI mechanism.',
+    error: refusal || 'All enabled AI providers failed. Check Admin > Settings > AI mechanism.',
   };
 }
 
 module.exports = {
-  buildPrompt,
   buildProviderRequest,
   extractProviderText,
   generateAiReading,

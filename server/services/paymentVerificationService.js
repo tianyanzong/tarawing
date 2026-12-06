@@ -10,8 +10,9 @@ const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { finishDeepInsightsPayment } = require('./deepInsightsService');
 const { parseProductCode } = require('./paymentService');
+const { emailCustomer, inBackground } = require('./paymentNoticeService');
 const {
-  DETAIL_PAID, DETAIL_TOBEPAID, DETAIL_UNPAID, canGenerateDeepInsights, isSubmittedOrderStatus,
+  DETAIL_PAID, DETAIL_TOBEPAID, DETAIL_UNPAID, isSubmittedOrderStatus, orderReference,
 } = require('./reportFlowService');
 const { notifyReportReady } = require('./reportNotificationService');
 const { detailedReportBundleFor } = require('./reportService');
@@ -48,8 +49,6 @@ async function verifyPayment(orderId, admin) {
       await readingsRepo.saveDetailedReport(tx, reading.id, {
         status: DETAIL_PAID, ...detailedReportBundleFor(reading), at,
       });
-    } else if (!canGenerateDeepInsights(reading.status)) {
-      throw new HttpError(400, 'Deep Insights cannot be verified before the detailed report is paid.');
     }
 
     await auditLogsRepo.insertAdminAction(tx, {
@@ -72,7 +71,7 @@ async function verifyPayment(orderId, admin) {
   return { order: await ordersRepo.findById(db, order.id), verified: true };
 }
 
-async function rejectPayment(orderId, admin) {
+async function rejectPayment(orderId, admin, reason = '') {
   const order = await findActiveOrder(orderId);
   if (!isSubmittedOrderStatus(order.status)) {
     throw new HttpError(400, 'Only submitted QR payments can be rejected.');
@@ -81,31 +80,38 @@ async function rejectPayment(orderId, admin) {
   const at = now();
 
   await db.tx(async (tx) => {
-    await ordersRepo.markFailed(tx, order.id, at);
+    await ordersRepo.markFailed(tx, order.id, reason || null, at);
     if (parsed?.tier === 'detail' && order.reading_id) {
       await readingsRepo.changeStatus(tx, order.reading_id, { from: DETAIL_TOBEPAID, to: DETAIL_UNPAID, at });
     }
     await auditLogsRepo.insertAdminAction(tx, {
       id: id('log'), admin, action: 'payment.reject', target: order.id,
-      meta: { productCode: order.product_code, amountCents: order.amount_cents },
+      meta: { productCode: order.product_code, amountCents: order.amount_cents, reason },
       at,
     });
   });
 
+  const message = [
+    `Your payment for order ${orderReference(order.id)} could not be verified.`,
+    reason ? `Reason: ${reason}` : '',
+    'Please check the payment details and try again.',
+  ].filter(Boolean).join(' ');
+  inBackground(emailCustomer(db, order.user_id, {
+    subject: 'We could not verify your Tarawing payment',
+    lines: [message],
+    path: order.reading_id ? `/readings/${order.reading_id}` : '/dashboard',
+  }));
   await notificationsRepo.insertNotification(db, {
     id: id('ntf'), userId: order.user_id, type: 'payment',
-    message: 'Your submitted payment could not be verified. Please check the payment details and try again.',
+    message,
     at,
   });
 }
 
 /** Takes the reading back to unpaid, unless another detail payment still covers it. */
-async function revokeDetailPayment(tx, order, category, at) {
+async function revokeDetailPayment(tx, order, at) {
   await readingsRepo.findByIdForUpdate(tx, order.reading_id);
   if (await ordersRepo.findPaid(tx, order.reading_id, order.product_code)) return;
-  if (await ordersRepo.findPaid(tx, order.reading_id, `deep_insights_${category}`)) {
-    throw new HttpError(400, 'Refund the Deep Insights order for this reading first.');
-  }
   await readingsRepo.changeStatus(tx, order.reading_id, { from: DETAIL_PAID, to: DETAIL_UNPAID, at });
 }
 
@@ -119,7 +125,7 @@ async function refundPayment(orderId, admin) {
     const { rowCount } = await ordersRepo.markRefunded(tx, order.id, at);
     if (!rowCount) throw new HttpError(400, 'Only paid orders can be refunded.');
     if (parsed?.tier === 'detail' && order.reading_id) {
-      await revokeDetailPayment(tx, order, parsed.category, at);
+      await revokeDetailPayment(tx, order, at);
     }
     await auditLogsRepo.insertAdminAction(tx, {
       id: id('log'), admin, action: 'payment.refund', target: order.id,
@@ -131,6 +137,12 @@ async function refundPayment(orderId, admin) {
       message: 'Your report payment was marked as refunded. That report no longer counts as paid.', at,
     });
   });
+
+  inBackground(emailCustomer(db, order.user_id, {
+    subject: 'Your Tarawing payment was marked as refunded',
+    lines: [`Order ${orderReference(order.id)} was marked as refunded. That report no longer counts as paid.`],
+    path: order.reading_id ? `/readings/${order.reading_id}` : '/dashboard',
+  }));
 
   return { order: await ordersRepo.findById(db, order.id), refunded: true };
 }

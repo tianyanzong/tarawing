@@ -1,0 +1,200 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+
+const USER = { id: 'usr_report', name: 'Reader', email: 'reader@tarawing.app', role: 'normal', createdAt: '2026-12-01T00:00:00.000Z' };
+const ADMIN = { id: 'adm_report', username: 'preview-admin', role: 'super', permissions: [], isSuper: true };
+const QR = 'data:image/png;base64,iVBORw0KGgo=';
+
+const json = (route: Route, data: unknown, status = 200) => route.fulfill({
+  status, contentType: 'application/json', body: JSON.stringify(status < 400 ? { data } : data),
+});
+
+const NO_DEEP = {
+  ordered: false, paid: false, ready: false, pending: false, submitted: false,
+  report: null, orderId: null, orderStatus: null, reference: null, reviewNote: null,
+};
+const view = (patch: Record<string, unknown> = {}) => ({
+  id: 'rd_report', type: 'holy_triangle', category: 'spreads', question: 'What now?', status: 'new',
+  createdAt: '2026-12-01T00:00:00.000Z', owned: true, resultBasic: { deck: 'tarot', cards: [] },
+  simpleReport: null, detailedUnlocked: false, detailedReport: null, deepInsights: NO_DEEP,
+  pricing: { deepInsightsCents: 599 }, ...patch,
+});
+
+async function mockReading(page: Page, current: () => unknown) {
+  await page.route('**/api/readings/rd_report', (route) => json(route, current()));
+  await page.route('**/api/settings', (route) => json(route, { donationEnabled: true, donationMessage: 'Chip in if this helped.' }));
+  await page.route('**/api/payment-methods', (route) => json(route, [{ id: 'pm_1', name: 'PayID', qrImage: QR, order: 0 }]));
+}
+
+async function signedIn(page: Page) {
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_token', 'preview-user-token'));
+  await page.route('**/api/auth/me', (route) => json(route, USER));
+}
+
+test('the free report appears without being asked for', async ({ page }) => {
+  let asked = 0;
+  await mockReading(page, () => view());
+  await page.route('**/api/readings/rd_report/simple-report', (route) => {
+    asked += 1;
+    return json(route, { simpleReport: 'THE BIG PICTURE\nShown straight away.', saved: false });
+  });
+
+  await page.goto('/readings/rd_report');
+
+  await expect(page.getByText('Shown straight away.')).toBeVisible();
+  await expect(page.getByText(/read the detailed report free of charge/)).toBeVisible();
+  expect(asked).toBe(1);
+});
+
+test('the detailed report is free and asks for a donation beside it', async ({ page }) => {
+  let opened = false;
+  const current = () => view({
+    simpleReport: 'Simple.',
+    ...(opened ? { status: 'detail_unpaid', detailedUnlocked: true, detailedReport: 'The whole detailed report.' } : {}),
+  });
+  await signedIn(page);
+  await mockReading(page, current);
+  await page.route('**/api/readings/rd_report/detail', (route) => { opened = true; return json(route, current()); });
+
+  await page.goto('/readings/rd_report');
+  await page.getByRole('button', { name: 'View Detailed Report (free)' }).click();
+
+  await expect(page.getByText('The whole detailed report.')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('Chip in if this helped.')).toBeVisible();
+  await page.getByRole('button', { name: 'Make a donation' }).click();
+  await expect(page.getByAltText('PayID QR code')).toBeVisible();
+});
+
+test('Deep Insights is bought once, with a reference to write on the payment', async ({ page }) => {
+  let sent: unknown;
+  let submitted = false;
+  await signedIn(page);
+  await mockReading(page, () => view({
+    simpleReport: 'Simple.',
+    deepInsights: submitted
+      ? { ...NO_DEEP, ordered: true, submitted: true, orderStatus: 'deep_insights_tobepaid', reference: 'TW-AB12CD34' }
+      : NO_DEEP,
+  }));
+  await page.route('**/api/orders', (route) => json(route, { id: 'ord_1', amountCents: 599, reference: 'TW-AB12CD34' }));
+  await page.route('**/api/orders/ord_1/submit-payment', (route) => {
+    sent = route.request().postDataJSON();
+    submitted = true;
+    return json(route, { id: 'ord_1' });
+  });
+
+  await page.goto('/readings/rd_report');
+  await page.getByRole('button', { name: 'Get Deep Insights Report ($5.99)' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('TW-AB12CD34')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /Skip/ })).toHaveCount(0);
+  await dialog.getByLabel(/transaction number/).fill('BANK-42');
+  await dialog.getByRole('button', { name: /submit/ }).click();
+
+  await expect(page.getByText(/Payment submitted for order TW-AB12CD34/)).toBeVisible();
+  expect(sent).toEqual({ paymentMethodId: 'pm_1', paymentReference: 'BANK-42' });
+});
+
+test('a rejected payment says why', async ({ page }) => {
+  await signedIn(page);
+  await mockReading(page, () => view({
+    simpleReport: 'Simple.',
+    deepInsights: { ...NO_DEEP, ordered: true, orderStatus: 'failed', reference: 'TW-AB12CD34', reviewNote: 'Amount did not match' },
+  }));
+  await page.goto('/readings/rd_report');
+  await expect(page.getByText(/TW-AB12CD34\. Reason: Amount did not match\./)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Submit payment again ($5.99)' })).toBeVisible();
+});
+
+test('a reading can be deleted from the dashboard after confirming, and messages are shown', async ({ page }) => {
+  let deleted = 0;
+  await signedIn(page);
+  await page.route(/\/api\/readings(\?.*)?$/, (route) => json(route, {
+    items: [{ id: 'rd_report', type: 'holy_triangle', category: 'spreads', question: 'Mine', status: 'detail_unpaid', createdAt: '2026-12-01T00:00:00.000Z' }],
+    nextCursor: null,
+  }));
+  await page.route('**/api/readings/rd_report', (route) => { deleted += 1; return json(route, { deleted: true }); });
+  await page.route('**/api/notifications', (route) => json(route, [
+    { id: 'ntf_1', userId: USER.id, type: 'payment', message: 'Your payment could not be verified.', isRead: false, createdAt: '2026-12-01T00:00:00.000Z' },
+  ]));
+
+  await page.goto('/dashboard');
+  await expect(page.getByText('Your payment could not be verified.')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Holy Triangle' })).toBeVisible();
+
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: 'Delete' }).click();
+  expect(deleted).toBe(0);
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('cell', { name: 'Mine' })).toHaveCount(0);
+  expect(deleted).toBe(1);
+});
+
+async function adminSession(page: Page) {
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_token', 'preview-admin-token'));
+  await page.route('**/api/admin/me', (route) => json(route, ADMIN));
+}
+
+test('a price is saved as it was typed', async ({ page }) => {
+  let saved: any;
+  const settings = {
+    siteName: 'Tarawing', tagline: '', donationEnabled: false, donationMessage: '', supportEmail: 'a@example.test',
+    requireEmailVerification: false,
+    pricing: { tarot: { detail: 299, deepInsights: 499 }, astrology: { detail: 599, deepInsights: 999 }, spreads: { detail: 399, deepInsights: 599 } },
+    aiMechanism: { autoGenerateOnPayment: true, endpoints: [] }, paymentMethods: [],
+    smtp: { enabled: false, host: '', port: 587, secure: false, username: '', fromName: 'T', fromEmail: '', replyTo: '', publicSiteUrl: 'http://localhost:3300' },
+    emailTemplates: [], pdfTemplates: [], freeformTemplates: [],
+  };
+  await adminSession(page);
+  await page.route('**/api/admin/settings', (route) => {
+    if (route.request().method() !== 'PUT') return json(route, settings);
+    saved = route.request().postDataJSON();
+    return json(route, { settings: saved });
+  });
+
+  await page.goto('/admin/settings');
+  await page.getByRole('button', { name: 'Report pricing' }).click();
+  const price = page.getByLabel('Tarot Deep Insights price');
+  await price.click();
+  await price.press('Control+a');
+  await price.pressSequentially('12.50');
+  await expect(price).toHaveValue('12.50');
+  await price.press('Control+a');
+  await price.press('Backspace');
+  await price.pressSequentially('3.99');
+  await expect(price).toHaveValue('3.99');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+
+  await expect(page.getByText('Saved.')).toBeVisible();
+  expect(saved.pricing.tarot).toEqual({ detail: 299, deepInsights: 399 });
+});
+
+test('Deep Insights are drafted, then published only after confirming', async ({ page }) => {
+  const calls: string[] = [];
+  const reading = {
+    id: 'rd_report', userId: USER.id, userEmail: USER.email, type: 'tarot', question: null, status: 'detail_unpaid',
+    createdAt: '2026-12-01T00:00:00.000Z', resultBasic: {}, simpleReport: null, detailedReport: null,
+    deepInsightsReport: null, deepInsightsDraft: 'A draft from the AI.', aiPrompt: 'Prompt', adminNotes: null,
+  };
+  await adminSession(page);
+  await page.route(/\/api\/admin\/readings(?:\?.*)?$/, (route) => json(route, { items: [reading], nextCursor: null }));
+  await page.route('**/api/admin/readings/rd_report', (route) => json(route, reading));
+  await page.route('**/api/admin/readings/rd_report/deep-insights/*', (route) => {
+    calls.push(route.request().url().split('/').pop()!);
+    return json(route, { ok: true });
+  });
+
+  await page.goto('/admin/readings?id=rd_report');
+  await expect(page.getByLabel(/Report text/)).toHaveValue('A draft from the AI.');
+  await expect(page.getByText(/the customer cannot see anything here/)).toBeVisible();
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByText('Draft saved.', { exact: false })).toBeVisible();
+
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: 'Publish to customer' }).click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Publish to customer' }).click();
+  await expect(page.getByText('Published.', { exact: true })).toBeVisible();
+  expect(calls).toEqual(['save-draft', 'save-manual']);
+});

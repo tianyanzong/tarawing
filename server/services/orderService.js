@@ -5,12 +5,11 @@ const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const { listUserOrders } = require('../repositories/lists');
 const { categoryOf } = require('../data/categories');
+const { crisisSupport } = require('../domain/safety/crisis');
 const { HttpError } = require('../utils/http');
 const { getPaymentMethodById, parseProductCode, resolvePriceCents } = require('./paymentService');
-const {
-  DETAIL_TOBEPAID, canGenerateDeepInsights, isSubmittedOrderStatus, verificationStatusForTier,
-} = require('./reportFlowService');
-const { detailedReportBundleFor } = require('./reportService');
+const { emailAdmin, inBackground } = require('./paymentNoticeService');
+const { isSubmittedOrderStatus, orderReference, verificationStatusForTier } = require('./reportFlowService');
 const { claimReading } = require('./readingService');
 
 const listOrders = (userId, { limit, cursor }) => listUserOrders(db, userId, limit, cursor);
@@ -26,24 +25,39 @@ async function createOrder({ readingId, tier }, userId) {
   const reading = await claimReading(readingId, userId);
   const category = categoryOf(reading.type);
   if (!category) throw new HttpError(400, 'This reading type has no purchasable reports.');
-  if (tier === 'deep_insights' && !canGenerateDeepInsights(reading.status)) {
-    throw new HttpError(400, 'Unlock the detailed report before ordering Deep Insights.');
-  }
+  const support = crisisSupport(reading.question);
+  if (support) throw new HttpError(422, support, { code: 'SUPPORT' });
   const productCode = `${tier}_${category}`;
-  const existing = await ordersRepo.findOpen(db, reading.id, productCode);
-  if (existing) return { created: false, order: { ...existing, tier, category, reused: true } };
+  if (await ordersRepo.findPaid(db, reading.id, productCode)) {
+    throw new HttpError(400, 'This report is already paid for.');
+  }
 
   const amountCents = await resolvePriceCents(db, category, tier);
+  const existing = await ordersRepo.findOpen(db, reading.id, productCode);
+  if (existing) {
+    // Until the customer says they paid, the order costs what is asked now.
+    if (!isSubmittedOrderStatus(existing.status)) {
+      await ordersRepo.reprice(db, existing.id, amountCents, now());
+      existing.amount_cents = amountCents;
+    }
+    return {
+      created: false,
+      order: { ...existing, tier, category, reference: orderReference(existing.id), reused: true },
+    };
+  }
+
   const orderId = id('ord');
   await ordersRepo.insertPending(db, { id: orderId, userId, readingId, productCode, amountCents, at: now() });
   return {
     created: true,
-    order: { id: orderId, amountCents, currency: 'USD', status: 'pending', tier, category },
+    order: {
+      id: orderId, amountCents, currency: 'USD', status: 'pending', tier, category, reference: orderReference(orderId),
+    },
   };
 }
 
 /** Records that the customer says they paid; an admin still has to verify it. */
-async function submitPayment(orderId, userId, paymentMethodId) {
+async function submitPayment(orderId, userId, { paymentMethodId, paymentReference }) {
   const order = await getOrder(orderId, userId);
   if (order.status === 'paid') throw new HttpError(400, 'This payment is already verified.');
   if (isSubmittedOrderStatus(order.status)) return { ...order, alreadySubmitted: true };
@@ -53,34 +67,35 @@ async function submitPayment(orderId, userId, paymentMethodId) {
 
   const parsed = parseProductCode(order.product_code);
   if (!parsed) throw new HttpError(400, 'Unsupported order product.');
+  if (parsed.tier === 'detail') throw new HttpError(400, 'Detailed reports are now free: open yours without paying.');
   const method = await getPaymentMethodById(db, paymentMethodId);
   if (!method) throw new HttpError(400, 'Select an enabled payment method with a QR code.');
 
-  if (order.reading_id) {
-    const reading = await readingsRepo.findStatusById(db, order.reading_id);
-    if (!reading) throw new HttpError(400, 'The reading for this order no longer exists.');
-    if (parsed.tier === 'deep_insights' && !canGenerateDeepInsights(reading.status)) {
-      throw new HttpError(400, 'Deep Insights requires a verified detailed-report payment.');
-    }
+  if (!order.reading_id || !(await readingsRepo.findStatusById(db, order.reading_id))) {
+    throw new HttpError(400, 'The reading for this order no longer exists.');
   }
 
   const status = verificationStatusForTier(parsed.tier);
   const at = now();
   await db.tx(async (tx) => {
-    await ordersRepo.markSubmitted(tx, order.id, { status, channel: `qr:${method.id}`, at });
-
-    if (order.reading_id && parsed.tier === 'detail') {
-      const reading = await readingsRepo.findById(tx, order.reading_id);
-      await readingsRepo.saveDetailedReport(tx, order.reading_id, {
-        status: DETAIL_TOBEPAID, ...detailedReportBundleFor(reading), at,
-      });
-    }
+    await ordersRepo.markSubmitted(tx, order.id, {
+      status, channel: `qr:${method.id}`, methodName: method.name, reference: paymentReference || null, at,
+    });
 
     await notificationsRepo.insertNotification(tx, {
       id: id('ntf'), userId, type: 'payment',
       message: 'Your payment was submitted and is waiting for admin verification.', at,
     });
   });
+
+  inBackground(emailAdmin(db, {
+    subject: `Payment to verify: ${orderReference(order.id)}`,
+    lines: [
+      `Order ${orderReference(order.id)} for $${(order.amount_cents / 100).toFixed(2)} was submitted via ${method.name}.`,
+      paymentReference ? `Customer's payment reference: ${paymentReference}` : 'The customer gave no payment reference.',
+    ],
+    path: '/admin/orders',
+  }));
 
   const updated = await ordersRepo.findById(db, order.id);
   return { ...updated, paymentMethod: method.name };

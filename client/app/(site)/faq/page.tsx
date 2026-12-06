@@ -7,9 +7,13 @@ export default function FaqPage() {
   const [faqs, setFaqs] = useState<FaqItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [supportEmail, setSupportEmail] = useState('');
 
   useEffect(() => {
     api.get<FaqItem[]>('/api/faq').then(setFaqs).catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load the FAQ.'));
+    api.get<{ supportEmail?: string }>('/api/settings')
+      .then((settings) => setSupportEmail(settings?.supportEmail ?? ''))
+      .catch(() => setSupportEmail(''));
   }, []);
 
   return (
@@ -33,6 +37,11 @@ export default function FaqPage() {
           );
         })}
       </div>
+      {supportEmail && (
+        <p className="form-note" style={{ marginTop: 24 }}>
+          Contact us: <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
+        </p>
+      )}
     </div>
   );
 }

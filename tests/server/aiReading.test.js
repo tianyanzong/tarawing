@@ -104,7 +104,7 @@ test('builds Anthropic and custom OpenAI-compatible requests', () => {
       baseUrl: 'https://api.anthropic.com',
       model: 'claude-test',
     }),
-    'Prompt',
+    PROMPT,
     'sk-anthropic',
   );
   const custom = buildProviderRequest(
@@ -113,7 +113,7 @@ test('builds Anthropic and custom OpenAI-compatible requests', () => {
       baseUrl: 'https://ai.example.com/v1',
       model: 'custom-model',
     }),
-    'Prompt',
+    PROMPT,
     'sk-custom',
   );
 
@@ -142,32 +142,16 @@ test('returns a redacted aggregate error when every provider fails', async () =>
   assert.equal(result.error.includes('sk-test-secret'), false);
 });
 
-test('uses an explicit stored prompt instead of rebuilding it from reading data', async () => {
-  let requestBody;
-  const result = await generateAiReading(
-    {
-      type: 'tarot',
-      question: 'Original question',
-      cards: [],
-      prompt: 'Use this stored admin prompt verbatim.',
-    },
-    {
-      fetchImpl: async (_url, options) => {
-        requestBody = JSON.parse(options.body);
-        return new Response(JSON.stringify({
-          choices: [{ message: { content: 'Prompt-specific answer' } }],
-        }), { status: 200 });
-      },
-      logger: silentLogger,
-      loadEndpoints: async () => [endpoint({ id: 'prompt-provider' })],
-    },
-  );
-
-  assert.equal(result.ok, true);
-  assert.equal(requestBody.messages[0].content, 'Use this stored admin prompt verbatim.');
+test('sends the rules apart from the reading data', () => {
+  const openai = buildProviderRequest(endpoint({ adapter: 'openai' }), { system: 'Rules', user: 'Data' }, 'sk');
+  assert.deepEqual(openai.body.messages, [{ role: 'system', content: 'Rules' }, { role: 'user', content: 'Data' }]);
+  const anthropic = buildProviderRequest(endpoint({ adapter: 'anthropic' }), { system: 'Rules', user: 'Data' }, 'sk');
+  assert.equal(anthropic.body.system, 'Rules');
+  assert.deepEqual(anthropic.body.messages, [{ role: 'user', content: 'Data' }]);
 });
 
 const reply = (body) => new Response(JSON.stringify(body), { status: 200 });
+const PROMPT = { system: 'Rules', user: 'Data' };
 const BACKUP = 'https://backup.example.com';
 const TRUNCATED = [
   ['anthropic', { content: [{ type: 'text', text: 'Cut off mid' }], stop_reason: 'max_tokens' }],
@@ -226,7 +210,33 @@ test('gives up on a provider that does not answer in time and tries the next', a
 
 test('allows enough output for a 900-word report', () => {
   for (const adapter of ['anthropic', 'openai']) {
-    const request = buildProviderRequest(endpoint({ adapter }), 'Prompt', 'sk');
+    const request = buildProviderRequest(endpoint({ adapter }), PROMPT, 'sk');
     assert.equal(request.body.max_tokens, 4000);
   }
+});
+
+const REFUSED = [
+  ['anthropic', { content: [{ type: 'text', text: 'I will not write this.' }], stop_reason: 'refusal' }],
+  ['openai', { choices: [{ message: { content: 'Half of it' }, finish_reason: 'content_filter' }] }],
+];
+
+for (const [adapter, refused] of REFUSED) {
+  test(`${adapter}: a refused or filtered reply is not accepted`, async () => {
+    const result = await generateAiReading(PROMPT, {
+      fetchImpl: async () => reply(refused),
+      logger: silentLogger,
+      loadEndpoints: async () => [endpoint({ adapter })],
+    });
+    assert.equal(result.ok, false);
+  });
+}
+
+test('a reply the review turns down goes to the next provider', async () => {
+  const result = await generateAiReading(PROMPT, {
+    fetchImpl: async (url) => reply({ choices: [{ message: { content: url.startsWith(BACKUP) ? 'Good' : 'Bad' } }] }),
+    logger: silentLogger,
+    review: (text) => (text === 'Good' ? { ok: true, text } : { ok: false, reason: 'Too short.' }),
+    loadEndpoints: async () => [endpoint({ id: 'a', order: 0 }), endpoint({ id: 'b', baseUrl: BACKUP, order: 1 })],
+  });
+  assert.equal(result.providerId, 'b');
 });

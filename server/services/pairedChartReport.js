@@ -1,6 +1,6 @@
 'use strict';
 // Report content for the readings that compare two skies: transits and synastry.
-const { ASPECT_NOTES, POINT_THEMES } = require('../data/chartThemes');
+const { ASPECT_NOTES, POINT_THEMES, POINT_TOPICS } = require('../data/chartThemes');
 const { chartDataLines, planetLine } = require('./chartText');
 
 const PAIRED_TYPES = new Set(['astrology_transit', 'astrology_synastry']);
@@ -8,10 +8,14 @@ const DETAIL_ASPECTS = 8;
 // Whose house placements are worth spelling out between two people.
 const PERSONAL_BODIES = new Set(['Sun', 'Moon', 'Venus', 'Mars']);
 
+// A person who gave no name is stored as "You".
+const whose = (name) => (name === 'You' ? 'Your' : `${name}'s`);
+const within = (name) => (name === 'You' ? 'your' : `${name}'s`);
+
 function aspectPhrase(result, { a, b, type }) {
   return result.kind === 'transit'
     ? `Transiting ${a} ${type} natal ${b}`
-    : `${result.first.name}'s ${a} ${type} ${result.second.name}'s ${b}`;
+    : `${whose(result.first.name)} ${a} ${type} ${within(result.second.name)} ${b}`;
 }
 
 const aspectWithOrb = (result, aspect) => `${aspectPhrase(result, aspect)} (orb ${aspect.orb}°)`;
@@ -28,11 +32,11 @@ function pairedDataLines(result) {
   }
   const { first, second, overlays } = result;
   const placements = (entries, guest, host) => (entries || []).map(
-    (entry) => `- ${guest.name}'s ${entry.body} falls in ${host.name}'s house ${entry.house}.`,
+    (entry) => `- ${whose(guest.name)} ${entry.body} falls in ${within(host.name)} house ${entry.house}.`,
   );
   return [
-    `${first.name}'s chart:`, ...chartDataLines(first.chart),
-    `${second.name}'s chart:`, ...chartDataLines(second.chart),
+    `${whose(first.name)} chart:`, ...chartDataLines(first.chart),
+    `${whose(second.name)} chart:`, ...chartDataLines(second.chart),
     'Aspects between the charts:', ...aspects,
     'House placements:',
     ...placements(overlays.firstInSecond, first, second),
@@ -41,20 +45,27 @@ function pairedDataLines(result) {
   ];
 }
 
+function concern(result, { a, b }) {
+  if (result.kind === 'transit') return `It concerns ${POINT_THEMES[a] || a} and ${POINT_THEMES[b] || b}.`;
+  return `It links ${within(result.first.name)} ${POINT_TOPICS[a] || a} with ${within(result.second.name)} ${POINT_TOPICS[b] || b}.`;
+}
+
+/** The free report: the main contact, the three closest, and what limits them. */
 function pairedSummaryLines(result) {
-  if (!result.aspects.length) {
-    return [result.kind === 'transit'
-      ? 'No close transits stand out on this date.'
-      : 'No close aspects connect these two charts.'];
-  }
-  return result.aspects.slice(0, 3).map(
-    (aspect) => `${aspectPhrase(result, aspect)} — ${ASPECT_NOTES[aspect.type]}.`,
+  const closest = result.aspects.slice(0, 3).map(
+    (aspect) => `${aspectPhrase(result, aspect)} — ${ASPECT_NOTES[aspect.type]}. ${concern(result, aspect)}`,
   );
+  return [
+    'THE BIG PICTURE',
+    pairedAnalysis(result).central,
+    ...(closest.length ? ['', 'CLOSEST CONTACTS', ...closest] : []),
+    ...(result.caveats?.length ? ['', 'WHAT LIMITS THIS READING', ...result.caveats] : []),
+  ];
 }
 
 function aspectLines(result) {
   return result.aspects.slice(0, DETAIL_ASPECTS).map((aspect) => (
-    `${aspectWithOrb(result, aspect)} — ${ASPECT_NOTES[aspect.type]}. It concerns ${POINT_THEMES[aspect.a] || aspect.a} and ${POINT_THEMES[aspect.b] || aspect.b}.`
+    `${aspectWithOrb(result, aspect)} — ${ASPECT_NOTES[aspect.type]}. ${concern(result, aspect)}`
   ));
 }
 
@@ -77,7 +88,7 @@ function synastryAnalysis(result) {
   const placements = [[overlays.firstInSecond, first, second], [overlays.secondInFirst, second, first]]
     .flatMap(([entries, guest, host]) => (entries || [])
       .filter((entry) => PERSONAL_BODIES.has(entry.body))
-      .map((entry) => `${guest.name}'s ${entry.body} falls in ${host.name}'s house ${entry.house}.`));
+      .map((entry) => `${whose(guest.name)} ${entry.body} falls in ${within(host.name)} house ${entry.house}.`));
   const [tightest] = result.aspects;
   return {
     heading: 'SYNASTRY GUIDANCE',

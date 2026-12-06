@@ -18,8 +18,13 @@ export function useCardArt(card: Card): CardArt {
   const [, setArrivals] = useState(0);
 
   useEffect(() => {
-    if (!deck || deckArt.peek(deck)) return undefined;
+    if (!deck) return undefined;
     let active = true;
+    // The manifest may have arrived between the render and this effect.
+    if (deckArt.peek(deck)) {
+      queueMicrotask(() => { if (active) setArrivals((count) => count + 1); });
+      return () => { active = false; };
+    }
     deckArt.load(deck).then(
       () => { if (active) setArrivals((count) => count + 1); },
       () => { if (active) setFailed(true); },

@@ -1,16 +1,20 @@
 'use strict';
+// Deep Insights are written into a draft. Only an admin publishing it shows the
+// text to the customer.
 const { db, id, now } = require('../db');
 const notificationsRepo = require('../repositories/notifications');
 const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const { categoryOf } = require('../data/categories');
+const { crisisSupport } = require('../domain/safety/crisis');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { generateAiReading } = require('./aiReading');
+const { recordAuditEvent } = require('./auditService');
+const { buildDeepInsightsPrompt, reviewAiReport } = require('./deepInsightsPrompt');
 const { getAiEndpoints, getAiMechanismSettings } = require('./paymentService');
-const { canGenerateDeepInsights } = require('./reportFlowService');
+const { emailAdmin, inBackground } = require('./paymentNoticeService');
 const { notifyReportReady } = require('./reportNotificationService');
-const { buildDetailedAiPrompt } = require('./reportService');
 
 async function hasPaidDeepInsightsOrder(database, reading) {
   const category = categoryOf(reading.type);
@@ -18,37 +22,46 @@ async function hasPaidDeepInsightsOrder(database, reading) {
   return !!(await ordersRepo.findPaid(database, reading.id, `deep_insights_${category}`));
 }
 
-/** Runs the configured AI providers, backfilling the stored prompt first. */
+/**
+ * Runs the configured AI providers on a prompt built now, so that rule changes
+ * reach readings made before them. Failures are recorded for Admin > Monitor.
+ */
 async function generateWithAi(database, reading) {
-  const basic = reading.result_basic;
-  let aiPrompt = reading.ai_prompt;
-  if (!aiPrompt && reading.detailed_report) {
-    aiPrompt = buildDetailedAiPrompt(reading, reading.detailed_report);
-    await readingsRepo.saveAiPromptIfMissing(database, reading.id, aiPrompt, now());
+  const generated = crisisSupport(reading.question)
+    ? { ok: false, error: 'This question needs a person, not an automatic report. Write the reply by hand.' }
+    : await generateAiReading(buildDeepInsightsPrompt(reading), {
+      loadEndpoints: () => getAiEndpoints(database),
+      review: reviewAiReport,
+    });
+  if (!generated.ok) {
+    await recordAuditEvent(database, {
+      eventType: 'ai.generation.error',
+      message: generated.error,
+      level: 'error',
+      target: reading.id,
+      metadata: { readingId: reading.id },
+    }).catch((err) => logger.error('Could not persist AI error log', { err }));
   }
-  return generateAiReading(
-    {
-      type: reading.type,
-      question: reading.question,
-      cards: basic?.cards,
-      chart: reading.type.startsWith('astrology_') ? basic : null,
-      prompt: aiPrompt,
-    },
-    { loadEndpoints: () => getAiEndpoints(database) },
-  );
+  return generated;
 }
 
-/** After a verified payment: generate now, or leave the order in the admin queue. */
+const adminNotice = (database, subject, line) => inBackground(emailAdmin(database, {
+  subject, lines: [line], path: '/admin/deep-insights',
+}));
+
+/** After a verified payment: draft now, or leave the order in the admin queue. */
 async function finishDeepInsightsPayment(order, userId, database = db) {
   const reading = await readingsRepo.findById(database, order.reading_id);
   if (!reading) return { status: 'missing_reading' };
   const ai = await getAiMechanismSettings(database);
-  const notify = (message) => notificationsRepo.insertNotification(database, {
-    id: id('ntf'), userId, type: 'payment', message, at: now(),
+  await notificationsRepo.insertNotification(database, {
+    id: id('ntf'), userId, type: 'payment',
+    message: 'Your payment was verified. Your Deep Insights report is being prepared.',
+    at: now(),
   });
 
   if (!ai.autoGenerateOnPayment) {
-    await notify('Your payment was verified. Your Deep Insights report is queued for preparation.');
+    adminNotice(database, 'A Deep Insights report is waiting to be written', `Reading ${reading.id} (${reading.type}).`);
     return { status: 'queued' };
   }
 
@@ -58,15 +71,15 @@ async function finishDeepInsightsPayment(order, userId, database = db) {
       readingId: order.reading_id,
       error: generated.error,
     });
-    await notify('Your payment was verified. Your Deep Insights report is being prepared and will be ready soon.');
+    adminNotice(database, 'Automatic Deep Insights failed', `Reading ${reading.id}: ${generated.error}`);
     return { status: 'queued', error: generated.error };
   }
 
   // Generation runs in the background, so an admin may have written one meanwhile.
-  const saved = await readingsRepo.saveDeepInsightsIfMissing(database, order.reading_id, generated.text, now());
+  const saved = await readingsRepo.saveDraftIfMissing(database, order.reading_id, generated.text, now());
   if (!saved.rowCount) return { status: 'superseded' };
-  await notifyReportReady(database, order.reading_id, userId, 'deep_insights');
-  return { status: 'ready', provider: generated.providerName };
+  adminNotice(database, 'A Deep Insights draft is ready to review', `Reading ${reading.id} (${reading.type}).`);
+  return { status: 'draft', provider: generated.providerName };
 }
 
 async function listQueue() {
@@ -74,31 +87,35 @@ async function listQueue() {
   return rows.map((row) => ({ ...row, category: categoryOf(row.type) }));
 }
 
-async function assertPaidFor(reading, message) {
-  if (!canGenerateDeepInsights(reading.status) || !(await hasPaidDeepInsightsOrder(db, reading))) {
-    throw new HttpError(402, message);
-  }
+async function paidReading(readingId, message) {
+  const reading = await readingsRepo.findById(db, readingId);
+  if (!reading) throw new HttpError(404, 'Reading not found.');
+  if (!(await hasPaidDeepInsightsOrder(db, reading))) throw new HttpError(402, message);
+  return reading;
 }
 
 async function generateForAdmin(readingId) {
-  const reading = await readingsRepo.findById(db, readingId);
-  if (!reading) throw new HttpError(404, 'Reading not found.');
-  await assertPaidFor(reading, 'A verified Deep Insights payment is required before generation.');
+  const reading = await paidReading(readingId, 'A verified Deep Insights payment is required before generation.');
   const generated = await generateWithAi(db, reading);
   if (!generated.ok) throw new HttpError(502, generated.error);
-  await readingsRepo.saveDeepInsights(db, reading.id, generated.text, now());
-  await notifyReportReady(db, reading.id, reading.user_id, 'deep_insights');
+  await readingsRepo.saveDeepInsightsDraft(db, reading.id, generated.text, now());
   return generated.text;
 }
 
-async function saveManualReport(readingId, text) {
-  const reading = await readingsRepo.findOwnerAndStatusById(db, readingId);
-  if (!reading) throw new HttpError(404, 'Reading not found.');
-  await assertPaidFor(reading, 'A verified Deep Insights payment is required before saving the report.');
+async function saveDraft(readingId, text) {
+  const reading = await paidReading(readingId, 'A verified Deep Insights payment is required before saving a draft.');
+  await readingsRepo.saveDeepInsightsDraft(db, reading.id, text, now());
+}
+
+/** Shows `text` to the customer. Only the first publication announces it. */
+async function publishReport(readingId, text) {
+  const reading = await paidReading(readingId, 'A verified Deep Insights payment is required before saving the report.');
   await readingsRepo.saveDeepInsights(db, reading.id, text, now());
-  await notifyReportReady(db, reading.id, reading.user_id, 'deep_insights');
+  if (!reading.deep_insights_report) {
+    await notifyReportReady(db, reading.id, reading.user_id, 'deep_insights');
+  }
 }
 
 module.exports = {
-  finishDeepInsightsPayment, generateForAdmin, hasPaidDeepInsightsOrder, listQueue, saveManualReport,
+  finishDeepInsightsPayment, generateForAdmin, hasPaidDeepInsightsOrder, listQueue, publishReport, saveDraft,
 };

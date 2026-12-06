@@ -28,7 +28,7 @@ router.get('/api/orders/:id', requireActive, ah(async (req, res) => {
 }));
 
 router.post('/api/orders/:id/submit-payment', requireActive, validate(S.submitPayment), ah(async (req, res) => {
-  res.json({ data: await orders.submitPayment(req.params.id, req.user.id, req.body.paymentMethodId) });
+  res.json({ data: await orders.submitPayment(req.params.id, req.user.id, req.body) });
 }));
 
 router.post('/api/payments/notify/:channel', ah(async (req, res) => {

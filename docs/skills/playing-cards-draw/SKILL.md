@@ -43,9 +43,9 @@ Question: "How will the new budget go?"
 
 | Position | Card | Reads as |
 |---|---|---|
-| Draw | 9 of Diamonds | Points to a wish nearing fulfillment in money and material matters. |
+| Draw | 9 of Diamonds | A welcome surprise or gain in money matters. |
 
-**Reading:** Diamonds put this squarely in money matters and the nine says a wish is close. Progress toward the goal looks near, so check the figures once more before relaxing. This is reflection, not financial advice.
+**Reading:** Diamonds put this squarely in money matters and this nine brings a welcome surprise or gain. The budget may go better than feared, so check the figures before counting on it. This is reflection, not financial advice.
 
 ## Reports
 

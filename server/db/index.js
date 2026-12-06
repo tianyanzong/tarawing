@@ -167,6 +167,8 @@ async function initSchema(database = db) {
     updated_at            TEXT NOT NULL
   )`);
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS ai_prompt TEXT');
+  // Deep Insights written but not yet published to the customer.
+  await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS deep_insights_draft TEXT');
   await database.run(`CREATE INDEX IF NOT EXISTS idx_readings_user ON readings(user_id)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_readings_type ON readings(type)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_readings_share_key ON readings(share_key)`);
@@ -188,6 +190,10 @@ async function initSchema(database = db) {
     created_at     TEXT NOT NULL,
     updated_at     TEXT NOT NULL
   )`);
+  // What an admin needs to match a payment, and why one was turned down.
+  for (const column of ['payment_reference', 'payment_method_name', 'submitted_at', 'review_note']) {
+    await database.run(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS ${column} TEXT`);
+  }
   await database.run(`CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_orders_user_page ON orders(user_id,created_at DESC,id DESC)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_orders_page ON orders(deleted,created_at DESC,id DESC)`);
@@ -394,6 +400,7 @@ async function seedSettings(database = db) {
       endpoints: Array.isArray(value.aiMechanism?.endpoints) ? value.aiMechanism.endpoints : [],
     };
     value.paymentMethods = Array.isArray(value.paymentMethods) ? value.paymentMethods : [];
+    if (value.supportEmail === 'support@tarawing.app') value.supportEmail = 'support@tarawing.com';
     if (value.pricing) value.pricing = { ...NEW_CATEGORY_PRICES, ...value.pricing };
     const seedTimestamp = now();
     if (value.templateSeedVersion !== TEMPLATE_SEED_VERSION) {
@@ -438,7 +445,7 @@ async function seedSettings(database = db) {
       tagline: 'Read the Cosmos. Find Your Path.',
       donationEnabled: true,
       donationMessage: 'If this reading resonated with you, Tarawing runs on free will and free coffee. Any support keeps the lights (and the stars) on.',
-      supportEmail: 'support@tarawing.app',
+      supportEmail: 'support@tarawing.com',
       requireEmailVerification: false,
       // Per-category pricing (cents) for the two paid report tiers.
       // Categories: tarot (single draws), astrology (natal chart + seven
@@ -494,7 +501,14 @@ async function normalizeBrandText(database = db) {
   }
 }
 
+// Replaces the first-release pricing answer, only while it is still the untouched seed text.
+async function updateLegacyFaq(database = db) {
+  const old = 'Basic readings (Holy Triangle spread, single-card draws, Sun-sign summaries) are free. Detailed interpretations, deeper spreads, and full natal chart reports are unlocked through affordable one-time purchases.';
+  const next = FAQ_SEED.find((f) => f.q === 'Is Tarawing free?');
+  await database.run('UPDATE faq SET answer=$1 WHERE question=$2 AND answer=$3', [next.a, next.q, old]);
+}
+
 module.exports = {
-  db, closeDb, dropAll, initSchema, ensureSuperAdmin, seedDemoData, seedFaq,
+  updateLegacyFaq, db, closeDb, dropAll, initSchema, ensureSuperAdmin, seedDemoData, seedFaq,
   seedArticles, seedSettings, normalizeBrandText, id, now,
 };

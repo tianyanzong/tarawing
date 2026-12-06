@@ -122,21 +122,18 @@ export interface DeepInsightsState {
   report: string | null;
   orderId: string | null;
   orderStatus: string | null;
+  /** The short code the customer writes on the payment. */
+  reference: string | null;
+  /** Why an admin turned the payment down. */
+  reviewNote: string | null;
 }
 
 export interface ReadingPricing {
-  detailCents: number;
   deepInsightsCents: number;
 }
 
-export interface DetailPaymentState {
-  orderId: string | null;
-  orderStatus: string | null;
-  amountCents: number | null;
-}
-
 /** The full shape returned by GET /api/readings/:id — drives the whole
- * free-report -> paid-detail -> paid-deep-insights UI pipeline. */
+ * free reports -> paid Deep Insights UI. */
 export interface ReadingView {
   id: string;
   type: ReadingType;
@@ -150,7 +147,6 @@ export interface ReadingView {
   detailedUnlocked: boolean;
   detailedPaid: boolean;
   detailedReport: string | null;
-  detailPayment: DetailPaymentState;
   deepInsights: DeepInsightsState;
   pricing: ReadingPricing | null;
 }
@@ -211,6 +207,10 @@ export interface Order {
   channel: string | null;
   status: string;
   userEmail?: string | null;
+  paymentReference?: string | null;
+  paymentMethodName?: string | null;
+  submittedAt?: string | null;
+  reviewNote?: string | null;
   paidAt: string | null;
   createdAt: string;
 }
@@ -231,6 +231,7 @@ export interface AdminReadingDetail extends AdminReadingSummary {
   simpleReport: string | null;
   detailedReport: string | null;
   deepInsightsReport: string | null;
+  deepInsightsDraft?: string | null;
   aiPrompt?: string | null;
   adminNotes: string | null;
 }
@@ -284,6 +285,7 @@ export interface DeepInsightsQueueItem {
   readingCreatedAt: string;
   category: string | null;
   userEmail?: string | null;
+  hasDraft?: boolean;
 }
 
 export type AiAdapter = 'anthropic' | 'openai' | 'deepseek' | 'openai_compatible';
@@ -348,6 +350,7 @@ export interface SiteSettings {
   donationEnabled: boolean;
   donationMessage: string;
   supportEmail: string;
+  adminNotifyEmail?: string;
   requireEmailVerification: boolean;
   pricing: {
     tarot: { detail: number; deepInsights: number };

@@ -19,7 +19,7 @@ export default function TermsPage() {
         </section>
         <section>
           <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>4. Purchases</h2>
-          <p>Paid unlocks (detailed interpretations, chart reports) are one-time purchases tied to a specific reading. Refund requests are handled case by case — contact support using the email in our Settings/FAQ pages.</p>
+          <p>Draws, charts and the simple and detailed reports are free. A Deep Insights report is a one-time purchase tied to a specific reading, prepared after an administrator has verified your payment. Donations are voluntary and buy nothing. Refund requests are handled case by case — contact support using the email in our Settings/FAQ pages.</p>
         </section>
         <section>
           <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>5. Acceptable use</h2>

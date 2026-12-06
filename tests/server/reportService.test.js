@@ -73,7 +73,7 @@ test('builds a structured question-specific detailed report', () => {
   assert.ok(report.split(/\s+/).length >= 250);
 });
 
-test('generates an AI prompt containing the full report and question', () => {
+test('generates an AI prompt carrying the question and cards as data', () => {
   const question = 'How can I improve communication with my partner?';
   const bundle = generateDetailedReportBundle(cardReading(question));
 
@@ -81,9 +81,9 @@ test('generates an AI prompt containing the full report and question', () => {
   assert.match(bundle.aiPrompt, /Deep Insights/);
   assert.match(bundle.aiPrompt, /communication with my partner/i);
   assert.match(bundle.aiPrompt, /The Hermit/);
-  assert.match(bundle.aiPrompt, /Authoritative detailed report/);
-  assert.ok(bundle.aiPrompt.includes(bundle.detailedReport));
-  assert.match(bundle.aiPrompt, /medical, legal, or financial/i);
+  assert.match(bundle.aiPrompt, /<reading>/);
+  assert.ok(!bundle.aiPrompt.includes(bundle.detailedReport), 'the rule report is not fed back to the AI');
+  assert.match(bundle.aiPrompt, /medical, legal, financial/i);
 });
 
 test('builds a detailed astrology report from chart points', () => {
@@ -108,7 +108,6 @@ test('builds a detailed astrology report from chart points', () => {
 
 const { computeNatalChart } = serverRequire('./services/astrologyService');
 const { generateSimpleReport } = serverRequire('./services/reportService');
-const { buildPrompt } = serverRequire('./services/aiReading');
 
 const fullChartReading = {
   type: 'astrology_natal',
@@ -132,7 +131,6 @@ test('reports and prompts cover planets, houses and aspects', () => {
   }
   for (const text of ['- Mercury: ', '- Midheaven: ', 'Placidus', aspect]) {
     assert.ok(aiPrompt.includes(text), `AI prompt is missing ${text}`);
-    assert.ok(buildPrompt({ type: 'astrology_natal', chart }).includes(text), `provider prompt is missing ${text}`);
   }
 });
 
@@ -146,7 +144,7 @@ test('a chart saved in the old three-point shape still produces every report', (
   };
   assert.match(generateSimpleReport(reading), /Sun in Aries/);
   assert.match(generateDetailedReportBundle(reading).aiPrompt, /- Moon: Cancer at 12\.7/);
-  assert.match(buildPrompt({ type: reading.type, chart: reading.result_basic }), /- Sun: Aries at 28\.4/);
+  assert.match(generateDetailedReportBundle(reading).aiPrompt, /- Sun: Aries at 28\.4/);
 });
 
 const { SPREADS } = serverRequire('./data/spreads');
@@ -255,7 +253,7 @@ test('every position of every layout gets its own role sentence', () => {
     const report = generateDetailedReport(reading);
     for (const { position, card } of reading.result_basic.cards) {
       assert.ok(ROLES[position], `no approved sentence for ${position}`);
-      const expected = `${position}: ${card.name} — ${card.meaning}\n${ROLES[position]} Use ${card.name} as a prompt to ask how its theme applies here.`;
+      const expected = `${position}: ${card.name} — ${card.meaning}\n${ROLES[position]}`;
       assert.ok(report.includes(expected), `${reading.type} / ${position}:\n${report}`);
     }
   }
@@ -317,10 +315,8 @@ test('unrecognised or incomplete positions get neutral wording', () => {
     assert.equal(section(generateDetailedReport(reading), 'CENTRAL PATTERN'), NEUTRAL.central, reading.type);
     assert.equal(lastLine(generateSimpleReport(reading)), NEUTRAL.closing, reading.type);
   }
-  // An unknown position has no role sentence: its card line is followed by the action alone.
-  assert.ok(generateDetailedReport(readings[0]).includes(
-    'constructor: C — Meaning C.\nUse C as a prompt to ask how its theme applies here.',
-  ));
+  // An unknown position has no role sentence: its card line stands alone.
+  assert.match(generateDetailedReport(readings[0]), /constructor: C — Meaning C\.\n\nPRACTICAL GUIDANCE/);
 });
 
 test('a reading without cards keeps its wording', () => {

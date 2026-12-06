@@ -59,17 +59,18 @@ const changeStatus = (database, readingId, { from, to, at }) => database.run(
    WHERE id=$3 AND status=$4`,
   [to, at, readingId, from],
 );
-const saveAiPromptIfMissing = (database, readingId, aiPrompt, at) => database.run(
-  'UPDATE readings SET ai_prompt=$1, updated_at=$2 WHERE id=$3 AND ai_prompt IS NULL',
-  [aiPrompt, at, readingId],
-);
+/** Publishes the report to the customer; the draft has served its purpose. */
 const saveDeepInsights = (database, readingId, text, at) => database.run(
-  'UPDATE readings SET deep_insights_report=$1, updated_at=$2 WHERE id=$3', [text, at, readingId],
+  'UPDATE readings SET deep_insights_report=$1, deep_insights_draft=NULL, updated_at=$2 WHERE id=$3',
+  [text, at, readingId],
 );
-/** Writes only an empty report, so `rowCount` tells whether this text was kept. */
-const saveDeepInsightsIfMissing = (database, readingId, text, at) => database.run(
-  `UPDATE readings SET deep_insights_report=$1, updated_at=$2
-   WHERE id=$3 AND deep_insights_report IS NULL`,
+const saveDeepInsightsDraft = (database, readingId, text, at) => database.run(
+  'UPDATE readings SET deep_insights_draft=$1, updated_at=$2 WHERE id=$3', [text, at, readingId],
+);
+/** For automation: writes only where there is neither a report nor a draft. */
+const saveDraftIfMissing = (database, readingId, text, at) => database.run(
+  `UPDATE readings SET deep_insights_draft=$1, updated_at=$2
+   WHERE id=$3 AND deep_insights_report IS NULL AND deep_insights_draft IS NULL`,
   [text, at, readingId],
 );
 const saveAdminNotes = (database, readingId, notes, at) => database.run(
@@ -86,6 +87,6 @@ const countByType = (database) => database.all(
 module.exports = {
   assignOwner, changeStatus, countAll, countByType, deleteById, findById, findByIdForUpdate,
   findOwnedOrAnonymous, findOwnerAndStatusById, findShared, findStatusById,
-  findWithOwnerEmail, insertReading, saveAdminNotes, saveAiPromptIfMissing,
-  saveDeepInsights, saveDeepInsightsIfMissing, saveDetailedReport,saveSimpleReport, setShareKey,
+  findWithOwnerEmail, insertReading, saveAdminNotes, saveDeepInsights, saveDeepInsightsDraft,
+  saveDetailedReport, saveDraftIfMissing, saveSimpleReport, setShareKey,
 };

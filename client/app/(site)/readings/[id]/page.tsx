@@ -1,10 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import type { ReadingView, SpreadResult, NatalChartResult, SynastryResult, TransitResult } from '@/lib/types';
 import CardDisplay from '@/features/draw/components/CardDisplay';
 import ReportFlow from '@/features/report/ReportFlow';
+import { useDeleteReading } from '@/features/account/useDeleteReading';
+import { useUserAuth } from '@/lib/auth';
+import { typeLabel } from '@/lib/labels';
 import ChartResult from '@/features/astrology/ChartResult';
 import PairedResult from '@/features/astrology/PairedResult';
 
@@ -23,6 +26,9 @@ export default function ReadingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [view, setView] = useState<ReadingView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const { status } = useUserAuth();
+  const deletion = useDeleteReading(() => router.push('/dashboard'));
 
   useEffect(() => {
     api.get<ReadingView>(`/api/readings/${id}`).then(setView).catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load this reading.'));
@@ -33,7 +39,7 @@ export default function ReadingDetailPage() {
 
   return (
     <div className="container container--narrow" style={{ paddingTop: 50, paddingBottom: 70 }}>
-      <h1 className="heading-tarot" style={{ fontSize: 30, marginBottom: 8 }}>{view.type.replace(/_/g, ' ')}</h1>
+      <h1 className="heading-tarot" style={{ fontSize: 30, marginBottom: 8 }}>{typeLabel(view.type)}</h1>
       {view.question && <p className="form-note" style={{ marginBottom: 20 }}>Question: {view.question}</p>}
 
       {isSpread(view.resultBasic) && <CardDisplay cards={view.resultBasic.cards} />}
@@ -48,6 +54,15 @@ export default function ReadingDetailPage() {
       )}
 
       <ReportFlow readingId={view.id} />
+
+      {status === 'authenticated' && view.owned && (
+        <div style={{ marginTop: 32 }}>
+          {deletion.error && <p className="form-error">{deletion.error}</p>}
+          <button className="btn btn-ghost btn-compact" onClick={() => deletion.remove(view.id)} disabled={deletion.deleting === view.id}>
+            Delete this reading
+          </button>
+        </div>
+      )}
     </div>
   );
 }

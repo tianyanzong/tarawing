@@ -1,27 +1,32 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, downloadFile, ApiError } from '@/lib/api';
+import { useUserAuth } from '@/lib/auth';
 import type { PaymentMethod, ReadingView } from '@/lib/types';
 import { useSession } from '@/state/sessionStore';
 
 export type Tier = 'detail' | 'deep_insights';
 
 export interface PaymentSession {
-  tier: Tier;
-  amountCents: number;
   orderId: string;
+  amountCents: number;
+  reference: string;
 }
 
-/** Loads one reading's reports and runs the actions that unlock them. */
+/** Loads one reading's reports and runs the actions on them. */
 export function useReportFlow(readingId: string) {
+  const { status } = useUserAuth();
   const { state, dispatch } = useSession();
   const [view, setView] = useState<ReadingView | null>(null);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [selectedMethodId, setSelectedMethodId] = useState('');
+  const [paymentReference, setPaymentReference] = useState('');
   const [paymentSession, setPaymentSession] = useState<PaymentSession | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The free report is asked for once per reading and account state.
+  const asked = useRef('');
 
   /** Marks the page busy while one action runs and reports why it failed. */
   async function run(label: string, fallback: string, action: () => Promise<void>) {
@@ -61,39 +66,40 @@ export function useReportFlow(readingId: string) {
     });
   }
 
-  function openPayment(tier: Tier) {
-    if (!view) return undefined;
-    return run('open-payment', 'Could not open the payment dialog.', async () => {
-      const methods = await api.get<PaymentMethod[]>('/api/payment-methods');
-      setPaymentMethods(methods);
-      setSelectedMethodId(methods[0]?.id || '');
+  // The free report is shown without being asked for. Signing in asks again, so
+  // that the report is saved to the account.
+  const wanted = !!view?.owned && !view.simpleReport && status !== 'loading'
+    && (status === 'authenticated' || !state.simpleReports[readingId]);
+  useEffect(() => {
+    const key = `${readingId}:${status}`;
+    if (!wanted || asked.current === key) return;
+    asked.current = key;
+    generateSimpleReport();
+  }, [wanted, readingId, status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-      let orderId = tier === 'detail' ? view.detailPayment.orderId : view.deepInsights.orderId;
-      let amountCents = tier === 'detail'
-        ? (view.detailPayment.amountCents || view.pricing?.detailCents || 0)
-        : (view.pricing?.deepInsightsCents || 0);
+  const openDetail = () => run('detail', 'Could not open the detailed report.', async () => {
+    setView(await api.post<ReadingView>(`/api/readings/${readingId}/detail`));
+  });
 
-      if (!orderId) {
-        const order = await api.post<{ id: string; amountCents: number }>('/api/orders', { readingId, tier });
-        orderId = order.id;
-        amountCents = order.amountCents;
-      }
-
-      if (!orderId) throw new Error('Could not create an order for this report.');
-      setPaymentSession({ tier, amountCents, orderId });
-    });
-  }
-
-  const skipDetailPayment = () => run('skip', 'Could not open the detailed report.', async () => {
-    await api.post(`/api/readings/${readingId}/detail/skip-payment`);
-    setPaymentSession(null);
-    await refresh();
+  const openPayment = () => run('open-payment', 'Could not open the payment dialog.', async () => {
+    const methods = await api.get<PaymentMethod[]>('/api/payment-methods');
+    // Asked every time: the server reuses an unpaid order and gives it today's price.
+    const order = await api.post<{ id: string; amountCents: number; reference: string }>(
+      '/api/orders', { readingId, tier: 'deep_insights' },
+    );
+    setPaymentMethods(methods);
+    setSelectedMethodId(methods[0]?.id || '');
+    setPaymentReference('');
+    setPaymentSession({ orderId: order.id, amountCents: order.amountCents, reference: order.reference });
   });
 
   function completePayment() {
     if (!paymentSession || !selectedMethodId) return undefined;
     return run('complete-payment', 'Could not submit the payment.', async () => {
-      await api.post(`/api/orders/${paymentSession.orderId}/submit-payment`, { paymentMethodId: selectedMethodId });
+      await api.post(`/api/orders/${paymentSession.orderId}/submit-payment`, {
+        paymentMethodId: selectedMethodId,
+        paymentReference: paymentReference.trim() || undefined,
+      });
       setPaymentSession(null);
       await refresh();
     });
@@ -118,13 +124,15 @@ export function useReportFlow(readingId: string) {
       methods: paymentMethods,
       selectedMethodId,
       select: setSelectedMethodId,
+      reference: paymentReference,
+      setReference: setPaymentReference,
       open: openPayment,
       close: () => setPaymentSession(null),
-      skip: skipDetailPayment,
       complete: completePayment,
     },
     refresh,
     generateSimpleReport,
+    openDetail,
     exportPdf,
   };
 }

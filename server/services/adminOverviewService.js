@@ -6,11 +6,12 @@ const readingsRepo = require('../repositories/readings');
 const usersRepo = require('../repositories/users');
 
 async function getStats() {
-  const [users, readings, paidOrders, revenue] = await Promise.all([
+  const [users, readings, paidOrders, revenue, waiting] = await Promise.all([
     usersRepo.countAll(db),
     readingsRepo.countAll(db),
     ordersRepo.countPaid(db),
     ordersRepo.sumPaidCents(db),
+    ordersRepo.countWaiting(db),
   ]);
   const readingsByType = await readingsRepo.countByType(db);
   return {
@@ -18,6 +19,7 @@ async function getStats() {
     totalReadings: readings.c,
     paidOrders: paidOrders.c,
     revenueCents: revenue.s,
+    waiting,
     readingsByType,
   };
 }

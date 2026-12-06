@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import WaitingCards, { type Waiting } from '@/features/admin/WaitingCards';
 import { api, ApiError } from '@/lib/api';
 
 interface Stats {
@@ -8,6 +9,7 @@ interface Stats {
   paidOrders: number;
   revenueCents: number;
   readingsByType: { type: string; c: number }[];
+  waiting?: Waiting;
 }
 
 export default function AdminOverviewPage() {
@@ -31,7 +33,8 @@ export default function AdminOverviewPage() {
   return (
     <div>
       <h1 style={{ fontSize: 28, marginBottom: 24 }}>Overview</h1>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 34 }}>
+      {stats.waiting && <WaitingCards waiting={stats.waiting} />}
+      <div className="stat-grid">
         {cards.map((c) => (
           <div className="panel" key={c.label}>
             <div className="form-note">{c.label}</div>

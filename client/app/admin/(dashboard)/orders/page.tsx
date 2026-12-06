@@ -1,14 +1,23 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
+import { money, orderReference, orderStatusLabel, productLabel } from '@/lib/labels';
 import type { CursorPage, Order } from '@/lib/types';
+
+const STATUSES = ['pending', 'paid', 'failed', 'refunded'];
+const SUBMITTED = ['detail_tobepaid', 'deep_insights_tobepaid'];
+const REFUND_WARNING = 'Mark this order as refunded? Tarawing does not move money, so return the payment to the customer yourself. This cannot be undone.';
+
+const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString() : '—');
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState('to_verify');
   const [removed, setRemoved] = useState(false);
+  const [q, setQ] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,6 +28,7 @@ export default function AdminOrdersPage() {
       const params = new URLSearchParams();
       if (nextStatus) params.set('status', nextStatus);
       if (nextRemoved) params.set('removed', 'true');
+      if (q.trim()) params.set('q', q.trim());
       if (cursor) params.set('cursor', cursor);
       const query = params.toString();
       const page = await api.get<CursorPage<Order>>(
@@ -35,45 +45,66 @@ export default function AdminOrdersPage() {
   }
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function remove(id: string) {
-    await api.del(`/api/admin/orders/${id}`, true);
-    load();
-  }
-
-  async function updatePayment(id: string, action: 'verify-payment' | 'reject-payment' | 'refund' | 'restore') {
+  async function act(id: string, request: () => Promise<unknown>) {
     setBusyId(id);
     setError(null);
     try {
-      await api.post(`/api/admin/orders/${id}/${action}`, {}, true);
+      await request();
       await load();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not update this payment.');
+      setError(e instanceof ApiError ? e.message : 'Could not update this order.');
     } finally {
       setBusyId(null);
     }
   }
 
-  function refund(id: string) {
-    const warning = 'Mark this order as refunded? Tarawing does not move money, so return the payment to the customer yourself. This cannot be undone.';
-    if (confirm(warning)) updatePayment(id, 'refund');
+  const post = (id: string, action: string, body: object = {}) => act(
+    id, () => api.post(`/api/admin/orders/${id}/${action}`, body, true),
+  );
+
+  function verify(order: Order) {
+    const question = `Have you received ${money(order.amountCents)} for ${orderReference(order.id)}?`;
+    if (confirm(question)) post(order.id, 'verify-payment');
   }
 
-  const submitted = (orderStatus: string) => ['detail_tobepaid', 'deep_insights_tobepaid'].includes(orderStatus);
+  function reject(order: Order) {
+    const reason = prompt(`Reject ${orderReference(order.id)}. Reason shown to the customer (optional):`, '');
+    if (reason !== null) post(order.id, 'reject-payment', { reason: reason.trim() });
+  }
+
+  function refund(id: string) {
+    if (confirm(REFUND_WARNING)) post(id, 'refund');
+  }
+
+  function remove(order: Order) {
+    if (confirm(`Remove order ${orderReference(order.id)} from the list? It can be restored.`)) {
+      act(order.id, () => api.del(`/api/admin/orders/${order.id}`, true));
+    }
+  }
 
   return (
     <div>
       <h1 style={{ fontSize: 28, marginBottom: 20 }}>Orders</h1>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginBottom: 20 }}>
-        <select value={status} onChange={(e) => { const next = e.target.value; setStatus(next); load(undefined, next); }} style={{ background: 'var(--ink-panel)', color: 'var(--parchment)', border: '1px solid var(--hairline)', borderRadius: 3, padding: '8px 10px' }}>
+      <form
+        className="order-filters"
+        onSubmit={(event) => { event.preventDefault(); load(); }}
+      >
+        <select
+          aria-label="Status"
+          value={status}
+          onChange={(e) => { const next = e.target.value; setStatus(next); load(undefined, next); }}
+        >
+          <option value="to_verify">Awaiting verification</option>
           <option value="">All statuses</option>
-          <option value="pending">pending</option>
-          <option value="detail_tobepaid">detail_tobepaid</option>
-          <option value="deep_insights_tobepaid">deep_insights_tobepaid</option>
-          <option value="paid">paid</option>
-          <option value="failed">failed</option>
-          <option value="refunded">refunded</option>
-          <option value="cancelled">cancelled</option>
+          {STATUSES.map((value) => <option key={value} value={value}>{orderStatusLabel(value)}</option>)}
         </select>
+        <input
+          aria-label="Search orders"
+          placeholder="Email, order or payment reference"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <button className="btn btn-ghost btn-compact" type="submit" disabled={loading}>Search</button>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <input
             type="checkbox"
@@ -82,53 +113,68 @@ export default function AdminOrdersPage() {
           />
           Show removed orders
         </label>
-      </div>
+      </form>
       {error && <p className="form-error">{error}</p>}
-      <table className="data-table">
-        <thead><tr><th>Product</th><th>User</th><th>Amount</th><th>Method</th><th>Status</th><th>Created</th><th></th></tr></thead>
-        <tbody>
-          {orders?.map((o) => (
-            <tr key={o.id}>
-              <td>{o.productCode}</td>
-              <td>{o.userEmail || o.userId}</td>
-              <td>${(o.amountCents / 100).toFixed(2)} {o.currency}</td>
-              <td>{o.channel?.replace(/^qr:/, '') || '-'}</td>
-              <td><span className={`tag ${o.status === 'paid' ? 'tag--gold' : ''}`}>{o.status}</span></td>
-              <td>{new Date(o.createdAt).toLocaleDateString()}</td>
-              <td>
-                {removed ? (
-                  <div className="table-actions">
-                    <button className="btn btn-ghost btn-compact" onClick={() => updatePayment(o.id, 'restore')} disabled={busyId === o.id}>
-                      Restore
-                    </button>
-                  </div>
-                ) : submitted(o.status) ? (
-                  <div className="table-actions">
-                    <button className="btn btn-primary btn-compact" onClick={() => updatePayment(o.id, 'verify-payment')} disabled={busyId === o.id}>
-                      Verify payment
-                    </button>
-                    <button className="btn btn-ghost btn-compact" onClick={() => updatePayment(o.id, 'reject-payment')} disabled={busyId === o.id}>
-                      Reject payment
-                    </button>
-                  </div>
-                ) : (
-                  <div className="table-actions">
-                    {o.status === 'paid' && (
-                      <button className="btn btn-ghost btn-compact" onClick={() => refund(o.id)} disabled={busyId === o.id}>
-                        Refund
+      <div className="table-scroll">
+        <table className="data-table">
+          <thead><tr><th>Order</th><th>User</th><th>Amount</th><th>Payment</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+          <tbody>
+            {orders?.map((o) => (
+              <tr key={o.id}>
+                <td>
+                  <strong>{orderReference(o.id)}</strong>
+                  <div className="form-note">{productLabel(o.productCode)}</div>
+                  {o.readingId && <Link href={`/admin/readings?id=${o.readingId}`} className="form-note">Open reading</Link>}
+                </td>
+                <td>{o.userEmail || o.userId}</td>
+                <td>{money(o.amountCents)} {o.currency}</td>
+                <td>
+                  {o.paymentMethodName || '—'}
+                  {o.paymentReference && <div className="form-note">Ref. {o.paymentReference}</div>}
+                </td>
+                <td>
+                  <span className={`tag ${o.status === 'paid' ? 'tag--gold' : ''}`}>{orderStatusLabel(o.status)}</span>
+                  {o.reviewNote && <div className="form-note">{o.reviewNote}</div>}
+                </td>
+                <td>
+                  {when(o.submittedAt)}
+                  <div className="form-note">Created {when(o.createdAt)}</div>
+                </td>
+                <td>
+                  {removed ? (
+                    <div className="table-actions">
+                      <button className="btn btn-ghost btn-compact" onClick={() => post(o.id, 'restore')} disabled={busyId === o.id}>
+                        Restore
                       </button>
-                    )}
-                    <button className="btn btn-ghost btn-compact" onClick={() => remove(o.id)}>Remove</button>
-                  </div>
-                )}
-              </td>
-            </tr>
-          ))}
-          {orders && orders.length === 0 && (
-            <tr><td colSpan={7} className="form-note">{removed ? 'No removed orders.' : 'No orders match this filter.'}</td></tr>
-          )}
-        </tbody>
-      </table>
+                    </div>
+                  ) : SUBMITTED.includes(o.status) ? (
+                    <div className="table-actions">
+                      <button className="btn btn-primary btn-compact" onClick={() => verify(o)} disabled={busyId === o.id}>
+                        Verify payment
+                      </button>
+                      <button className="btn btn-ghost btn-compact" onClick={() => reject(o)} disabled={busyId === o.id}>
+                        Reject payment
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="table-actions">
+                      {o.status === 'paid' && (
+                        <button className="btn btn-ghost btn-compact" onClick={() => refund(o.id)} disabled={busyId === o.id}>
+                          Refund
+                        </button>
+                      )}
+                      <button className="btn btn-ghost btn-compact" onClick={() => remove(o)} disabled={busyId === o.id}>Remove</button>
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {orders && orders.length === 0 && (
+              <tr><td colSpan={7} className="form-note">{removed ? 'No removed orders.' : 'No orders match this filter.'}</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
       {nextCursor && (
         <button className="btn btn-ghost" onClick={() => load(nextCursor)} disabled={loading} style={{ marginTop: 16 }}>
           {loading ? 'Loading…' : 'Load more orders'}

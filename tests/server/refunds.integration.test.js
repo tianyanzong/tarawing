@@ -45,10 +45,26 @@ refundTest('admin refunds', { timeout: 600000 }, async (t) => {
     await database.run('UPDATE readings SET result_basic=$1 WHERE id=$2', [
       JSON.stringify({ deck: 'tarot', cards: FIXED_CARDS }), reading.id,
     ]);
+    await expect(200, 'POST', `/api/readings/${reading.id}/detail`, { token: customer });
     return reading.id;
   }
 
+  // Detailed reports are free now; these are orders from when they were sold.
+  let sold = 0;
+  async function oldDetailOrder(readingId) {
+    sold += 1;
+    const orderId = `ord_old_detail_${String(sold).padStart(8, '0')}`;
+    const { user_id: userId } = await database.one('SELECT user_id FROM readings WHERE id=$1', [readingId]);
+    await database.run(
+      `INSERT INTO orders (id,user_id,reading_id,product_code,amount_cents,status,created_at,updated_at)
+       VALUES ($1,$2,$3,'detail_spreads',399,'detail_tobepaid',$4,$4)`,
+      [orderId, userId, readingId, new Date().toISOString()],
+    );
+    return orderId;
+  }
+
   async function submittedOrder(readingId, tier) {
+    if (tier === 'detail') return oldDetailOrder(readingId);
     const response = await api.call('POST', '/api/orders', { token: customer, body: { readingId, tier } });
     assert.ok([200, 201].includes(response.status), JSON.stringify(response.body));
     const orderId = response.body.data.id;
@@ -91,10 +107,7 @@ refundTest('admin refunds', { timeout: 600000 }, async (t) => {
     assert.equal(after.detailedPaid, false);
     assert.equal(after.detailedUnlocked, true);
     assert.ok(after.detailedReport, 'the text stays readable like any unpaid report');
-    assert.equal(after.detailPayment.orderId, null);
-    assert.equal(after.detailPayment.orderStatus, 'refunded');
     await expect(200, 'GET', `/api/readings/${readingId}/export-pdf`, { token: customer });
-    await expect(400, 'POST', '/api/orders', { token: customer, body: { readingId, tier: 'deep_insights' } });
 
     const stats = await expect(200, 'GET', '/api/admin/stats', { token: root });
     assert.equal(stats.paidOrders, before.paidOrders - 1);
@@ -113,12 +126,12 @@ refundTest('admin refunds', { timeout: 600000 }, async (t) => {
 
   await t.test('a refunded report can be bought again', async () => {
     const readingId = await newReading();
-    const first = await paidOrder(readingId, 'detail');
+    const first = await paidOrder(readingId, 'deep_insights');
     await refund(200, first);
 
-    const second = await paidOrder(readingId, 'detail');
+    const second = await paidOrder(readingId, 'deep_insights');
     assert.notEqual(second, first);
-    assert.equal((await view(readingId)).detailedPaid, true);
+    assert.equal((await view(readingId)).deepInsights.paid, true);
   });
 
   await t.test('only a paid, listed order can be refunded, and only once', async () => {
@@ -144,76 +157,43 @@ refundTest('admin refunds', { timeout: 600000 }, async (t) => {
     assert.equal((await refundLogs(orderId)).length, 1);
   });
 
-  await t.test('Deep Insights must be refunded before the detail order', async () => {
+  await t.test('Deep Insights and an old detail order are refunded independently', async () => {
     const readingId = await newReading();
     const detail = await paidOrder(readingId, 'detail');
     const deep = await paidOrder(readingId, 'deep_insights');
     await expect(200, 'POST', `/api/admin/readings/${readingId}/deep-insights/save-manual`, { token: root, body: { text: 'Insight' } });
 
-    const refused = await refund(400, detail);
-    assert.match(refused.error, /Deep Insights/);
-    assert.equal(await orderStatus(detail), 'paid');
-    assert.equal((await view(readingId)).status, 'detail_paid');
-    assert.equal((await refundLogs(detail)).length, 0);
+    await refund(200, detail);
+    const half = await view(readingId);
+    assert.equal(half.status, 'detail_unpaid');
+    assert.equal(half.deepInsights.report, 'Insight');
 
     await refund(200, deep);
     const after = await view(readingId);
-    assert.equal(after.detailedPaid, true);
-    assert.deepEqual(after.deepInsights, {
+    const { reference, ...rest } = after.deepInsights;
+    assert.match(reference, /^TW-/);
+    assert.deepEqual(rest, {
       ordered: false, paid: false, ready: false, pending: false,
-      submitted: false, report: null, orderId: null, orderStatus: 'refunded',
+      submitted: false, report: null, orderId: null, orderStatus: 'refunded', reviewNote: null,
     });
     await expect(402, 'GET', `/api/readings/${readingId}/export-pdf?tier=deep_insights`, { token: customer });
     await expect(402, 'POST', `/api/admin/readings/${readingId}/deep-insights/save-manual`, { token: root, body: { text: 'x' } });
     const queue = await expect(200, 'GET', '/api/admin/deep-insights-queue', { token: root });
     assert.ok(!queue.some((row) => row.orderId === deep));
-
-    await refund(200, detail);
-    assert.equal((await view(readingId)).status, 'detail_unpaid');
   });
 
   await t.test('refunding a double payment leaves the report paid', async () => {
     const readingId = await newReading();
-    const first = await paidOrder(readingId, 'detail');
+    await paidOrder(readingId, 'detail');
     const duplicate = await paidOrder(readingId, 'detail');
-    await paidOrder(readingId, 'deep_insights');
-
     await refund(200, duplicate);
     assert.equal((await view(readingId)).status, 'detail_paid');
-    await refund(400, first);
-  });
-
-  await t.test('Deep Insights awaiting verification cannot be verified after a detail refund', async () => {
-    const readingId = await newReading();
-    const detail = await paidOrder(readingId, 'detail');
-    const deep = await submittedOrder(readingId, 'deep_insights');
-    await refund(200, detail);
-
-    await expect(400, 'POST', `/api/admin/orders/${deep}/verify-payment`, { token: root });
-    assert.equal(await orderStatus(deep), 'deep_insights_tobepaid');
-    await expect(200, 'POST', `/api/admin/orders/${deep}/reject-payment`, { token: root });
-  });
-
-  await t.test('a detail refund and a Deep Insights verification cannot both succeed', async () => {
-    for (let round = 0; round < 5; round += 1) {
-      const readingId = await newReading();
-      const detail = await paidOrder(readingId, 'detail');
-      const deep = await submittedOrder(readingId, 'deep_insights');
-
-      const responses = await Promise.all([
-        api.call('POST', `/api/admin/orders/${detail}/refund`, { token: root }),
-        api.call('POST', `/api/admin/orders/${deep}/verify-payment`, { token: root }),
-      ]);
-      assert.deepEqual(
-        responses.map((r) => r.status).sort(), [200, 400],
-        JSON.stringify(responses.map((r) => r.body)),
-      );
-    }
   });
 
   await t.test('an order whose reading was deleted can still be refunded', async () => {
     const readingId = await newReading();
     const orderId = await paidOrder(readingId, 'detail');
+    // A paid detailed report was delivered at once, so the reading may go.
     await expect(200, 'DELETE', `/api/readings/${readingId}`, { token: customer });
     await refund(200, orderId);
     assert.equal(await orderStatus(orderId), 'refunded');

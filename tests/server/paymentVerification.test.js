@@ -19,7 +19,7 @@ const ORDER = {
 };
 const READING = {
   id: ORDER.reading_id, type: 'tarot', question: 'Q', status: 'detail_paid',
-  result_basic: { cards: [] }, ai_prompt: 'Stored prompt',
+  result_basic: { cards: [] },
 };
 const FAILED = 'Deep Insights generation failed after verified payment';
 
@@ -69,8 +69,8 @@ test('a failure while writing Deep Insights is logged, not thrown', async (t) =>
 
 for (const alreadyWritten of [false, true]) {
   const name = alreadyWritten
-    ? 'automatic Deep Insights never replace a report written meanwhile'
-    : 'automatic Deep Insights are saved and announced';
+    ? 'automatic Deep Insights never replace a report or draft written meanwhile'
+    : 'automatic Deep Insights are kept as a draft and not shown to the customer';
   test(name, async (t) => {
     t.mock.method(paymentSettings, 'getAiMechanismSettings', async () => ({ autoGenerateOnPayment: true }));
     t.mock.method(aiReading, 'generateAiReading', async () => ({ ok: true, text: 'Generated', providerName: 'Stub' }));
@@ -89,9 +89,11 @@ for (const alreadyWritten of [false, true]) {
 
     const result = await service.finishDeepInsightsPayment(ORDER, ORDER.user_id, database);
 
-    assert.equal(result.status, alreadyWritten ? 'superseded' : 'ready');
-    assert.equal(writes.length, 1);
-    assert.match(writes[0], /deep_insights_report IS NULL/);
-    assert.equal(announced, alreadyWritten ? 0 : 1);
+    assert.equal(result.status, alreadyWritten ? 'superseded' : 'draft');
+    const readingWrites = writes.filter((sql) => /UPDATE readings/.test(sql));
+    assert.equal(readingWrites.length, 1);
+    assert.match(readingWrites[0], /SET deep_insights_draft/);
+    assert.match(readingWrites[0], /deep_insights_report IS NULL AND deep_insights_draft IS NULL/);
+    assert.equal(announced, 0);
   });
 }

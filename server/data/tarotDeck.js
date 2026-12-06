@@ -1,10 +1,7 @@
 /**
  * server/data/tarotDeck.js
- * 78-card Rider-Waite-Smith-tradition deck. Major Arcana are hand-written,
- * one entry each. Minor Arcana (56 cards) are assembled from a suit-theme x
- * rank-theme table below — this keeps every card individually addressable
- * and avoids reproducing any single author's copyrighted interpretation
- * text, while still giving each of the 56 cards its own distinct meaning.
+ * 78-card Rider-Waite-Smith-tradition deck. Every card has its own upright and
+ * reversed meaning, written for Tarawing rather than copied from any one book.
  */
 'use strict';
 
@@ -33,56 +30,200 @@ const MAJOR_ARCANA = [
   { name: 'The World', num: 21, upright: 'Completion, wholeness, a cycle successfully closed.', reversed: 'Unfinished business, a cycle short of closure.' },
 ];
 
-const SUITS = [
-  { key: 'wands', name: 'Wands', element: 'Fire', domain: 'passion, ambition, and creative drive' },
-  { key: 'cups', name: 'Cups', element: 'Water', domain: 'emotion, relationship, and intuition' },
-  { key: 'swords', name: 'Swords', element: 'Air', domain: 'thought, conflict, and truth-telling' },
-  { key: 'pentacles', name: 'Pentacles', element: 'Earth', domain: 'work, resources, and material security' },
-];
+// One entry per card, in Tarawing's own words. Checked against A. E. Waite,
+// The Pictorial Key to the Tarot (public domain), and the Rider-Waite-Smith
+// artwork. A reversal reads as the theme delayed, turned inward or blocked.
+// [rank, upright, reversed]
+const MINOR_ARCANA = {
+  wands: [
+    ['Ace',
+      'A spark of inspiration and a new venture ready to begin.',
+      'A stalled start: the idea is there but the drive is blocked or delayed.'],
+    ['Two',
+      'Planning ahead and weighing a wider move from a secure position.',
+      'Hesitation or fear of leaving what is familiar keeps the plan on paper.'],
+    ['Three',
+      'Early efforts are under way; look further and expect progress, trade or help.',
+      'Delays and setbacks; results take longer to arrive than hoped.'],
+    ['Four',
+      'Celebration, welcome and a settled home or milestone worth marking.',
+      'Unease at home or a celebration put off; the joy is quieter or private.'],
+    ['Five',
+      'Competition and friction: many wills pushing at once.',
+      'Conflict avoided or turned inward, or a dispute beginning to settle.'],
+    ['Six',
+      'Recognition and victory; good news and public support.',
+      'Doubt about success, delayed recognition or a fear of falling short.'],
+    ['Seven',
+      'Standing your ground and defending a position against challenge.',
+      'Feeling overwhelmed or unsure; the defence is wearing thin.'],
+    ['Eight',
+      'Swift movement: news, travel and things falling into motion.',
+      'Haste, crossed messages or momentum that has stalled.'],
+    ['Nine',
+      'Resilience and guarded persistence close to the finish.',
+      'Weariness and defensiveness; old setbacks make it hard to go on.'],
+    ['Ten',
+      'A heavy load of responsibility carried largely alone.',
+      'Burdens becoming too much, or at last being shared or set down.'],
+    ['Page',
+      'Eager curiosity and a message that opens a creative possibility.',
+      'Scattered enthusiasm, unwelcome news or trouble getting started.'],
+    ['Knight',
+      'Bold, restless action: setting off, moving or chasing an aim.',
+      'Impulsiveness, interruption or energy that burns out quickly.'],
+    ['Queen',
+      'Warm confidence, independence and the ability to rally others.',
+      'Self-doubt, jealousy or a confidence that has turned inward.'],
+    ['King',
+      'Visionary leadership that is honest, decisive and enterprising.',
+      'Domineering or hasty leadership, or a vision not yet owned.'],
+  ],
+  cups: [
+    ['Ace',
+      'An open heart: new love, joy or emotional renewal.',
+      'Feelings held back or drained; the heart needs refilling.'],
+    ['Two',
+      'Mutual attraction, partnership and a union of equals.',
+      'Imbalance or a rift between two people that needs honest talk.'],
+    ['Three',
+      'Friendship, shared celebration and support from a circle.',
+      'Overindulgence, gossip or feeling left out of the group.'],
+    ['Four',
+      'Apathy or discontent; an offer goes unnoticed.',
+      'Interest returning and a readiness to accept something new.'],
+    ['Five',
+      'Loss and regret, with something still left standing.',
+      'Beginning to accept the loss and turn back toward what remains.'],
+    ['Six',
+      'Memories, childhood and simple kindness from the past.',
+      'Clinging to the past, or ready to move on from it.'],
+    ['Seven',
+      'Many tempting options, some of them only daydreams.',
+      'Illusions clearing and a firmer choice taking shape.'],
+    ['Eight',
+      'Walking away from what no longer satisfies to seek something deeper.',
+      'Hesitating to leave, or returning to what was set aside.'],
+    ['Nine',
+      'Contentment and satisfaction: a wish within reach.',
+      'Satisfaction that feels hollow, or wanting more than will fill you.'],
+    ['Ten',
+      'Lasting happiness, harmony at home and shared peace.',
+      'Strain behind a picture of harmony; family values out of step.'],
+    ['Page',
+      'A tender message, imagination and openness to feeling.',
+      'Moodiness, wishful thinking or an offer that is not sincere.'],
+    ['Knight',
+      'A romantic approach, invitation or proposal that follows the heart.',
+      'Charm without substance, mixed signals or disappointment.'],
+    ['Queen',
+      'Compassion, intuition and calm emotional care.',
+      'Over-giving or absorbing others’ moods until boundaries blur.'],
+    ['King',
+      'Emotional maturity: calm, fair and generous under pressure.',
+      'Feelings suppressed or used to steer others.'],
+  ],
+  swords: [
+    ['Ace',
+      'A breakthrough of clarity and truth that cuts through confusion.',
+      'Muddled thinking, or force and sharp words doing harm.'],
+    ['Two',
+      'A stalemate: a choice held in balance while you avoid looking.',
+      'The deadlock breaks, bringing information or pressure to decide.'],
+    ['Three',
+      'Heartbreak and sorrow: a painful truth or separation.',
+      'Grief held inside or slowly beginning to heal.'],
+    ['Four',
+      'Rest and retreat to recover before acting again.',
+      'Restlessness or burnout; returning before you are ready.'],
+    ['Five',
+      'A win at a cost: conflict that leaves hurt behind.',
+      'A wish to make amends, or resentment that lingers.'],
+    ['Six',
+      'Moving away from trouble toward calmer water; a transition.',
+      'A passage delayed, or old troubles carried along.'],
+    ['Seven',
+      'Strategy and secrecy: acting alone, perhaps not openly.',
+      'Coming clean, taking advice or a plan being found out.'],
+    ['Eight',
+      'Feeling trapped, largely by fears and narrow thinking.',
+      'Loosening restrictions as you see the options again.'],
+    ['Nine',
+      'Worry and sleepless anxiety that grows in the dark.',
+      'Fears easing, or private dread that needs to be shared.'],
+    ['Ten',
+      'Rock bottom: a painful ending that cannot get much worse.',
+      'Slow recovery, or resisting an ending already here.'],
+    ['Page',
+      'Alert curiosity: watching, asking and gathering facts.',
+      'Gossip, hasty words or being caught unprepared.'],
+    ['Knight',
+      'Charging ahead with sharp conviction and speed.',
+      'Reckless argument or effort that goes in all directions.'],
+    ['Queen',
+      'Clear, independent judgement, often learned through loss.',
+      'Coldness, bitterness or criticism that cuts too deep.'],
+    ['King',
+      'Reasoned authority: fairness, expertise and firm decisions.',
+      'Harsh or manipulative use of intellect and power.'],
+  ],
+  pentacles: [
+    ['Ace',
+      'A solid new opportunity in money, work or health.',
+      'A missed or delayed chance; check the practical footing.'],
+    ['Two',
+      'Juggling priorities and adapting as circumstances shift.',
+      'Overstretched and disorganised; something is about to drop.'],
+    ['Three',
+      'Skilled teamwork and craft that earns recognition.',
+      'Poor coordination, careless work or effort not valued.'],
+    ['Four',
+      'Holding tight to security, savings and control.',
+      'Loosening the grip, or fear of loss driving choices.'],
+    ['Five',
+      'Hardship and exclusion: lack, worry and feeling left outside.',
+      'Recovery begins as help is noticed and accepted.'],
+    ['Six',
+      'Generosity: giving and receiving help in fair measure.',
+      'Strings attached, uneven give and take, or unpaid debts.'],
+    ['Seven',
+      'Pausing to assess slow growth and whether it is worth it.',
+      'Impatience, or effort poured into something with little return.'],
+    ['Eight',
+      'Diligent practice and attention to detail that builds skill.',
+      'Boredom, shortcuts or perfectionism that stalls the work.'],
+    ['Nine',
+      'Self-made comfort, independence and enjoyment of results.',
+      'Security that depends on others, or comfort without ease.'],
+    ['Ten',
+      'Lasting wealth, family and something built to be handed on.',
+      'Money or inheritance strains within a family; shaky foundations.'],
+    ['Page',
+      'A studious start: learning a skill or weighing a practical offer.',
+      'Procrastination, lost focus or plans without follow-through.'],
+    ['Knight',
+      'Steady, reliable work that finishes what it begins.',
+      'Stagnation, dullness or caution that becomes inertia.'],
+    ['Queen',
+      'Practical care: resourceful, generous and well grounded.',
+      'Neglecting yourself, or worry about money crowding out care.'],
+    ['King',
+      'Secure success through patient, responsible management.',
+      'Greed, stubbornness or measuring everything by money.'],
+  ],
+};
 
-// Rank themes are suit-agnostic; combined with each suit's domain below.
-const NUMBER_RANKS = [
-  { n: 1, label: 'Ace', upright: 'a fresh spark of', reversed: 'a missed or delayed spark of' },
-  { n: 2, label: 'Two', upright: 'a choice or partnership forming around', reversed: 'imbalance or indecision around' },
-  { n: 3, label: 'Three', upright: 'early growth and collaboration in', reversed: 'friction or delay in early growth around' },
-  { n: 4, label: 'Four', upright: 'stability and a pause to consolidate', reversed: 'stagnation or over-caution around' },
-  { n: 5, label: 'Five', upright: 'conflict or a test that demands adjusting', reversed: 'lingering conflict avoided instead of resolved in' },
-  { n: 6, label: 'Six', upright: 'a return to harmony and forward motion in', reversed: 'a one-sided or delayed harmony around' },
-  { n: 7, label: 'Seven', upright: 'patience, strategy, and quiet reassessment of', reversed: 'doubt or scattered effort undermining' },
-  { n: 8, label: 'Eight', upright: 'swift momentum and mastery building in', reversed: 'frustration or misdirected effort in' },
-  { n: 9, label: 'Nine', upright: 'near-completion and resilience within', reversed: 'anxiety or exhaustion nearing the end of' },
-  { n: 10, label: 'Ten', upright: 'culmination — a full cycle completed in', reversed: 'a burden or ending overdue in' },
-];
-const COURT_RANKS = [
-  { label: 'Page', upright: 'curiosity, a message, or a student\u2019s enthusiasm for', reversed: 'immaturity or a missed message about' },
-  { label: 'Knight', upright: 'bold, fast-moving pursuit of', reversed: 'recklessness or stalled momentum in pursuing' },
-  { label: 'Queen', upright: 'intuitive, nurturing mastery of', reversed: 'insecurity or withheld nurturing around' },
-  { label: 'King', upright: 'confident, disciplined command of', reversed: 'controlling or rigid authority over' },
+const SUITS = [
+  { key: 'wands', name: 'Wands', element: 'Fire' },
+  { key: 'cups', name: 'Cups', element: 'Water' },
+  { key: 'swords', name: 'Swords', element: 'Air' },
+  { key: 'pentacles', name: 'Pentacles', element: 'Earth' },
 ];
 
 function buildMinorArcana() {
-  const cards = [];
-  for (const suit of SUITS) {
-    for (const r of NUMBER_RANKS) {
-      cards.push({
-        name: `${r.label} of ${suit.name}`,
-        suit: suit.key,
-        rank: r.label,
-        upright: `${r.upright[0].toUpperCase()}${r.upright.slice(1)} ${suit.domain}.`,
-        reversed: `${r.reversed[0].toUpperCase()}${r.reversed.slice(1)} ${suit.domain}.`,
-      });
-    }
-    for (const c of COURT_RANKS) {
-      cards.push({
-        name: `${c.label} of ${suit.name}`,
-        suit: suit.key,
-        rank: c.label,
-        upright: `${c.upright[0].toUpperCase()}${c.upright.slice(1)} ${suit.domain}.`,
-        reversed: `${c.reversed[0].toUpperCase()}${c.reversed.slice(1)} ${suit.domain}.`,
-      });
-    }
-  }
-  return cards;
+  return SUITS.flatMap((suit) => MINOR_ARCANA[suit.key].map(([rank, upright, reversed]) => ({
+    name: `${rank} of ${suit.name}`, suit: suit.key, rank, upright, reversed,
+  })));
 }
 
 const FULL_DECK = [

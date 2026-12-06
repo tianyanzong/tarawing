@@ -5,6 +5,9 @@ import { api, downloadFile, ApiError } from '@/lib/api';
 import { useUserAuth } from '@/lib/auth';
 import type { CursorPage, ReadingSummary } from '@/lib/types';
 import AccountSettings from '@/features/account/AccountSettings';
+import Notices from '@/features/account/Notices';
+import { useDeleteReading } from '@/features/account/useDeleteReading';
+import { readingStatusLabel, typeLabel } from '@/lib/labels';
 
 const STATUS_CLASS: Record<string, string> = {
   detail_unpaid: 'tag--sky',
@@ -21,6 +24,7 @@ export default function DashboardPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const deletion = useDeleteReading((id) => setReadings((current) => current?.filter((r) => r.id !== id) ?? null));
 
   async function loadReadings(cursor?: string) {
     setLoadingMore(!!cursor);
@@ -97,8 +101,11 @@ export default function DashboardPage() {
       {tab === 'readings' && (
         <>
           <p className="form-note" style={{ marginBottom: 20 }}>
-            Open any reading to generate its free report, then unlock the detailed report and, if you want it, a Deep Insights report.
+            Open any reading for its free simple and detailed reports and, if you want it, order a Deep Insights report.
           </p>
+          <Notices />
+          {deletion.error && <p className="form-error">{deletion.error}</p>}
+          <div className="table-scroll">
           <table className="data-table">
             <thead>
               <tr><th>Type</th><th>Question</th><th>Status</th><th>Drawn</th><th></th></tr>
@@ -106,10 +113,10 @@ export default function DashboardPage() {
             <tbody>
               {readings?.map((r) => (
                 <tr key={r.id}>
-                  <td>{r.type.replace(/_/g, ' ')}</td>
+                  <td>{typeLabel(r.type)}</td>
                   <td>{r.question || '—'}</td>
                   <td>
-                    <span className={`tag ${STATUS_CLASS[r.status] || ''}`}>{r.status}</span>
+                    <span className={`tag ${STATUS_CLASS[r.status] || ''}`}>{readingStatusLabel(r.status)}</span>
                     {r.detailedReportReady && <span className="tag tag--sky" style={{ marginLeft: 6 }}>detail ready</span>}
                     {r.deepInsightsReady && <span className="tag tag--gold" style={{ marginLeft: 6 }}>deep insights ready</span>}
                   </td>
@@ -135,6 +142,13 @@ export default function DashboardPage() {
                           {downloading === `${r.id}-deep_insights` ? 'Downloading...' : 'Download Deep Insights PDF'}
                         </button>
                       )}
+                      <button
+                        className="btn btn-ghost btn-compact"
+                        onClick={() => deletion.remove(r.id)}
+                        disabled={deletion.deleting === r.id}
+                      >
+                        Delete
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -144,6 +158,7 @@ export default function DashboardPage() {
               )}
             </tbody>
           </table>
+          </div>
           {nextCursor && (
             <button className="btn btn-ghost" onClick={() => loadReadings(nextCursor)} disabled={loadingMore} style={{ marginTop: 16 }}>
               {loadingMore ? 'Loading…' : 'Load more readings'}

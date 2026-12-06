@@ -9,13 +9,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = serverRequire('jsonwebtoken');
 
-// The rate limiter's cleanup timer would otherwise keep this process alive.
-const realSetInterval = global.setInterval;
-global.setInterval = (...args) => realSetInterval(...args).unref();
 const { signAdminToken, signUserToken } = serverRequire('./middlewares/auth');
 const { createApp } = serverRequire('./app');
 const { db } = serverRequire('./db');
-global.setInterval = realSetInterval;
 
 const USER = { id: 'usr_stub', email: 'stub@example.test', role: 'normal' };
 const EXPIRED = 'Your session has expired. Please sign in again.';

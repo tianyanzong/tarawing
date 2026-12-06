@@ -17,7 +17,7 @@ const addressOf = (req) => String(req.headers['x-forwarded-for'] || '').split(',
 router.post('/api/track', optAuth, validate(S.track), ah(async (req, res) => {
   const optedOut = req.headers.dnt === '1' || req.headers['sec-gpc'] === '1';
   const ip = addressOf(req);
-  if (!optedOut && rateLimit(`track:${ip}`, 120, 10 * 60 * 1000)) {
+  if (!optedOut && await rateLimit(`track:${ip}`, 120, 10 * 60 * 1000)) {
     try {
       await visits.record({
         path: req.body.path,

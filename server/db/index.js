@@ -70,7 +70,7 @@ async function dropAll(database = db) {
   logger.warn('DB_REINIT=true — dropping all tables in 3s (Ctrl+C to cancel)');
   await new Promise((r) => setTimeout(r, 3000));
   await database.run(`DROP TABLE IF EXISTS
-    page_views, visit_daily, visit_daily_pages,
+    page_views, visit_daily, visit_daily_pages, rate_limit_buckets,
     audit_logs, faq, articles, notifications, consultations, orders,
     readings, auth_tokens, admins, settings, schema_migrations, users CASCADE`);
   logger.warn('All tables dropped');
@@ -278,6 +278,14 @@ async function initSchema(database = db) {
   )`);
   await database.run('CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC)');
   await database.run('CREATE INDEX IF NOT EXISTS idx_audit_logs_action_created ON audit_logs(action,created_at DESC)');
+
+  // Attempt counters for the rate limiter, shared by every process and restart.
+  await database.run(`CREATE TABLE IF NOT EXISTS rate_limit_buckets (
+    key       TEXT PRIMARY KEY,
+    count     INTEGER NOT NULL,
+    reset_at  BIGINT NOT NULL
+  )`);
+  await database.run('CREATE INDEX IF NOT EXISTS idx_rate_limit_reset ON rate_limit_buckets(reset_at)');
 
   // Visitor statistics: raw rows are pruned after 30 days, daily totals stay.
   await database.run(`CREATE TABLE IF NOT EXISTS page_views (

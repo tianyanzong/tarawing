@@ -8,6 +8,7 @@
 const jwt = require('jsonwebtoken');
 const { db } = require('../db');
 const { ah } = require('../utils/http');
+const { allow: rateLimit } = require('../services/rateLimitService');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'tarawing-secret-change-in-production';
 const ADMIN_PERMS = ['users', 'orders', 'readings', 'consults', 'settings', 'content'];
@@ -123,30 +124,16 @@ function requirePerm(domain) {
   );
 }
 
-// Minimal in-memory rate limiter — fine for a single-instance deployment;
-// swap for a Redis-backed limiter behind a load balancer.
-const buckets = new Map();
-function rateLimit(key, max, windowMs) {
-  const t = Date.now();
-  const b = buckets.get(key);
-  if (!b || t > b.resetAt) { buckets.set(key, { count: 1, resetAt: t + windowMs }); return true; }
-  if (b.count >= max) return false;
-  b.count++;
-  return true;
-}
-setInterval(() => {
-  const t = Date.now();
-  for (const [k, b] of buckets) if (t > b.resetAt) buckets.delete(k);
-}, 10 * 60 * 1000);
-
-function authRateLimit(req, res, next) {
+// The counters are shared and kept in PostgreSQL (see rateLimitService).
+const authRateLimit = ah(async (req, res, next) => {
   const ip = req.ip || req.socket?.remoteAddress || 'unknown';
   const email = (req.body?.email || '').trim().toLowerCase();
-  if (!rateLimit(`ip:${ip}`, 20, 15 * 60 * 1000) || (email && !rateLimit(`email:${email}`, 8, 15 * 60 * 1000))) {
+  const window = 15 * 60 * 1000;
+  if (!(await rateLimit(`ip:${ip}`, 20, window)) || (email && !(await rateLimit(`email:${email}`, 8, window)))) {
     return res.status(429).json({ error: 'Too many attempts. Please try again in 15 minutes.' });
   }
   next();
-}
+});
 
 module.exports = {
   signUserToken, signAdminToken, requireUser, requireActive, optAuth,

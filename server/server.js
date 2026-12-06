@@ -19,6 +19,7 @@ const {
 } = require('./db');
 const { createApp } = require('./app');
 const { maintainQuietly } = require('./services/visitService');
+const { purgeExpired } = require('./services/rateLimitService');
 
 // ── Production startup guard ─────────────────────────────────────
 if (process.env.NODE_ENV === 'production') {
@@ -45,6 +46,9 @@ const PORT = process.env.PORT || 3301;
   // Visitor totals are folded and old raw rows dropped at start and every six hours.
   await maintainQuietly();
   setInterval(maintainQuietly, 6 * 60 * 60 * 1000).unref();
+  // Rate limit counters whose window has run out are removed every hour.
+  await purgeExpired();
+  setInterval(purgeExpired, 60 * 60 * 1000).unref();
   app.listen(PORT, () => logger.info(`Tarawing API listening on :${PORT}`));
 })().catch((err) => {
   if (err.code === '3D000') {

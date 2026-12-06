@@ -1228,7 +1228,12 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
-## Batch 73 — Visitor statistics (DONE, not yet released)
+## Batch 73 — Visitor statistics and shared rate limits (DONE, not yet released)
+- [x] Rate limit counters live in `rate_limit_buckets` (PostgreSQL), updated by one
+      upsert, so concurrent requests are counted exactly, a restart keeps a
+      blocked client blocked, and every process shares the counts. If the table
+      cannot be read the request is allowed and the error logged. Expired rows are
+      removed hourly. 200 concurrent sign-ins: exactly 20 pass, 180 get 429.
 - [x] `POST /api/track` from a client beacon counts page views without keeping
       the address or browser string; admin pages, bots and Do Not Track are left out.
 - [x] Raw rows live 30 days; finished days are folded into daily totals and
@@ -1239,7 +1244,11 @@ and astrology were repeated with 7 loads.
 - "Visitors" are counted per day, so a range sums them and returns count again
 - The forwarded address can be forged by a client; it only distorts the counts
 - The visitor code is keyed with `JWT_SECRET`; keep it a real secret
-- Upkeep runs on a timer inside the API process, one instance only
+- Upkeep (visit totals, expired rate limit rows) runs on timers inside each API
+      process; two processes would only repeat harmless idempotent work
+- The sign-in limiter keys on `req.ip`; behind the Next.js proxy that is the
+      proxy's address unless Express is told to trust it, so all visitors may
+      share one `ip:` bucket. Not changed here.
 
 ## Batch 72 — Review priorities and free detailed reports (DONE, not yet released)
 - [x] Each of the 56 minor arcana and 52 playing cards has its own meaning

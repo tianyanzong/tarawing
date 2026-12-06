@@ -112,6 +112,10 @@ screenshots included.
   time and place, and keep charts saved in older shapes readable. Anything a
   share link returns for a birth chart must pass through
   `services/shareService.js`.
+- **Page views never keep an address.** `domain/visits.js` reduces a view to a
+  route, a referrer host, a device class and a one-day code; raw rows older than
+  30 days are removed by `visitService.maintain`, after their day is rolled up.
+  Keep admin and `/api` paths out of the count, and ids out of stored paths.
 - **New routes** go in the matching file under `routes/` with the full
   `/api/...` path, and need an entry in the route table of
   `tests/server/routes.integration.test.js`.

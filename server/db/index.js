@@ -70,6 +70,7 @@ async function dropAll(database = db) {
   logger.warn('DB_REINIT=true — dropping all tables in 3s (Ctrl+C to cancel)');
   await new Promise((r) => setTimeout(r, 3000));
   await database.run(`DROP TABLE IF EXISTS
+    page_views, visit_daily, visit_daily_pages,
     audit_logs, faq, articles, notifications, consultations, orders,
     readings, auth_tokens, admins, settings, schema_migrations, users CASCADE`);
   logger.warn('All tables dropped');
@@ -277,6 +278,33 @@ async function initSchema(database = db) {
   )`);
   await database.run('CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC)');
   await database.run('CREATE INDEX IF NOT EXISTS idx_audit_logs_action_created ON audit_logs(action,created_at DESC)');
+
+  // Visitor statistics: raw rows are pruned after 30 days, daily totals stay.
+  await database.run(`CREATE TABLE IF NOT EXISTS page_views (
+    id         TEXT PRIMARY KEY,
+    at         TEXT NOT NULL,
+    day        TEXT NOT NULL,
+    path       TEXT NOT NULL,
+    referrer   TEXT,
+    visitor    TEXT NOT NULL,
+    device     TEXT NOT NULL,
+    signed_in  BOOLEAN NOT NULL DEFAULT false
+  )`);
+  await database.run('CREATE INDEX IF NOT EXISTS idx_page_views_day ON page_views(day,path)');
+  await database.run('CREATE INDEX IF NOT EXISTS idx_page_views_at ON page_views(at DESC)');
+  await database.run(`CREATE TABLE IF NOT EXISTS visit_daily (
+    day              TEXT PRIMARY KEY,
+    views            INTEGER NOT NULL,
+    visitors         INTEGER NOT NULL,
+    signed_in_views  INTEGER NOT NULL
+  )`);
+  await database.run(`CREATE TABLE IF NOT EXISTS visit_daily_pages (
+    day       TEXT NOT NULL,
+    path      TEXT NOT NULL,
+    views     INTEGER NOT NULL,
+    visitors  INTEGER NOT NULL,
+    PRIMARY KEY (day, path)
+  )`);
 
   logger.info('DB schema v1 ready');
 }

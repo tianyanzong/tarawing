@@ -86,6 +86,9 @@ const ROUTES = [
   ['POST', '/api/admin/settings/smtp/test', 'perm:settings'],
   ['GET', '/api/admin/audit-logs', 'perm:settings'],
   ['GET', '/api/admin/monitor', 'perm:settings'],
+  ['POST', '/api/track', 'optional'],
+  ['GET', '/api/admin/visitors/summary', 'perm:settings'],
+  ['GET', '/api/admin/visitors/recent', 'perm:settings'],
   ['GET', '/api/admin/articles', 'perm:content'],
   ['POST', '/api/admin/articles', 'perm:content'],
   ['DELETE', '/api/admin/articles/:id', 'perm:content'],
@@ -656,6 +659,52 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'GET', '/api/admin/monitor?eventType=payment.verify&from=2000-01-01T00:00:00Z&to=2100-01-01T00:00:00Z', { token: root });
     await expect(400, 'GET', '/api/admin/monitor?limit=0', { token: root });
     await expect(200, 'GET', '/api/admin/audit-logs', { token: root });
+  });
+
+  await t.test('visitor statistics count what they should and keep what they promise', async () => {
+    const phone = { 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148' };
+    const desktop = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36' };
+    await expect(204, 'POST', '/api/track', { headers: phone, body: { path: '/tarot?deck=tarot', referrer: 'https://www.example.org/post?x=1' } });
+    await expect(204, 'POST', '/api/track', { headers: desktop, body: { path: '/readings/rd_0123456789abcdef0123' } });
+    await expect(204, 'POST', '/api/track', { headers: desktop, body: { path: '/admin/users' } });
+    await expect(204, 'POST', '/api/track', { headers: { 'user-agent': 'Googlebot/2.1' }, body: { path: '/faq' } });
+    await expect(204, 'POST', '/api/track', { headers: { ...desktop, dnt: '1' }, body: { path: '/faq' } });
+    await expect(400, 'POST', '/api/track', { headers: desktop, body: {} });
+    const stored = await database.all('SELECT path,referrer,device,signed_in FROM page_views ORDER BY at');
+    assert.deepEqual(stored.map((row) => row.path), ['/tarot', '/readings/:id']);
+    assert.deepEqual(stored.map((row) => row.referrer), ['example.org', null]);
+    assert.deepEqual(stored.map((row) => row.device), ['mobile', 'desktop']);
+    assert.equal(stored.some((row) => row.signed_in), false);
+
+    const dayAgo = (days) => new Date(Date.now() - days * 86400000).toISOString();
+    const insert = (days, visitor, path) => database.run(
+      'INSERT INTO page_views (id,at,day,path,referrer,visitor,device,signed_in) VALUES ($1,$2,$3,$4,NULL,$5,$6,false)',
+      [`pv_${days}_${visitor}_${path}_${Math.random()}`, dayAgo(days), dayAgo(days).slice(0, 10), path, visitor, 'desktop'],
+    );
+    await insert(5, 'aaaa', '/faq'); await insert(5, 'aaaa', '/faq'); await insert(5, 'bbbb', '/library');
+    await insert(40, 'cccc', '/faq');
+
+    const summary = await expect(200, 'GET', '/api/admin/visitors/summary?days=7', { token: root });
+    assert.equal(summary.series.length, 7);
+    const earlier = summary.series.find((row) => row.day === dayAgo(5).slice(0, 10));
+    assert.deepEqual([earlier.views, earlier.visitors], [3, 2]);
+    assert.equal(summary.series.at(-1).views, 2);
+    assert.equal(summary.totals.views, 5);
+    assert.equal(summary.topPages[0].path, '/faq');
+
+    // The 40-day-old raw row is gone, but its day is still counted.
+    assert.equal((await database.one('SELECT COUNT(*)::int AS c FROM page_views WHERE day=$1', [dayAgo(40).slice(0, 10)])).c, 0);
+    const long = await expect(200, 'GET', '/api/admin/visitors/summary?days=60', { token: root });
+    assert.equal(long.series.find((row) => row.day === dayAgo(40).slice(0, 10)).views, 1);
+    assert.equal((await database.one('SELECT COUNT(*)::int AS c FROM page_views WHERE day=$1', [dayAgo(5).slice(0, 10)])).c, 3);
+    await expect(400, 'GET', '/api/admin/visitors/summary?days=0', { token: root });
+
+    const recent = await expect(200, 'GET', '/api/admin/visitors/recent', { token: root });
+    assert.deepEqual(recent.referrers, [{ host: 'example.org', views: 1 }]);
+    assert.ok(recent.devices.some((row) => row.device === 'mobile'));
+    assert.ok(recent.pages.some((row) => row.path === '/tarot'));
+    assert.equal(recent.rows.length, 5);
+    assert.ok(recent.rows.every((row) => !('visitor' in row) || row.visitor.length <= 6));
   });
 
   await t.test('rate limit covers the sensitive auth routes', async () => {

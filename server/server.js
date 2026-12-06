@@ -18,6 +18,7 @@ const {
   seedSettings, normalizeBrandText, updateLegacyFaq,
 } = require('./db');
 const { createApp } = require('./app');
+const { maintainQuietly } = require('./services/visitService');
 
 // ── Production startup guard ─────────────────────────────────────
 if (process.env.NODE_ENV === 'production') {
@@ -41,6 +42,9 @@ const PORT = process.env.PORT || 3301;
   if (process.env.NODE_ENV !== 'production') await seedDemoData();
   await normalizeBrandText();
   await updateLegacyFaq();
+  // Visitor totals are folded and old raw rows dropped at start and every six hours.
+  await maintainQuietly();
+  setInterval(maintainQuietly, 6 * 60 * 60 * 1000).unref();
   app.listen(PORT, () => logger.info(`Tarawing API listening on :${PORT}`));
 })().catch((err) => {
   if (err.code === '3D000') {

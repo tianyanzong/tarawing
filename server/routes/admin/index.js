@@ -11,5 +11,6 @@ router.use(require('./readings'));
 router.use(require('./consultations'));
 router.use(require('./settings'));
 router.use(require('./content'));
+router.use(require('./visitors'));
 
 module.exports = router;

@@ -10,6 +10,7 @@ router.use(require('./orders'));
 router.use(require('./notifications'));
 router.use(require('./consultations'));
 router.use(require('./content'));
+router.use(require('./track'));
 router.use(require('./admin'));
 
 module.exports = router;

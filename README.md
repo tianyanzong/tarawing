@@ -566,14 +566,39 @@ Signed-in users can delete a reading from the dashboard or the reading page,
 except while a payment for it is being verified or a paid Deep Insights report is
 still unpublished. The dashboard shows unread payment and report messages.
 
+## Visitor statistics
+
+Each page opened on the public site sends `POST /api/track` (from
+`client/features/analytics/PageViewBeacon.tsx`); admin pages are never counted.
+What is stored per view (`page_views`): the time, the page, the host of the site
+the visitor came from, phone/tablet/desktop, whether they were signed in, and a
+16-character code made from the address and browser string with a key and the
+day. The address and browser string are not kept, and the code differs from day
+to day, so a person cannot be followed across days. "Visitors" in a range is the
+sum of each day's distinct codes: someone who comes on three days counts three
+times. Reading and share links are counted as `/readings/:id` and `/share/:key`,
+never by their id. Bots, requests with Do Not Track or Global Privacy Control,
+and more than 120 views in ten minutes from one address are left out.
+
+Individual views are kept for 30 whole days. Every finished day is folded into
+`visit_daily` and `visit_daily_pages` (kept for ever), at start and every six
+hours, and when the admin opens the page. Admin > Visitors shows the daily totals
+for 7 to 365 days, the most viewed pages, and for the last 7 days the pages,
+referring sites, devices and the latest 200 views. Days are UTC.
+
+The address comes from the first `X-Forwarded-For` entry, which the Next.js
+proxy and the Nginx block above both pass on. A client can forge that entry, which
+only distorts the counts. The code is keyed with `JWT_SECRET`: if that value is
+guessable, whoever can read the database can reverse the codes.
+
 ## Admin portal
 
 `/admin/login` → `/admin` (Overview, Users, Orders, Readings, Deep Insights
-Queue, Consultations, Content & FAQ, Settings, Monitor, and — super-admin only —
+Queue, Consultations, Content & FAQ, Settings, Visitors, Monitor, and — super-admin only —
 Admin accounts). Permissions are domain-scoped (`users`, `orders`,
 `readings`, `consults`, `settings`, `content`) and enforced both in the API
 (`requirePerm`) and hidden from the nav client-side for admins who lack them.
-Monitor, like the audit log behind it, needs `settings`.
+Monitor and Visitors, like the audit log behind the first, need `settings`.
 
 Settings has six tabs: General, Report pricing, AI mechanism, Payment methods,
 Features, and Templates. AI providers can be added, enabled, reordered, and

@@ -150,5 +150,5 @@ function authRateLimit(req, res, next) {
 
 module.exports = {
   signUserToken, signAdminToken, requireUser, requireActive, optAuth,
-  requireAdmin, requirePerm, requireSuper, resolveAdmin, authRateLimit, parsePerms, ADMIN_PERMS,
+  requireAdmin, requirePerm, requireSuper, resolveAdmin, authRateLimit, rateLimit, parsePerms, ADMIN_PERMS,
 };

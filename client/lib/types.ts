@@ -394,3 +394,33 @@ export interface Notification {
   isRead: boolean;
   createdAt: string;
 }
+
+export interface VisitorDay {
+  day: string;
+  views: number;
+  visitors: number;
+  signedInViews: number;
+}
+
+export interface VisitorPage {
+  path: string;
+  views: number;
+  visitors: number;
+}
+
+export interface VisitorSummary {
+  days: number;
+  rawDays: number;
+  series: VisitorDay[];
+  totals: { views: number; visitors: number; signedInViews: number };
+  topPages: VisitorPage[];
+}
+
+export interface VisitorRecent {
+  days: number;
+  rawDays: number;
+  pages: VisitorPage[];
+  referrers: { host: string; views: number }[];
+  devices: { device: string; views: number }[];
+  rows: { at: string; path: string; referrer: string | null; device: string; signedIn: boolean; visitor: string }[];
+}

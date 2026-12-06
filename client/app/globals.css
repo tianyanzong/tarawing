@@ -308,6 +308,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sky); }
 .payment-dialog__reference { margin-bottom: 10px; }
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 16px; margin-bottom: 34px; }
 .stat-value { font-family: var(--serif); font-size: 30px; color: var(--gold-bright); margin-top: 8px; }
+.visit-bar { display: inline-block; height: 8px; margin-right: 8px; background: var(--gold); border-radius: 2px; vertical-align: middle; }
+.visit-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px; }
 .order-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
 .order-filters select, .order-filters input:not([type='checkbox']) { background: var(--ink-panel); color: var(--parchment); border: 1px solid var(--hairline); border-radius: var(--radius); padding: 8px 10px; }
 .order-filters input:not([type='checkbox']) { min-width: min(100%, 260px); }

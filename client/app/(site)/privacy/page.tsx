@@ -26,6 +26,10 @@ export default function PrivacyPage() {
           <p>You can delete any saved reading from your dashboard at any time. To delete your account entirely, contact support via the email on our <a href="/faq" style={{ color: 'var(--gold-bright)' }}>FAQ page</a>.</p>
         </section>
         <section>
+          <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>Visit statistics</h2>
+          <p>To see how the site is used, Tarawing counts page views. Each view records the page (never the id in a reading&apos;s address), the site you came from, whether you used a phone, tablet or computer, and whether you were signed in. Your IP address and browser details are not stored: they are turned into a one-day code that cannot be followed from one day to the next. Individual views are deleted after 30 days and only daily totals remain. Visitors whose browser sends Do Not Track or Global Privacy Control are not counted.</p>
+        </section>
+        <section>
           <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>Cookies & sessions</h2>
           <p>We use a browser-stored login token to keep you signed in. We don&apos;t use third-party advertising trackers.</p>
           <p style={{ marginTop: 10 }}>What you type into the reading forms (including birth details), the readings you make and any free report shown without an account are also kept in this browser tab, so a refresh does not lose them. They are removed when you close the tab or sign out; reopening a closed tab can bring them back.</p>

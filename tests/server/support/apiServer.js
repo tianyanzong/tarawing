@@ -102,8 +102,8 @@ async function startApiServer(connectionString) {
     throw error;
   }
 
-  async function call(method, route, { token, body } = {}) {
-    const headers = {};
+  async function call(method, route, { token, body, headers: extra } = {}) {
+    const headers = { ...extra };
     if (token) headers.Authorization = `Bearer ${token}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const response = await fetch(`http://127.0.0.1:${port}${route}`, {

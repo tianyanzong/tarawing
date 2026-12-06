@@ -173,6 +173,13 @@ const S = {
   smtpTest: z.object({
     to: z.string().email(),
   }),
+  track: z.object({
+    path: z.string().min(1).max(200),
+    referrer: z.string().max(300).optional(),
+  }),
+  visitorsQuery: z.object({
+    days: z.coerce.number().int().min(1).max(365).default(30),
+  }),
   monitorQuery: z.object({
     from: z.string().datetime({ offset: true }).optional(),
     to: z.string().datetime({ offset: true }).optional(),

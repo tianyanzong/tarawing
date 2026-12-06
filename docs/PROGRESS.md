@@ -1228,6 +1228,19 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
+## Batch 73 — Visitor statistics (DONE, not yet released)
+- [x] `POST /api/track` from a client beacon counts page views without keeping
+      the address or browser string; admin pages, bots and Do Not Track are left out.
+- [x] Raw rows live 30 days; finished days are folded into daily totals and
+      per-page totals that stay. Admin > Visitors shows the totals, the pages and
+      a 7-day detail with the latest 200 views. The privacy page says so.
+
+### Known limitations added by Batch 73
+- "Visitors" are counted per day, so a range sums them and returns count again
+- The forwarded address can be forged by a client; it only distorts the counts
+- The visitor code is keyed with `JWT_SECRET`; keep it a real secret
+- Upkeep runs on a timer inside the API process, one instance only
+
 ## Batch 72 — Review priorities and free detailed reports (DONE, not yet released)
 - [x] Each of the 56 minor arcana and 52 playing cards has its own meaning
       (checked against Waite's Pictorial Key and a public-domain cartomancy

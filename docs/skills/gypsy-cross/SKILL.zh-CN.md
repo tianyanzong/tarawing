@@ -57,7 +57,7 @@ description: "在为 Tarawing 解读五张扑克牌的吉普赛十字牌阵，�
 
 ## 报告
 
-- 简版报告：逐张列出牌位和牌义，末尾一句总结。
+- 简版报告：先写整体图景 THE BIG PICTURE（核心格局，有大牌、重复花色或逆位时一并说明），再逐张列出牌位和牌义 CARD BY CARD，末尾一句总结。
 - 详细报告小节：CARD-BY-CARD GUIDANCE
 
 ## 开发

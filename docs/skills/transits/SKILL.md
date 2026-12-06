@@ -49,7 +49,7 @@ Calculated:
 
 ## Reports
 
-- Simple report: The three closest transit aspects.
+- Simple report: THE BIG PICTURE (the main contact), the three CLOSEST CONTACTS, and WHAT LIMITS THIS READING.
 - Detailed report section: TRANSIT GUIDANCE, with SECONDARY PROGRESSIONS, SOLAR RETURN and LUNAR RETURN from the transit date
 
 ## Developing

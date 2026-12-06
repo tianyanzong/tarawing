@@ -51,7 +51,7 @@ description: "在为 Tarawing 解读本命盘（出生星盘），或修改网�
 
 ## 报告
 
-- 简版报告：太阳、月亮、上升星座，以及最紧的一个相位。
+- 简版报告：太阳、月亮、上升星座，日月如何配合，最紧的三个相位 CLOSEST ASPECTS，以及本次解读的局限 WHAT LIMITS THIS READING（例如缺少出生时间或地点）。
 - 详细报告小节：CHART-POINT GUIDANCE，并附 SECONDARY PROGRESSIONS（二次推运）、SOLAR RETURN（太阳返照）、LUNAR RETURN（月亮返照）
 
 ## 开发

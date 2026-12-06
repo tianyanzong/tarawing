@@ -51,7 +51,7 @@ Question: "What is happening with my application?"
 
 ## Reports
 
-- Simple report: Each card with its position and meaning, then a closing line.
+- Simple report: THE BIG PICTURE (the central pattern, and major arcana, a repeated suit or reversals where there are any), then CARD BY CARD with each position and meaning, then a closing line.
 - Detailed report section: CARD-BY-CARD GUIDANCE
 
 ## Developing

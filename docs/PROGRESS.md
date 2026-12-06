@@ -1251,5 +1251,7 @@ and astrology were repeated with 7 loads.
 - The new prompt has not been tried against a real AI provider
 - Viewing an anonymous reading while signed in now saves it to that account,
   because the free report is asked for at once
-- The live FAQ and terms in the database keep their old wording until edited
-- `AGENTS.md` still describes the earlier Deep Insights saving rule
+- The live terms in the database keep their old wording until edited; the
+  untouched first-release FAQ pricing answer is replaced at boot
+  (`updateLegacyFaq`)
+- `AGENTS.md` now states the draft-and-publish rule and the three tiers

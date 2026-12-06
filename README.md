@@ -200,7 +200,8 @@ existed keep their three-point shape and are shown without a wheel.
   person's planets in the other's houses. Orbs: 6° conjunction and opposition,
   5° square and trine, 4° sextile. There is no compatibility score.
 - Both use the three report tiers, with their own price categories (default
-  $5.99 detailed, $9.99 Deep Insights, editable in Admin settings).
+  $9.99 for Deep Insights, editable in Admin settings). The detailed report is
+  free once signed in.
 - A share link for any birth chart (natal, transit or synastry) omits every
   birth instant and time zone. Planet positions are still shown, and they
   indicate roughly when someone was born.

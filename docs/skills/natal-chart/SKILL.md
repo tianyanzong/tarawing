@@ -51,7 +51,7 @@ Calculated:
 
 ## Reports
 
-- Simple report: Sun, Moon and Ascendant signs and the single closest aspect.
+- Simple report: Sun, Moon and Ascendant signs, how Sun and Moon fit together, the three CLOSEST ASPECTS, and WHAT LIMITS THIS READING (for example a missing birth time or place).
 - Detailed report section: CHART-POINT GUIDANCE, with SECONDARY PROGRESSIONS, SOLAR RETURN and LUNAR RETURN
 
 ## Developing

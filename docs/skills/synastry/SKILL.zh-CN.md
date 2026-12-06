@@ -49,7 +49,7 @@ description: "在为 Tarawing 解读两人合盘，或修改网站对它的计�
 
 ## 报告
 
-- 简版报告：两盘之间最紧的三个相位。
+- 简版报告：整体图景 THE BIG PICTURE（最主要的一个相位）、两盘之间最紧的三个相位 CLOSEST CONTACTS（用两人的名字说明），以及本次解读的局限 WHAT LIMITS THIS READING。
 - 详细报告小节：SYNASTRY GUIDANCE，并附 COMPOSITE CHART（中点组合盘）
 
 ## 开发

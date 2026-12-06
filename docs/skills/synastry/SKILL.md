@@ -49,7 +49,7 @@ Calculated:
 
 ## Reports
 
-- Simple report: The three closest aspects between the charts.
+- Simple report: THE BIG PICTURE (the main contact), the three CLOSEST CONTACTS between the charts, named for each person, and WHAT LIMITS THIS READING.
 - Detailed report section: SYNASTRY GUIDANCE, with COMPOSITE CHART
 
 ## Developing

@@ -133,10 +133,19 @@ screenshots included.
 - **Card reports are worded by position name, never by card order.** A new
   position needs a sentence in `data/spreadText.js`; a new layout needs its
   central pattern and closing line in `services/cardReport.js`.
-- **Deep Insights are never partial or overwritten by automation.** A provider
-  reply cut off at the token limit counts as a failure. Generation after a
-  verified payment runs in the background and saves only into an empty report
-  (`saveDeepInsightsIfMissing`).
+- **Deep Insights reach a customer only when an admin publishes them.** AI text
+  is a draft (`deep_insights_draft`): generation after a verified payment saves
+  only into an empty draft (`saveDraftIfMissing`) and never overwrites what an
+  admin wrote; `publishReport` (admin) is the one step that shows it. A reply
+  cut off at the token limit, refused, filtered or too short counts as a failure
+  (`reviewAiReport`), and a question that `domain/safety/crisis.js` flags gets
+  no automatic report. The prompt is always rebuilt from
+  `services/deepInsightsPrompt.js`, never read from a stored copy.
+- **Tiers:** the simple report is free and shown automatically; the detailed
+  report is free once signed in (`POST /api/readings/:id/detail`) and shows a
+  donation prompt; only Deep Insights is paid, once per reading, by a manually
+  verified order (`TW-XXXXXXXX`). Crisis questions are refused before any draw
+  and nothing is stored.
 - **PDF text may need the bundled font.** Write it through the helpers in
   `services/pdfService.js`, which switch to `server/assets/fonts/` for
   characters Helvetica lacks and keep the footer with the report.

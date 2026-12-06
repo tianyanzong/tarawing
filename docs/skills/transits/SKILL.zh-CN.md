@@ -49,7 +49,7 @@ description: "在为 Tarawing 解读本命盘行运，或修改网站对它的�
 
 ## 报告
 
-- 简版报告：最紧的三个行运相位。
+- 简版报告：整体图景 THE BIG PICTURE（最主要的一个相位）、最紧的三个行运相位 CLOSEST CONTACTS，以及本次解读的局限 WHAT LIMITS THIS READING。
 - 详细报告小节：TRANSIT GUIDANCE，并以行运日期为基准附 SECONDARY PROGRESSIONS、SOLAR RETURN、LUNAR RETURN
 
 ## 开发

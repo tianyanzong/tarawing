@@ -1,0 +1,43 @@
+# One PostgreSQL for every site on the VPS. It is its own Compose project, so
+# updating or removing a site never touches it. Each site gets its own role and
+# database (new-database.sh).
+#
+#   docker network create shared-db      # once
+#   cp .env.example .env                 # then set POSTGRES_PASSWORD
+#   docker compose up -d
+name: shared-postgres
+
+services:
+  postgres:
+    # Stay on one major version: a newer one cannot read this data directory.
+    image: postgres:17-alpine
+    container_name: shared-postgres
+    restart: unless-stopped
+    shm_size: 128mb
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/postgres/.env}
+      TZ: UTC
+    ports:
+      # Loopback only: reach it from outside through an SSH tunnel.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./new-database.sh:/scripts/new-database.sh:ro
+    networks:
+      - shared-db
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+volumes:
+  pgdata:
+    name: shared-postgres-data
+
+networks:
+  shared-db:
+    external: true

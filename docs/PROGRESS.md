@@ -1228,6 +1228,18 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
+## Batch 75 — Docker Compose deployment files (DONE, not yet used)
+- [x] `server/` and `client/` Dockerfiles, `deploy/app` and `deploy/postgres`
+      compose projects, daily `backup.sh` and `restore-database.sh`; README has
+      the VPS steps and a go-live checklist. The PM2 deployment is unchanged.
+- [x] Run locally: images built, containers healthy, a backup taken and restored.
+
+### Known limitations added by Batch 75
+- Not run on a VPS; `backup.sh` was run in Git Bash with `flock` stubbed, and the
+  cron line has not been exercised
+- Backups stay on the same server until a remote location is chosen
+- CI does not build the images, and nothing deploys to the VPS automatically
+
 ## Batch 74 — Client address, crisis phrases, legal dates (DONE, not yet released)
 - [x] Express trusts the number of proxies in `TRUST_PROXY` (default 1: the Nginx in
       front), so `req.ip` is the address Nginx saw. Sign-in limits and page-view

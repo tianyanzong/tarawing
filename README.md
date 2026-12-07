@@ -291,7 +291,8 @@ the server deploys `main` without waiting for it.
 
 The live server deploys automatically whenever `main` is pushed; see
 [docs/AUTO-DEPLOY.md](docs/AUTO-DEPLOY.md). The steps below are for a manual
-or new installation.
+or new installation. For containers on a VPS, see
+[Docker Compose deployment](#docker-compose-deployment-vps).
 
 Tarawing deploys as two Node.js services backed by PostgreSQL:
 
@@ -426,6 +427,228 @@ does not automatically detect bank transfers. AI providers are configured in
 **Admin → Settings → AI mechanism**, not through environment variables. Do not
 advertise automatic payment confirmation or AI output until those settings are
 configured and tested in the production environment.
+
+## Docker Compose deployment (VPS)
+
+A second way to deploy, planned for a Hostinger VPS. The PM2 deployment above and
+[docs/AUTO-DEPLOY.md](docs/AUTO-DEPLOY.md) are unchanged and stay in use until the
+move. It has been built and run on a local Docker Engine with a throwaway
+database; it has not yet been run on a VPS.
+
+```
+visitor → (Cloudflare) → Nginx on the VPS ─┬─ /      → client container  127.0.0.1:3300
+                                           └─ /api/  → server container  127.0.0.1:3301
+                                                            │  Docker network shared-db
+                                                    shared-postgres container (all sites)
+```
+
+| Path | What it is |
+|---|---|
+| `server/Dockerfile`, `client/Dockerfile` | One image each, Node 24 |
+| `deploy/app/` | Compose project `tarawing`: `server` and `client` |
+| `deploy/postgres/` | Compose project `shared-postgres`: one PostgreSQL 17 for every site, and `new-database.sh` |
+| `deploy/backup/` | `backup.sh` (daily) and `restore-database.sh` |
+
+### 1. Prepare the VPS
+
+1. Ubuntu 24.04 LTS is assumed. Install Docker Engine and the Compose plugin
+   from [Docker's instructions](https://docs.docker.com/engine/install/ubuntu/)
+   (or choose Hostinger's Docker template), plus `git` and `nginx`.
+2. Create an ordinary user for deployment, add it to the `docker` group, and sign
+   in with an SSH key. Membership of `docker` is equivalent to root.
+3. In the VPS firewall allow only SSH, 80 and 443. Do not rely on `ufw` to
+   protect published container ports: Docker bypasses it. The compose files
+   publish on `127.0.0.1` only; keep it that way.
+4. A `next build` needs a few GB of memory. On a small plan add swap first.
+5. Clone the repository, for example to `/opt/sites/tarawing`.
+
+### 2. Start the shared database (once per VPS)
+
+```bash
+docker network create shared-db
+cd /opt/sites/tarawing/deploy/postgres
+cp .env.example .env && chmod 600 .env
+# set POSTGRES_PASSWORD (openssl rand -hex 32)
+docker compose up -d --wait
+```
+
+Give each site its own role and database. Keep the password for the next step:
+
+```bash
+DB_PASSWORD="$(openssl rand -hex 24)"; echo "$DB_PASSWORD"
+docker compose exec -e DB_PASSWORD="$DB_PASSWORD" postgres bash /scripts/new-database.sh tarawing
+```
+
+Other sites on the VPS run the same command with their own name, join the
+`shared-db` network and connect to host `postgres`. Because every site depends on
+this one container, restarting or upgrading it affects all of them.
+
+### 3. Configure and start Tarawing
+
+```bash
+cd /opt/sites/tarawing/deploy/app
+cp .env.example .env && chmod 600 .env
+```
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | `postgresql://tarawing:<DB_PASSWORD>@postgres:5432/tarawing` |
+| `JWT_SECRET`, `SETTINGS_ENCRYPTION_KEY`, `ADMIN_TOKEN` | three different values from `openssl rand -hex 32` |
+| `ADMIN_USERNAME` | the first super-admin's name |
+| `ALLOWED_ORIGIN` | `https://your-domain` |
+| `TRUST_PROXY` | `1` without Cloudflare, `2` with it (step 4) |
+| `IMAGE_TAG` | the commit being deployed (`git rev-parse --short HEAD`) |
+| `CLIENT_PORT`, `SERVER_PORT` | change only if another site uses 3300 or 3301 |
+
+```bash
+docker compose up -d --build --wait
+curl -fsS http://127.0.0.1:3301/api/health
+curl -fsSI http://127.0.0.1:3300/
+```
+
+The API creates and updates its tables when it starts.
+
+### 4. Nginx and TLS
+
+```nginx
+server {
+    server_name tarawing.example.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:3300;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    location /api/ {
+        client_max_body_size 12m;
+        proxy_pass http://127.0.0.1:3301;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+    listen 80;
+}
+```
+
+Then obtain a certificate, for example `sudo certbot --nginx -d tarawing.example.com`.
+
+`TRUST_PROXY` must match the number of proxies that add to `X-Forwarded-For`:
+
+- Nginx only: `1`.
+- Cloudflare, then the Nginx block above: `2`. Also allow port 443 only from
+  [Cloudflare's addresses](https://www.cloudflare.com/ips/), or someone who
+  finds the server's address can forge theirs and avoid the per-address limits.
+
+The current home server differs: its `/api/` block does not add the header, so
+`1` is right there even behind Cloudflare.
+
+### 5. Daily backup
+
+`backup.sh` writes to `~/backups` (change with `BACKUP_DIR`):
+
+- `daily/<UTC time>/`: one `pg_dump` per database in the shared PostgreSQL (each
+  checked to be readable), the roles, both `.env` files, the running commit and a
+  list of images, with checksums.
+- `images/`: a saved copy of each frontend and API image in use, stored once.
+
+Anything older than `KEEP_DAYS` (14) is removed, only after a new backup succeeds.
+The containers keep no data of their own: all of it is in PostgreSQL, and the
+code is in Git.
+
+```bash
+mkdir -p ~/backups
+bash /opt/sites/tarawing/deploy/backup/backup.sh
+crontab -e
+```
+
+```cron
+15 3 * * * /bin/bash /opt/sites/tarawing/deploy/backup/backup.sh >> $HOME/backups/backup.log 2>&1
+```
+
+For other sites, create `deploy/backup/backup.env` with, for example:
+
+```bash
+APP_PROJECTS="tarawing othersite"
+CONFIG_FILES="/opt/sites/tarawing/deploy/app/.env /opt/sites/tarawing/deploy/postgres/.env /opt/sites/othersite/.env"
+```
+
+**These backups are on the same disk as the site.** Losing the VPS loses both.
+A remote copy is still to be set up; the backups contain customer data and every
+secret, so encrypt them before they leave the server.
+
+Restore into a new database, check it, then point `DATABASE_URL` at it and run
+`docker compose up -d`:
+
+```bash
+bash deploy/backup/restore-database.sh ~/backups/daily/<time>/tarawing.dump tarawing_restored tarawing
+```
+
+On a new server, first create the shared database and the site's role (step 2).
+A saved image is loaded with `gunzip -c <file>.tar.gz | docker load`. Practise a
+restore before relying on the backups.
+
+### 6. Updating and rolling back
+
+There is no automatic deployment here: pushing `main` does not update the VPS.
+Run the tests (or check CI) first, then:
+
+```bash
+cd /opt/sites/tarawing && git pull --ff-only
+bash deploy/backup/backup.sh
+cd deploy/app
+sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$(git rev-parse --short HEAD)/" .env
+docker compose up -d --build --wait
+```
+
+To roll back, set `IMAGE_TAG` to the previous value and run
+`docker compose up -d --no-build --wait`. This restores the code, not the
+database. Remove old images now and then (`docker image ls`, `docker image rm`).
+
+### 7. Moving the data from the current server
+
+1. Stop the old API and its auto-deploy cron job so nothing new is written.
+2. On the old server: `pg_dump -Fc -d "<its DATABASE_URL>" -f tarawing.dump`,
+   then copy the file to the VPS over SSH.
+3. Create the role (step 2), then
+   `bash deploy/backup/restore-database.sh tarawing.dump tarawing_live tarawing`.
+4. Set the database name in `DATABASE_URL` to `tarawing_live` and start.
+5. With new secrets, everyone signs in again, and the SMTP password and AI keys
+   saved in Admin must be entered again.
+6. Check the site on the VPS before changing DNS.
+
+### Things to watch
+
+- `API_PROXY_TARGET` is fixed when the client image is built.
+- Never point a trial run at the live database: starting the API changes tables.
+- Keep PostgreSQL on major version 17. Changing it needs a dump and restore.
+- `docker compose down -v` in `deploy/postgres/` deletes every site's data.
+- Use letters and digits in `.env` secrets; Compose reads `$` as a variable.
+- The client build downloads fonts from Google Fonts.
+
+## After going live
+
+- [ ] `JWT_SECRET`, `ADMIN_TOKEN`, database passwords are new random values. The
+      current live site still uses the public example secrets: change them there
+      too, without waiting for the move.
+- [ ] `ADMIN_TOKEN` only sets the password when the super-admin is first created.
+      On a migrated database, open Admin → Admin accounts, add a new super-admin
+      with a strong password, sign in as it and delete the old one.
+- [ ] Admin → Users: disable the demo account (`demo@tarawing.app`) if present.
+- [ ] Admin → Settings: prices, payment QR codes, support email, donation text.
+- [ ] SMTP, public site URL and the admin notification email; send a test.
+- [ ] AI provider key; generate one Deep Insights draft and review it. Not yet
+      tried with a real provider.
+- [ ] One full order: pay, verify in Admin, publish, open as the customer, PDF.
+- [ ] Terms, privacy and FAQ read correctly.
+- [ ] Sign-in limit works per visitor: failed attempts on one network do not
+      block another (`TRUST_PROXY`).
+- [ ] The backup cron produced a backup, and a restore of it was tried.
+- [ ] A remote backup location is set up.
+- [ ] Uptime monitoring of `/api/health`, and a look at disk space.
+- [ ] Routine: OS and Docker updates, rebuild images for base-image fixes, check
+      `backup.log`.
 
 ## Design
 

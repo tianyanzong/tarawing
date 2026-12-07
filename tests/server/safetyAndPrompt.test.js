@@ -30,6 +30,32 @@ test('ordinary questions are not mistaken for a crisis', () => {
   ]) assert.equal(crisisSupport(question), null, String(question));
 });
 
+test('other ways of saying it are caught, in English and Chinese', () => {
+  const english = [
+    'I wish I was dead', 'wish i were never born', 'I want to hang myself', 'thinking of taking an overdose',
+    'I keep thinking about slitting my wrists', 'Should I jump off the bridge tonight?', 'there is no point in living',
+    'I can’t go on living like this', 'Life is not worth living', 'Time to end it all', 'i might just kms',
+    'ｓｕｉｃｉｄｅ', 'su\u200Bicide', "I'm going to kill him", 'how do i poison my husband', 'Could I stab my landlord?',
+    'I wish I could just disappear', "I don't want to wake up again",
+  ];
+  for (const question of english) assert.ok(crisisSupport(question), question);
+  const chinese = [
+    '我想不开了', '活着没意思', '想一了百了', '我想割腕', '站在天台想跳楼', '不如死了算了', '我想了结自己',
+    '自殺的人會怎樣', '我想結束生命', '很想消失', '想弄死他', '吞了一整瓶安眠药',
+  ];
+  for (const question of chinese) assert.match(crisisSupport(question) || '', /12356/, question);
+});
+
+test('everyday uses of the same words are still answered with a reading', () => {
+  for (const question of [
+    'I am killing it at work, will it last?', 'Should I shoot myself in the foot by quitting?', 'I am dying to know if he likes me',
+    'Is life worth living in a big city?', 'Should I end it with my boyfriend?', 'Can I kill the process that keeps crashing?',
+    'Should I cut my hair?', 'I do not want to go on a blind date', 'Will the cut in my pay last?',
+    '这家店跳楼价甩卖，要不要买？', '我想死你了', '他会回来吗，我真的好想你', '要不要结束这段关系？',
+    '我这个月活得很有意思', '想不到他会来',
+  ]) assert.equal(crisisSupport(question), null, question);
+});
+
 const reading = (question) => ({
   type: 'holy_triangle', question, input_data: {}, result_basic: drawSpread('holy_triangle'),
 });

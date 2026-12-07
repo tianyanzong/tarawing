@@ -10,13 +10,9 @@ const { logger } = require('../utils/logger');
 
 const router = Router();
 
-// Behind the Next.js proxy the first forwarded address is the visitor's.
-const addressOf = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()
-  || req.socket?.remoteAddress || 'unknown';
-
 router.post('/api/track', optAuth, validate(S.track), ah(async (req, res) => {
   const optedOut = req.headers.dnt === '1' || req.headers['sec-gpc'] === '1';
-  const ip = addressOf(req);
+  const ip = req.ip || req.socket?.remoteAddress || 'unknown';
   if (!optedOut && await rateLimit(`track:${ip}`, 120, 10 * 60 * 1000)) {
     try {
       await visits.record({

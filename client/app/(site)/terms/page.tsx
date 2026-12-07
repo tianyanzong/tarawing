@@ -1,8 +1,11 @@
+// Change this when the terms change; it is not the date the page was built.
+const LAST_UPDATED = 'December 6, 2026';
+
 export default function TermsPage() {
   return (
     <div className="container container--narrow" style={{ paddingTop: 50, paddingBottom: 70 }}>
       <h1 style={{ fontSize: 32, marginBottom: 8 }}>Terms of Service</h1>
-      <p className="form-note" style={{ marginBottom: 30 }}>Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+      <p className="form-note" style={{ marginBottom: 30 }}>Last updated: {LAST_UPDATED}</p>
 
       <div style={{ lineHeight: 1.75, color: 'var(--parchment-dim)', display: 'flex', flexDirection: 'column', gap: 22 }}>
         <section>

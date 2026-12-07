@@ -112,6 +112,8 @@ screenshots included.
   time and place, and keep charts saved in older shapes readable. Anything a
   share link returns for a birth chart must pass through
   `services/shareService.js`.
+- **`req.ip` is the visitor only through `TRUST_PROXY`** (`utils/proxy.js`, default 1).
+  Use it for limits and visit codes; never read `X-Forwarded-For` yourself.
 - **Page views never keep an address.** `domain/visits.js` reduces a view to a
   route, a referrer host, a device class and a one-day code; raw rows older than
   30 days are removed by `visitService.maintain`, after their day is rolled up.

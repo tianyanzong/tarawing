@@ -318,6 +318,7 @@ ADMIN_TOKEN=<strong-bootstrap-admin-password>
 ADMIN_USERNAME=admin
 DB_REINIT=false
 ALLOWED_ORIGIN=https://app.example.com
+TRUST_PROXY=1
 LOG_FORMAT=json
 ```
 
@@ -586,9 +587,10 @@ hours, and when the admin opens the page. Admin > Visitors shows the daily total
 for 7 to 365 days, the most viewed pages, and for the last 7 days the pages,
 referring sites, devices and the latest 200 views. Days are UTC.
 
-The address comes from the first `X-Forwarded-For` entry, which the Next.js
-proxy and the Nginx block above both pass on. A client can forge that entry, which
-only distorts the counts. The code is keyed with `JWT_SECRET`: if that value is
+The address is `req.ip`: Express trusts `TRUST_PROXY` proxies (default 1, the Nginx
+block above), so it is the address Nginx saw and an `X-Forwarded-For` a client
+sends itself is ignored. Set `TRUST_PROXY=0` if Express is reached directly and
+`2` if requests pass through Nginx and then the Next.js proxy. The code is keyed with `JWT_SECRET`: if that value is
 guessable, whoever can read the database can reverse the codes.
 
 ## Admin portal

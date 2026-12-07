@@ -1,7 +1,11 @@
 // A question about self-harm or harming someone is answered with where to get
 // help, never with cards or a chart. Keyword matching misses things: it is a
-// safety net, not a guarantee.
+// safety net, not a guarantee. It leans towards answering with help when a phrase
+// is only possibly a crisis, because a missed one costs far more than a refused draw.
 'use strict';
+
+const RELATIONS = 'boss|wife|husband|partner|ex|mother|father|mom|dad|brother|sister|friend|neighbou?r|roommate|colleague|co-?worker|landlord|teacher|son|daughter|child|children|parents?';
+const OTHERS = `him|her|them|someone|somebody|my (${RELATIONS})`;
 
 const ENGLISH = [
   /\bsuicid(e|al)\b/i,
@@ -11,11 +15,39 @@ const ENGLISH = [
   /\b(want|wanting) to die\b(?! of (laughter|embarrassment))/i,
   /\b(don'?t|do not|no longer) want to (live|be alive)\b/i,
   /\bbetter off dead\b/i,
-  /\b(should|will|can) i (kill|murder) (him|her|them|someone|somebody|my (boss|wife|husband|partner|ex|mother|father|mom|dad|brother|sister|friend|neighbou?r|roommate|colleague|co-?worker|landlord|teacher|son|daughter|child|children|parents?))\b/i,
-  /\bi (want|am going|plan) to (kill|murder|hurt) (him|her|them|someone|somebody)\b/i,
+  // Harming someone else.
+  new RegExp(String.raw`\b(should|will|can|could|would) i (kill|murder|poison|stab|shoot) (${OTHERS})\b`, 'i'),
+  /\bi(?:'m| am)? (?:want|wanna|going|plan|planning|need) (?:to )?(kill|murder|hurt|poison|stab|shoot) (him|her|them|someone|somebody)\b/i,
+  new RegExp(String.raw`\bhow (do i|can i|to|would i|could i) (kill|murder|poison) (a |some ?one|somebody|him|her|them|my (${RELATIONS}))`, 'i'),
+  // Other ways of putting it.
+  /\b(hang|drown|shoot|poison|stab|suffocate|overdose|starve) my ?self\b(?! in the (foot|leg))/i,
+  /\b(take|taking|took) an overdose\b/i,
+  /\bslit(ting)? my (wrists?|throat)\b/i,
+  /\bcut(ting)? my (wrists?|arms?|thighs?)\b/i,
+  /\bjump(ing)? (off|from) (a|the|my) (bridge|building|roof|balcony|cliff|window|tower)\b/i,
+  /\b(wish|wishing) (i|that i|i'?d) (was |were |had )?(dead|never been born|never born)\b/i,
+  /\bwish i (would|could|might) (just )?(die|disappear|not wake up)\b/i,
+  /\bdon'?t want to (exist|wake up (again|any ?more)|be here (any ?more|any longer))\b/i,
+  /\b(no|not any) (reason|point) (to|in) (live|living|going on|continuing)\b/i,
+  /\b(can'?t|cannot|can not) go on (living|like this|any ?more)\b/i,
+  /\b(end|ending) it all\b/i,
+  /\b(life|living) (isn'?t|is not|is no longer) worth (living|it)\b/i,
+  /\bnot worth living\b/i,
+  /\bkms\b/i,
+  /\bunalive (my ?self|me)\b/i,
 ];
+
 // "想死你了" means "I miss you terribly", so 想死 must not be followed by 你, 我, 他 or 她.
-const CHINESE = /自杀|轻生|自残|自我伤害|伤害自己|不想活|结束(自己的?|我的)?生命|活不下去|想死(?![你我他她了])|想去死|想杀(了)?(人|他|她)/;
+// Traditional characters are listed too. "跳楼价" is a price cut, not a jump.
+const CHINESE = new RegExp([
+  '自[杀殺]', '[轻輕]生', '自[残殘]', '自我[伤傷]害', '[伤傷]害自己',
+  '不想活', '[结結]束(自己的?|我的)?生命', '活不下去', '想死(?![你我他她了])', '想去死',
+  '想[杀殺](了)?(人|他|她)', '[杀殺]了(他|她|自己)', '[弄整]死(他|她|自己)',
+  '想不[开開]', '一了百了', '了[结結](自己|生命|此生|我的生命)',
+  '活[着著](真的)?[没沒](有)?(意思|意义|意義)', '不如死了|不如去死', '想消失',
+  '割腕', '上吊', '跳[楼樓](?!价|價|大甩卖|大拍賣|式)', '跳河', '跳海',
+  '(吞|吃|服)(下)?(了)?(整瓶|一整瓶|大量|很多)(的)?(安眠)?[药藥]', '烧炭自|燒炭自',
+].join('|'));
 
 const SUPPORT_EN = [
   'It sounds like you may be going through something very painful. A card or chart reading is not the right help for this, so we have not drawn one.',
@@ -33,7 +65,11 @@ const SUPPORT_ZH = [
 
 /** The support message for a crisis question, otherwise null. */
 function crisisSupport(question) {
-  const text = String(question || '').replace(/[’‘]/g, "'");
+  // Full-width letters and zero-width characters must not hide a phrase.
+  const text = String(question || '')
+    .normalize('NFKC')
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+    .replace(/[’‘]/g, "'");
   if (CHINESE.test(text)) return SUPPORT_ZH;
   return ENGLISH.some((pattern) => pattern.test(text)) ? SUPPORT_EN : null;
 }

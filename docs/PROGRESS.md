@@ -1228,6 +1228,27 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
+## Batch 74 — Client address, crisis phrases, legal dates (DONE, not yet released)
+- [x] Express trusts the number of proxies in `TRUST_PROXY` (default 1: the Nginx in
+      front), so `req.ip` is the address Nginx saw. Sign-in limits and page-view
+      codes use it; entries a client writes at the front of `X-Forwarded-For` are
+      ignored, which they were not before (`utils/proxy.js`, `proxy.test.js`).
+- [x] Crisis phrases: many more ways to say it (hanging, overdose, wrists, jumping,
+      "wish I was dead", "end it all", "kms"; 想不开, 一了百了, 割腕, 跳楼, 活着没意思 and
+      traditional forms), full-width and zero-width letters normalised, and
+      idioms kept out ("killing it", "跳楼价", "想死你了").
+- [x] The terms and privacy pages showed the day they were built as "Last updated".
+      They now carry a date that is changed by hand. Terms are not stored in the
+      database, so there was nothing to migrate there; the earlier note that the
+      live terms keep old wording was wrong.
+
+### Known limitations added by Batch 74
+- Without Nginx in front (or with two proxies), set `TRUST_PROXY` to the real count,
+  or everyone shares one address (0 or 1 too low) or an address can be forged (too high)
+- Crisis detection is still keyword matching: it misses other languages, spelling
+  tricks and indirect wording, and refuses some harmless questions on purpose
+- AI replies are not scanned for crisis wording
+
 ## Batch 73 — Visitor statistics and shared rate limits (DONE, not yet released)
 - [x] Rate limit counters live in `rate_limit_buckets` (PostgreSQL), updated by one
       upsert, so concurrent requests are counted exactly, a restart keeps a
@@ -1246,9 +1267,7 @@ and astrology were repeated with 7 loads.
 - The visitor code is keyed with `JWT_SECRET`; keep it a real secret
 - Upkeep (visit totals, expired rate limit rows) runs on timers inside each API
       process; two processes would only repeat harmless idempotent work
-- The sign-in limiter keys on `req.ip`; behind the Next.js proxy that is the
-      proxy's address unless Express is told to trust it, so all visitors may
-      share one `ip:` bucket. Not changed here.
+- The sign-in limiter keys on `req.ip`. Batch 74 sets `trust proxy`; see its limitations.
 
 ## Batch 72 — Review priorities and free detailed reports (DONE, not yet released)
 - [x] Each of the 56 minor arcana and 52 playing cards has its own meaning
@@ -1273,7 +1292,6 @@ and astrology were repeated with 7 loads.
 - The new prompt has not been tried against a real AI provider
 - Viewing an anonymous reading while signed in now saves it to that account,
   because the free report is asked for at once
-- The live terms in the database keep their old wording until edited; the
-  untouched first-release FAQ pricing answer is replaced at boot
-  (`updateLegacyFaq`)
+- The untouched first-release FAQ pricing answer is replaced at boot
+  (`updateLegacyFaq`); terms and privacy are pages in the client, not database rows
 - `AGENTS.md` now states the draft-and-publish rule and the three tiers

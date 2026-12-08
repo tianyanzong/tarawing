@@ -32,16 +32,26 @@ git push origin main
 ## 发布流程
 
 1. `git fetch`；线上版本（`.deploy-version`）已是最新就退出。
-2. `merge --ff-only`；锁文件变化或缺少 `node_modules` 时 `npm ci`。
-3. 服务端测试与构建、前端单测与 `next build`。任一步失败，线上不动。
+2. 查询 GitHub Actions 对这个提交的结果（`ci.yml`，公开仓库，不需要令牌）。
+   **只有通过才继续**；运行中、失败、被取消或查询不到时，线上不动，下一次定时任务再查。
+   同一提交的同一结果只记一次日志。在 GitHub 上重跑通过后会自动发布。
+3. `merge --ff-only`；锁文件变化或缺少 `node_modules` 时 `npm ci`。
+4. 服务端测试与构建、前端单测与 `next build`。任一步失败，线上不动。
    服务器上不设置 `TEST_DATABASE_URL`，数据库集成测试会跳过；浏览器测试不在发布流程里。
    `next build` 会从 Google Fonts 下载字体，服务器连不上 `fonts.googleapis.com` 或
    `fonts.gstatic.com` 时构建失败，线上保持原版本。
-4. 组装发布目录，**只复制**线上的 `server/.env`（以及 `client/.env*`），从不修改。
-5. 原子切换、重启两个 PM2 进程、健康检查；失败则换回上一版并重启。
+5. 组装发布目录，**只复制**线上的 `server/.env`（以及 `client/.env*`），从不修改。
+6. 原子切换、重启两个 PM2 进程、健康检查；失败则换回上一版并重启。
 
 失败的提交记录在 `/var/www/tarawing.failed-version`，之后的定时任务会跳过它，
 避免反复构建和重启。推送新提交即可继续；要重试同一提交，见下面的手动命令。
+
+## CI 门禁
+
+- 紧急情况下跳过检查：下面的 `DEPLOY_FORCE=true` 命令。
+- 长期关闭：在 crontab 那一行加 `DEPLOY_REQUIRE_CI=false`（不建议）。
+- 仓库改名或工作流改名时，设置 `DEPLOY_CI_REPO` / `DEPLOY_CI_WORKFLOW`，否则一直不发布。
+- GitHub 未登录查询每个 IP 每小时 60 次；有未发布的提交时每 2 分钟查一次。超限时只是延后。
 
 ## 手动操作（在服务器上）
 

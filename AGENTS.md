@@ -215,9 +215,10 @@ screenshots included.
   `cd server && npm test` runs unit, layering, deployment and PostgreSQL
   integration tests. Integration tests require `TEST_DATABASE_URL` pointing to
   a database whose name ends in `_test`. Run all of them, and lint, before
-  pushing `main`: the deployment skips the database and browser tests. GitHub
-  Actions (`.github/workflows/ci.yml`) runs them all on every push, but the
-  deployment does not wait for it.
+  pushing `main`. GitHub Actions (`.github/workflows/ci.yml`) runs them all on
+  every push, and the server deploys a commit only after that workflow passed it.
+  Renaming the workflow file or the repository stops deployments until
+  `DEPLOY_CI_WORKFLOW` / `DEPLOY_CI_REPO` match.
 
 ## Critical constraints — do not violate
 

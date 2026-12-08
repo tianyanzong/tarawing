@@ -1207,8 +1207,8 @@ and astrology were repeated with 7 loads.
 - The draw gesture adds participation, not measurably better randomness than
   the server's own. On touch screens, dragging inside the gesture area does not
   scroll the page.
-- The deploy runs server tests without `TEST_DATABASE_URL`, does not run the
-  browser tests and does not wait for CI.
+- The deploy runs server tests without `TEST_DATABASE_URL` and no browser tests;
+  since Batch 76 it waits for CI, which runs both.
 - Birth charts: time zone boundaries are approximate near borders; Chiron
   covers 1900-2100 only; returns are cast for the birthplace; no progressed
   angles or composite houses
@@ -1227,6 +1227,18 @@ and astrology were repeated with 7 loads.
   transport and do not send external email
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
+
+## Batch 76 — Deployment waits for CI (DONE, not yet released)
+- [x] `pm2-auto-deploy.mjs` releases a commit only after the CI workflow passed it.
+      Pending, failed, cancelled or unreachable leaves the site as it is and is
+      asked again on the next run. `DEPLOY_FORCE=true` still releases by hand.
+
+### Known limitations added by Batch 76
+- The commit that adds the check is itself released by the old script, without it
+- A GitHub outage or rate limit delays releases
+- A direct push to `main` is still possible; nothing stops a red commit from
+  being the branch head, it is just not released
+- The Compose deployment is updated by hand and has no such check
 
 ## Batch 75 — Docker Compose deployment files (DONE, not yet used)
 - [x] `server/` and `client/` Dockerfiles, `deploy/app` and `deploy/postgres`

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Run by cron on the server: when origin/main moves, test and build it in a
-// separate repository, swap it into place, restart PM2 and roll back if the
+// Run by cron on the server: when origin/main moves and GitHub Actions has passed
+// that commit, test and build it in a separate repository, swap it into place, restart PM2 and roll back if the
 // health checks fail. See docs/AUTO-DEPLOY.md.
 
 import { spawnSync } from 'node:child_process';
@@ -125,7 +125,54 @@ async function activate(config, dependencies, releaseDir, nextHead) {
   return backupDir;
 }
 
-/** Resolves 'deployed', 'current' or 'skipped-failed'; rejects when a deploy fails. */
+/**
+ * What the CI workflow says about one commit: 'passed', 'failed' or 'pending'.
+ * 'pending' covers a run that has not appeared or finished yet. Rejects when
+ * GitHub cannot be asked. The repository is public, so no token is needed.
+ */
+export async function ciStatus({ ciRepo, ciWorkflow, branch }, sha, request = fetch) {
+  const url = `https://api.github.com/repos/${ciRepo}/actions/workflows/${ciWorkflow}/runs`
+    + `?head_sha=${sha}&branch=${encodeURIComponent(branch)}&event=push&per_page=20`;
+  const response = await request(url, {
+    headers: { accept: 'application/vnd.github+json', 'user-agent': 'auto-deploy' },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+  const { workflow_runs: runs } = await response.json();
+  if (!Array.isArray(runs)) throw new Error('GitHub sent no list of runs');
+  // Run numbers rise, so the highest is the newest; a re-run updates it in place.
+  const latest = runs.filter((entry) => entry.head_sha === sha)
+    .sort((a, b) => b.run_number - a.run_number)[0];
+  if (!latest || latest.status !== 'completed') return 'pending';
+  return latest.conclusion === 'success' ? 'passed' : 'failed';
+}
+
+/** True only when CI passed. Anything else leaves the site as it is until a later run. */
+async function ciAllows(config, dependencies, sha) {
+  let status;
+  try {
+    status = await dependencies.ciStatus(config, sha);
+  } catch (error) {
+    status = `unknown (${error.message})`;
+  }
+  const noteFile = `${config.targetDir}.ci-waiting`;
+  if (status === 'passed') {
+    rmSync(noteFile, { force: true });
+    return true;
+  }
+  // Cron runs every few minutes: say it once for each commit and answer.
+  const note = `${sha} ${status}`;
+  if (readTrimmed(noteFile) !== note) {
+    writeFileSync(noteFile, `${note}\n`);
+    dependencies.log(`Not deploying ${sha.slice(0, 12)}: CI is ${status}.`);
+  }
+  return false;
+}
+
+/**
+ * Resolves 'deployed', 'current', 'skipped-failed' or 'waiting-for-ci'; rejects
+ * when a deploy fails.
+ */
 export async function deploy(config, dependencies) {
   const { run, log } = dependencies;
   const git = (args, options) => run('git', args, { cwd: config.repoDir, ...options });
@@ -142,6 +189,9 @@ export async function deploy(config, dependencies) {
   if (readTrimmed(join(config.targetDir, '.deploy-version')) === nextHead) return 'current';
   // Without this, a broken commit would rebuild and restart on every run.
   if (!config.force && readTrimmed(failedFile) === nextHead) return 'skipped-failed';
+  if (!config.force && config.requireCi && !(await ciAllows(config, dependencies, nextHead))) {
+    return 'waiting-for-ci';
+  }
 
   log(`Deploying ${nextHead.slice(0, 12)}.`);
   git(['checkout', '--', ...GENERATED_FILES]);
@@ -176,6 +226,10 @@ function configFromEnv(env) {
     healthAttempts: Number(env.DEPLOY_HEALTH_ATTEMPTS || 60),
     backupKeep: Math.max(2, Number(env.DEPLOY_BACKUP_KEEP || 5)),
     force: env.DEPLOY_FORCE === 'true',
+    // Only the exact word turns the check off.
+    requireCi: env.DEPLOY_REQUIRE_CI !== 'false',
+    ciRepo: env.DEPLOY_CI_REPO || 'tianyanzong/tarawing',
+    ciWorkflow: env.DEPLOY_CI_WORKFLOW || 'ci.yml',
   };
 }
 
@@ -226,6 +280,7 @@ async function main() {
   try {
     await deploy(configFromEnv(process.env), {
       run: runCommand,
+      ciStatus,
       isHealthy,
       sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
       log,

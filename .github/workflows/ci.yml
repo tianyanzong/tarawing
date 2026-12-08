@@ -1,5 +1,6 @@
 # Runs every test suite, including the PostgreSQL and browser tests that the
-# deployment skips. It reports only: the server deploys `main` without waiting.
+# deployment skips. The server deploys a commit of `main` only after this
+# workflow has passed it (scripts/pm2-auto-deploy.mjs).
 name: CI
 
 on:

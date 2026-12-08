@@ -18,7 +18,7 @@ function write(file, text) {
 const read = (file) => fs.readFileSync(file, 'utf8');
 
 /** A build repo and a live directory on disk; git, npm and pm2 are recorded fakes. */
-function sandbox(t, { failCommand, healthy = () => true, deployed = OLD, dirty = '' } = {}) {
+function sandbox(t, { failCommand, healthy = () => true, deployed = OLD, dirty = '', ci = () => 'passed' } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tarawing-deploy-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const config = {
@@ -31,6 +31,7 @@ function sandbox(t, { failCommand, healthy = () => true, deployed = OLD, dirty =
     healthAttempts: 2,
     backupKeep: 2,
     force: false,
+    requireCi: true,
   };
   const repo = (...parts) => path.join(config.repoDir, ...parts);
   fs.mkdirSync(repo('.git'), { recursive: true });
@@ -47,6 +48,7 @@ function sandbox(t, { failCommand, healthy = () => true, deployed = OLD, dirty =
   if (deployed) write(path.join(config.targetDir, '.deploy-version'), `${deployed}\n`);
 
   const calls = [];
+  const logs = [];
   let head = OLD;
   const run = (command, args, options = {}) => {
     const line = `${command} ${args.join(' ')}`;
@@ -67,9 +69,10 @@ function sandbox(t, { failCommand, healthy = () => true, deployed = OLD, dirty =
     run,
     isHealthy: async (url) => healthy(url, read(path.join(config.targetDir, 'server', 'server.js'))),
     sleep: async () => {},
-    log: () => {},
+    log: (message) => logs.push(message),
+    ciStatus: async (_config, sha) => { assert.equal(sha, NEW); return ci(); },
   };
-  return { config, calls, dependencies, root };
+  return { config, calls, dependencies, root, logs };
 }
 
 const live = (config, ...parts) => path.join(config.targetDir, ...parts);
@@ -103,6 +106,56 @@ test('tests run before the build, and a failure leaves the live site untouched',
 
   assert.equal(read(live(config, 'server', 'server.js')), 'old server');
   assert.ok(!calls.some((line) => line.startsWith('pm2') || line === 'npm run build'));
+});
+
+test('nothing is built or released until CI has passed the commit', async (t) => {
+  const { deploy } = await load('pm2-auto-deploy.mjs');
+  let answer = 'pending';
+  const { config, calls, dependencies, logs } = sandbox(t, {
+    ci: () => { if (answer === 'offline') throw new Error('fetch failed'); return answer; },
+  });
+
+  for (const state of ['pending', 'pending', 'failed', 'offline']) {
+    answer = state;
+    assert.equal(await deploy(config, dependencies), 'waiting-for-ci', state);
+  }
+  assert.ok(!calls.some((line) => /^(npm|pm2|git merge)/.test(line)));
+  assert.equal(read(live(config, 'server', 'server.js')), 'old server');
+  assert.equal(logs.length, 3, 'a repeated answer is logged once');
+  assert.match(logs[2], /unknown \(fetch failed\)/);
+
+  // A re-run that passes releases the same commit: nothing was marked as failed.
+  answer = 'passed';
+  assert.equal(await deploy(config, dependencies), 'deployed');
+  assert.equal(read(live(config, 'server', 'server.js')), 'new server');
+});
+
+test('the CI check can be overridden by hand', async (t) => {
+  const { deploy } = await load('pm2-auto-deploy.mjs');
+  for (const override of [{ force: true }, { requireCi: false }]) {
+    const { config, dependencies } = sandbox(t, { ci: () => 'failed' });
+    assert.equal(await deploy({ ...config, ...override }, dependencies), 'deployed');
+  }
+});
+
+test('only a completed, successful run of that commit counts as passed', async () => {
+  const { ciStatus } = await load('pm2-auto-deploy.mjs');
+  const config = { ciRepo: 'o/r', ciWorkflow: 'ci.yml', branch: 'main' };
+  const answer = (runs, ok = true) => async (url) => {
+    assert.match(url, new RegExp(`/repos/o/r/actions/workflows/ci.yml/runs\\?head_sha=${NEW}&branch=main&event=push`));
+    return { ok, status: ok ? 200 : 403, json: async () => ({ workflow_runs: runs }) };
+  };
+  const entry = (run_number, status, conclusion, head_sha = NEW) => ({ run_number, status, conclusion, head_sha });
+
+  assert.equal(await ciStatus(config, NEW, answer([])), 'pending');
+  assert.equal(await ciStatus(config, NEW, answer([entry(1, 'in_progress', null)])), 'pending');
+  assert.equal(await ciStatus(config, NEW, answer([entry(1, 'completed', 'success', OLD)])), 'pending');
+  assert.equal(await ciStatus(config, NEW, answer([entry(1, 'completed', 'success')])), 'passed');
+  for (const conclusion of ['failure', 'cancelled', 'timed_out', 'skipped']) {
+    assert.equal(await ciStatus(config, NEW, answer([entry(1, 'completed', conclusion)])), 'failed');
+  }
+  assert.equal(await ciStatus(config, NEW, answer([entry(1, 'completed', 'success'), entry(2, 'completed', 'failure')])), 'failed');
+  await assert.rejects(ciStatus(config, NEW, answer([], false)), /403/);
 });
 
 test('an unhealthy release is rolled back and the old version restarted', async (t) => {

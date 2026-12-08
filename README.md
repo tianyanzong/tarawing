@@ -706,9 +706,9 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
 - **Integration tests require configuration.** The PostgreSQL suites are skipped
   unless `TEST_DATABASE_URL` is set. The test database is protected by the
   `_test` name requirement and uses isolated temporary schemas.
-- **Automatic deployment tests less than a developer should.** It runs without
-  `TEST_DATABASE_URL` and skips the browser tests, and does not wait for CI; run
-  both before pushing `main`.
+- **Automatic deployment waits for CI.** The server's own run has no
+  `TEST_DATABASE_URL` and no browser tests, so it releases a commit only after
+  GitHub Actions has passed it. If GitHub cannot be asked, nothing is released.
 - **Refunds are records only.** An admin returns the money by hand; there are no
   partial refunds or customer refund requests.
 - **SMTP is not configured out of the box.** Mail delivery, password reset,

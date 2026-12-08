@@ -211,7 +211,7 @@ test('gives up on a provider that does not answer in time and tries the next', a
 test('allows enough output for a 900-word report', () => {
   for (const adapter of ['anthropic', 'openai']) {
     const request = buildProviderRequest(endpoint({ adapter }), PROMPT, 'sk');
-    assert.equal(request.body.max_tokens, 4000);
+    assert.ok((request.body.max_tokens ?? request.body.max_completion_tokens) >= 4000);
   }
 });
 
@@ -262,4 +262,53 @@ test('a refused or filtered reply is not accepted', async () => {
     });
     assert.equal(result.ok, false);
   }
+});
+
+test('turns DeepSeek thinking off so a report fits the time and token limits', () => {
+  const deepseek = buildProviderRequest(
+    endpoint({ adapter: 'deepseek', baseUrl: '', model: 'deepseek-flash' }), PROMPT, 'sk-ds',
+  );
+  const openai = buildProviderRequest(endpoint({ baseUrl: '' }), PROMPT, 'sk-openai');
+
+  assert.equal(deepseek.url, 'https://api.deepseek.com/v1/chat/completions');
+  assert.deepEqual(deepseek.body.thinking, { type: 'disabled' });
+  assert.equal('thinking' in openai.body, false);
+});
+
+test('treats a reply DeepSeek interrupted for lack of capacity as unfinished', async () => {
+  const result = await generateAiReading(PROMPT, {
+    fetchImpl: async () => new Response(JSON.stringify({
+      choices: [{ finish_reason: 'insufficient_system_resource', message: { content: 'Half a' } }],
+    }), { status: 200 }),
+    logger: silentLogger,
+    loadEndpoints: async () => [endpoint({ adapter: 'deepseek' })],
+  });
+
+  assert.equal(result.ok, false);
+});
+
+test('keeps the version path a provider publishes in its base URL', () => {
+  const url = (baseUrl) => buildProviderRequest(
+    endpoint({ adapter: 'openai_compatible', baseUrl }), PROMPT, 'sk',
+  ).url;
+
+  assert.equal(
+    url('https://generativelanguage.googleapis.com/v1beta/openai/'),
+    'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+  );
+  assert.equal(url('https://api.z.ai/api/paas/v4'), 'https://api.z.ai/api/paas/v4/chat/completions');
+  assert.equal(url('https://openrouter.ai/api/v1'), 'https://openrouter.ai/api/v1/chat/completions');
+  assert.equal(url('https://ai.example.com'), 'https://ai.example.com/v1/chat/completions');
+});
+
+test('limits OpenAI replies with the field its current models accept', () => {
+  const openai = buildProviderRequest(endpoint({ baseUrl: '' }), PROMPT, 'sk').body;
+  const other = buildProviderRequest(
+    endpoint({ adapter: 'openai_compatible', baseUrl: 'https://ai.example.com/v1' }), PROMPT, 'sk',
+  ).body;
+
+  // Reasoning models spend part of this before writing, hence the larger room.
+  assert.equal(openai.max_completion_tokens, 16000);
+  assert.equal('max_tokens' in openai, false);
+  assert.equal(other.max_tokens, 4000);
 });

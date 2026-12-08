@@ -1228,6 +1228,21 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
+## Batch 78 — DeepSeek as the AI provider (DONE, not yet released)
+- [x] The DeepSeek format sends `thinking: disabled` (DeepSeek thinks by default,
+      which risks the 55 s and 4000-token limits), and a reply it interrupts for
+      lack of capacity counts as a failure.
+- [x] Changing a provider's API format in admin replaces the old format's default
+      base URL; a typed URL stays.
+- [x] Admin adds a provider from a list (Anthropic, OpenAI, DeepSeek, Gemini,
+      Grok, Mistral, Qwen, Kimi, GLM, OpenRouter, other); the model is typed in.
+- [x] Base URLs with their own version path (Gemini, GLM) are no longer given a
+      second `/v1`. The OpenAI format sends `max_completion_tokens` (16000).
+
+### Known limitations added by Batch 78
+- No provider has been tried with a real key
+- A slow reasoning model can pass the 55 s limit
+
 ## Batch 77 — Rate limit holds when the database is slow (DONE, not yet released)
 - [x] The limiter let every attempt through whose counter query failed, so a slow
       database (no free connection in 5 s) let a burst past it. Each process now

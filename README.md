@@ -137,8 +137,10 @@ AI providers and QR payment methods live in the JSONB settings row and are
 managed in Admin settings. Stored API keys and the SMTP password are encrypted
 with AES-256-GCM and redacted in admin responses. Deep Insights generation
 tries the enabled Anthropic, OpenAI, DeepSeek, or custom OpenAI-compatible
-providers in the configured order, falling back after failures. Each provider
-gets 55 seconds and 4000 output tokens; a reply cut off at that limit counts as
+providers in the configured order (admin can add Gemini, Grok, Mistral, Qwen,
+Kimi, GLM or OpenRouter from the same list), falling back after failures. Each provider
+gets 55 seconds and 4000 output tokens (16000 for the OpenAI format, whose
+reasoning counts against it); a reply cut off at that limit counts as
 a failure, so half a report is never saved.
 
 Password recovery and email verification use single-use tokens. When mail is

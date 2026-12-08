@@ -17,6 +17,11 @@ const DEFAULT_BASE_URL = {
 
 // Room for the longest report asked for (about 900 words), with a wide margin.
 const MAX_OUTPUT_TOKENS = 4000;
+// OpenAI counts a reasoning model's thinking against the same limit.
+const OPENAI_OUTPUT_TOKENS = 16_000;
+// A base URL ending in its own version, such as /v1, /api/paas/v4 or Gemini's
+// /v1beta/openai, needs only the method added.
+const VERSIONED_PATH = /\/v\d+(beta)?(\/openai)?$/;
 // Per provider. Below the 60 seconds nginx gives an `/api/` request, so an admin
 // generating by hand normally still receives the answer.
 const REQUEST_TIMEOUT_MS = 55_000;
@@ -36,7 +41,7 @@ function providerUrl(endpoint) {
     }
   } else if (['openai', 'deepseek', 'openai_compatible'].includes(endpoint.adapter)) {
     if (!path.endsWith('/chat/completions')) {
-      path = path.endsWith('/v1') ? `${path}/chat/completions` : `${path}/v1/chat/completions`;
+      path = VERSIONED_PATH.test(path) ? `${path}/chat/completions` : `${path}/v1/chat/completions`;
     }
   } else {
     throw new Error(`Unsupported AI provider adapter: ${endpoint.adapter}`);
@@ -75,8 +80,13 @@ function buildProviderRequest(endpoint, { system, user }, apiKey) {
     },
     body: {
       model: endpoint.model,
-      max_tokens: MAX_OUTPUT_TOKENS,
+      ...(endpoint.adapter === 'openai'
+        ? { max_completion_tokens: OPENAI_OUTPUT_TOKENS }
+        : { max_tokens: MAX_OUTPUT_TOKENS }),
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      // DeepSeek thinks before answering unless told not to, which risks running
+      // past REQUEST_TIMEOUT_MS or MAX_OUTPUT_TOKENS.
+      ...(endpoint.adapter === 'deepseek' && { thinking: { type: 'disabled' } }),
     },
   };
 }
@@ -96,7 +106,8 @@ function extractProviderText(adapter, responseBody) {
 // as the "end_turn" or "eos" some gateways send, is taken as a finished reply.
 const UNFINISHED = {
   anthropic: ['max_tokens', 'refusal', 'model_context_window_exceeded'],
-  openai: ['length', 'content_filter'],
+  // The last one is DeepSeek's.
+  openai: ['length', 'content_filter', 'insufficient_system_resource'],
 };
 
 /** True when the provider ran out of tokens, refused or filtered the reply. */

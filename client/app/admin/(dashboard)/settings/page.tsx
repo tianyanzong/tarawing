@@ -22,6 +22,21 @@ const DEFAULT_BASE_URL: Record<AiAdapter, string> = {
   deepseek: 'https://api.deepseek.com/v1',
   openai_compatible: '',
 };
+// Ready-made rows for well-known services. The model is left to the admin: model
+// names change far more often than these addresses.
+const PROVIDER_PRESETS: { name: string; adapter: AiAdapter; baseUrl: string }[] = [
+  { name: 'Anthropic Claude', adapter: 'anthropic', baseUrl: DEFAULT_BASE_URL.anthropic },
+  { name: 'OpenAI', adapter: 'openai', baseUrl: DEFAULT_BASE_URL.openai },
+  { name: 'DeepSeek', adapter: 'deepseek', baseUrl: DEFAULT_BASE_URL.deepseek },
+  { name: 'Google Gemini', adapter: 'openai_compatible', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai' },
+  { name: 'xAI Grok', adapter: 'openai_compatible', baseUrl: 'https://api.x.ai/v1' },
+  { name: 'Mistral', adapter: 'openai_compatible', baseUrl: 'https://api.mistral.ai/v1' },
+  { name: 'Alibaba Qwen', adapter: 'openai_compatible', baseUrl: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1' },
+  { name: 'Moonshot Kimi', adapter: 'openai_compatible', baseUrl: 'https://api.moonshot.ai/v1' },
+  { name: 'Z.ai GLM', adapter: 'openai_compatible', baseUrl: 'https://api.z.ai/api/paas/v4' },
+  { name: 'OpenRouter', adapter: 'openai_compatible', baseUrl: 'https://openrouter.ai/api/v1' },
+  { name: 'Other (OpenAI-compatible)', adapter: 'openai_compatible', baseUrl: '' },
+];
 
 type SettingsTab = 'general' | 'pricing' | 'ai' | 'payments' | 'features' | 'templates';
 
@@ -100,14 +115,13 @@ export default function AdminSettingsPage() {
     setSettings({ ...settings, aiMechanism: { ...settings.aiMechanism, endpoints } });
   }
 
-  function addEndpoint() {
-    if (!settings) return;
+  function addEndpoint(presetName: string) {
+    const preset = PROVIDER_PRESETS.find((item) => item.name === presetName);
+    if (!settings || !preset) return;
     const endpoint: AiEndpoint = {
       id: newId('aip'),
-      name: 'New AI provider',
-      adapter: 'openai',
+      ...preset,
       model: '',
-      baseUrl: DEFAULT_BASE_URL.openai,
       enabled: true,
       order: settings.aiMechanism.endpoints.length,
       apiKey: '',
@@ -256,7 +270,13 @@ export default function AdminSettingsPage() {
               <h2 style={{ fontSize: 18, marginBottom: 6 }}>AI mechanism</h2>
               <p className="form-note">Providers are tried in this order until one returns a usable report.</p>
             </div>
-            <button className="btn btn-ghost" onClick={addEndpoint}>Add provider</button>
+            <div className="form-field">
+              <label htmlFor="ai-add-provider">Add provider</label>
+              <select id="ai-add-provider" value="" onChange={(e) => addEndpoint(e.target.value)}>
+                <option value="" disabled>Choose a service</option>
+                {PROVIDER_PRESETS.map((preset) => <option key={preset.name} value={preset.name}>{preset.name}</option>)}
+              </select>
+            </div>
           </div>
 
           <div className="form-field">
@@ -308,9 +328,11 @@ export default function AdminSettingsPage() {
                       value={endpoint.adapter}
                       onChange={(e) => {
                         const adapter = e.target.value as AiAdapter;
+                        // A URL the admin typed stays; another format's default does not.
+                        const isDefault = !endpoint.baseUrl || endpoint.baseUrl === DEFAULT_BASE_URL[endpoint.adapter];
                         setEndpoint(index, {
                           adapter,
-                          baseUrl: endpoint.baseUrl || DEFAULT_BASE_URL[adapter],
+                          baseUrl: isDefault ? DEFAULT_BASE_URL[adapter] : endpoint.baseUrl,
                         });
                       }}
                     >

@@ -1228,6 +1228,18 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
+## Batch 77 — Rate limit holds when the database is slow (DONE, not yet released)
+- [x] The limiter let every attempt through whose counter query failed, so a slow
+      database (no free connection in 5 s) let a burst past it. Each process now
+      also counts in memory first: over the limit is refused without a query, and
+      if the shared counter cannot be read the local count decides. Replaces the
+      "fails open" behaviour of Batch 73.
+
+### Known limitations added by Batch 77
+- Without the database each process counts alone, and a restart forgets
+- Deleting a row in `rate_limit_buckets` no longer unblocks someone until the API
+  restarts or the window ends
+
 ## Batch 76 — Deployment waits for CI (DONE, not yet released)
 - [x] `pm2-auto-deploy.mjs` releases a commit only after the CI workflow passed it.
       Pending, failed, cancelled or unreachable leaves the site as it is and is

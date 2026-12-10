@@ -451,6 +451,46 @@ visitor → (Cloudflare) → Nginx on the VPS ─┬─ /      → client contai
 | `deploy/postgres/` | Compose project `shared-postgres`: one PostgreSQL 17 for every site, and `new-database.sh` |
 | `deploy/backup/` | `backup.sh` (daily) and `restore-database.sh` |
 
+### The tarawing.com VPS (Traefik already on the server)
+
+`76.13.177.124` is production; `192.168.0.99` is now the UAT server. On the VPS,
+Traefik (another project's) holds ports 80 and 443 and gets the certificates,
+and the shared PostgreSQL container `shared-postgres` is managed from that
+project too. So steps 1, 2, 4 and 5 below do **not** apply there: do not start
+`deploy/postgres/`, and do not install Nginx on the host.
+
+`deploy/app/compose.traefik.yml` adds an Nginx container that Traefik sends
+`tarawing.com` to. The checkout is `~/tarawing`; settings are in
+`deploy/app/.env`, which includes:
+
+```bash
+COMPOSE_FILE=compose.yml:compose.traefik.yml
+SITE_DOMAIN=tarawing.com
+DATABASE_URL=postgresql://tarawing:<password>@shared-postgres:5432/tarawing
+ALLOWED_ORIGIN=https://tarawing.com
+TRUST_PROXY=1   # Nginx resolves the visitor's address and sends only that
+```
+
+**Automatic updates.** `deploy/app/auto-deploy.sh` releases `main` once CI has
+passed the commit, and goes back to the previous images if the new ones are not
+healthy. A commit that failed is not retried until a newer one arrives, or run
+`DEPLOY_FORCE=true ~/tarawing/deploy/app/auto-deploy.sh`.
+
+```cron
+2-59/5 * * * * $HOME/tarawing/deploy/app/auto-deploy.sh >> $HOME/tarawing-deploy.log 2>&1 # tarawing-deploy
+45 3 * * * $HOME/tarawing/deploy/backup/backup.sh >> $HOME/backups/tarawing-backup.log 2>&1 # tarawing-backup
+```
+
+**Daily backup** (03:45 UTC): the `tarawing` database, `deploy/app/.env` and the
+running images, kept 14 days. `deploy/backup/backup.env` on the VPS:
+
+```bash
+BACKUP_DIR="$HOME/backups/tarawing"
+DATABASES="tarawing"
+APP_PROJECTS="tarawing"
+CONFIG_FILES="$HOME/tarawing/deploy/app/.env"
+```
+
 ### 1. Prepare the VPS
 
 1. Ubuntu 24.04 LTS is assumed. Install Docker Engine and the Compose plugin

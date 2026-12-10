@@ -11,3 +11,7 @@ dist/
 npm-debug.log*
 refs/
 deploy/backup/backup.env
+deploy/app/.deployed-tag
+deploy/app/.failed-tag
+deploy/app/.ci-waiting
+deploy/app/.deploy.lock

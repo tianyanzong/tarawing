@@ -1228,6 +1228,29 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
+## Batch 80 — Production updates itself and has its own backup (DONE)
+- [x] `deploy/app/auto-deploy.sh` on the VPS releases `main` after CI passes,
+      with rollback.
+- [x] `backup.sh` takes `DATABASES`; the VPS backs up `tarawing`, its `.env` and
+      images daily.
+
+### Known limitations added by Batch 80
+- Backups are on the same disk as the site; nothing is copied elsewhere
+- Tianyan's backup still dumps every database; that project changes it itself
+- A restore has not been rehearsed on the VPS
+
+## Batch 79 — Production on the tarawing.com VPS (DONE)
+- [x] `b8d5d86` runs on `76.13.177.124` with Docker Compose: server, client and an
+      Nginx container behind the VPS's Traefik, database `tarawing` in
+      `shared-postgres`. `192.168.0.99` is now UAT.
+- [x] `deploy/app/compose.traefik.yml` and `nginx.traefik.conf`; the visitor's
+      address is taken from Cloudflare only when the request came from Cloudflare.
+
+### Known limitations added by Batch 79
+- Without `SETTINGS_ENCRYPTION_KEY` (in `.env`) the stored AI keys cannot be
+  read after a restore
+- No SMTP, payment methods or AI provider are configured there yet
+
 ## Batch 78 — DeepSeek as the AI provider (DONE, not yet released)
 - [x] The DeepSeek format sends `thinking: disabled` (DeepSeek thinks by default,
       which risks the 55 s and 4000-token limits), and a reply it interrupts for

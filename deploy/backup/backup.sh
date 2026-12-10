@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Daily backup, kept on the VPS: every database in the shared PostgreSQL, the
-# deployment's .env files, and the images the sites are running. Run it on the
+# Daily backup, kept on the VPS: the databases in the shared PostgreSQL (all of
+# them unless DATABASES names some), the deployment's .env files, and the images
+# the sites are running. Run it on the
 # host (cron). Settings come from backup.env beside this script, if present.
 set -Eeuo pipefail
 umask 077
@@ -12,6 +13,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/backups}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
 PG_CONTAINER="${PG_CONTAINER:-shared-postgres}"
+# Space separated. Empty means every database, for a VPS backed up by this script alone.
+DATABASES="${DATABASES:-}"
 # Compose project names whose images are saved, space separated.
 APP_PROJECTS="${APP_PROJECTS:-tarawing}"
 # Files with secrets or settings that are not in Git, space separated.
@@ -29,8 +32,13 @@ trap 'rm -rf "$work"; echo "$(date -u +%FT%TZ) BACKUP FAILED" >&2' ERR
 
 # Databases: roles, then one custom-format dump each, checked to be readable.
 docker exec "$PG_CONTAINER" pg_dumpall -U postgres --globals-only </dev/null | gzip >"$work/globals.sql.gz"
-databases="$(docker exec "$PG_CONTAINER" psql -U postgres -Atc \
-  "SELECT datname FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres' ORDER BY 1" </dev/null)"
+if [[ -n "$DATABASES" ]]; then
+  # A name that does not exist fails at pg_dump.
+  databases="$(tr -s ' ' '\n' <<<"$DATABASES")"
+else
+  databases="$(docker exec "$PG_CONTAINER" psql -U postgres -Atc \
+    "SELECT datname FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres' ORDER BY 1" </dev/null)"
+fi
 [[ -n "$databases" ]] || { echo "No databases found in $PG_CONTAINER." >&2; false; }
 while IFS= read -r database; do
   docker exec "$PG_CONTAINER" pg_dump -U postgres -Fc -d "$database" </dev/null >"$work/$database.dump"

@@ -1,0 +1,25 @@
+# For a VPS where Traefik already holds ports 80 and 443 for several sites
+# (tarawing.com's does). Adds an Nginx container that Traefik sends the domain to;
+# Nginx passes /api/ to the server and everything else to the client.
+#
+# In .env:  COMPOSE_FILE=compose.yml:compose.traefik.yml
+services:
+  web:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+      client:
+        condition: service_healthy
+    volumes:
+      - ./nginx.traefik.conf:/etc/nginx/conf.d/default.conf:ro
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.tarawing.rule: "Host(`${SITE_DOMAIN:-tarawing.com}`) || Host(`www.${SITE_DOMAIN:-tarawing.com}`)"
+      traefik.http.routers.tarawing.entrypoints: websecure
+      traefik.http.routers.tarawing.tls.certresolver: letsencrypt
+      traefik.http.services.tarawing.loadbalancer.server.port: "80"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }

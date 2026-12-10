@@ -1228,6 +1228,20 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
+## Batch 82 — Off-site copy of the production backups (DONE)
+- [x] `192.168.0.99` pulls the database dump and `.env` daily at 04:30 Sydney
+      time with
+      `deploy/backup/pull-offsite.sh`, checks them, and keeps them 30 days.
+      Its key can only read the backup folder.
+- [x] The VPS backup moved to 17:00 UTC, so the copy pulled is a few hours old
+      at most.
+
+### Known limitations added by Batch 82
+- A failed pull is only written to the log; nobody is told
+- The copy is not encrypted: it holds the production secrets and user data
+- Docker images are not copied (the owner's choice)
+- A restore from the copy has never been tried
+
 ## Batch 81 — Production releases only what was checked on UAT (DONE)
 - [x] Production follows the `release` branch; UAT keeps following `main`. A
       release is `git push origin <commit>:release` after checking UAT.

@@ -490,10 +490,10 @@ of it passing. The push must move `release` forward: to undo a release, revert o
 
 ```cron
 2-59/5 * * * * $HOME/tarawing/deploy/app/auto-deploy.sh >> $HOME/tarawing-deploy.log 2>&1 # tarawing-deploy
-45 3 * * * $HOME/tarawing/deploy/backup/backup.sh >> $HOME/backups/tarawing-backup.log 2>&1 # tarawing-backup
+0 17 * * * $HOME/tarawing/deploy/backup/backup.sh >> $HOME/backups/tarawing-backup.log 2>&1 # tarawing-backup
 ```
 
-**Daily backup** (03:45 UTC): the `tarawing` database, `deploy/app/.env` and the
+**Daily backup** (17:00 UTC, shortly before the off-site copy is pulled): the `tarawing` database, `deploy/app/.env` and the
 running images, kept 14 days. `deploy/backup/backup.env` on the VPS:
 
 ```bash
@@ -502,6 +502,26 @@ DATABASES="tarawing"
 APP_PROJECTS="tarawing"
 CONFIG_FILES="$HOME/tarawing/deploy/app/.env"
 ```
+
+**Off-site copy.** `192.168.0.99` pulls those backups once a day, at 04:30
+Sydney time, into `~/backups/tarawing-offsite` and keeps them 30 days: the database dump and
+`.env`, not the images or `globals.sql.gz`. It runs a copy of
+`deploy/backup/pull-offsite.sh`, which is not updated automatically:
+
+```cron
+30 4 * * * /home/wchen/bin/tarawing-offsite-backup.sh >> /home/wchen/.pm2/logs/tarawing-offsite-backup.log 2>&1 # tarawing-offsite-backup
+```
+
+Its key, `~/.ssh/tarawing_offsite`, has one line in the VPS's `authorized_keys`
+that lets it read the backup folder and nothing else:
+
+```
+restrict,command="/usr/bin/rrsync -ro /home/wchen/backups/tarawing/daily" ssh-ed25519 <public key> tarawing-offsite
+```
+
+To restore from it, create the `tarawing` database user with the password in the
+saved `.env`, then use `restore-database.sh`. The dump needs `pg_restore` from
+PostgreSQL 17 or later.
 
 ### 1. Prepare the VPS
 

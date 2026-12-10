@@ -1228,6 +1228,15 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
+## Batch 85 — Release the same way as the tianyan site (DONE)
+- [x] The **上生产** workflow moves `release` to a commit that passed CI, and the
+      VPS checks `release` every 5 minutes. It replaces Batch 84: GitHub no
+      longer holds a key to the server.
+
+### Known limitations added by Batch 85
+- A green workflow run does not show whether the server deployed successfully
+- The workflow cannot release a change to workflow files; push `release` by hand
+
 ## Batch 84 — Production is released by hand from GitHub (DONE)
 - [x] The **Release to production** workflow replaces the server's 5-minute
       check of the `release` branch. It takes a commit id, or the latest `main`,

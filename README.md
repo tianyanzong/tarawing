@@ -471,30 +471,28 @@ ALLOWED_ORIGIN=https://tarawing.com
 TRUST_PROXY=1   # Nginx resolves the visitor's address and sends only that
 ```
 
-**Releasing to production.** Nothing deploys production by itself. Pushing
-`main` updates UAT only; after checking the change there, open the repository on
-GitHub → **Actions** → **Release to production** → **Run workflow**. Leave
-*commit* empty for the latest `main`, or give the commit id checked on UAT.
+**Releasing to production.** Pushing `main` updates UAT only. After checking the
+change there, open the repository on GitHub → **Actions** → **上生产** →
+**Run workflow**. Leave *commit* empty for the latest `main`, or give the commit
+id checked on UAT.
 
-The workflow checks that CI passed the commit, then signs in to the VPS, which
-runs `deploy/app/deploy.sh`: it builds the commit and goes back to the previous
-images if the new ones are not healthy. The details stay in
-`~/tarawing-deploy.log` on the VPS, because Actions logs are public. A release
-only moves forward: to undo one, revert on `main`, check UAT, and release that.
+The workflow checks that the commit is on `main`, passed CI and is newer than
+what is released, then moves the `release` branch to it. Within about five
+minutes the VPS sees that and runs `deploy/app/deploy.sh`, which builds it and
+goes back to the previous images if the new ones are not healthy. A green
+workflow run means the commit was released, not that it is running yet: see
+`~/tarawing-deploy.log` on the VPS. A version that failed is not tried again
+until a newer one is released, or run
+`DEPLOY_FORCE=true bash ~/tarawing/deploy/app/deploy.sh`. `release` only moves
+forward: to undo a release, revert on `main`, check UAT, and release that.
 
-The workflow's private key is the `PROD_SSH_KEY` secret of the GitHub
-environment `production`. Its line in the VPS's `authorized_keys` lets it run
-that script and nothing else:
+GitHub does not let a workflow push changes to workflow files. For a release
+that changes `.github/workflows`, run `git push origin <commit>:release`.
 
-```
-restrict,command="/bin/bash /home/wchen/tarawing/deploy/app/deploy.sh" ssh-ed25519 <public key> tarawing-github-deploy
-```
-
-Without GitHub, on the VPS: `bash ~/tarawing/deploy/app/deploy.sh <commit id>`.
-
-The backup runs from cron:
+The VPS runs both of these from cron:
 
 ```cron
+2-59/5 * * * * $HOME/tarawing/deploy/app/deploy.sh >> $HOME/tarawing-deploy.log 2>&1 # tarawing-deploy
 0 17 * * * $HOME/tarawing/deploy/backup/backup.sh >> $HOME/backups/tarawing-backup.log 2>&1 # tarawing-backup
 ```
 

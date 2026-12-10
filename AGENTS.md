@@ -197,10 +197,10 @@ screenshots included.
   `set-state-in-effect` warnings are older code; do not add more.
 - **Deployment:** pushing `main` deploys to the UAT server within a few
   minutes (`scripts/pm2-auto-deploy.mjs`, see `docs/AUTO-DEPLOY.md`).
-  Production, tarawing.com, changes only when someone runs the GitHub workflow
-  **Release to production** (`.github/workflows/release.yml`, which runs
-  `deploy/app/deploy.sh` on the server; see README). Start it only when asked to
-  release, for a commit already checked on UAT.
+  Production, tarawing.com, deploys the `release` branch
+  (`deploy/app/deploy.sh`, see README), which the GitHub workflow **上生产**
+  (`.github/workflows/promote.yml`) moves. Run it or push `release` only when
+  asked to release, for a commit already checked on UAT.
 - **Test location:** every test file goes in `tests/server/` or
   `tests/client/`, never inside `server/` or `client/`. Server tests load
   server modules and packages through the `serverRequire` helper

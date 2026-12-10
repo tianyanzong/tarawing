@@ -1,0 +1,50 @@
+# Run by hand after checking a commit on UAT: GitHub → Actions → 上生产 →
+# Run workflow. It moves the release branch to that commit, and production
+# (tarawing.com) deploys that branch within about 5 minutes.
+name: 上生产
+
+run-name: 上生产 ${{ inputs.commit || '（main 最新版）' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: UAT 上验证过的提交号（留空 = main 最新版）
+        required: false
+        type: string
+
+concurrency:
+  group: promote
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: 核对提交并推到 release
+        env:
+          COMMIT: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fail() { echo "::error::$*"; exit 1; }
+          if [ -z "$COMMIT" ]; then COMMIT="$(git rev-parse origin/main)"; fi
+          [[ "$COMMIT" =~ ^[0-9a-f]{7,40}$ ]] || fail "请填 7 到 40 位的提交号"
+          sha="$(git rev-parse --verify -q "$COMMIT^{commit}")" || fail "找不到提交 $COMMIT"
+          git merge-base --is-ancestor "$sha" origin/main || fail "$COMMIT 不在 main 上"
+          passed="$(gh run list --workflow ci.yml --branch main --commit "$sha" --status success --json databaseId --jq length)"
+          [ "$passed" -gt 0 ] || fail "$COMMIT 没有通过的 CI（还在运行、失败，或被后一次推送取消）"
+          if git merge-base --is-ancestor "$sha" origin/release 2>/dev/null; then
+            fail "release 已经包含 $COMMIT，生产站不会回退到旧版本"
+          fi
+          # GitHub does not let a workflow push changes to workflow files.
+          git push origin "$sha:refs/heads/release" ||
+            fail "推送失败。如果这次改了 .github/workflows，请在自己电脑上运行：git push origin $sha:release"
+          echo "已把 $sha 推到 release，生产站约 5 到 10 分钟后更新。" >> "$GITHUB_STEP_SUMMARY"

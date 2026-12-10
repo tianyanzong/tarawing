@@ -471,25 +471,30 @@ ALLOWED_ORIGIN=https://tarawing.com
 TRUST_PROXY=1   # Nginx resolves the visitor's address and sends only that
 ```
 
-**Automatic updates.** `deploy/app/auto-deploy.sh` releases the `release` branch
-once CI has passed the commit, and goes back to the previous images if the new
-ones are not healthy. A commit that failed is not retried until a newer one
-arrives, or run `DEPLOY_FORCE=true ~/tarawing/deploy/app/auto-deploy.sh`.
+**Releasing to production.** Nothing deploys production by itself. Pushing
+`main` updates UAT only; after checking the change there, open the repository on
+GitHub → **Actions** → **Release to production** → **Run workflow**. Leave
+*commit* empty for the latest `main`, or give the commit id checked on UAT.
 
-**Releasing to production.** Pushing `main` updates UAT only. After checking the
-change there, move `release` to that commit:
+The workflow checks that CI passed the commit, then signs in to the VPS, which
+runs `deploy/app/deploy.sh`: it builds the commit and goes back to the previous
+images if the new ones are not healthy. The details stay in
+`~/tarawing-deploy.log` on the VPS, because Actions logs are public. A release
+only moves forward: to undo one, revert on `main`, check UAT, and release that.
 
-```bash
-git fetch origin
-git push origin <commit-checked-on-UAT>:release
+The workflow's private key is the `PROD_SSH_KEY` secret of the GitHub
+environment `production`. Its line in the VPS's `authorized_keys` lets it run
+that script and nothing else:
+
+```
+restrict,command="/bin/bash /home/wchen/tarawing/deploy/app/deploy.sh" ssh-ed25519 <public key> tarawing-github-deploy
 ```
 
-CI runs again for `release`, and the VPS picks the commit up within a few minutes
-of it passing. The push must move `release` forward: to undo a release, revert on
-`main`, check UAT, and release the revert.
+Without GitHub, on the VPS: `bash ~/tarawing/deploy/app/deploy.sh <commit id>`.
+
+The backup runs from cron:
 
 ```cron
-2-59/5 * * * * $HOME/tarawing/deploy/app/auto-deploy.sh >> $HOME/tarawing-deploy.log 2>&1 # tarawing-deploy
 0 17 * * * $HOME/tarawing/deploy/backup/backup.sh >> $HOME/backups/tarawing-backup.log 2>&1 # tarawing-backup
 ```
 

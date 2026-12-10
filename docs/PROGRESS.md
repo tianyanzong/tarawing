@@ -1228,6 +1228,15 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
+## Batch 84 — Production is released by hand from GitHub (DONE)
+- [x] The **Release to production** workflow replaces the server's 5-minute
+      check of the `release` branch. It takes a commit id, or the latest `main`,
+      and runs `deploy/app/deploy.sh` over SSH with a key that can do only that.
+
+### Known limitations added by Batch 84
+- Whoever can run workflows in the repository can release
+- The `release` branch of Batch 81 is no longer used
+
 ## Batch 83 — Backups keep three versions of each image (DONE)
 - [x] `backup.sh` keeps the `KEEP_IMAGES` (3) most recent versions of each image
       instead of every version run in the last 14 days.

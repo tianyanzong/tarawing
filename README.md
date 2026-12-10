@@ -494,7 +494,8 @@ of it passing. The push must move `release` forward: to undo a release, revert o
 ```
 
 **Daily backup** (17:00 UTC, shortly before the off-site copy is pulled): the `tarawing` database, `deploy/app/.env` and the
-running images, kept 14 days. `deploy/backup/backup.env` on the VPS:
+running images, kept 14 days (three versions of each image at most).
+`deploy/backup/backup.env` on the VPS:
 
 ```bash
 BACKUP_DIR="$HOME/backups/tarawing"
@@ -628,6 +629,8 @@ The current home server differs: its `/api/` block does not add the header, so
 - `images/`: a saved copy of each frontend and API image in use, stored once.
 
 Anything older than `KEEP_DAYS` (14) is removed, only after a new backup succeeds.
+Of each image, only the `KEEP_IMAGES` (3) versions most recently backed up stay,
+so an older day may list one that is gone: build it again from its commit.
 The containers keep no data of their own: all of it is in PostgreSQL, and the
 code is in Git.
 

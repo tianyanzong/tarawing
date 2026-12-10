@@ -12,6 +12,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 BACKUP_DIR="${BACKUP_DIR:-$HOME/backups}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
+# Versions of each image that stay.
+KEEP_IMAGES="${KEEP_IMAGES:-3}"
 PG_CONTAINER="${PG_CONTAINER:-shared-postgres}"
 # Space separated. Empty means every database, for a VPS backed up by this script alone.
 DATABASES="${DATABASES:-}"
@@ -21,6 +23,7 @@ APP_PROJECTS="${APP_PROJECTS:-tarawing}"
 CONFIG_FILES="${CONFIG_FILES:-$here/../app/.env $here/../postgres/.env}"
 
 [[ "$KEEP_DAYS" =~ ^[1-9][0-9]*$ ]] || { echo "KEEP_DAYS must be a positive number." >&2; exit 2; }
+[[ "$KEEP_IMAGES" =~ ^[1-9][0-9]*$ ]] || { echo "KEEP_IMAGES must be a positive number." >&2; exit 2; }
 mkdir -p "$BACKUP_DIR/daily" "$BACKUP_DIR/images"
 exec 9>"$BACKUP_DIR/.lock"
 flock -n 9 || { echo "Another backup is running." >&2; exit 1; }
@@ -77,9 +80,13 @@ trap - ERR
 
 # Old backups go only after a new one has succeeded.
 find "$BACKUP_DIR/daily" -mindepth 1 -maxdepth 1 -type d -mtime +"$KEEP_DAYS" -exec rm -rf {} +
+# Images are large: for each name (tags aside), only the KEEP_IMAGES versions
+# that the newest backups ran stay. Backup folders are named by time.
+kept="$(printf '%s\n' "$BACKUP_DIR"/daily/*Z/images.txt | sort -r | xargs -d '\n' cat |
+  awk -v keep="$KEEP_IMAGES" '!seen[$1]++ { name = $2; sub(/:[^:\/]*$/, "", name); if (++count[name] <= keep) print $1 }')"
 for archive in "$BACKUP_DIR/images"/*.tar.gz; do
   [[ -e "$archive" ]] || continue
-  grep -qs "^$(basename "$archive") " "$BACKUP_DIR"/daily/*/images.txt || rm -f "$archive"
+  grep -qxF "$(basename "$archive")" <<<"$kept" || rm -f "$archive"
 done
 
 echo "$(date -u +%FT%TZ) Backup written to $BACKUP_DIR/daily/$stamp ($(du -sh "$BACKUP_DIR/daily/$stamp" | cut -f1))"

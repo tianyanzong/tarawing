@@ -1228,6 +1228,10 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
+## Batch 83 — Backups keep three versions of each image (DONE)
+- [x] `backup.sh` keeps the `KEEP_IMAGES` (3) most recent versions of each image
+      instead of every version run in the last 14 days.
+
 ## Batch 82 — Off-site copy of the production backups (DONE)
 - [x] `192.168.0.99` pulls the database dump and `.env` daily at 04:30 Sydney
       time with

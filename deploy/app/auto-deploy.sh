@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Releases main on a Docker Compose VPS. Run it from cron every few minutes:
-# it builds a new commit only after the CI workflow passed it, and goes back to
-# the previous images if the new ones do not become healthy.
+# Releases the release branch on a Docker Compose VPS. Run it from cron every few
+# minutes: it builds a new commit only after the CI workflow passed it, and goes
+# back to the previous images if the new ones do not become healthy.
+# A commit reaches the VPS when someone, having checked it on UAT, moves the
+# branch to it:  git push origin <commit>:release
 #   DEPLOY_FORCE=true auto-deploy.sh    # now, without asking CI, retrying a failure
 set -Eeuo pipefail
 
@@ -9,7 +11,7 @@ set -Eeuo pipefail
 {
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
-BRANCH="${DEPLOY_BRANCH:-main}"
+BRANCH="${DEPLOY_BRANCH:-release}"
 CI_REPO="${DEPLOY_CI_REPO:-tianyanzong/tarawing}"
 CI_WORKFLOW="${DEPLOY_CI_WORKFLOW:-ci.yml}"
 FORCE="${DEPLOY_FORCE:-false}"

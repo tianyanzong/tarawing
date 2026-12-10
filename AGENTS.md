@@ -195,9 +195,11 @@ screenshots included.
 - **Lint:** `npm run lint` from the root, or in `server/` or `client/` (ESLint,
   configured in each folder's `eslint.config.*`). Errors fail CI. The
   `set-state-in-effect` warnings are older code; do not add more.
-- **Deployment:** pushing `main` deploys to the live server within a few
-  minutes (`scripts/pm2-auto-deploy.mjs`, see `docs/AUTO-DEPLOY.md`). Treat a
-  push to `main` as a release.
+- **Deployment:** pushing `main` deploys to the UAT server within a few
+  minutes (`scripts/pm2-auto-deploy.mjs`, see `docs/AUTO-DEPLOY.md`). Pushing
+  `release` deploys to production, tarawing.com (`deploy/app/auto-deploy.sh`,
+  see README). Move `release` only to a commit already checked on UAT, and only
+  when asked to release.
 - **Test location:** every test file goes in `tests/server/` or
   `tests/client/`, never inside `server/` or `client/`. Server tests load
   server modules and packages through the `serverRequire` helper

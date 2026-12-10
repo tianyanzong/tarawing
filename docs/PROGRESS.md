@@ -1228,6 +1228,16 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
+## Batch 81 — Production releases only what was checked on UAT (DONE)
+- [x] Production follows the `release` branch; UAT keeps following `main`. A
+      release is `git push origin <commit>:release` after checking UAT.
+- [x] `deploy/app/auto-deploy.sh` defaults to `release`; the VPS cron line also
+      sets `DEPLOY_BRANCH=release`.
+
+### Known limitations added by Batch 81
+- Nothing enforces the UAT check: whoever can push can move `release`
+- Going back means releasing a revert; `release` is not meant to move backwards
+
 ## Batch 80 — Production updates itself and has its own backup (DONE)
 - [x] `deploy/app/auto-deploy.sh` on the VPS releases `main` after CI passes,
       with rollback.

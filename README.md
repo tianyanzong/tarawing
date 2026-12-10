@@ -471,10 +471,22 @@ ALLOWED_ORIGIN=https://tarawing.com
 TRUST_PROXY=1   # Nginx resolves the visitor's address and sends only that
 ```
 
-**Automatic updates.** `deploy/app/auto-deploy.sh` releases `main` once CI has
-passed the commit, and goes back to the previous images if the new ones are not
-healthy. A commit that failed is not retried until a newer one arrives, or run
-`DEPLOY_FORCE=true ~/tarawing/deploy/app/auto-deploy.sh`.
+**Automatic updates.** `deploy/app/auto-deploy.sh` releases the `release` branch
+once CI has passed the commit, and goes back to the previous images if the new
+ones are not healthy. A commit that failed is not retried until a newer one
+arrives, or run `DEPLOY_FORCE=true ~/tarawing/deploy/app/auto-deploy.sh`.
+
+**Releasing to production.** Pushing `main` updates UAT only. After checking the
+change there, move `release` to that commit:
+
+```bash
+git fetch origin
+git push origin <commit-checked-on-UAT>:release
+```
+
+CI runs again for `release`, and the VPS picks the commit up within a few minutes
+of it passing. The push must move `release` forward: to undo a release, revert on
+`main`, check UAT, and release the revert.
 
 ```cron
 2-59/5 * * * * $HOME/tarawing/deploy/app/auto-deploy.sh >> $HOME/tarawing-deploy.log 2>&1 # tarawing-deploy

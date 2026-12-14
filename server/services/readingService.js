@@ -9,7 +9,7 @@ const { SPREADS } = require('../data/spreads');
 const { createShuffler } = require('../domain/shuffle');
 const { HttpError } = require('../utils/http');
 const {
-  computeNatalChart, computeSynastryChart, computeTransitChart, computeYearChart,
+  computeNatalChart, computeRelationshipChart, computeSynastryChart, computeTransitChart, computeYearChart,
 } = require('./astrologyService');
 const { drawCards, drawSpread } = require('./cardService');
 const { hasPaidDeepInsightsOrder } = require('./deepInsightsService');
@@ -32,6 +32,7 @@ const ASTROLOGY = {
   astrology_transit: computeTransitChart,
   astrology_synastry: computeSynastryChart,
   astrology_yearly: computeYearChart,
+  astrology_relationship: computeRelationshipChart,
 };
 
 function computeResult(input, entropy) {
@@ -42,7 +43,7 @@ function computeResult(input, entropy) {
   const astrology = ASTROLOGY[input.type];
   if (astrology) {
     if (!input.birthDate) throw new HttpError(400, 'birthDate is required for a birth chart.');
-    if (input.type === 'astrology_synastry' && !input.partner) {
+    if (['astrology_synastry', 'astrology_relationship'].includes(input.type) && !input.partner) {
       throw new HttpError(400, 'The second person\'s birth data is required.');
     }
     return astrology(input);

@@ -385,6 +385,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sky); }
 .chart-tables > div { overflow-x: auto; background: var(--ink-panel); border: 1px solid var(--hairline); border-radius: 6px; padding: 8px; }
 .chart-tables caption { text-align: left; font-family: var(--serif); font-size: 16px; padding: 4px 12px 8px; }
 
+.form-check { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 18px; font-size: 14px; }
+.form-check input { width: auto; margin-top: 3px; }
 .panel { background: var(--ink-panel); border: 1px solid var(--hairline); border-radius: 6px; padding: 26px; }
 
 table.data-table { width: 100%; border-collapse: collapse; font-size: 14px; }

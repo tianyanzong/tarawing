@@ -29,6 +29,7 @@ const NEW_CATEGORY_PRICES = {
   // Only Deep Insights is charged; a whole year is a longer report.
   forecast: { detail: 0, deepInsights: 2900 },
   personal: { detail: 0, deepInsights: 4900 },
+  relationship: { detail: 0, deepInsights: 2900 },
 };
 const LEGACY_BRAND_NAME = ['Tara', 'Wing'].join('');
 

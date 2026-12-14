@@ -15,13 +15,13 @@ const monthName = (key) => `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(0
 const dayName = (iso) => `${Number(iso.slice(8))} ${monthName(iso)}`;
 const weight = (event) => BODY_WEIGHT[event.body] + TYPE_WEIGHT[event.type] + (POINT_WEIGHT[event.point] || 0);
 
-const contactName = ({ body, type, point }) => `Transiting ${body} ${type} your birth ${point}`;
+const contactName = ({ body, type, point }, owner = 'your') => `Transiting ${body} ${type} ${owner} birth ${point}`;
 
-function eventLine(event) {
+function eventLine(event, owner) {
   if (event.type === 'house') {
     return `${dayName(event.date)} — ${event.body} enters your birth house ${event.house}${event.retrograde ? ' (moving backwards)' : ''}.`;
   }
-  return `${dayName(event.date)} — ${contactName(event)}${event.retrograde ? ' (retrograde pass)' : ''}: ${ASPECT_NOTES[event.type]}. It concerns ${POINT_THEMES[event.point] || event.point}.`;
+  return `${dayName(event.date)} — ${contactName(event, owner)}${event.retrograde ? ' (retrograde pass)' : ''}: ${ASPECT_NOTES[event.type]}. It concerns ${POINT_THEMES[event.point] || event.point}.`;
 }
 
 /** The twelve calendar months from the start date (thirteen if it starts mid-month). */
@@ -75,7 +75,7 @@ function yearSummaryLines(result) {
 function timelineLines(result) {
   return monthKeys(result).flatMap((key) => {
     const events = result.events.filter((event) => event.date.startsWith(key));
-    return ['', monthName(key), ...(events.length ? events.map(eventLine) : ['No exact contact this month: a stretch to carry on with what is already moving.'])];
+    return ['', monthName(key), ...(events.length ? events.map((event) => eventLine(event)) : ['No exact contact this month: a stretch to carry on with what is already moving.'])];
   });
 }
 
@@ -87,10 +87,26 @@ function yearAnalysis(result) {
   };
 }
 
+/** For two people: each one's dated contacts, in date order under their name. */
+function pairTimingLines({ first, second, timing }) {
+  const person = ({ name }, events) => {
+    const [title, owner] = name === 'You' ? ['Your year', 'your'] : [`${name}'s year`, `${name}'s`];
+    const lines = events.map((event) => eventLine(event, owner));
+    return ['', title, ...(lines.length ? lines : ['No slower planet meets a personal point exactly this year.'])];
+  };
+  return [
+    `From ${dayName(timing.from)} to ${dayName(timing.to)}: when the slower planets touch each of you.`,
+    ...person(first, timing.first),
+    ...person(second, timing.second),
+  ];
+}
+
 /** The birth chart and the timeline as lines, for AI prompts. */
 const yearDataLines = (result) => [
   'Birth chart:', ...chartDataLines(result.natal),
   `Exact contacts from ${result.from} to ${result.to}:`, ...timelineLines(result).filter(Boolean),
 ];
 
-module.exports = { yearAnalysis, yearDataLines, yearSummaryLines };
+module.exports = {
+  pairTimingLines, yearAnalysis, yearDataLines, yearSummaryLines,
+};

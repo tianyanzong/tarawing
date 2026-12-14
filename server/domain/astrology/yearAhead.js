@@ -94,4 +94,21 @@ function computeYearChart(input) {
   return { kind: 'yearly', from, to: isoDay(end), natal, events, caveats: natal.caveats };
 }
 
-module.exports = { computeYearChart, yearlyEvents };
+// What moves a relationship: the slower planets on the personal points.
+const PAIR_POINTS = new Set(['Sun', 'Moon', 'Venus', 'Mars', 'Ascendant']);
+
+/** The dated contacts of each of two birth charts over the same year. */
+function pairTiming({ first, second }, from, timeKnown) {
+  const start = new Date(`${from}T00:00:00Z`);
+  const events = (chart, known) => yearlyEvents(chart, start, { timeKnown: known }).filter(
+    (event) => SLOW.includes(event.body) && PAIR_POINTS.has(event.point),
+  );
+  return {
+    from,
+    to: isoDay(Date.UTC(start.getUTCFullYear() + 1, start.getUTCMonth(), start.getUTCDate()) - 1),
+    first: events(first.chart, timeKnown.first),
+    second: events(second.chart, timeKnown.second),
+  };
+}
+
+module.exports = { computeYearChart, pairTiming, yearlyEvents };

@@ -13,8 +13,16 @@
 const { computeNatalChart } = require('../domain/astrology/chart');
 const { computeSynastryChart } = require('../domain/astrology/synastry');
 const { computeTransitChart } = require('../domain/astrology/transit');
-const { computeYearChart } = require('../domain/astrology/yearAhead');
+const { computeYearChart, pairTiming } = require('../domain/astrology/yearAhead');
+
+/** Synastry, plus the year ahead for each of the two people. */
+function computeRelationshipChart(input) {
+  const result = computeSynastryChart(input);
+  const from = input.transitDate || new Date().toISOString().slice(0, 10);
+  const known = { first: !!input.birthTime, second: !!input.partner.birthTime };
+  return { ...result, timing: pairTiming(result, from, known) };
+}
 
 module.exports = {
-  computeNatalChart, computeSynastryChart, computeTransitChart, computeYearChart,
+  computeNatalChart, computeRelationshipChart, computeSynastryChart, computeTransitChart, computeYearChart,
 };

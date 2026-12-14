@@ -14,6 +14,8 @@ const SINGLE_QUESTION_CONTENT = 'Open with a direct answer to the question (with
 
 const YEAR_CONTENT = 'This is a report on the twelve months ahead. Open with the two or three themes of the year (and what they mean for the question, if there is one). Then go month by month in the order given, a heading for each month, using only that month\'s contacts and saying how to use the time; a month with none is a time to consolidate. You may call a month the time when a theme is strongest, never say an event will happen then. Close with three reflection questions and one closing sentence. Be warm, plain and specific. Return only the report.';
 
+const RELATIONSHIP_CONTENT = 'This is a full report on a relationship between two people. Cover in turn: what draws them together, how they talk, where friction tends to start and how to meet it, what the composite chart suggests they are building, and the months of the year ahead that the timeline marks for either of them. Offer things the two can try together. Close with three questions they can ask each other and one closing sentence. Be warm, even-handed and specific. Return only the report.';
+
 const systemPrompt = (content) => [
   'You write the paid "Deep Insights" report for Tarawing, a tarot and astrology site. The reading is for reflection. It is not prediction.',
   '',
@@ -44,7 +46,7 @@ const systemPrompt = (content) => [
 
 const LENGTHS = {
   single: 'about 700-900 words (about 1300-1700 characters in Chinese or Japanese)',
-  year: 'about 1300-1700 words (about 2400-3200 characters in Chinese or Japanese)',
+  long: 'about 1300-1700 words (about 2400-3200 characters in Chinese or Japanese)',
 };
 
 function cardData({ position, card }) {
@@ -62,6 +64,8 @@ function buildDeepInsightsPrompt(reading, { asOf = new Date() } = {}) {
   const basic = reading.result_basic || {};
   const isChart = reading.type.startsWith('astrology_');
   const isYear = reading.type === 'astrology_yearly';
+  const isRelationship = reading.type === 'astrology_relationship';
+  const long = isYear || isRelationship;
   const data = {
     type: reading.type,
     layout: Object.hasOwn(SPREADS, reading.type) ? SPREADS[reading.type].label : null,
@@ -77,9 +81,9 @@ function buildDeepInsightsPrompt(reading, { asOf = new Date() } = {}) {
   // Escaped so that nothing in the data can close the block.
   const json = JSON.stringify(data, null, 1).replace(/</g, '\\u003c');
   return {
-    system: systemPrompt(isYear ? YEAR_CONTENT : SINGLE_QUESTION_CONTENT),
+    system: systemPrompt(isYear ? YEAR_CONTENT : isRelationship ? RELATIONSHIP_CONTENT : SINGLE_QUESTION_CONTENT),
     user: [
-      `Write a Deep Insights report of ${isYear ? LENGTHS.year : LENGTHS.single} for this reading.`,
+      `Write a Deep Insights report of ${long ? LENGTHS.long : LENGTHS.single} for this reading.`,
       'The customer has already seen the card or chart meanings and some general advice: go further than definitions.',
       '',
       '<reading>',

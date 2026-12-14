@@ -6,9 +6,9 @@ import PriceInput from '@/features/admin/PriceInput';
 import SettingsTemplatesPanel from '@/features/admin/SettingsTemplatesPanel';
 
 const CATEGORY_LABEL: Record<string, string> = {
-  tarot: 'Tarot', astrology: 'Astrology', spreads: 'Spreads', transit: 'Transits', synastry: 'Synastry', forecast: 'Year ahead', personal: 'Personal reading',
+  tarot: 'Tarot', astrology: 'Astrology', spreads: 'Spreads', transit: 'Transits', synastry: 'Synastry', forecast: 'Year ahead', personal: 'Personal reading', relationship: 'Relationship report',
 };
-const PRICE_CATEGORIES = ['tarot', 'astrology', 'spreads', 'transit', 'synastry', 'forecast', 'personal'] as const;
+const PRICE_CATEGORIES = ['tarot', 'astrology', 'spreads', 'transit', 'synastry', 'forecast', 'personal', 'relationship'] as const;
 type PriceCategory = (typeof PRICE_CATEGORIES)[number];
 const ADAPTER_LABEL: Record<AiAdapter, string> = {
   anthropic: 'Anthropic',

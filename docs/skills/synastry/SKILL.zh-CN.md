@@ -52,6 +52,15 @@ description: "在为 Tarawing 解读两人合盘，或修改网站对它的计�
 - 简版报告：整体图景 THE BIG PICTURE（最主要的一个相位）、两盘之间最紧的三个相位 CLOSEST CONTACTS（用两人的名字说明），以及本次解读的局限 WHAT LIMITS THIS READING。
 - 详细报告小节：SYNASTRY GUIDANCE，并附 COMPOSITE CHART（中点组合盘）
 
+## 关系深度报告
+
+在合盘表单勾选 “Relationship report” 后，解读类型为 `astrology_relationship`（价格类别 `relationship`，默认 US$29）。
+
+- 合盘结果不变，另加 `timing`：从 `transitDate`（缺省今天）起十二个月内，木星到冥王与双方太阳、月亮、金星、火星、上升的精确接触。月亮和上升需要出生时间。
+- 详版报告增加 THE NEXT TWELVE MONTHS；深度解读为 1300 到 1700 个英文词，写给两个人。
+- 分享链接不带 `timing`。
+- `pairTiming` 在 `server/domain/astrology/yearAhead.js`，文字是 `server/services/yearReport.js` 的 `pairTimingLines`。
+
 ## 开发
 
 - 计算：`server/domain/astrology/synastry.js` 的 `computeSynastryChart` 与 `SYNASTRY_ORBS`；报告用 `composite.js`。界面：`SynastryMode.tsx`、`PairedResult.tsx`。

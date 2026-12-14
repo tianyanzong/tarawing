@@ -42,7 +42,7 @@ export interface Drafts {
   natal: { question: string };
   /** A null date means today. */
   transit: { date: string | null; time: string; question: string };
-  synastry: { name: string; partnerName: string; question: string };
+  synastry: { name: string; partnerName: string; question: string; yearAhead: boolean };
   /** A null start means today. */
   yearly: { start: string | null; question: string };
   personal: { question: string };
@@ -76,7 +76,7 @@ export const EMPTY_STATE: SessionState = {
     partner: EMPTY_BIRTH,
     natal: { question: '' },
     transit: { date: null, time: '', question: '' },
-    synastry: { name: '', partnerName: '', question: '' },
+    synastry: { name: '', partnerName: '', question: '', yearAhead: false },
     yearly: { start: null, question: '' },
     personal: { question: '' },
   },

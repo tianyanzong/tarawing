@@ -21,7 +21,7 @@ const PAGE_EDGE = 24;
 const FOOTER_GAP = { least: 4, wanted: 24 };
 
 const CATEGORY_LABEL = {
-  tarot: 'Tarot', astrology: 'Astrology', spreads: 'Sacred Layout Spread', transit: 'Transits', synastry: 'Synastry', forecast: 'Year Ahead', personal: 'Personal Reading',
+  tarot: 'Tarot', astrology: 'Astrology', spreads: 'Sacred Layout Spread', transit: 'Transits', synastry: 'Synastry', forecast: 'Year Ahead', personal: 'Personal Reading', relationship: 'Relationship',
 };
 const GOLD = '#B8434F';
 const INK = '#241D14';

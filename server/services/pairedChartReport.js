@@ -3,7 +3,7 @@
 const { ASPECT_NOTES, POINT_THEMES, POINT_TOPICS } = require('../data/chartThemes');
 const { chartDataLines, planetLine } = require('./chartText');
 
-const PAIRED_TYPES = new Set(['astrology_transit', 'astrology_synastry']);
+const PAIRED_TYPES = new Set(['astrology_transit', 'astrology_synastry', 'astrology_relationship']);
 const DETAIL_ASPECTS = 8;
 // Whose house placements are worth spelling out between two people.
 const PERSONAL_BODIES = new Set(['Sun', 'Moon', 'Venus', 'Mars']);

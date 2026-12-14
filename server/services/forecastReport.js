@@ -4,6 +4,7 @@
 const { ASPECT_NOTES, POINT_THEMES } = require('../data/chartThemes');
 const { compositeChart } = require('../domain/astrology/composite');
 const { planetaryReturn, secondaryProgressions } = require('../domain/astrology/forecast');
+const { pairTimingLines } = require('./yearReport');
 
 const PERSONAL_BODIES = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars'];
 // What each body stands for when the chart belongs to a pair.
@@ -91,6 +92,12 @@ const section = (heading, lines) => ['', heading, ...lines];
 function forecastLines(reading, asOf) {
   const result = reading.result_basic || {};
   if (reading.type === 'astrology_synastry') return section('COMPOSITE CHART', compositeLines(result));
+  if (reading.type === 'astrology_relationship') {
+    return [
+      ...section('COMPOSITE CHART', compositeLines(result)),
+      ...section('THE NEXT TWELVE MONTHS', pairTimingLines(result)),
+    ];
+  }
 
   // Transit and year-ahead results keep the birth chart inside them.
   const natal = result.natal || result;

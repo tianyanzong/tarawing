@@ -32,13 +32,13 @@ function PersonFields({ idPrefix, legend, name, onName, birth, onBirth }: Person
 export default function SynastryMode() {
   const [first, setFirst] = useDraft('self');
   const [second, setSecond] = useDraft('partner');
-  const [{ name, partnerName, question }, setDraft] = useDraft('synastry');
+  const [{ name, partnerName, question, yearAhead }, setDraft] = useDraft('synastry');
   const { loading, error, reading, request, setError } = useReadingRequest('synastry');
 
   function cast() {
     if (!first.birthDate || !second.birthDate) { setError('Both birth dates are required.'); return; }
     request(() => ({
-      type: 'astrology_synastry',
+      type: yearAhead ? 'astrology_relationship' : 'astrology_synastry',
       name: name.trim() || undefined,
       ...birthPayload(first),
       partner: { name: partnerName.trim() || undefined, ...birthPayload(second) },
@@ -67,6 +67,10 @@ export default function SynastryMode() {
         <textarea id="synastry-question" rows={3} value={question} onChange={(e) => setDraft({ question: e.target.value })} placeholder="How can we understand each other better?" />
       </div>
 
+      <label className="form-check">
+        <input type="checkbox" checked={yearAhead} onChange={(e) => setDraft({ yearAhead: e.target.checked })} />
+        <span>Relationship report: add the next twelve months for both of you</span>
+      </label>
       <button className="btn btn-primary" onClick={cast} disabled={loading}>
         {loading ? 'Comparing…' : 'Compare charts'}
       </button>

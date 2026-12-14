@@ -27,3 +27,20 @@ test('the year ahead shows the wheel and a table for each month, on a phone too'
   await expect(page.getByRole('table', { name: 'December 2027' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 });
+
+test('ticking the relationship report asks for the longer reading', async ({ page }) => {
+  let sent: Record<string, unknown> = {};
+  await page.route('**/api/readings', (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Not needed here.' }) });
+  });
+
+  await page.goto('/astrology?mode=synastry');
+  await page.getByLabel('Birth date').first().fill('1992-04-18');
+  await page.getByLabel('Birth date').last().fill('1990-01-05');
+  await page.getByLabel(/Relationship report/).check();
+  await page.getByRole('button', { name: 'Compare charts' }).click();
+
+  await expect(page.getByText('Not needed here.')).toBeVisible();
+  expect(sent.type).toBe('astrology_relationship');
+});

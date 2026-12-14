@@ -1,5 +1,5 @@
 export type ReadingType =
-  | 'astrology_transit' | 'astrology_synastry' | 'astrology_yearly' | 'personal_reading'
+  | 'astrology_transit' | 'astrology_synastry' | 'astrology_yearly' | 'personal_reading' | 'astrology_relationship'
   | 'astrology_natal' | 'tarot' | 'lenormand' | 'playing_cards'
   | 'lenormand_pair' | 'holy_triangle' | 'gypsy_cross' | 'hexagram'
   | 'solomon_star' | 'seven_planets';
@@ -124,7 +124,7 @@ export interface PersonalResult {
 export type ReadingResult = SpreadResult | NatalChartResult | TransitResult | SynastryResult | YearResult
   | PersonalResult;
 
-export type ReadingCategory = 'tarot' | 'astrology' | 'spreads' | 'transit' | 'synastry' | 'forecast' | 'personal';
+export type ReadingCategory = 'tarot' | 'astrology' | 'spreads' | 'transit' | 'synastry' | 'forecast' | 'personal' | 'relationship';
 
 export interface ReadingSummary {
   id: string;
@@ -388,6 +388,7 @@ export interface SiteSettings {
     synastry?: { detail: number; deepInsights: number };
     forecast?: { detail: number; deepInsights: number };
     personal?: { detail: number; deepInsights: number };
+    relationship?: { detail: number; deepInsights: number };
   };
   aiMechanism: {
     autoGenerateOnPayment: boolean;

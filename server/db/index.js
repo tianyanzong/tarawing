@@ -139,6 +139,9 @@ async function initSchema(database = db) {
     updated_at   TEXT NOT NULL
   )`);
 
+  // Raised by every admin password change, like users.token_version.
+  await database.run('ALTER TABLE admins ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0');
+
   // type: astrology_natal | tarot | playing_cards | lenormand_pair |
   //       holy_triangle | gypsy_cross | hexagram | solomon_star | seven_planets
   // Report pipeline, free -> paid -> paid:

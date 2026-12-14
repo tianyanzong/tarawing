@@ -50,6 +50,12 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               Admin accounts
             </Link>
           )}
+          <Link
+            href="/admin/account"
+            className={`admin-nav__link${pathname === '/admin/account' ? ' is-active' : ''}`}
+          >
+            My password
+          </Link>
         </nav>
         <button
           className="btn btn-ghost admin-signout"

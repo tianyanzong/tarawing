@@ -27,7 +27,9 @@ function signUserToken(user) {
 /** False once the password has changed. Tokens without a version count as 0. */
 const isCurrent = (claims, user) => (claims.ver || 0) === (user.token_version || 0);
 function signAdminToken(admin) {
-  return jwt.sign({ kind: 'admin', id: admin.id, username: admin.username, role: admin.role }, JWT_SECRET, { expiresIn: '12h' });
+  return jwt.sign({
+    kind: 'admin', id: admin.id, username: admin.username, role: admin.role, ver: admin.token_version || 0,
+  }, JWT_SECRET, { expiresIn: '12h' });
 }
 
 const bearerToken = (req) => (req.headers.authorization || '').replace('Bearer ', '');
@@ -98,7 +100,7 @@ async function resolveAdmin(req) {
   const claims = readClaims(bearerToken(req), 'admin');
   if (!claims) return null;
   const row = await db.one('SELECT * FROM admins WHERE id=$1', [claims.id]);
-  if (!row || row.status !== 'enabled') return null;
+  if (!row || row.status !== 'enabled' || !isCurrent(claims, row)) return null;
   return { id: row.id, username: row.username, role: row.role, permissions: parsePerms(row.permissions), isSuper: row.role === 'super' };
 }
 
@@ -128,8 +130,12 @@ function requirePerm(domain) {
 const authRateLimit = ah(async (req, res, next) => {
   const ip = req.ip || req.socket?.remoteAddress || 'unknown';
   const email = (req.body?.email || '').trim().toLowerCase();
+  // Admins sign in by name, which gets its own count like an email address.
+  const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase().slice(0, 100) : '';
   const window = 15 * 60 * 1000;
-  if (!(await rateLimit(`ip:${ip}`, 20, window)) || (email && !(await rateLimit(`email:${email}`, 8, window)))) {
+  if (!(await rateLimit(`ip:${ip}`, 20, window))
+    || (email && !(await rateLimit(`email:${email}`, 8, window)))
+    || (username && !(await rateLimit(`admin:${username}`, 10, window)))) {
     return res.status(429).json({ error: 'Too many attempts. Please try again in 15 minutes.' });
   }
   next();

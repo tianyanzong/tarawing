@@ -82,6 +82,28 @@ function sanitizeAiEndpointsForAdmin(endpoints) {
   }));
 }
 
+/**
+ * What a stored secret may not be sent to without being typed again: someone who
+ * can edit settings but never sees the secret could otherwise collect it.
+ */
+function movedAiEndpoints(incoming = [], existing = []) {
+  const existingById = new Map(existing.map((endpoint) => [endpoint?.id, endpoint]));
+  return incoming.filter((endpoint) => {
+    const previous = existingById.get(endpoint.id);
+    return !!previous?.apiKeyEncrypted
+      && !endpoint.apiKey?.trim()
+      && (previous.adapter !== endpoint.adapter || (previous.baseUrl || '') !== (endpoint.baseUrl || ''));
+  });
+}
+
+function smtpServerMoved(incoming = {}, existing = {}) {
+  return !!existing.passwordEncrypted
+    && !incoming.password?.trim()
+    && (String(incoming.host || '') !== (existing.host || '')
+      || Number(incoming.port || DEFAULT_SMTP.port) !== Number(existing.port || DEFAULT_SMTP.port)
+      || (incoming.secure === true) !== (existing.secure === true));
+}
+
 function mergeAiEndpoints(incoming, existing = []) {
   if (!Array.isArray(incoming)) return [];
   const existingById = new Map(
@@ -275,10 +297,12 @@ module.exports = {
   encryptSecret,
   mergeAiEndpoints,
   mergeSmtpSettings,
+  movedAiEndpoints,
   normalizeEnabledTemplates,
   publicPaymentMethods,
   publicSettings,
   sanitizeAiEndpointsForAdmin,
   sanitizeSmtpForAdmin,
   settingsForAdmin,
+  smtpServerMoved,
 };

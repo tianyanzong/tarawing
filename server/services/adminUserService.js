@@ -1,6 +1,7 @@
 'use strict';
 const { db, id, now } = require('../db');
 const auditLogsRepo = require('../repositories/auditLogs');
+const ordersRepo = require('../repositories/orders');
 const usersRepo = require('../repositories/users');
 const { listAdminUsers } = require('../repositories/lists');
 const { HttpError } = require('../utils/http');
@@ -11,7 +12,14 @@ const { getSiteSettings } = require('./settingsService');
 
 const listUsers = (filters) => listAdminUsers(db, filters);
 const setUserRole = (userId, role) => usersRepo.setRole(db, userId, role, now());
-const deleteUser = (userId) => usersRepo.deleteById(db, userId);
+
+/** Deleting a user deletes their orders too, so payment records stop it. */
+async function deleteUser(userId) {
+  if ((await ordersRepo.countFinancial(db, userId)).c > 0) {
+    throw new HttpError(409, 'This account has payment records and cannot be deleted. Ban it instead.');
+  }
+  await usersRepo.deleteById(db, userId);
+}
 
 async function recordContactFailure(error, admin, userId) {
   const notConfigured = error instanceof MailNotConfiguredError;

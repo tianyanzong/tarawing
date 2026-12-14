@@ -11,6 +11,8 @@ export default function AccountSettings() {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
   const [profileBusy, setProfileBusy] = useState(false);
+  const [emailPassword, setEmailPassword] = useState('');
+  const emailChanged = email.trim().toLowerCase() !== (user?.email || '');
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -22,8 +24,11 @@ export default function AccountSettings() {
     e.preventDefault();
     setProfileBusy(true); setProfileError(null); setProfileSaved(false);
     try {
-      const updated = await api.put<User>('/api/auth/me', { name, email });
+      const updated = await api.put<User>('/api/auth/me', {
+        name, email, ...(emailChanged ? { currentPassword: emailPassword } : {}),
+      });
       updateSession(updated);
+      setEmailPassword('');
       setProfileSaved(true);
       setTimeout(() => setProfileSaved(false), 2500);
     } catch (e) {
@@ -66,6 +71,13 @@ export default function AccountSettings() {
           <label>Email</label>
           <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
+        {emailChanged && (
+          <div className="form-field">
+            <label htmlFor="email-password">Current password, to change the email</label>
+            <input id="email-password" type="password" autoComplete="current-password" required
+              value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} />
+          </div>
+        )}
         {profileError && <p className="form-error">{profileError}</p>}
         {profileSaved && <p className="form-success">Saved.</p>}
         <button className="btn btn-primary" type="submit" disabled={profileBusy}>

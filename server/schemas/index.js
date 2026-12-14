@@ -125,6 +125,8 @@ const birthPlaceAndTime = {
   timeZone: z.string().max(64).refine(isValidTimeZone, 'Unknown time zone.').optional(),
   timezoneOffsetMinutes: utcOffsetMinutes.optional(),
 };
+// Admin sign-ins reach every customer record. Existing passwords keep working.
+const adminPassword = z.string().min(12).max(100);
 const personName = z.string().trim().max(40).optional();
 const price = z.object({ detail: z.number().int().min(0), deepInsights: z.number().int().min(0) });
 
@@ -144,7 +146,7 @@ const S = {
   }),
   adminCreate: z.object({
     username: z.string().min(3).max(40),
-    password: z.string().min(6).max(100),
+    password: adminPassword,
     role: z.enum(['admin', 'super']).default('admin'),
     permissions: z.array(z.string()).default([]),
   }),
@@ -152,6 +154,12 @@ const S = {
   updateProfile: z.object({
     name: z.string().min(1).max(80).optional(),
     email: z.string().email().optional(),
+    // Required by the service when the email address changes.
+    currentPassword: z.string().max(100).optional(),
+  }),
+  adminChangePassword: z.object({
+    currentPassword: z.string().min(1).max(100),
+    newPassword: adminPassword,
   }),
   changePassword: z.object({
     currentPassword: z.string().min(1),

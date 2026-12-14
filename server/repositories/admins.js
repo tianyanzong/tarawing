@@ -17,6 +17,17 @@ function insertAdmin(database, { id, username, passwordHash, role, permissions, 
   );
 }
 
+const findById = (database, adminId) => database.one('SELECT * FROM admins WHERE id=$1', [adminId]);
+
+/** Ends every earlier sign-in; returns the row so a new token can be signed. */
+const updatePassword = (database, adminId, passwordHash, at) => database.one(
+  `UPDATE admins SET password=$1, token_version=token_version+1, updated_at=$2 WHERE id=$3
+   RETURNING *`,
+  [passwordHash, at, adminId],
+);
+
 const deleteById = (database, adminId) => database.run('DELETE FROM admins WHERE id=$1', [adminId]);
 
-module.exports = { deleteById, findByUsername, findIdByUsername, insertAdmin, listAll };
+module.exports = {
+  deleteById, findById, findByUsername, findIdByUsername, insertAdmin, listAll, updatePassword,
+};

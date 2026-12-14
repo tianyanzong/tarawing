@@ -42,7 +42,12 @@ export default function AdminUsersPage() {
   }
   async function remove(id: string) {
     if (!confirm('Delete this user and all their readings/orders?')) return;
-    await api.del(`/api/admin/users/${id}`, true);
+    try {
+      await api.del(`/api/admin/users/${id}`, true);
+    } catch (e) {
+      alert(e instanceof ApiError ? e.message : 'Could not delete the user.');
+      return;
+    }
     load();
   }
 

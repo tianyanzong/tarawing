@@ -56,7 +56,7 @@ export default function AdminAccountsPage() {
       <form onSubmit={create} className="panel">
         <h2 style={{ fontSize: 18, marginBottom: 16 }}>New admin</h2>
         <div className="form-field"><label>Username</label><input required value={username} onChange={(e) => setUsername(e.target.value)} /></div>
-        <div className="form-field"><label>Password</label><input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+        <div className="form-field"><label>Password (min. 12 characters)</label><input type="password" required minLength={12} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
         <div className="form-field">
           <label>Role</label>
           <select value={role} onChange={(e) => setRole(e.target.value as 'admin' | 'super')}>

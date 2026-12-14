@@ -13,6 +13,15 @@ async function login({ username, password }) {
   return { token: signAdminToken(admin), username: admin.username, role: admin.role };
 }
 
+async function changePassword(actingAdmin, { currentPassword, newPassword }) {
+  const admin = await adminsRepo.findById(db, actingAdmin.id);
+  if (!(await bcrypt.compare(currentPassword, admin.password))) {
+    throw new HttpError(400, 'Current password is incorrect.');
+  }
+  const updated = await adminsRepo.updatePassword(db, admin.id, await bcrypt.hash(newPassword, 10), now());
+  return { token: signAdminToken(updated) };
+}
+
 async function listAdmins() {
   const rows = await adminsRepo.listAll(db);
   return rows.map((row) => ({ ...row, permissions: parsePerms(row.permissions) }));
@@ -33,4 +42,4 @@ async function deleteAdmin(adminId, actingAdmin) {
   await adminsRepo.deleteById(db, adminId);
 }
 
-module.exports = { createAdmin, deleteAdmin, listAdmins, login };
+module.exports = { changePassword, createAdmin, deleteAdmin, listAdmins, login };

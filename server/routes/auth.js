@@ -2,11 +2,14 @@
 const { Router } = require('express');
 const { authRateLimit, requireActive, requireUser } = require('../middlewares/auth');
 const { validate } = require('../middlewares/validate');
+const { limitByAddress } = require('../middlewares/limits');
 const { S } = require('../schemas');
 const accounts = require('../services/accountService');
 const { ah } = require('../utils/http');
 
 const router = Router();
+// Both routes check the current password, so they also limit guessing.
+const accountLimit = limitByAddress('account', 30, 15 * 60 * 1000);
 
 router.post('/api/auth/register', authRateLimit, validate(S.register), ah(async (req, res) => {
   res.status(201).json({ data: await accounts.register(req.body) });
@@ -20,11 +23,11 @@ router.get('/api/auth/me', requireUser, ah(async (req, res) => {
   res.json({ data: accounts.withoutPassword(req.user) });
 }));
 
-router.put('/api/auth/me', requireActive, validate(S.updateProfile), ah(async (req, res) => {
+router.put('/api/auth/me', requireActive, validate(S.updateProfile), accountLimit, ah(async (req, res) => {
   res.json({ data: await accounts.updateProfile(req.user, req.body) });
 }));
 
-router.post('/api/auth/change-password', requireActive, validate(S.changePassword), ah(async (req, res) => {
+router.post('/api/auth/change-password', requireActive, validate(S.changePassword), accountLimit, ah(async (req, res) => {
   res.json({ data: { ok: true, ...await accounts.changePassword(req.user, req.body) } });
 }));
 

@@ -58,10 +58,17 @@ async function login({ email, password }) {
   return { user: withoutPassword(user), token: signUserToken(user) };
 }
 
-async function updateProfile(user, { name, email }) {
+async function updateProfile(user, { name, email, currentPassword }) {
   if (!name && !email) throw new HttpError(400, 'Nothing to update.');
   const nextEmail = email ? email.toLowerCase() : null;
   const emailChanged = !!nextEmail && nextEmail !== user.email;
+  // The address receives password resets, so a sign-in alone may not move it.
+  if (emailChanged) {
+    if (!currentPassword) throw new HttpError(400, 'Enter your current password to change the email address.');
+    if (!(await bcrypt.compare(currentPassword, user.password))) {
+      throw new HttpError(400, 'Current password is incorrect.');
+    }
+  }
   if (emailChanged && await usersRepo.findOtherIdByEmail(db, nextEmail, user.id)) {
     throw new HttpError(409, 'That email is already in use by another account.');
   }

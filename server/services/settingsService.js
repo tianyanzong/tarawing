@@ -11,10 +11,12 @@ const {
   auditSettings,
   mergeAiEndpoints,
   mergeSmtpSettings,
+  movedAiEndpoints,
   normalizeEnabledTemplates,
   publicPaymentMethods,
   publicSettings,
   settingsForAdmin,
+  smtpServerMoved,
 } = require('./settingsSecurity');
 
 const getSiteSettings = (database = db) => settingsRepo.getSiteValue(database);
@@ -48,6 +50,8 @@ function nextEventTemplates(current, incoming, label, deletionLabel) {
 }
 
 function nextAiMechanism(current, incoming) {
+  const [moved] = movedAiEndpoints(incoming.endpoints, current?.endpoints);
+  if (moved) throw new HttpError(400, `Enter the API key again: the address of "${moved.name}" changed.`);
   const endpoints = mergeAiEndpoints(incoming.endpoints || [], current?.endpoints || []);
   if (endpoints.some((endpoint) => endpoint.enabled && !endpoint.apiKeyEncrypted)) {
     throw new HttpError(400, 'Every enabled AI provider needs an API key.');
@@ -87,6 +91,9 @@ async function updateSettings(incoming, admin) {
     next.freeformTemplates = withUpdatedAt(incoming.freeformTemplates);
   }
   if (incoming.smtp) {
+    if (smtpServerMoved(incoming.smtp, current.smtp)) {
+      throw new HttpError(400, 'Enter the mail password again: the mail server changed.');
+    }
     next.smtp = mergeSmtpSettings(incoming.smtp, current.smtp || {});
   }
   if (next.requireEmailVerification === true) {

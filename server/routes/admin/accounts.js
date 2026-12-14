@@ -14,6 +14,10 @@ router.post('/api/admin/login', authRateLimit, validate(S.adminLogin), ah(async 
 
 router.get('/api/admin/me', requireAdmin, ah(async (req, res) => res.json({ data: req.admin })));
 
+router.post('/api/admin/change-password', requireAdmin, authRateLimit, validate(S.adminChangePassword), ah(async (req, res) => {
+  res.json({ data: await adminAccounts.changePassword(req.admin, req.body) });
+}));
+
 router.get('/api/admin/admins', requireSuper, ah(async (_req, res) => {
   res.json({ data: await adminAccounts.listAdmins() });
 }));

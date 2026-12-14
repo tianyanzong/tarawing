@@ -81,6 +81,12 @@ const softDelete = (database, orderId, at) => database.run(
 const restore = (database, orderId, at) => database.run(
   'UPDATE orders SET deleted=false, updated_at=$1 WHERE id=$2', [at, orderId],
 );
+/** Orders that money has moved for, or may have. */
+const countFinancial = (database, userId) => database.one(
+  `SELECT COUNT(*)::int AS c FROM orders
+   WHERE user_id=$1 AND status IN ('detail_tobepaid','deep_insights_tobepaid','paid','refunded')`,
+  [userId],
+);
 const countPaid = (database) => database.one("SELECT COUNT(*)::int AS c FROM orders WHERE status='paid'");
 const sumPaidCents = (database) => database.one(
   "SELECT COALESCE(SUM(amount_cents),0)::int AS s FROM orders WHERE status='paid'",
@@ -100,7 +106,7 @@ const countWaiting = (database) => database.one(`
 `);
 
 module.exports = {
-  countPaid, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findPaid,
+  countFinancial, countPaid, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findPaid,
   insertPending, listAwaitingDeepInsights, listUnfinished, markFailed, markPaid, markRefunded,
   markSubmitted, reprice, restore, softDelete, sumPaidCents,
 };

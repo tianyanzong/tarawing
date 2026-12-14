@@ -58,6 +58,7 @@ const ROUTES = [
   ['GET', '/api/payment-methods', 'public'],
   ['POST', '/api/admin/login', 'public'],
   ['GET', '/api/admin/me', 'admin'],
+  ['POST', '/api/admin/change-password', 'admin'],
   ['GET', '/api/admin/admins', 'super'],
   ['POST', '/api/admin/admins', 'super'],
   ['DELETE', '/api/admin/admins/:id', 'super'],
@@ -248,8 +249,8 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(400, 'PUT', '/api/auth/me', { token: aliceToken, body: {} });
     const renamed = await expect(200, 'PUT', '/api/auth/me', { token: aliceToken, body: { name: 'Alice B' } });
     assert.equal(renamed.name, 'Alice B');
-    await expect(409, 'PUT', '/api/auth/me', { token: aliceToken, body: { email: 'demo@tarawing.app' } });
-    const moved = await expect(200, 'PUT', '/api/auth/me', { token: aliceToken, body: { email: 'alice2@example.test' } });
+    await expect(409, 'PUT', '/api/auth/me', { token: aliceToken, body: { email: 'demo@tarawing.app', currentPassword: 'alice-password' } });
+    const moved = await expect(200, 'PUT', '/api/auth/me', { token: aliceToken, body: { email: 'alice2@example.test', currentPassword: 'alice-password' } });
     assert.equal(moved.emailVerifiedAt, null);
 
     await expect(401, 'POST', '/api/auth/change-password', {
@@ -642,7 +643,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     assert.equal(carol.verificationEmailSent, false);
     assert.equal(carol.token, undefined);
     await expect(403, 'POST', '/api/auth/login', { body: { email: 'carol@example.test', password: 'carol-password' } });
-    await expect(200, 'PUT', '/api/auth/me', { token: aliceToken, body: { email: 'alice3@example.test' } });
+    await expect(200, 'PUT', '/api/auth/me', { token: aliceToken, body: { email: 'alice3@example.test', currentPassword: 'alice-password-3' } });
     await expect(200, 'POST', '/api/auth/resend-verification', { body: { email: 'carol@example.test' } });
     await expect(200, 'POST', '/api/auth/forgot-password', { body: { email: 'carol@example.test' } });
     await expect(502, 'POST', '/api/admin/settings/smtp/test', { token: root, body: { to: 'a@example.test' } });

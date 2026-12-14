@@ -27,6 +27,7 @@ export default function Nav() {
           <Link href="/astrology">Astrology</Link>
           <Link href="/tarot">Tarot</Link>
           <Link href="/spreads">Spreads</Link>
+          <Link href="/ask">Ask a Reader</Link>
           <Link href="/library">Library</Link>
           <Link href="/faq">FAQ</Link>
           {status === 'loading' ? (

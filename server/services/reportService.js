@@ -6,6 +6,7 @@
 'use strict';
 const { ASPECT_NOTES, PLANET_THEMES, POINT_THEMES } = require('../data/chartThemes');
 const { ZODIAC_TRAITS, elementPairNote } = require('../data/zodiacTraits');
+const { isWrittenByPerson } = require('../data/categories');
 const { cardAnalysis, cardSummaryLines } = require('./cardReport');
 const { buildDeepInsightsPrompt } = require('./deepInsightsPrompt');
 const {
@@ -385,7 +386,16 @@ function detailedReportBundleFor(reading) {
   return generateDetailedReportBundle(reading);
 }
 
+const PERSONAL_NOTICE = [
+  'Your question has been received.',
+  '',
+  'A personal reading is written by a person, not by software. Book it below; after your payment is verified the answer appears here, and you are notified.',
+  '',
+  'It is reflective guidance, not a prediction, diagnosis, legal opinion or financial instruction.',
+].join('\n');
+
 function generateSimpleReport(reading) {
+  if (isWrittenByPerson(reading.type)) return PERSONAL_NOTICE;
   if (CARD_TYPES.has(reading.type)) return simpleCardReport(reading);
   if (reading.type === 'astrology_natal') return simpleAstrologyReport(reading);
   if (PAIRED_TYPES.has(reading.type)) return simplePairedReport(reading);

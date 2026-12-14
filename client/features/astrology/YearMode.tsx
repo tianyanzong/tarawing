@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import ReportFlow from '@/features/report/ReportFlow';
 import { useReadingRequest } from '@/features/readings/useReadingRequest';
 import { useDraft } from '@/state/sessionStore';
@@ -15,19 +15,18 @@ function localToday() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+// The calendar does not change while the page is open.
+const neverChanges = () => () => {};
+
 export default function YearMode() {
   const [birth, setBirth] = useDraft('self');
   const [draft, setDraft] = useDraft('yearly');
-  const [today, setToday] = useState('');
+  // Empty on the server so that server and client markup match.
+  const today = useSyncExternalStore(neverChanges, localToday, () => '');
   const { loading, error, reading, request, setError } = useReadingRequest('yearly');
   // An untouched date follows the calendar, so it is not saved.
   const start = draft.start ?? today;
   const { question } = draft;
-
-  // Set after mount so server and client markup match.
-  useEffect(() => {
-    setToday(localToday());
-  }, []);
 
   function cast() {
     if (!birth.birthDate) { setError('Birth date is required.'); return; }

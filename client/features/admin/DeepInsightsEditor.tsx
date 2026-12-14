@@ -17,9 +17,13 @@ export default function DeepInsightsEditor({ reading }: { reading: AdminReadingD
       </p>
       {error && <p className="form-error">{error}</p>}
       {message && <p className="form-success">{message}</p>}
-      <button className="btn btn-ghost" onClick={generate} disabled={busy} style={{ marginBottom: 14 }}>
-        {busy ? 'Working…' : 'Draft with AI'}
-      </button>
+      {reading.type === 'personal_reading' ? (
+        <p className="form-note" style={{ marginBottom: 14 }}>A personal reading: write the answer yourself.</p>
+      ) : (
+        <button className="btn btn-ghost" onClick={generate} disabled={busy} style={{ marginBottom: 14 }}>
+          {busy ? 'Working…' : 'Draft with AI'}
+        </button>
+      )}
       <div className="form-field">
         <label htmlFor="deep-insights-text">Report text ({text.length} characters)</label>
         <textarea id="deep-insights-text" rows={16} value={text} onChange={(e) => setText(e.target.value)} />

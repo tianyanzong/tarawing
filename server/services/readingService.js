@@ -3,7 +3,7 @@ const { db, id, now } = require('../db');
 const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const { listUserReadings } = require('../repositories/lists');
-const { categoryOf } = require('../data/categories');
+const { categoryOf, isWrittenByPerson } = require('../data/categories');
 const { crisisSupport } = require('../domain/safety/crisis');
 const { SPREADS } = require('../data/spreads');
 const { createShuffler } = require('../domain/shuffle');
@@ -35,6 +35,10 @@ const ASTROLOGY = {
 };
 
 function computeResult(input, entropy) {
+  if (isWrittenByPerson(input.type)) {
+    if (!input.question?.trim()) throw new HttpError(400, 'Write the question you want answered.');
+    return { kind: 'personal' };
+  }
   const astrology = ASTROLOGY[input.type];
   if (astrology) {
     if (!input.birthDate) throw new HttpError(400, 'birthDate is required for a birth chart.');
@@ -144,7 +148,9 @@ async function getSimpleReport(readingId, userId) {
 /** The detailed report is free to anyone signed in. */
 async function openDetail(readingId, userId) {
   const reading = await claimReading(readingId, userId);
-  if (!categoryOf(reading.type)) throw new HttpError(400, 'This reading type has no detailed report.');
+  if (!categoryOf(reading.type) || isWrittenByPerson(reading.type)) {
+    throw new HttpError(400, 'This reading type has no detailed report.');
+  }
   refuseCrisis(reading.question);
 
   if (!detailAccessFromStatus(reading.status).accessible || !reading.detailed_report) {
@@ -180,6 +186,7 @@ async function preparePdfExport(readingId, userId, tier) {
 
 async function shareReading(readingId, userId) {
   const reading = await claimReading(readingId, userId);
+  if (isWrittenByPerson(reading.type)) throw new HttpError(400, 'A personal reading stays private and cannot be shared.');
   const shareKey = reading.share_key || id('shr');
   await readingsRepo.setShareKey(db, reading.id, shareKey);
   return shareKey;

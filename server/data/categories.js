@@ -11,6 +11,7 @@ const CATEGORY_OF_TYPE = {
   astrology_transit: 'transit',
   astrology_synastry: 'synastry',
   astrology_yearly: 'forecast',
+  personal_reading: 'personal',
   seven_planets: 'astrology',
   lenormand_pair: 'spreads',
   holy_triangle: 'spreads',
@@ -19,10 +20,13 @@ const CATEGORY_OF_TYPE = {
   solomon_star: 'spreads',
 };
 
-const CATEGORIES = ['tarot', 'astrology', 'spreads', 'transit', 'synastry', 'forecast'];
+const CATEGORIES = ['tarot', 'astrology', 'spreads', 'transit', 'synastry', 'forecast', 'personal'];
+
+/** A question a person answers: nothing is drawn, generated or shared. */
+const isWrittenByPerson = (readingType) => readingType === 'personal_reading';
 
 function categoryOf(readingType) {
   return CATEGORY_OF_TYPE[readingType] || null;
 }
 
-module.exports = { CATEGORY_OF_TYPE, CATEGORIES, categoryOf };
+module.exports = { CATEGORY_OF_TYPE, CATEGORIES, categoryOf, isWrittenByPerson };

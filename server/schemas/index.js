@@ -6,6 +6,7 @@ const READING_TYPES = [
   'astrology_natal', 'tarot', 'playing_cards', 'lenormand_pair',
   'holy_triangle', 'gypsy_cross', 'hexagram', 'solomon_star', 'seven_planets',
   'astrology_transit', 'astrology_synastry', 'astrology_yearly',
+  'personal_reading',
 ];
 
 const AI_ADAPTERS = ['anthropic', 'openai', 'deepseek', 'openai_compatible'];
@@ -280,6 +281,7 @@ const S = {
       transit: price.optional(),
       synastry: price.optional(),
       forecast: price.optional(),
+      personal: price.optional(),
     }).optional(),
     aiMechanism: z.object({
       autoGenerateOnPayment: z.boolean(),

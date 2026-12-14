@@ -19,6 +19,9 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
   const signedIn = status === 'authenticated' && !!view.pricing;
   const deep = view.deepInsights;
   const submitted = !!deep.submitted || deep.orderStatus === 'deep_insights_tobepaid';
+  // A personal reading is one question answered by a person: no detailed report.
+  const personal = view.type === 'personal_reading';
+  const paidName = personal ? 'personal reading' : 'Deep Insights Report';
 
   return (
     <div style={{ marginTop: 28 }}>
@@ -31,7 +34,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
 
       {simpleReportText && (
         <div className="panel" style={{ marginBottom: 20 }}>
-          <h3 className="heading-tarot" style={{ fontSize: 17, marginBottom: 10 }}>Simple Report</h3>
+          <h3 className="heading-tarot" style={{ fontSize: 17, marginBottom: 10 }}>{personal ? 'Your request' : 'Simple Report'}</h3>
           <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>{simpleReportText}</p>
         </div>
       )}
@@ -39,13 +42,13 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
       {simpleReportText && (status === 'anonymous' || status === 'error') && (
         <div className="panel">
           <p className="form-note">
-            <Link href="/login" style={{ color: 'var(--gold-bright)' }}>Sign in</Link> to save this report and read the
-            detailed report free of charge{view.pricing ? `. A personal Deep Insights report is ${money(view.pricing.deepInsightsCents)}` : ''}.
+            <Link href="/login" style={{ color: 'var(--gold-bright)' }}>Sign in</Link>{personal ? ' to book this reading' : ' to save this report and read the detailed report free of charge'}
+            {view.pricing ? `. ${personal ? 'It' : 'A personal Deep Insights report'} is ${money(view.pricing.deepInsightsCents)}` : ''}.
           </p>
         </div>
       )}
 
-      {simpleReportText && signedIn && !view.detailedUnlocked && (
+      {simpleReportText && signedIn && !personal && !view.detailedUnlocked && (
         <button className="btn btn-primary" onClick={openDetail} disabled={busy === 'detail'}>
           {busy === 'detail' ? 'Opening...' : 'View Detailed Report (free)'}
         </button>
@@ -69,13 +72,13 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
           {deep.ready && deep.report && (
             <div className="panel" style={{ borderColor: 'var(--gold)' }}>
               <div className="report-section-heading" style={{ marginBottom: 10 }}>
-                <h3 className="heading-tarot" style={{ fontSize: 17, color: 'var(--gold-bright)' }}>Deep Insights Report</h3>
+                <h3 className="heading-tarot" style={{ fontSize: 17, color: 'var(--gold-bright)' }}>{personal ? "Your reader's answer" : 'Deep Insights Report'}</h3>
                 <button
                   className="btn btn-ghost btn-compact"
                   onClick={() => exportPdf('deep_insights')}
                   disabled={busy === 'pdf-deep-insights'}
                 >
-                  {busy === 'pdf-deep-insights' ? 'Exporting...' : 'Export Deep Insights PDF'}
+                  {busy === 'pdf-deep-insights' ? 'Exporting...' : personal ? 'Export as PDF' : 'Export Deep Insights PDF'}
                 </button>
               </div>
               <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>{deep.report}</p>
@@ -85,8 +88,8 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
           {deep.pending && (
             <div className="panel">
               <p className="form-note" style={{ marginBottom: 10 }}>
-                Your payment has been verified. Your Deep Insights report is being prepared and checked
-                before it appears here. Order reference: {deep.reference}.
+                Your payment has been verified. {personal ? 'A reader is writing your answer' : 'Your Deep Insights report is being prepared and checked'}
+                {' '}before it appears here. Order reference: {deep.reference}.
               </p>
               <button className="btn btn-ghost" onClick={refresh}>Check again</button>
             </div>
@@ -95,7 +98,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
           {submitted && (
             <div className="panel">
               <p className="form-note">
-                Payment submitted for order {deep.reference}. The report is prepared once an admin has verified the payment.
+                Payment submitted for order {deep.reference}. The {paidName} is prepared once an admin has verified the payment.
               </p>
             </div>
           )}
@@ -113,7 +116,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
 
           {!deep.paid && !submitted && view.pricing && (
             <button className="btn btn-primary" onClick={payment.open} disabled={busy === 'open-payment'}>
-              {deep.orderStatus === 'failed' ? 'Submit payment again' : 'Get Deep Insights Report'} ({money(view.pricing.deepInsightsCents)})
+              {deep.orderStatus === 'failed' ? 'Submit payment again' : personal ? 'Book this reading' : 'Get Deep Insights Report'} ({money(view.pricing.deepInsightsCents)})
             </button>
           )}
         </div>

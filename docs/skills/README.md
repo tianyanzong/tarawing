@@ -15,6 +15,7 @@ One skill for every Tarawing reading type: how to read it, then where it lives i
 | Natal chart | `astrology_natal` | [English](natal-chart/SKILL.md) · [中文](natal-chart/SKILL.zh-CN.md) |
 | Transits | `astrology_transit` | [English](transits/SKILL.md) · [中文](transits/SKILL.zh-CN.md) |
 | Year ahead | `astrology_yearly` | [English](year-ahead/SKILL.md) · [中文](year-ahead/SKILL.zh-CN.md) |
+| Personal reading | `personal_reading` | [English](personal-reading/SKILL.md) · [中文](personal-reading/SKILL.zh-CN.md) |
 | Synastry | `astrology_synastry` | [English](synastry/SKILL.md) · [中文](synastry/SKILL.zh-CN.md) |
 
 ## Shared pages

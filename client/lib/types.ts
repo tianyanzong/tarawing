@@ -1,5 +1,5 @@
 export type ReadingType =
-  | 'astrology_transit' | 'astrology_synastry' | 'astrology_yearly'
+  | 'astrology_transit' | 'astrology_synastry' | 'astrology_yearly' | 'personal_reading'
   | 'astrology_natal' | 'tarot' | 'lenormand' | 'playing_cards'
   | 'lenormand_pair' | 'holy_triangle' | 'gypsy_cross' | 'hexagram'
   | 'solomon_star' | 'seven_planets';
@@ -116,9 +116,15 @@ export interface YearResult {
   caveats: string[];
 }
 
-export type ReadingResult = SpreadResult | NatalChartResult | TransitResult | SynastryResult | YearResult;
+/** Nothing is computed for a question a person answers. */
+export interface PersonalResult {
+  kind: 'personal';
+}
 
-export type ReadingCategory = 'tarot' | 'astrology' | 'spreads' | 'transit' | 'synastry' | 'forecast';
+export type ReadingResult = SpreadResult | NatalChartResult | TransitResult | SynastryResult | YearResult
+  | PersonalResult;
+
+export type ReadingCategory = 'tarot' | 'astrology' | 'spreads' | 'transit' | 'synastry' | 'forecast' | 'personal';
 
 export interface ReadingSummary {
   id: string;
@@ -247,6 +253,7 @@ export interface AdminReadingSummary {
 }
 
 export interface AdminReadingDetail extends AdminReadingSummary {
+  inputData?: Record<string, unknown> | null;
   userEmail?: string | null;
   resultBasic: unknown;
   simpleReport: string | null;
@@ -380,6 +387,7 @@ export interface SiteSettings {
     transit?: { detail: number; deepInsights: number };
     synastry?: { detail: number; deepInsights: number };
     forecast?: { detail: number; deepInsights: number };
+    personal?: { detail: number; deepInsights: number };
   };
   aiMechanism: {
     autoGenerateOnPayment: boolean;

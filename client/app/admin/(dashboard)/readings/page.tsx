@@ -90,7 +90,9 @@ function AdminReadingsPageContent() {
           {selected.question && <p className="form-note" style={{ marginBottom: 14 }}>Question: {selected.question}</p>}
           <p className="form-note" style={{ marginBottom: 14 }}>User: {selected.userEmail || selected.userId || 'Anonymous'}</p>
           <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12.5, background: 'var(--ink)', padding: 12, borderRadius: 3, maxHeight: 180, overflow: 'auto' }}>
-            {JSON.stringify(selected.resultBasic, null, 2)}
+            {JSON.stringify(
+              selected.type === 'personal_reading' ? selected.inputData : selected.resultBasic, null, 2,
+            )}
           </pre>
 
           <div className="form-field" style={{ marginTop: 18 }}>

@@ -5,7 +5,7 @@ const { db, id, now } = require('../db');
 const notificationsRepo = require('../repositories/notifications');
 const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
-const { categoryOf } = require('../data/categories');
+const { categoryOf, isWrittenByPerson } = require('../data/categories');
 const { crisisSupport } = require('../domain/safety/crisis');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
@@ -56,9 +56,16 @@ async function finishDeepInsightsPayment(order, userId, database = db) {
   const ai = await getAiMechanismSettings(database);
   await notificationsRepo.insertNotification(database, {
     id: id('ntf'), userId, type: 'payment',
-    message: 'Your payment was verified. Your Deep Insights report is being prepared.',
+    message: isWrittenByPerson(reading.type)
+      ? 'Your payment was verified. A reader is preparing your answer.'
+      : 'Your payment was verified. Your Deep Insights report is being prepared.',
     at: now(),
   });
+
+  if (isWrittenByPerson(reading.type)) {
+    adminNotice(database, 'A personal reading is waiting for your answer', `Reading ${reading.id}.`);
+    return { status: 'queued' };
+  }
 
   if (!ai.autoGenerateOnPayment) {
     adminNotice(database, 'A Deep Insights report is waiting to be written', `Reading ${reading.id} (${reading.type}).`);
@@ -96,6 +103,7 @@ async function paidReading(readingId, message) {
 
 async function generateForAdmin(readingId) {
   const reading = await paidReading(readingId, 'A verified Deep Insights payment is required before generation.');
+  if (isWrittenByPerson(reading.type)) throw new HttpError(400, 'A personal reading is written by a person, not by AI.');
   const generated = await generateWithAi(db, reading);
   if (!generated.ok) throw new HttpError(502, generated.error);
   await readingsRepo.saveDeepInsightsDraft(db, reading.id, generated.text, now());

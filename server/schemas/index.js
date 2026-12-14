@@ -200,7 +200,7 @@ const S = {
     // cardService.SPREAD_DECK — never client-selectable.
     // Astrology natal chart
     birthDate: calendarDate.optional(),
-    birthPlace: z.string().optional(),
+    birthPlace: z.string().max(200).optional(),
     ...birthPlaceAndTime,
     // Transits
     transitDate: calendarDate.optional(),

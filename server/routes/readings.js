@@ -4,13 +4,16 @@
 const { Router } = require('express');
 const { optAuth, requireActive } = require('../middlewares/auth');
 const { validate } = require('../middlewares/validate');
+const { limitByAddress } = require('../middlewares/limits');
 const { S } = require('../schemas');
 const readings = require('../services/readingService');
 const { ah, readPage } = require('../utils/http');
 
 const router = Router();
+// Drawing needs no sign-in and stores a row, so each address has a limit.
+const drawLimit = limitByAddress('draw', 30, 10 * 60 * 1000);
 
-router.post('/api/readings', optAuth, validate(S.createReading), ah(async (req, res) => {
+router.post('/api/readings', optAuth, validate(S.createReading), drawLimit, ah(async (req, res) => {
   res.status(201).json({ data: await readings.createReading(req.body, req.uid || null) });
 }));
 

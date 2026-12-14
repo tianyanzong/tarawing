@@ -102,14 +102,16 @@ async function startApiServer(connectionString) {
     throw error;
   }
 
-  async function call(method, route, { token, body, headers: extra } = {}) {
+  // `rawBody` is sent as it is, to check how the API answers broken JSON.
+  async function call(method, route, { token, body, rawBody, headers: extra } = {}) {
     const headers = { ...extra };
     if (token) headers.Authorization = `Bearer ${token}`;
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const payload = rawBody ?? (body === undefined ? undefined : JSON.stringify(body));
+    if (payload !== undefined) headers['Content-Type'] = 'application/json';
     const response = await fetch(`http://127.0.0.1:${port}${route}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: payload,
     });
     const type = response.headers.get('content-type') || '';
     if (type.includes('application/json')) {

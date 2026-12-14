@@ -28,6 +28,11 @@ function errorHandler(err, req, res, _next) {
     if (err.details) body.details = err.details;
     return res.status(err.status).json(body);
   }
+  // The body reader's own refusals: too large, or not JSON.
+  if (typeof err.type === 'string' && err.status >= 400 && err.status < 500) {
+    const message = err.status === 413 ? 'That request is too large.' : 'The request could not be read.';
+    return res.status(err.status).json({ error: message });
+  }
   logger.error('Unhandled error', { err, reqId: req.reqId, path: req.path });
   res.status(500).json({ error: 'Internal server error.' });
 }

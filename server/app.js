@@ -13,9 +13,11 @@ function createApp() {
   // `req.ip` (sign-in limits, page-view codes) must be the visitor, not the proxy.
   app.set('trust proxy', trustedProxyHops(process.env.TRUST_PROXY));
   app.use(cors({ origin: process.env.ALLOWED_ORIGIN || '*', credentials: true }));
-  // QR images are stored as validated data URLs in settings, so settings saves
-  // need more room than normal JSON routes while remaining bounded.
-  app.use(express.json({ limit: '3mb' }));
+  // QR images are stored as validated data URLs in settings, and templates and
+  // articles are long, so admin routes take more than public ones. A body that
+  // is already parsed is not parsed again by the second reader.
+  app.use('/api/admin', express.json({ limit: '3mb' }));
+  app.use(express.json({ limit: '100kb' }));
   app.use(httpLogger);
   app.use(dtoResponse);
 

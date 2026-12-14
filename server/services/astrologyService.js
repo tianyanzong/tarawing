@@ -13,5 +13,8 @@
 const { computeNatalChart } = require('../domain/astrology/chart');
 const { computeSynastryChart } = require('../domain/astrology/synastry');
 const { computeTransitChart } = require('../domain/astrology/transit');
+const { computeYearChart } = require('../domain/astrology/yearAhead');
 
-module.exports = { computeNatalChart, computeSynastryChart, computeTransitChart };
+module.exports = {
+  computeNatalChart, computeSynastryChart, computeTransitChart, computeYearChart,
+};

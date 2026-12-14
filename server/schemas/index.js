@@ -5,7 +5,7 @@ const { isValidTimeZone } = require('../domain/astrology/timezone');
 const READING_TYPES = [
   'astrology_natal', 'tarot', 'playing_cards', 'lenormand_pair',
   'holy_triangle', 'gypsy_cross', 'hexagram', 'solomon_star', 'seven_planets',
-  'astrology_transit', 'astrology_synastry',
+  'astrology_transit', 'astrology_synastry', 'astrology_yearly',
 ];
 
 const AI_ADAPTERS = ['anthropic', 'openai', 'deepseek', 'openai_compatible'];
@@ -279,6 +279,7 @@ const S = {
       // Optional so that saves made before these categories existed stay valid.
       transit: price.optional(),
       synastry: price.optional(),
+      forecast: price.optional(),
     }).optional(),
     aiMechanism: z.object({
       autoGenerateOnPayment: z.boolean(),

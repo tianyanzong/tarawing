@@ -1,7 +1,8 @@
 'use strict';
 // Pricing and admin-reporting category for each reading type: tarot
 // (single-card draws), astrology (natal chart + the Seven Planets bridge
-// spread), spreads (the Sacred Layout Engine), transit and synastry.
+// spread), spreads (the Sacred Layout Engine), transit, synastry and the
+// year-ahead forecast.
 const CATEGORY_OF_TYPE = {
   tarot: 'tarot',
   lenormand: 'tarot',
@@ -9,6 +10,7 @@ const CATEGORY_OF_TYPE = {
   astrology_natal: 'astrology',
   astrology_transit: 'transit',
   astrology_synastry: 'synastry',
+  astrology_yearly: 'forecast',
   seven_planets: 'astrology',
   lenormand_pair: 'spreads',
   holy_triangle: 'spreads',
@@ -17,7 +19,7 @@ const CATEGORY_OF_TYPE = {
   solomon_star: 'spreads',
 };
 
-const CATEGORIES = ['tarot', 'astrology', 'spreads', 'transit', 'synastry'];
+const CATEGORIES = ['tarot', 'astrology', 'spreads', 'transit', 'synastry', 'forecast'];
 
 function categoryOf(readingType) {
   return CATEGORY_OF_TYPE[readingType] || null;

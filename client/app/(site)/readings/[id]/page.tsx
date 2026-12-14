@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
-import type { ReadingView, SpreadResult, NatalChartResult, SynastryResult, TransitResult } from '@/lib/types';
+import type { ReadingView, SpreadResult, NatalChartResult, SynastryResult, TransitResult, YearResult as Year } from '@/lib/types';
 import CardDisplay from '@/features/draw/components/CardDisplay';
 import ReportFlow from '@/features/report/ReportFlow';
 import { useDeleteReading } from '@/features/account/useDeleteReading';
@@ -10,6 +10,7 @@ import { useUserAuth } from '@/lib/auth';
 import { typeLabel } from '@/lib/labels';
 import ChartResult from '@/features/astrology/ChartResult';
 import PairedResult from '@/features/astrology/PairedResult';
+import YearResult from '@/features/astrology/YearResult';
 
 function isChart(basic: unknown): basic is NatalChartResult {
   return !!basic && typeof basic === 'object' && 'sun' in (basic as object);
@@ -18,8 +19,13 @@ function isSpread(basic: unknown): basic is SpreadResult {
   return !!basic && typeof basic === 'object' && 'cards' in (basic as object);
 }
 
+const kindOf = (basic: unknown) => (basic as { kind?: string } | null)?.kind;
+
 function isPaired(basic: unknown): basic is TransitResult | SynastryResult {
-  return !!basic && typeof basic === 'object' && 'kind' in (basic as object);
+  return kindOf(basic) === 'transit' || kindOf(basic) === 'synastry';
+}
+function isYear(basic: unknown): basic is Year {
+  return kindOf(basic) === 'yearly';
 }
 
 export default function ReadingDetailPage() {
@@ -44,6 +50,7 @@ export default function ReadingDetailPage() {
 
       {isSpread(view.resultBasic) && <CardDisplay cards={view.resultBasic.cards} />}
       {isPaired(view.resultBasic) && <PairedResult result={view.resultBasic} />}
+      {isYear(view.resultBasic) && <YearResult result={view.resultBasic} />}
       {isChart(view.resultBasic) && view.resultBasic.planets && <ChartResult chart={view.resultBasic} />}
       {isChart(view.resultBasic) && !view.resultBasic.planets && (
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 20 }}>

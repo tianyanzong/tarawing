@@ -16,6 +16,7 @@ function shareableResult(type, result) {
       transit: withoutBirthMoment(result.transit),
     };
   }
+  if (type === 'astrology_yearly') return { ...result, natal: withoutBirthMoment(result.natal) };
   if (type === 'astrology_synastry') {
     const person = ({ name, chart }) => ({ name, chart: withoutBirthMoment(chart) });
     return { ...result, first: person(result.first), second: person(result.second) };

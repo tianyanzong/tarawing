@@ -1,5 +1,5 @@
 export type ReadingType =
-  | 'astrology_transit' | 'astrology_synastry'
+  | 'astrology_transit' | 'astrology_synastry' | 'astrology_yearly'
   | 'astrology_natal' | 'tarot' | 'lenormand' | 'playing_cards'
   | 'lenormand_pair' | 'holy_triangle' | 'gypsy_cross' | 'hexagram'
   | 'solomon_star' | 'seven_planets';
@@ -97,9 +97,28 @@ export interface SynastryResult {
   caveats: string[];
 }
 
-export type ReadingResult = SpreadResult | NatalChartResult | TransitResult | SynastryResult;
+export interface YearEvent {
+  date: string;
+  body: string;
+  type: AspectType | 'house';
+  /** The birth point met; absent for a change of house. */
+  point?: string;
+  house?: number;
+  retrograde: boolean;
+}
 
-export type ReadingCategory = 'tarot' | 'astrology' | 'spreads' | 'transit' | 'synastry';
+export interface YearResult {
+  kind: 'yearly';
+  from: string;
+  to: string;
+  natal: NatalChartResult;
+  events: YearEvent[];
+  caveats: string[];
+}
+
+export type ReadingResult = SpreadResult | NatalChartResult | TransitResult | SynastryResult | YearResult;
+
+export type ReadingCategory = 'tarot' | 'astrology' | 'spreads' | 'transit' | 'synastry' | 'forecast';
 
 export interface ReadingSummary {
   id: string;
@@ -360,6 +379,7 @@ export interface SiteSettings {
     spreads: { detail: number; deepInsights: number };
     transit?: { detail: number; deepInsights: number };
     synastry?: { detail: number; deepInsights: number };
+    forecast?: { detail: number; deepInsights: number };
   };
   aiMechanism: {
     autoGenerateOnPayment: boolean;

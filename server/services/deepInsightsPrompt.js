@@ -8,8 +8,13 @@ const { SPREADS } = require('../data/spreads');
 const { POSITION_ROLES } = require('../data/spreadText');
 const { readingDataLines } = require('./pairedChartReport');
 const { forecastLines } = require('./forecastReport');
+const { yearDataLines } = require('./yearReport');
 
-const SYSTEM_PROMPT = [
+const SINGLE_QUESTION_CONTENT = 'Open with a direct answer to the question (with no question, name the main theme; never invent a question). Then the central pattern, the two or three choices or tensions that matter, a seven-day plan, three reflection questions and one closing sentence. Be warm, plain and specific: delete any sentence that would fit anyone. Return only the report.';
+
+const YEAR_CONTENT = 'This is a report on the twelve months ahead. Open with the two or three themes of the year (and what they mean for the question, if there is one). Then go month by month in the order given, a heading for each month, using only that month\'s contacts and saying how to use the time; a month with none is a time to consolidate. You may call a month the time when a theme is strongest, never say an event will happen then. Close with three reflection questions and one closing sentence. Be warm, plain and specific. Return only the report.';
+
+const systemPrompt = (content) => [
   'You write the paid "Deep Insights" report for Tarawing, a tarot and astrology site. The reading is for reflection. It is not prediction.',
   '',
   'INPUT',
@@ -34,8 +39,13 @@ const SYSTEM_PROMPT = [
   'Plain text only. No Markdown (no #, *, | or backticks) and no emoji. Each heading is on its own line, followed by short paragraphs. Number steps "1.", "2." and so on.',
   '',
   'CONTENT',
-  'Open with a direct answer to the question (with no question, name the main theme; never invent a question). Then the central pattern, the two or three choices or tensions that matter, a seven-day plan, three reflection questions and one closing sentence. Be warm, plain and specific: delete any sentence that would fit anyone. Return only the report.',
+  content,
 ].join('\n');
+
+const LENGTHS = {
+  single: 'about 700-900 words (about 1300-1700 characters in Chinese or Japanese)',
+  year: 'about 1300-1700 words (about 2400-3200 characters in Chinese or Japanese)',
+};
 
 function cardData({ position, card }) {
   return {
@@ -51,13 +61,14 @@ function cardData({ position, card }) {
 function buildDeepInsightsPrompt(reading, { asOf = new Date() } = {}) {
   const basic = reading.result_basic || {};
   const isChart = reading.type.startsWith('astrology_');
+  const isYear = reading.type === 'astrology_yearly';
   const data = {
     type: reading.type,
     layout: Object.hasOwn(SPREADS, reading.type) ? SPREADS[reading.type].label : null,
     question: reading.question || null,
     ...(isChart
       ? {
-        chart: readingDataLines(basic),
+        chart: isYear ? yearDataLines(basic) : readingDataLines(basic),
         progressionsAndReturns: forecastLines(reading, asOf).filter(Boolean),
         caveats: basic.caveats || [],
       }
@@ -66,9 +77,9 @@ function buildDeepInsightsPrompt(reading, { asOf = new Date() } = {}) {
   // Escaped so that nothing in the data can close the block.
   const json = JSON.stringify(data, null, 1).replace(/</g, '\\u003c');
   return {
-    system: SYSTEM_PROMPT,
+    system: systemPrompt(isYear ? YEAR_CONTENT : SINGLE_QUESTION_CONTENT),
     user: [
-      'Write a Deep Insights report of about 700-900 words (about 1300-1700 characters in Chinese or Japanese) for this reading.',
+      `Write a Deep Insights report of ${isYear ? LENGTHS.year : LENGTHS.single} for this reading.`,
       'The customer has already seen the card or chart meanings and some general advice: go further than definitions.',
       '',
       '<reading>',

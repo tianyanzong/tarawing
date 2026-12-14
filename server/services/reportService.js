@@ -13,6 +13,7 @@ const {
 } = require('./chartText');
 const { PAIRED_TYPES, pairedAnalysis, pairedSummaryLines } = require('./pairedChartReport');
 const { forecastLines } = require('./forecastReport');
+const { yearAnalysis, yearSummaryLines } = require('./yearReport');
 
 const CARD_TYPES = new Set([
   'tarot', 'lenormand', 'playing_cards',
@@ -169,6 +170,13 @@ function simplePairedReport(reading) {
     ? `On "${reading.question}", here is what stands out:`
     : 'Here is what stands out:';
   return [lead, '', ...pairedSummaryLines(reading.result_basic)].join('\n');
+}
+
+function simpleYearReport(reading) {
+  const lead = reading.question
+    ? `On "${reading.question}", here is the shape of the year:`
+    : 'Here is the shape of your year:';
+  return [lead, '', ...yearSummaryLines(reading.result_basic)].join('\n');
 }
 
 function reflectionQuestions(focus) {
@@ -332,6 +340,19 @@ function detailedPairedReport(reading, asOf) {
   });
 }
 
+function detailedYearReport(reading, asOf) {
+  const focus = detectQuestionFocus(reading.question);
+  const guidance = FOCUS_GUIDANCE[focus];
+  const { heading, lines, central } = yearAnalysis(reading.result_basic);
+  return reportShell({
+    reading,
+    focus,
+    direct: `${guidance.direct} The dates below show when each theme is at its strongest.`,
+    central,
+    analysis: { heading, lines: [...lines, ...forecastLines(reading, asOf)] },
+  });
+}
+
 /** Both halves of the Deep Insights prompt, for an admin to read or copy. */
 function buildDetailedAiPrompt(reading, options) {
   const { system, user } = buildDeepInsightsPrompt(reading, options);
@@ -344,7 +365,8 @@ function generateDetailedReportBundle(reading, { asOf = new Date() } = {}) {
     ? detailedCardReport(reading)
     : reading.type === 'astrology_natal'
       ? detailedAstrologyReport(reading, asOf)
-      : PAIRED_TYPES.has(reading.type) ? detailedPairedReport(reading, asOf) : null;
+      : PAIRED_TYPES.has(reading.type) ? detailedPairedReport(reading, asOf)
+        : reading.type === 'astrology_yearly' ? detailedYearReport(reading, asOf) : null;
   if (!detailedReport) throw new Error(`No detailed-report generator for reading type: ${reading.type}`);
   return {
     detailedReport,
@@ -367,6 +389,7 @@ function generateSimpleReport(reading) {
   if (CARD_TYPES.has(reading.type)) return simpleCardReport(reading);
   if (reading.type === 'astrology_natal') return simpleAstrologyReport(reading);
   if (PAIRED_TYPES.has(reading.type)) return simplePairedReport(reading);
+  if (reading.type === 'astrology_yearly') return simpleYearReport(reading);
   throw new Error(`No simple-report generator for reading type: ${reading.type}`);
 }
 

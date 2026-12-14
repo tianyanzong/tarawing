@@ -26,6 +26,8 @@ const BRAND_NAME = 'Tarawing';
 const NEW_CATEGORY_PRICES = {
   transit: { detail: 599, deepInsights: 999 },
   synastry: { detail: 599, deepInsights: 999 },
+  // Only Deep Insights is charged; a whole year is a longer report.
+  forecast: { detail: 0, deepInsights: 2900 },
 };
 const LEGACY_BRAND_NAME = ['Tara', 'Wing'].join('');
 

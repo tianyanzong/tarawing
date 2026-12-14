@@ -14,6 +14,7 @@ Tarawing 的每种解读类型一个 skill，先讲怎么解读，再讲代码�
 | 七行星牌阵 | `seven_planets` | [English](seven-planets/SKILL.md) · [中文](seven-planets/SKILL.zh-CN.md) |
 | 本命盘 | `astrology_natal` | [English](natal-chart/SKILL.md) · [中文](natal-chart/SKILL.zh-CN.md) |
 | 行运 | `astrology_transit` | [English](transits/SKILL.md) · [中文](transits/SKILL.zh-CN.md) |
+| 未来一年 | `astrology_yearly` | [English](year-ahead/SKILL.md) · [中文](year-ahead/SKILL.zh-CN.md) |
 | 合盘 | `astrology_synastry` | [English](synastry/SKILL.md) · [中文](synastry/SKILL.zh-CN.md) |
 
 ## 共用页面

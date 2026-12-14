@@ -12,6 +12,7 @@ const TYPE_LABEL: Record<string, string> = {
   astrology_natal: 'Natal chart',
   astrology_transit: 'Transits',
   astrology_synastry: 'Synastry',
+  astrology_yearly: 'Year ahead',
 };
 
 export const typeLabel = (type: string) => TYPE_LABEL[type] ?? type.replace(/_/g, ' ');

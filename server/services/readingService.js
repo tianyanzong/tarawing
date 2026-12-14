@@ -8,7 +8,9 @@ const { crisisSupport } = require('../domain/safety/crisis');
 const { SPREADS } = require('../data/spreads');
 const { createShuffler } = require('../domain/shuffle');
 const { HttpError } = require('../utils/http');
-const { computeNatalChart, computeSynastryChart, computeTransitChart } = require('./astrologyService');
+const {
+  computeNatalChart, computeSynastryChart, computeTransitChart, computeYearChart,
+} = require('./astrologyService');
 const { drawCards, drawSpread } = require('./cardService');
 const { hasPaidDeepInsightsOrder } = require('./deepInsightsService');
 const { renderReportPdf, selectPdfTemplate } = require('./pdfService');
@@ -29,6 +31,7 @@ const ASTROLOGY = {
   astrology_natal: computeNatalChart,
   astrology_transit: computeTransitChart,
   astrology_synastry: computeSynastryChart,
+  astrology_yearly: computeYearChart,
 };
 
 function computeResult(input, entropy) {

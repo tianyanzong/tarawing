@@ -22,6 +22,7 @@ const RESULT_SHAPE: Record<Surface, (result: Unknown) => boolean> = {
   natal: (result) => isObject(result.sun),
   transit: (result) => result.kind === 'transit' && isObject(result.natal) && isObject(result.transit),
   synastry: (result) => result.kind === 'synastry' && isObject(result.first) && isObject(result.second),
+  yearly: (result) => result.kind === 'yearly' && isObject(result.natal) && Array.isArray(result.events),
 };
 
 /** Takes each saved value only where it has the same shape as the empty one. */

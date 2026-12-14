@@ -2,7 +2,7 @@
 // browser storage, so each change can be tested and traced to one action.
 import { EMPTY_BIRTH, type BirthDraft } from '../features/astrology/birth';
 import type {
-  DrawnCard, NatalChartResult, ReadingType, SpreadResult, SynastryResult, TransitResult,
+  DrawnCard, NatalChartResult, ReadingType, SpreadResult, SynastryResult, TransitResult, YearResult,
 } from '../lib/types';
 
 /** Each place that creates readings keeps its own current result. */
@@ -13,6 +13,7 @@ export interface ResultBySurface {
   natal: NatalChartResult;
   transit: TransitResult;
   synastry: SynastryResult;
+  yearly: YearResult;
 }
 export type Surface = keyof ResultBySurface;
 
@@ -41,6 +42,8 @@ export interface Drafts {
   /** A null date means today. */
   transit: { date: string | null; time: string; question: string };
   synastry: { name: string; partnerName: string; question: string };
+  /** A null start means today. */
+  yearly: { start: string | null; question: string };
 }
 
 export interface SessionState {
@@ -72,6 +75,7 @@ export const EMPTY_STATE: SessionState = {
     natal: { question: '' },
     transit: { date: null, time: '', question: '' },
     synastry: { name: '', partnerName: '', question: '' },
+    yearly: { start: null, question: '' },
   },
   results: {},
   history: [],

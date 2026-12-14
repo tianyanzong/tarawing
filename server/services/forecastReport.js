@@ -92,9 +92,11 @@ function forecastLines(reading, asOf) {
   const result = reading.result_basic || {};
   if (reading.type === 'astrology_synastry') return section('COMPOSITE CHART', compositeLines(result));
 
-  const natal = result.kind === 'transit' ? result.natal : result;
+  // Transit and year-ahead results keep the birth chart inside them.
+  const natal = result.natal || result;
   if (!natal.planets) return [];
-  const date = result.kind === 'transit' ? new Date(result.transit.utcDate) : asOf;
+  const date = result.kind === 'transit' ? new Date(result.transit.utcDate)
+    : result.kind === 'yearly' ? new Date(`${result.from}T12:00:00Z`) : asOf;
   const place = reading.input_data || {};
   return [
     ...section('SECONDARY PROGRESSIONS', progressionLines(natal, date)),

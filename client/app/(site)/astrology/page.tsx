@@ -6,6 +6,7 @@ import CardDisplay from '@/features/draw/components/CardDisplay';
 import NatalMode from '@/features/astrology/NatalMode';
 import SynastryMode from '@/features/astrology/SynastryMode';
 import TransitMode from '@/features/astrology/TransitMode';
+import YearMode from '@/features/astrology/YearMode';
 import ShuffleRitual from '@/features/draw/components/ShuffleRitual';
 import { useDrawEntropy } from '@/features/draw/useDrawEntropy';
 import SessionForm from '@/features/readings/SessionForm';
@@ -17,6 +18,7 @@ const MODES = [
   { key: 'natal', label: 'Natal Chart', surface: 'natal', View: NatalMode },
   { key: 'transit', label: 'Transits', surface: 'transit', View: TransitMode },
   { key: 'synastry', label: 'Synastry', surface: 'synastry', View: SynastryMode },
+  { key: 'yearly', label: 'Year Ahead', surface: 'yearly', View: YearMode },
   { key: 'seven_planets', label: 'Seven Planets', surface: 'planets', View: SevenPlanetsMode },
 ] as const;
 const modeFor = (key: string | null) => MODES.find((mode) => mode.key === key);

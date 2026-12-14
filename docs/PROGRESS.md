@@ -1228,6 +1228,25 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
+## Batch 86 — Abuse limits, account safety and three paid services (DONE, not yet released)
+- [x] Anonymous draws are limited to 30 per 10 minutes and consultations to 5
+      per hour per address; request bodies to 100 KB (3 MB for admins).
+- [x] Changing an email needs the current password; admins can change their own
+      password (at least 12 characters), which ends their other sign-ins.
+      Saved AI and mail secrets must be typed again when the server they go to
+      changes. A user with paid or waiting orders cannot be deleted.
+- [x] Security headers on the site and the API.
+- [x] Year-ahead report (`astrology_yearly`), Ask a Reader (`/ask`,
+      `personal_reading`) and the relationship report
+      (`astrology_relationship`), all sold through the existing orders.
+
+### Known limitations added by Batch 86
+- The three new prices (US$29, 49, 29) are placeholders, editable in Admin
+- No script-source Content-Security-Policy yet
+- Production still has no payment QR code, SMTP or AI provider configured, as
+  last recorded; nothing can be sold there until they are set
+- JWT_SECRET and admin passwords are to be reviewed before opening to users
+
 ## Batch 85 — Release the same way as the tianyan site (DONE)
 - [x] The **上生产** workflow moves `release` to a commit that passed CI, and the
       VPS checks `release` every 5 minutes. It replaces Batch 84: GitHub no

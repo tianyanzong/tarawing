@@ -204,6 +204,10 @@ existed keep their three-point shape and are shown without a wheel.
 - Both use the three report tiers, with their own price categories (default
   $9.99 for Deep Insights, editable in Admin settings). The detailed report is
   free once signed in.
+- **Relationship report** (`astrology_relationship`, US$29): synastry plus the
+  dated contacts of the slower planets with both people over twelve months.
+- **Year ahead** (`astrology_yearly`, US$29): one chart over twelve months,
+  month by month.
 - A share link for any birth chart (natal, transit or synastry) omits every
   birth instant and time zone. Planet positions are still shown, and they
   indicate roughly when someone was born.
@@ -223,6 +227,13 @@ Computed when the report is generated, and included in the AI prompt:
   (no composite houses).
 
 Reports already generated are not rewritten.
+
+## Ask a Reader
+
+`/ask` takes one question (`personal_reading`, US$49) that a person answers.
+It uses the same orders, verification, queue and publishing as Deep Insights.
+Nothing is drawn or generated, there is no detailed report, and it cannot be
+shared.
 
 ## What the browser tab remembers
 
@@ -783,6 +794,9 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
 - **Payments**: QR methods are displayed for customers, but there is no live
   bank/payment-provider confirmation feed. An admin must verify every submitted
   payment in Orders before Deep Insights can be written.
+- **Paid services**: the default prices of the year-ahead report, the personal
+  reading and the relationship report are not market-researched. A personal
+  reading is written by hand; no response time is promised or tracked.
 - **Integration tests require configuration.** The PostgreSQL suites are skipped
   unless `TEST_DATABASE_URL` is set. The test database is protected by the
   `_test` name requirement and uses isolated temporary schemas.
@@ -794,6 +808,8 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
 - **SMTP is not configured out of the box.** Mail delivery, password reset,
   email verification, and the Settings test button require a working SMTP
   account. Use the SMTP tab's test-email action after saving the server details.
+- **Security headers** do not restrict script sources (that needs nonces).
+  Rate limits are per address and are no defence against a distributed flood.
 - **Only a password change ends sign-ins.** Changing or resetting a password
   signs out every other session of that user. There is no list of sessions and no
   "sign out everywhere" control, and admin tokens last 12 hours regardless.
@@ -842,7 +858,8 @@ no cards are drawn, no chart is cast and nothing is stored
 (`server/domain/safety/crisis.js`). Keyword matching is a safety net, not a
 guarantee.
 
-Prices are per category (tarot / astrology / spreads / transit / synastry), set in
+Prices are per category (tarot / astrology / spreads / transit / synastry /
+forecast / personal / relationship), set in
 **Admin → Settings → Report pricing**. An order that has not been submitted takes
 the current price when the customer opens it again.
 

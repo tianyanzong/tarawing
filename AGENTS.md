@@ -169,7 +169,7 @@ screenshots included.
   reference project uses eight-plus per-report-type tables; this project
   intentionally collapses that into a single `readings` table with
   `input_data`/`result_basic` JSONB columns and report text columns, because all
-  eleven reading types share the same shape. Don't fragment it back out
+  fourteen reading types share the same shape. Don't fragment it back out
   without a real reason — that was a deliberate simplification, documented
   in `server/db/index.js`.
 - **Schema changes run at boot.** There are no migration files: add idempotent

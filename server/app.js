@@ -8,8 +8,19 @@ const { errorHandler } = require('./utils/http');
 const routes = require('./routes');
 const { trustedProxyHops } = require('./utils/proxy');
 
+// Browsers ignore the transport header on plain HTTP, so it is safe everywhere.
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Strict-Transport-Security': 'max-age=15552000',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+};
+
 function createApp() {
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => { res.set(SECURITY_HEADERS); next(); });
   // `req.ip` (sign-in limits, page-view codes) must be the visitor, not the proxy.
   app.set('trust proxy', trustedProxyHops(process.env.TRUST_PROXY));
   app.use(cors({ origin: process.env.ALLOWED_ORIGIN || '*', credentials: true }));

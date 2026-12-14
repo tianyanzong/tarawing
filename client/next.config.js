@@ -1,6 +1,23 @@
+// Browsers ignore the transport header on plain HTTP, so it is safe everywhere.
+// The content policy stops framing, plugins and injected <base> or form targets;
+// restricting scripts as well would need a nonce on every page.
+const SECURITY_HEADERS = [
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" },
+  { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=()' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Strict-Transport-Security', value: 'max-age=15552000' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
+  async headers() {
+    // API answers come from the Express server with their own headers.
+    return [{ source: '/((?!api/).*)', headers: SECURITY_HEADERS }];
+  },
   // `next dev` would otherwise write client/AGENTS.md; the project's own is at the root.
   agentRules: false,
   images: {

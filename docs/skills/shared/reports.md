@@ -10,7 +10,9 @@ Shared by every skill.
 | Detailed report | Fixed rules, no AI | Free, signed in; a donation may be offered beside it |
 | Deep Insights | AI provider or an admin, published by an admin | One verified payment |
 
-Prices are per category and set in Admin settings. A share link only ever shows the draw
+Prices are per category and set in Admin settings. A personal reading
+(`personal_reading`) is the exception: it has no detailed report and no AI draft, a person
+writes the answer, and it cannot be shared. A share link only ever shows the draw
 or chart and the simple report. A question about self-harm or harming someone gets
 support contacts instead: nothing is drawn or stored.
 

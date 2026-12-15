@@ -90,6 +90,12 @@ screenshots included.
   `features/report/useReportFlow.ts`). Some account and admin pages still fetch
   inline; keep those readable.
 
+- **Every page must fit a 375px screen.** The public nav and the admin menu
+  fold behind a button. Put two columns in `.split`, not an inline grid. An
+  admin table scrolls inside the page by default; one that is acted on from a
+  phone takes `data-table--cards` with a `data-label` on each cell.
+  `tests/client/e2e/phone.spec.ts` covers this.
+
 ### 2. Backend (Express)
 - **Three layers, one direction:** `routes/` → `services/` →
   `repositories/`. Routes handle HTTP only (middleware, status codes,
@@ -133,6 +139,12 @@ screenshots included.
   `requireActive` / `optAuth` for end users, `requireAdmin` /
   `requirePerm(domain)` / `requireSuper` for admins — don't hand-roll a
   JWT check in a route.
+- **Admin two-step sign-in is off until a super admin requires it.** Whatever
+  signs an admin token after a code must pass `twoFactor: true` to
+  `signAdminToken`, or the token stops working once the requirement is on. The
+  switch lives in its own `settings` row (`admin_security`), never in the site
+  settings that any `settings` admin can save; secrets are stored encrypted and
+  recovery codes hashed (`services/adminTwoFactorService.js`).
 - **A password change ends other sign-ins.** User tokens carry
   `users.token_version`: anything that changes a password must raise it, and
   `withoutPassword` keeps it out of responses.

@@ -60,7 +60,8 @@ tarawing/
 │   └── utils/         HTTP helpers, logger, pagination, API DTO serialization
 └── client/            Next.js app
     ├── features/      feature code: draw/ (ritual, cards, card art), astrology/,
-    │                  readings/ (requests, tab history), report/, account/, admin/
+    │                  readings/ (requests, tab history), report/, account/, admin/,
+    │                  adminSecurity/ (two-step sign-in), personal/, analytics/
     ├── state/         what this tab remembers (reducer, storage, provider)
     ├── app/           pages (App Router)
     │   ├── layout.tsx      root layout — deliberately bare (no Nav/Footer)
@@ -297,8 +298,8 @@ exercises every route. Both are skipped when `TEST_DATABASE_URL` is unset and
 refuse to run against a database whose name does not end in `_test`.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs every suite, including the
-PostgreSQL and browser tests, on each push and pull request. It reports only:
-the server deploys `main` without waiting for it.
+PostgreSQL and browser tests, on each push and pull request. It publishes nothing itself;
+the server deploys a `main` commit only after this workflow passed it.
 
 ## Production deployment
 
@@ -726,6 +727,8 @@ database. Remove old images now and then (`docker image ls`, `docker image rm`).
 - [ ] `ADMIN_TOKEN` only sets the password when the super-admin is first created.
       On a migrated database, open Admin → Admin accounts, add a new super-admin
       with a strong password, sign in as it and delete the old one.
+- [ ] Once every admin password is strong, set up an authenticator and require
+      [two-step sign-in](#two-step-sign-in).
 - [ ] Admin → Users: disable the demo account (`demo@tarawing.app`) if present.
 - [ ] Admin → Settings: prices, payment QR codes, support email, donation text.
 - [ ] SMTP, public site URL and the admin notification email; send a test.
@@ -810,9 +813,12 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
   account. Use the SMTP tab's test-email action after saving the server details.
 - **Security headers** do not restrict script sources (that needs nonces).
   Rate limits are per address and are no defence against a distributed flood.
-- **Only a password change ends sign-ins.** Changing or resetting a password
-  signs out every other session of that user. There is no list of sessions and no
-  "sign out everywhere" control, and admin tokens last 12 hours regardless.
+- **Sign-ins end only on a password or two-step change.** Changing or resetting
+  a password signs out that account's other sessions, and so does setting up,
+  resetting or requiring two-step sign-in for admins. There is no list of
+  sessions and no "sign out everywhere" control; admin tokens last 12 hours.
+- **Two-step sign-in** is for admins only and shows a setup key rather than a QR
+  code.
 - **AI generation:** it has not been tried against a real provider since the
   limits or the prompt changed. Generating by hand can show a proxy error when
   more than one provider is tried, although the draft is saved. A restart during
@@ -877,6 +883,9 @@ into each reading's report pipeline) and **Account settings** (edit
 name/email, change password — the server verifies the current password via
 bcrypt before allowing a change). The nav shows a user-icon avatar + Logout
 button once signed in, replacing the "Sign in" link.
+
+Admins can protect their own sign-in with a one-time code; see
+[Two-step sign-in](#two-step-sign-in). Customer accounts have no second step.
 
 The login page links to password recovery. Password reset, email verification,
 and resend-verification pages use the SMTP configuration and one-time token

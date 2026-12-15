@@ -34,20 +34,38 @@ export default function AdminAccountsPage() {
     load();
   }
 
+  async function reset(admin: AdminAccount) {
+    if (!confirm(`Reset two-step sign-in for ${admin.username}? They are signed out and set it up again.`)) return;
+    try {
+      await api.post(`/api/admin/admins/${admin.id}/reset-2fa`, undefined, true);
+      await load();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not reset two-step sign-in.');
+    }
+  }
+
   if (!self?.isSuper) return <p className="form-error">Super admin only.</p>;
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28 }}>
+    <div className="split">
       <div>
         <h1 style={{ fontSize: 28, marginBottom: 20 }}>Admin accounts</h1>
         {error && <p className="form-error">{error}</p>}
-        <table className="data-table">
-          <thead><tr><th>Username</th><th>Role</th><th>Status</th><th></th></tr></thead>
+        <table className="data-table data-table--cards">
+          <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Two-step</th><th></th></tr></thead>
           <tbody>
             {rows?.map((a) => (
               <tr key={a.id}>
-                <td>{a.username}</td><td>{a.role}</td><td>{a.status}</td>
-                <td>{a.id !== self.id && <button className="btn btn-ghost" onClick={() => remove(a.id)}>Delete</button>}</td>
+                <td data-label="Username">{a.username}</td><td data-label="Role">{a.role}</td><td data-label="Status">{a.status}</td>
+                <td data-label="Two-step">{a.twoFactor ? 'Set up' : 'No'}</td>
+                <td>
+                  {a.id !== self.id && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {a.twoFactor && <button className="btn btn-ghost" onClick={() => reset(a)}>Reset 2FA</button>}
+                      <button className="btn btn-ghost" onClick={() => remove(a.id)}>Delete</button>
+                    </div>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

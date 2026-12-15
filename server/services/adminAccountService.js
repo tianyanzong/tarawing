@@ -2,15 +2,30 @@
 const bcrypt = require('bcryptjs');
 const { db, id, now } = require('../db');
 const adminsRepo = require('../repositories/admins');
+const twoFactor = require('./adminTwoFactorService');
 const { parsePerms, signAdminToken } = require('../middlewares/auth');
 const { HttpError } = require('../utils/http');
 
-async function login({ username, password }) {
+/**
+ * With two-step sign-in required, a correct password alone answers with the next
+ * step: enter a code, or first set up an authenticator.
+ */
+async function login({ username, password, code }) {
   const admin = await adminsRepo.findByUsername(db, username);
   if (!admin || admin.status !== 'enabled' || !(await bcrypt.compare(password, admin.password))) {
     throw new HttpError(401, 'Incorrect username or password.');
   }
-  return { token: signAdminToken(admin), username: admin.username, role: admin.role };
+  const identity = { username: admin.username, role: admin.role };
+  if (!(await twoFactor.isRequired())) return { token: signAdminToken(admin), ...identity };
+
+  if (!admin.totp_secret) {
+    if (!code) return { step: 'setup', ...(await twoFactor.beginEnrolment(admin)) };
+    const { admin: enrolled, recoveryCodes } = await twoFactor.finishEnrolment(admin, code);
+    return { token: signAdminToken(enrolled, { twoFactor: true }), recoveryCodes, ...identity };
+  }
+  if (!code) return { step: 'code' };
+  if (!(await twoFactor.verifyCode(admin, code))) throw new HttpError(401, 'That code is not correct.');
+  return { token: signAdminToken(admin, { twoFactor: true }), ...identity };
 }
 
 async function changePassword(actingAdmin, { currentPassword, newPassword }) {
@@ -19,7 +34,7 @@ async function changePassword(actingAdmin, { currentPassword, newPassword }) {
     throw new HttpError(400, 'Current password is incorrect.');
   }
   const updated = await adminsRepo.updatePassword(db, admin.id, await bcrypt.hash(newPassword, 10), now());
-  return { token: signAdminToken(updated) };
+  return { token: signAdminToken(updated, { twoFactor: actingAdmin.twoFactor }) };
 }
 
 async function listAdmins() {

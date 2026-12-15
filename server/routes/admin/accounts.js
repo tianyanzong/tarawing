@@ -4,6 +4,7 @@ const { authRateLimit, requireAdmin, requireSuper } = require('../../middlewares
 const { validate } = require('../../middlewares/validate');
 const { S } = require('../../schemas');
 const adminAccounts = require('../../services/adminAccountService');
+const twoFactor = require('../../services/adminTwoFactorService');
 const { ah } = require('../../utils/http');
 
 const router = Router();
@@ -16,6 +17,27 @@ router.get('/api/admin/me', requireAdmin, ah(async (req, res) => res.json({ data
 
 router.post('/api/admin/change-password', requireAdmin, authRateLimit, validate(S.adminChangePassword), ah(async (req, res) => {
   res.json({ data: await adminAccounts.changePassword(req.admin, req.body) });
+}));
+
+router.get('/api/admin/2fa', requireAdmin, ah(async (req, res) => {
+  res.json({ data: await twoFactor.status(req.admin) });
+}));
+
+router.post('/api/admin/2fa/setup', requireAdmin, authRateLimit, validate(S.adminTwoFactorSetup), ah(async (req, res) => {
+  res.json({ data: await twoFactor.setup(req.admin, req.body) });
+}));
+
+router.post('/api/admin/2fa/confirm', requireAdmin, authRateLimit, validate(S.adminTwoFactorConfirm), ah(async (req, res) => {
+  res.json({ data: await twoFactor.confirm(req.admin, req.body) });
+}));
+
+router.put('/api/admin/2fa/policy', requireSuper, authRateLimit, validate(S.adminTwoFactorPolicy), ah(async (req, res) => {
+  res.json({ data: await twoFactor.setRequired(req.admin, req.body) });
+}));
+
+router.post('/api/admin/admins/:id/reset-2fa', requireSuper, ah(async (req, res) => {
+  await twoFactor.reset(req.params.id, req.admin);
+  res.json({ data: { reset: true } });
 }));
 
 router.get('/api/admin/admins', requireSuper, ah(async (_req, res) => {

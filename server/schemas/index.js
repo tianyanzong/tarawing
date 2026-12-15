@@ -128,6 +128,8 @@ const birthPlaceAndTime = {
 };
 // Admin sign-ins reach every customer record. Existing passwords keep working.
 const adminPassword = z.string().min(12).max(100);
+// Six digits from an authenticator, or a recovery code.
+const oneTimeCode = z.string().trim().min(6).max(20);
 const personName = z.string().trim().max(40).optional();
 const price = z.object({ detail: z.number().int().min(0), deepInsights: z.number().int().min(0) });
 
@@ -144,7 +146,15 @@ const S = {
   adminLogin: z.object({
     username: z.string().min(1),
     password: z.string().min(1),
+    code: oneTimeCode.optional(),
   }),
+  adminTwoFactorSetup: z.object({
+    currentPassword: z.string().min(1).max(100),
+    // Required to replace an authenticator that is already set up.
+    code: oneTimeCode.optional(),
+  }),
+  adminTwoFactorConfirm: z.object({ code: oneTimeCode }),
+  adminTwoFactorPolicy: z.object({ required: z.boolean(), code: oneTimeCode }),
   adminCreate: z.object({
     username: z.string().min(3).max(40),
     password: adminPassword,

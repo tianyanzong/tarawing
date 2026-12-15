@@ -271,6 +271,7 @@ export interface AdminAccount {
   permissions: string[];
   status: string;
   createdAt: string;
+  twoFactor: boolean;
 }
 
 export interface MonitorLog {

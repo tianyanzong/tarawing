@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useAdminAuth } from '@/lib/auth';
+import TwoFactorPanels from '@/features/adminSecurity/TwoFactorPanels';
 
 export default function AdminPasswordPage() {
   const { session: self, signIn } = useAdminAuth();
@@ -31,7 +32,7 @@ export default function AdminPasswordPage() {
 
   return (
     <div style={{ maxWidth: 420 }}>
-      <h1 style={{ fontSize: 28, marginBottom: 20 }}>My password</h1>
+      <h1 style={{ fontSize: 28, marginBottom: 20 }}>Sign-in and security</h1>
       <form onSubmit={save} className="panel">
         <div className="form-field">
           <label htmlFor="current-password">Current password</label>
@@ -49,6 +50,7 @@ export default function AdminPasswordPage() {
           {busy ? 'Updating…' : 'Change password'}
         </button>
       </form>
+      <TwoFactorPanels />
     </div>
   );
 }

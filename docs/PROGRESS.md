@@ -1228,7 +1228,7 @@ and astrology were repeated with 7 loads.
 - Sign-ins end only when the password changes: there is no session list or
   "sign out everywhere", and admin tokens last 12 hours regardless
 
-## Batch 86 — Abuse limits, account safety and three paid services (DONE, not yet released)
+## Batch 86 — Abuse limits, account safety and three paid services (DONE, released 2026-12-15)
 - [x] Anonymous draws are limited to 30 per 10 minutes and consultations to 5
       per hour per address; request bodies to 100 KB (3 MB for admins).
 - [x] Changing an email needs the current password; admins can change their own
@@ -1246,6 +1246,22 @@ and astrology were repeated with 7 loads.
 - Production still has no payment QR code, SMTP or AI provider configured, as
   last recorded; nothing can be sold there until they are set
 - JWT_SECRET and admin passwords are to be reviewed before opening to users
+
+## Batch 87 — Admin two-step sign-in and phone layouts (DONE, not yet released)
+- [x] One-time codes from an authenticator app, with eight single-use recovery
+      codes. A super admin turns the requirement on for every admin; it is off
+      by default. Another super admin can reset a lost authenticator.
+- [x] Phones: both menus fold behind a button, admin tables no longer widen the
+      page (orders and admin accounts show as cards), the chart placements sit
+      two across, and a link jumps to the written report.
+
+### Known limitations added by Batch 87
+- Setup shows a key to type and an `otpauth://` link, not a QR code; a QR code
+  would need a new dependency
+- The secrets are encrypted with SETTINGS_ENCRYPTION_KEY, or JWT_SECRET if that
+  is unset: changing the key leaves only the recovery codes working
+- While the requirement is off, an authenticator that was set up is not asked for
+- Customer accounts have no two-step sign-in
 
 ## Batch 85 — Release the same way as the tianyan site (DONE)
 - [x] The **上生产** workflow moves `release` to a commit that passed CI, and the

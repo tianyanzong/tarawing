@@ -60,7 +60,7 @@ export default function AccountSettings() {
   if (!user) return null;
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginTop: 12 }}>
+    <div className="split" style={{ marginTop: 12 }}>
       <form onSubmit={saveProfile} className="panel">
         <h3 style={{ fontSize: 17, marginBottom: 16 }}>Your details</h3>
         <div className="form-field">

@@ -155,7 +155,7 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 900 }], ['pho
 
     const logo = page.locator('img.brand-logo--horizontal');
     await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1391);
-    await expect(logo).toHaveCSS('height', name === 'desktop' ? '84px' : '68px');
+    await expect(logo).toHaveCSS('height', name === 'desktop' ? '84px' : '48px');
     // Browsers without AVIF fall back to the original file.
     await expect(logo).toHaveAttribute('src', /logo-horizontal\.\w+\.webp$/);
   });

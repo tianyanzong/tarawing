@@ -145,6 +145,11 @@ async function initSchema(database = db) {
 
   // Raised by every admin password change, like users.token_version.
   await database.run('ALTER TABLE admins ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0');
+  // Two-step sign-in: the secrets are encrypted, recovery codes are hashes.
+  await database.run('ALTER TABLE admins ADD COLUMN IF NOT EXISTS totp_secret TEXT');
+  await database.run('ALTER TABLE admins ADD COLUMN IF NOT EXISTS totp_pending TEXT');
+  await database.run('ALTER TABLE admins ADD COLUMN IF NOT EXISTS totp_last_step INTEGER');
+  await database.run("ALTER TABLE admins ADD COLUMN IF NOT EXISTS totp_recovery TEXT NOT NULL DEFAULT '[]'");
 
   // type: astrology_natal | tarot | playing_cards | lenormand_pair |
   //       holy_triangle | gypsy_cross | hexagram | solomon_star | seven_planets

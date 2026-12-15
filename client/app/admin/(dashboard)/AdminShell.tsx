@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { hasPerm, useAdminAuth } from '@/lib/auth';
@@ -21,6 +22,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const { session: admin, signOut } = useAdminAuth();
   const pathname = usePathname();
   const router = useRouter();
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+  const current = NAV.find((n) => n.href === pathname)?.label
+    ?? (pathname === '/admin/admins' ? 'Admin accounts' : 'Sign-in and security');
 
   return (
     <div className="container admin-layout">
@@ -32,6 +37,12 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <div className="form-note">{admin?.username} · {admin?.role}</div>
           </div>
         </div>
+        <button type="button" className="menu-toggle admin-menu-toggle" aria-expanded={open} aria-controls="admin-menu"
+          onClick={() => setOpenOn(open ? null : pathname)}>
+          {open ? 'Close menu' : `${current} · Menu`}
+        </button>
+        <div id="admin-menu" className={`admin-menu${open ? ' is-open' : ''}`}
+          onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setOpenOn(null); }}>
         <nav className="admin-nav">
           {NAV.filter((n) => !n.perm || hasPerm(admin, n.perm)).map((n) => (
             <Link
@@ -54,7 +65,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             href="/admin/account"
             className={`admin-nav__link${pathname === '/admin/account' ? ' is-active' : ''}`}
           >
-            My password
+            Sign-in and security
           </Link>
         </nav>
         <button
@@ -63,6 +74,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         >
           Sign out
         </button>
+        </div>
       </aside>
       <div>{children}</div>
     </div>

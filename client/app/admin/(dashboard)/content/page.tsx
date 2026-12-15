@@ -48,7 +48,7 @@ export default function AdminContentPage() {
       {error && <p className="form-error">{error}</p>}
 
       {tab === 'articles' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28 }}>
+        <div className="split">
           <table className="data-table">
             <thead><tr><th>Title</th><th>Category</th><th></th></tr></thead>
             <tbody>
@@ -68,7 +68,7 @@ export default function AdminContentPage() {
       )}
 
       {tab === 'faq' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28 }}>
+        <div className="split">
           <table className="data-table">
             <thead><tr><th>Question</th><th></th></tr></thead>
             <tbody>

@@ -3,6 +3,7 @@ import type {
 } from '@/lib/types';
 import ChartWheel from './ChartWheel';
 import { planetGlyph, showsRetrograde } from './glyphs';
+import JumpToReport from '@/features/report/JumpToReport';
 
 function PositionTable({ title, planets, houseLabel }: { title: string; planets: ChartPlanet[]; houseLabel: string }) {
   const hasHouses = planets.some((planet) => planet.house !== null);
@@ -64,7 +65,12 @@ function OverlayTable({ guest, host, entries }: { guest: string; host: string; e
 }
 
 function Caveats({ caveats }: { caveats: string[] }) {
-  return <>{caveats.map((caveat) => <p key={caveat} className="form-error">{caveat}</p>)}</>;
+  return (
+    <>
+      <JumpToReport />
+      {caveats.map((caveat) => <p key={caveat} className="form-error">{caveat}</p>)}
+    </>
+  );
 }
 
 function TransitView({ result }: { result: TransitResult }) {

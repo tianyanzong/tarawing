@@ -116,27 +116,27 @@ export default function AdminOrdersPage() {
       </form>
       {error && <p className="form-error">{error}</p>}
       <div className="table-scroll">
-        <table className="data-table">
+        <table className="data-table data-table--cards">
           <thead><tr><th>Order</th><th>User</th><th>Amount</th><th>Payment</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
           <tbody>
             {orders?.map((o) => (
               <tr key={o.id}>
-                <td>
+                <td data-label="Order">
                   <strong>{orderReference(o.id)}</strong>
                   <div className="form-note">{productLabel(o.productCode)}</div>
                   {o.readingId && <Link href={`/admin/readings?id=${o.readingId}`} className="form-note">Open reading</Link>}
                 </td>
-                <td>{o.userEmail || o.userId}</td>
-                <td>{money(o.amountCents)} {o.currency}</td>
-                <td>
+                <td data-label="User">{o.userEmail || o.userId}</td>
+                <td data-label="Amount">{money(o.amountCents)} {o.currency}</td>
+                <td data-label="Payment">
                   {o.paymentMethodName || '—'}
                   {o.paymentReference && <div className="form-note">Ref. {o.paymentReference}</div>}
                 </td>
-                <td>
+                <td data-label="Status">
                   <span className={`tag ${o.status === 'paid' ? 'tag--gold' : ''}`}>{orderStatusLabel(o.status)}</span>
                   {o.reviewNote && <div className="form-note">{o.reviewNote}</div>}
                 </td>
-                <td>
+                <td data-label="Submitted">
                   {when(o.submittedAt)}
                   <div className="form-note">Created {when(o.createdAt)}</div>
                 </td>

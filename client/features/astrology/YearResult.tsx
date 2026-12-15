@@ -1,6 +1,7 @@
 import type { YearResult as Year, YearEvent } from '@/lib/types';
 import ChartWheel from './ChartWheel';
 import { planetGlyph } from './glyphs';
+import JumpToReport from '@/features/report/JumpToReport';
 
 const monthLabel = (key: string) => new Date(`${key}-01T00:00:00Z`)
   .toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -22,6 +23,7 @@ function byMonth(events: YearEvent[]) {
 export default function YearResult({ result }: { result: Year }) {
   return (
     <div style={{ marginBottom: 20 }}>
+      <JumpToReport />
       {result.caveats.map((caveat) => <p key={caveat} className="form-error">{caveat}</p>)}
       <ChartWheel chart={result.natal} />
       <div className="chart-tables">

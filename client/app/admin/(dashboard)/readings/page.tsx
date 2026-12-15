@@ -57,7 +57,7 @@ function AdminReadingsPageContent() {
   }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: selected ? '1fr 1.2fr' : '1fr', gap: 28 }}>
+    <div className={selected ? 'split split--detail' : undefined}>
       <div>
         <h1 style={{ fontSize: 28, marginBottom: 20 }}>Readings</h1>
         {error && <p className="form-error">{error}</p>}

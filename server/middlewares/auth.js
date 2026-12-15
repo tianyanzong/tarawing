@@ -7,6 +7,7 @@
 'use strict';
 const jwt = require('jsonwebtoken');
 const { db } = require('../db');
+const settingsRepo = require('../repositories/settings');
 const { ah } = require('../utils/http');
 const { allow: rateLimit } = require('../services/rateLimitService');
 
@@ -26,9 +27,11 @@ function signUserToken(user) {
 }
 /** False once the password has changed. Tokens without a version count as 0. */
 const isCurrent = (claims, user) => (claims.ver || 0) === (user.token_version || 0);
-function signAdminToken(admin) {
+/** `twoFactor` marks a sign-in that also proved a one-time code. */
+function signAdminToken(admin, { twoFactor = false } = {}) {
   return jwt.sign({
     kind: 'admin', id: admin.id, username: admin.username, role: admin.role, ver: admin.token_version || 0,
+    ...(twoFactor ? { mfa: true } : {}),
   }, JWT_SECRET, { expiresIn: '12h' });
 }
 
@@ -101,7 +104,12 @@ async function resolveAdmin(req) {
   if (!claims) return null;
   const row = await db.one('SELECT * FROM admins WHERE id=$1', [claims.id]);
   if (!row || row.status !== 'enabled' || !isCurrent(claims, row)) return null;
-  return { id: row.id, username: row.username, role: row.role, permissions: parsePerms(row.permissions), isSuper: row.role === 'super' };
+  // Once two-step sign-in is required, a password-only sign-in stops working.
+  if (!claims.mfa && (await settingsRepo.getAdminSecurity(db)).requireTwoFactor) return null;
+  return {
+    id: row.id, username: row.username, role: row.role, permissions: parsePerms(row.permissions),
+    isSuper: row.role === 'super', twoFactor: Boolean(claims.mfa),
+  };
 }
 
 /** Admits the admins `allowed` accepts: others get 401, or 403 with `refusal`. */

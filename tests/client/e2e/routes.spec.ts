@@ -957,7 +957,7 @@ test('horizontal logo loads on desktop and mobile without overflow', async ({ pa
   await page.reload();
   await page.waitForLoadState('networkidle');
   await expect(logo).toBeVisible();
-  await expect(logo).toHaveCSS('height', '68px');
+  await expect(logo).toHaveCSS('height', '48px');
   await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.currentSrc)).not.toContain('/_next/image');
   await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThanOrEqual(1300);
   await expect.poll(

@@ -1,6 +1,7 @@
 'use client';
+import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useUserAuth } from '@/lib/auth';
 import BrandLogo from './BrandLogo';
 
@@ -16,6 +17,10 @@ function UserIcon() {
 export default function Nav() {
   const router = useRouter();
   const { status, signOut } = useUserAuth();
+  const pathname = usePathname();
+  // Phones show the links on request; going to another page closes them.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
 
   return (
     <div className="site-nav-outer">
@@ -23,7 +28,12 @@ export default function Nav() {
         <Link href="/" className="brand" aria-label="Tarawing home">
           <BrandLogo variant="horizontal" priority />
         </Link>
-        <div className="nav-links">
+        <button type="button" className="menu-toggle" aria-expanded={open} aria-controls="site-menu"
+          onClick={() => setOpenOn(open ? null : pathname)}>
+          {open ? 'Close' : 'Menu'}
+        </button>
+        <div id="site-menu" className={`nav-links${open ? ' is-open' : ''}`}
+          onClick={(e) => { if ((e.target as HTMLElement).closest('a, button')) setOpenOn(null); }}>
           <Link href="/astrology">Astrology</Link>
           <Link href="/tarot">Tarot</Link>
           <Link href="/spreads">Spreads</Link>

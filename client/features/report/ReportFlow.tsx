@@ -24,7 +24,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
   const paidName = personal ? 'personal reading' : 'Deep Insights Report';
 
   return (
-    <div style={{ marginTop: 28 }}>
+    <div id="report" className="report-anchor" style={{ marginTop: 28 }}>
       {error && !payment.session && <p className="form-error">{error}</p>}
 
       {!simpleReportText && busy === 'simple' && <p className="form-note">Writing your free report…</p>}

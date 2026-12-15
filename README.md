@@ -817,7 +817,8 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
   limits or the prompt changed. Generating by hand can show a proxy error when
   more than one provider is tried, although the draft is saved. A restart during
   automatic generation leaves the order in the Deep Insights queue.
-- **Admin tables on phones** are wider than the screen and scroll sideways.
+- **Wide admin tables on phones** (users, readings, content, visitors, monitor)
+  scroll sideways inside the page. Orders and admin accounts show as cards.
 - **Lint** reports no errors but 16 `set-state-in-effect` warnings in older
   pages. Tests and `scripts/` are not linted, and the deployment does not lint.
 - **Dependency audit:** `npm audit` reported no known vulnerabilities for the
@@ -936,5 +937,25 @@ and shows the method name, submission time and reading link. Rejecting asks for 
 optional reason that the customer sees. Refunding an old detailed-report order
 and a Deep Insights order are independent. "Show removed orders" lists removed
 orders, which can be restored.
+
+### Two-step sign-in
+
+Off until a super admin turns it on. Under **Sign-in and security**, set up an
+authenticator app (any app that does time-based codes), save the eight recovery
+codes, then turn on **Require it for every admin** with a current code. Turning
+it on signs out admins who have not entered a code; each sets up an
+authenticator at their next sign-in, so only do it once you trust every admin
+password. A recovery code works once. A super admin can reset another admin's
+authenticator under Admin accounts.
+
+If the only super admin loses both the phone and the codes, turn the requirement
+off in the database, sign in with the password, and set it up again:
+
+```sql
+UPDATE settings SET value = '{"requireTwoFactor": false}' WHERE key = 'admin_security';
+```
+
+The secrets are encrypted with `SETTINGS_ENCRYPTION_KEY` (or `JWT_SECRET` if it
+is unset). Before changing that key, turn the requirement off.
 
 See `docs/PROGRESS.md` for the full batch-by-batch build log.

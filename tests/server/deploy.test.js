@@ -98,14 +98,26 @@ test('a healthy release replaces the live directory and keeps the live .env', as
   assert.ok(calls.includes('pm2 restart tarawing-client'));
 });
 
-test('tests run before the build, and a failure leaves the live site untouched', async (t) => {
+test('a commit CI passed is built without running its tests again', async (t) => {
   const { deploy } = await load('pm2-auto-deploy.mjs');
-  const { config, calls, dependencies } = sandbox(t, { failCommand: 'npm test' });
+  const { config, calls, dependencies } = sandbox(t);
 
-  await assert.rejects(deploy(config, dependencies), /npm test failed/);
+  assert.equal(await deploy(config, dependencies), 'deployed');
 
-  assert.equal(read(live(config, 'server', 'server.js')), 'old server');
-  assert.ok(!calls.some((line) => line.startsWith('pm2') || line === 'npm run build'));
+  assert.ok(!calls.includes('npm test'));
+  assert.equal(calls.filter((line) => line === 'npm run build').length, 2);
+});
+
+test('without the CI check, tests run first and a failure leaves the live site untouched', async (t) => {
+  const { deploy } = await load('pm2-auto-deploy.mjs');
+  for (const override of [{ force: true }, { requireCi: false }]) {
+    const { config, calls, dependencies } = sandbox(t, { failCommand: 'npm test' });
+
+    await assert.rejects(deploy({ ...config, ...override }, dependencies), /npm test failed/);
+
+    assert.equal(read(live(config, 'server', 'server.js')), 'old server');
+    assert.ok(!calls.some((line) => line.startsWith('pm2') || line === 'npm run build'));
+  }
 });
 
 test('nothing is built or released until CI has passed the commit', async (t) => {

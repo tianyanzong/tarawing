@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Run by cron on the server: when origin/main moves and GitHub Actions has passed
-// that commit, build it in a separate repository, swap it into place, restart PM2 and roll back if the
-// health checks fail. Tests run here only for a commit that was not checked against CI. See docs/AUTO-DEPLOY.md.
+// that commit, test and build it in a separate repository, swap it into place, restart PM2 and roll back if the
+// health checks fail. See docs/AUTO-DEPLOY.md.
 
 import { spawnSync } from 'node:child_process';
 import {
@@ -33,14 +33,13 @@ function installDependencies(config, run, packageName, previousHead, nextHead) {
   if (lockChanged || !existsSync(join(cwd, 'node_modules'))) run('npm', ['ci'], { cwd });
 }
 
-/** `tested` means CI already ran this commit's tests, which are slow on a shared server. */
-function build(config, run, { previousHead, nextHead, tested }) {
+function build(config, run, previousHead, nextHead) {
   for (const name of ['server', 'client']) installDependencies(config, run, name, previousHead, nextHead);
   const server = join(config.repoDir, 'server');
   const client = join(config.repoDir, 'client');
-  if (!tested) run('npm', ['test'], { cwd: server });
+  run('npm', ['test'], { cwd: server });
   run('npm', ['run', 'build'], { cwd: server });
-  if (!tested) run('npm', ['test'], { cwd: client });
+  run('npm', ['test'], { cwd: client });
   run('npm', ['run', 'build'], { cwd: client });
 }
 
@@ -190,8 +189,9 @@ export async function deploy(config, dependencies) {
   if (readTrimmed(join(config.targetDir, '.deploy-version')) === nextHead) return 'current';
   // Without this, a broken commit would rebuild and restart on every run.
   if (!config.force && readTrimmed(failedFile) === nextHead) return 'skipped-failed';
-  const checkCi = !config.force && config.requireCi;
-  if (checkCi && !(await ciAllows(config, dependencies, nextHead))) return 'waiting-for-ci';
+  if (!config.force && config.requireCi && !(await ciAllows(config, dependencies, nextHead))) {
+    return 'waiting-for-ci';
+  }
 
   log(`Deploying ${nextHead.slice(0, 12)}.`);
   git(['checkout', '--', ...GENERATED_FILES]);
@@ -200,7 +200,7 @@ export async function deploy(config, dependencies) {
   if (previousHead !== nextHead) git(['merge', '--ff-only', `origin/${config.branch}`]);
 
   try {
-    build(config, run, { previousHead, nextHead, tested: checkCi });
+    build(config, run, previousHead, nextHead);
     const releaseDir = createRelease(config, nextHead);
     const backupDir = await activate(config, dependencies, releaseDir, nextHead);
     rmSync(failedFile, { force: true });

@@ -36,11 +36,8 @@ git push origin main
    **只有通过才继续**；运行中、失败、被取消或查询不到时，线上不动，下一次定时任务再查。
    同一提交的同一结果只记一次日志。在 GitHub 上重跑通过后会自动发布。
 3. `merge --ff-only`；锁文件变化或缺少 `node_modules` 时 `npm ci`。
-4. 服务端构建检查与 `next build`。任一步失败，线上不动。
-   CI 已经通过的提交，服务器上**不再重跑测试**（共享主机磁盘慢，重跑会让发布和线上网站
-   长时间卡顿）；没经过 CI 检查的发布（`DEPLOY_FORCE=true` 或 `DEPLOY_REQUIRE_CI=false`）
-   仍先跑服务端和前端测试。服务器上跑测试时不设置 `TEST_DATABASE_URL`，数据库集成测试
-   会跳过；浏览器测试不在发布流程里。
+4. 服务端测试与构建、前端单测与 `next build`。任一步失败，线上不动。
+   服务器上不设置 `TEST_DATABASE_URL`，数据库集成测试会跳过；浏览器测试不在发布流程里。
    `next build` 会从 Google Fonts 下载字体，服务器连不上 `fonts.googleapis.com` 或
    `fonts.gstatic.com` 时构建失败，线上保持原版本。
 5. 组装发布目录，**只复制**线上的 `server/.env`（以及 `client/.env*`），从不修改。
@@ -51,7 +48,7 @@ git push origin main
 
 ## CI 门禁
 
-- 紧急情况下跳过检查：下面的 `DEPLOY_FORCE=true` 命令。跳过检查时服务器会先跑测试。
+- 紧急情况下跳过检查：下面的 `DEPLOY_FORCE=true` 命令。
 - 长期关闭：在 crontab 那一行加 `DEPLOY_REQUIRE_CI=false`（不建议）。
 - 仓库改名或工作流改名时，设置 `DEPLOY_CI_REPO` / `DEPLOY_CI_WORKFLOW`，否则一直不发布。
 - GitHub 未登录查询每个 IP 每小时 60 次；有未发布的提交时每 2 分钟查一次。超限时只是延后。

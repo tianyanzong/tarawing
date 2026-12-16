@@ -22,7 +22,7 @@ const findWithOwnerEmail = (database, readingId) => database.one(
 );
 /** Only the columns that are free to show through a share link. */
 const findShared = (database, shareKey) => database.one(
-  'SELECT id,type,question,result_basic,simple_report,created_at FROM readings WHERE share_key=$1', [shareKey],
+  'SELECT type,result_basic,input_data,created_at FROM readings WHERE share_key=$1', [shareKey],
 );
 
 function insertReading(database, { id, userId, type, question, inputData, resultBasic, at }) {

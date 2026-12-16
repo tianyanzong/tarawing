@@ -39,6 +39,7 @@ const ROUTES = [
   ['POST', '/api/readings/:id/detail', 'active'],
   ['GET', '/api/readings/:id/export-pdf', 'active'],
   ['POST', '/api/readings/:id/share', 'active'],
+  ['DELETE', '/api/readings/:id/share', 'active'],
   ['GET', '/api/share/:key', 'public'],
   ['GET', '/api/pricing', 'public'],
   ['GET', '/api/orders', 'active'],
@@ -49,7 +50,9 @@ const ROUTES = [
   ['GET', '/api/notifications', 'active'],
   ['GET', '/api/notifications/unread-count', 'active'],
   ['POST', '/api/notifications/:id/read', 'active'],
-  ['POST', '/api/consultations', 'optional'],
+  ['POST', '/api/consultations', 'active'],
+  ['GET', '/api/admin/features', 'admin'],
+  ['PUT', '/api/admin/features', 'super'],
   ['GET', '/api/consultations', 'user'],
   ['GET', '/api/library', 'public'],
   ['GET', '/api/library/:slug', 'public'],
@@ -342,6 +345,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'GET', `/api/share/${share.shareKey}`);
     await expect(404, 'GET', '/api/share/missing');
     await expect(404, 'POST', '/api/readings/missing/share', { token: aliceToken });
+    await expect(200, 'DELETE', `/api/readings/${spreadId}/share`, { token: aliceToken });
 
     await expect(402, 'GET', `/api/readings/${spreadId}/export-pdf`, { token: aliceToken });
     await expect(402, 'GET', `/api/readings/${spreadId}/export-pdf?tier=deep_insights`, { token: aliceToken });
@@ -610,8 +614,9 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'POST', `/api/admin/readings/${spreadId}/notes`, { token: root, body: { notes: 'Checked' } });
     await expect(200, 'GET', `/api/admin/readings/${spreadId}`, { token: root });
 
-    await expect(400, 'POST', '/api/consultations', { body: {} });
-    await expect(201, 'POST', '/api/consultations', { body: { question: 'Anonymous?', name: 'Anon' } });
+    await expect(200, 'PUT', '/api/admin/features', { token: root, body: { consultationsEnabled: true } });
+    await expect(200, 'GET', '/api/admin/features', { token: root });
+    await expect(400, 'POST', '/api/consultations', { token: aliceToken, body: {} });
     const consult = await expect(201, 'POST', '/api/consultations', { token: aliceToken, body: { question: 'Mine?' } });
     await expect(200, 'GET', '/api/consultations', { token: aliceToken });
     await expect(200, 'POST', `/api/admin/consultations/${consult.id}/reply`, { token: root, body: { reply: 'Yes' } });

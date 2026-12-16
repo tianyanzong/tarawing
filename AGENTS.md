@@ -148,6 +148,12 @@ screenshots included.
 - **A password change ends other sign-ins.** User tokens carry
   `users.token_version`: anything that changes a password must raise it, and
   `withoutPassword` keeps it out of responses.
+- **Consultations are closed unless a super admin opens them.** The switch is
+  its own `settings` row (`features`), like `admin_security`, never part of the
+  site settings. Closing keeps history readable. Crisis questions are answered
+  with support text and not stored.
+- **A share link never carries the question or birth details.** Its summary is
+  generated without the question (the saved simple report quotes it).
 - **Card reports are worded by position name, never by card order.** A new
   position needs a sentence in `data/spreadText.js`; a new layout needs its
   central pattern and closing line in `services/cardReport.js`.

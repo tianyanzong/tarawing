@@ -256,11 +256,9 @@ const S = {
     tier: z.enum(['detail', 'deep_insights']).default('detail'),
   }),
 
-  createConsult: z.object({
-    name: z.string().max(80).optional(),
-    contact: z.string().max(120).optional(),
-    question: z.string().min(1).max(1000),
-  }),
+  createConsult: z.object({ question: z.string().trim().min(1).max(1000) }),
+  consultReply: z.object({ reply: z.string().trim().min(1).max(4000) }),
+  featureSwitches: z.object({ consultationsEnabled: z.boolean() }),
 
   articleSave: z.object({
     id: z.string().optional(),

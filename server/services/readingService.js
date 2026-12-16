@@ -193,17 +193,28 @@ async function shareReading(readingId, userId) {
   return shareKey;
 }
 
+async function unshareReading(readingId, userId) {
+  await claimReading(readingId, userId);
+  await readingsRepo.setShareKey(db, readingId, null);
+}
+
 /**
  * Shared links only ever expose free content (the draw itself + the free
- * simple report) — paid tiers are never reachable via a share link.
+ * simple report) — paid tiers are never reachable via a share link. The report
+ * is written afresh because the owner's saved one quotes their question.
  */
 async function getSharedReading(shareKey) {
   const reading = await readingsRepo.findShared(db, shareKey);
   if (!reading) throw new HttpError(404, 'Shared reading not found.');
-  return { ...reading, result_basic: shareableResult(reading.type, reading.result_basic) };
+  return {
+    type: reading.type,
+    created_at: reading.created_at,
+    result_basic: shareableResult(reading.type, reading.result_basic),
+    simple_report: generateSimpleReport({ ...reading, question: null }),
+  };
 }
 
 module.exports = {
   claimReading, createReading, deleteReading, getReadingView, getSharedReading,
-  getSimpleReport, listReadings, openDetail, preparePdfExport, shareReading,
+  getSimpleReport, listReadings, openDetail, preparePdfExport, shareReading, unshareReading,
 };

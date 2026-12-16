@@ -2,31 +2,13 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
-import type { ReadingView, SpreadResult, NatalChartResult, SynastryResult, TransitResult, YearResult as Year } from '@/lib/types';
-import CardDisplay from '@/features/draw/components/CardDisplay';
+import type { ReadingView } from '@/lib/types';
+import ReadingResult from '@/features/readings/ReadingResult';
+import SharePanel from '@/features/share/SharePanel';
 import ReportFlow from '@/features/report/ReportFlow';
 import { useDeleteReading } from '@/features/account/useDeleteReading';
 import { useUserAuth } from '@/lib/auth';
 import { typeLabel } from '@/lib/labels';
-import ChartResult from '@/features/astrology/ChartResult';
-import PairedResult from '@/features/astrology/PairedResult';
-import YearResult from '@/features/astrology/YearResult';
-
-function isChart(basic: unknown): basic is NatalChartResult {
-  return !!basic && typeof basic === 'object' && 'sun' in (basic as object);
-}
-function isSpread(basic: unknown): basic is SpreadResult {
-  return !!basic && typeof basic === 'object' && 'cards' in (basic as object);
-}
-
-const kindOf = (basic: unknown) => (basic as { kind?: string } | null)?.kind;
-
-function isPaired(basic: unknown): basic is TransitResult | SynastryResult {
-  return kindOf(basic) === 'transit' || kindOf(basic) === 'synastry';
-}
-function isYear(basic: unknown): basic is Year {
-  return kindOf(basic) === 'yearly';
-}
 
 export default function ReadingDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -48,19 +30,13 @@ export default function ReadingDetailPage() {
       <h1 className="heading-tarot" style={{ fontSize: 30, marginBottom: 8 }}>{typeLabel(view.type)}</h1>
       {view.question && <p className="form-note" style={{ marginBottom: 20 }}>Question: {view.question}</p>}
 
-      {isSpread(view.resultBasic) && <CardDisplay cards={view.resultBasic.cards} />}
-      {isPaired(view.resultBasic) && <PairedResult result={view.resultBasic} />}
-      {isYear(view.resultBasic) && <YearResult result={view.resultBasic} />}
-      {isChart(view.resultBasic) && view.resultBasic.planets && <ChartResult chart={view.resultBasic} />}
-      {isChart(view.resultBasic) && !view.resultBasic.planets && (
-        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 20 }}>
-          {view.resultBasic.sun && <span className="tag tag--gold">Sun: {view.resultBasic.sun.sign}</span>}
-          {view.resultBasic.moon && <span className="tag tag--gold">Moon: {view.resultBasic.moon.sign}</span>}
-          {view.resultBasic.ascendant && <span className="tag tag--gold">Ascendant: {view.resultBasic.ascendant.sign}</span>}
-        </div>
-      )}
+      <ReadingResult result={view.resultBasic} />
 
       <ReportFlow readingId={view.id} />
+
+      {status === 'authenticated' && view.mine && view.type !== 'personal_reading' && (
+        <SharePanel readingId={view.id} initialKey={view.shareKey} />
+      )}
 
       {status === 'authenticated' && view.owned && (
         <div style={{ marginTop: 32 }}>

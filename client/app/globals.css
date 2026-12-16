@@ -583,3 +583,12 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
   .tarot-card .name { font-size: 16px; }
 }
 
+
+/* Consultations and share links */
+.pre-line { white-space: pre-line; overflow-wrap: anywhere; }
+.question-list { list-style: none; display: flex; flex-direction: column; gap: 14px; margin: 24px 0 0; padding: 0; }
+.question-list__head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.question-list__reply { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.share-panel { margin-top: 32px; }
+.share-panel__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.share-panel .form-note { margin-bottom: 12px; }

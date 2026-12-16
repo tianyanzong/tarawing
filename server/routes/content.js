@@ -1,6 +1,7 @@
 'use strict';
 // Public, read-only content.
 const { Router } = require('express');
+const consultations = require('../services/consultationService');
 const content = require('../services/contentService');
 const settings = require('../services/settingsService');
 const { ah } = require('../utils/http');
@@ -20,7 +21,7 @@ router.get('/api/faq', ah(async (_req, res) => {
 }));
 
 router.get('/api/settings', ah(async (_req, res) => {
-  res.json({ data: await settings.getPublicSettings() });
+  res.json({ data: { ...await settings.getPublicSettings(), ...await consultations.getFeatures() } });
 }));
 
 router.get('/api/payment-methods', ah(async (_req, res) => {

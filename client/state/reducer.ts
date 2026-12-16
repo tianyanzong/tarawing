@@ -46,6 +46,7 @@ export interface Drafts {
   /** A null start means today. */
   yearly: { start: string | null; question: string };
   personal: { question: string };
+  consult: { question: string };
 }
 
 export interface SessionState {
@@ -79,6 +80,7 @@ export const EMPTY_STATE: SessionState = {
     synastry: { name: '', partnerName: '', question: '', yearAhead: false },
     yearly: { start: null, question: '' },
     personal: { question: '' },
+    consult: { question: '' },
   },
   results: {},
   history: [],

@@ -21,7 +21,10 @@ limitTest('anonymous writes are limited in number and size', { timeout: 300000 }
   const { call, database } = api;
   const count = async (table) => Number((await database.one(`SELECT count(*) AS n FROM ${table}`)).n);
   const draw = (ip, body = { type: 'tarot' }) => call('POST', '/api/readings', { body, headers: from(ip) });
-  const ask = (ip) => call('POST', '/api/consultations', { body: { question: 'What should I focus on?' }, headers: from(ip) });
+  let asker;
+  const ask = (ip) => call('POST', '/api/consultations', {
+    token: asker, body: { question: 'What should I focus on?' }, headers: from(ip),
+  });
 
   await t.test('one address can draw 30 times in ten minutes', async () => {
     for (let i = 0; i < 30; i += 1) assert.equal((await draw('203.0.113.1')).status, 201, `draw ${i + 1}`);
@@ -34,6 +37,12 @@ limitTest('anonymous writes are limited in number and size', { timeout: 300000 }
   });
 
   await t.test('one address can send 5 questions an hour', async () => {
+    const admin = await call('POST', '/api/admin/login', { body: { ...SUPER_ADMIN }, headers: from('203.0.113.9') });
+    await call('PUT', '/api/admin/features', { token: admin.body.data.token, body: { consultationsEnabled: true } });
+    const account = await call('POST', '/api/auth/register', {
+      body: { name: 'Asker', email: 'asker@example.test', password: 'long-enough-password' }, headers: from('203.0.113.9'),
+    });
+    asker = account.body.data.token;
     const before = await count('consultations');
     for (let i = 0; i < 5; i += 1) assert.equal((await ask('203.0.113.3')).status, 201, `question ${i + 1}`);
     assert.equal((await ask('203.0.113.3')).status, 429);

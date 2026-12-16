@@ -169,6 +169,8 @@ export interface ReadingView {
   owned: boolean;
   /** Saved to the signed-in account, not an anonymous reading. */
   mine: boolean;
+  /** Set while the owner has a share link open. */
+  shareKey: string | null;
   resultBasic: ReadingResult | null;
   simpleReport: string | null;
   detailedUnlocked: boolean;
@@ -293,10 +295,20 @@ export interface MonitorResult {
   eventTypes: string[];
 }
 
+/** What a share link shows: no question, no birth details. */
+export interface SharedReading {
+  type: ReadingType;
+  createdAt: string;
+  resultBasic: ReadingResult;
+  simpleReport: string;
+}
+
 export interface Consultation {
   id: string;
   name: string | null;
   contact: string | null;
+  userName?: string | null;
+  userEmail?: string | null;
   question: string;
   status: string;
   adminReply: string | null;

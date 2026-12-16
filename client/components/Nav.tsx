@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useUserAuth } from '@/lib/auth';
+import { useConsultationsOpen } from '@/lib/useSiteFeatures';
 import BrandLogo from './BrandLogo';
 
 function UserIcon() {
@@ -21,6 +22,7 @@ export default function Nav() {
   // Phones show the links on request; going to another page closes them.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
+  const consultationsOpen = useConsultationsOpen();
 
   return (
     <div className="site-nav-outer">
@@ -38,6 +40,7 @@ export default function Nav() {
           <Link href="/tarot">Tarot</Link>
           <Link href="/spreads">Spreads</Link>
           <Link href="/ask">Ask a Reader</Link>
+          {consultationsOpen && <Link href="/consult">Consult</Link>}
           <Link href="/library">Library</Link>
           <Link href="/faq">FAQ</Link>
           {status === 'loading' ? (

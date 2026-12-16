@@ -50,6 +50,11 @@ router.post('/api/readings/:id/share', requireActive, ah(async (req, res) => {
   res.json({ data: { shareKey: await readings.shareReading(req.params.id, req.user.id) } });
 }));
 
+router.delete('/api/readings/:id/share', requireActive, ah(async (req, res) => {
+  await readings.unshareReading(req.params.id, req.user.id);
+  res.json({ data: { ok: true } });
+}));
+
 router.get('/api/share/:key', ah(async (req, res) => {
   res.json({ data: await readings.getSharedReading(req.params.key) });
 }));

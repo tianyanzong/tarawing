@@ -7,6 +7,8 @@ import type { CursorPage, ReadingSummary } from '@/lib/types';
 import AccountSettings from '@/features/account/AccountSettings';
 import Notices from '@/features/account/Notices';
 import { useDeleteReading } from '@/features/account/useDeleteReading';
+import QuestionList from '@/features/consult/QuestionList';
+import { useConsultations } from '@/features/consult/useConsultations';
 import { readingStatusLabel, typeLabel } from '@/lib/labels';
 
 const STATUS_CLASS: Record<string, string> = {
@@ -18,7 +20,8 @@ const STATUS_CLASS: Record<string, string> = {
 
 export default function DashboardPage() {
   const { status, error: authError, refresh } = useUserAuth();
-  const [tab, setTab] = useState<'readings' | 'account'>('readings');
+  const [tab, setTab] = useState<'readings' | 'questions' | 'account'>('readings');
+  const questions = useConsultations(status === 'authenticated');
   const [readings, setReadings] = useState<ReadingSummary[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -95,8 +98,18 @@ export default function DashboardPage() {
 
       <div style={{ display: 'flex', gap: 10, marginBottom: 28 }}>
         <button className={`tab-btn ${tab === 'readings' ? 'is-active' : ''}`} onClick={() => setTab('readings')}>Readings</button>
+        {!!questions.rows?.length && (
+          <button className={`tab-btn ${tab === 'questions' ? 'is-active' : ''}`} onClick={() => setTab('questions')}>Questions</button>
+        )}
         <button className={`tab-btn ${tab === 'account' ? 'is-active' : ''}`} onClick={() => setTab('account')}>Account settings</button>
       </div>
+
+      {tab === 'questions' && questions.rows && (
+        <>
+          <Notices />
+          <QuestionList rows={questions.rows} />
+        </>
+      )}
 
       {tab === 'readings' && (
         <>

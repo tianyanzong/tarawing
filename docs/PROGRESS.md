@@ -1247,6 +1247,20 @@ and astrology were repeated with 7 loads.
   last recorded; nothing can be sold there until they are set
 - JWT_SECRET and admin passwords are to be reviewed before opening to users
 
+## Batch 89 — Consultations and share pages (DONE, not yet released)
+- [x] Consultations are closed until a super admin opens them on Admin >
+      Consultations. Signed-in customers ask one question at a time on
+      `/consult`; replies appear there and in the dashboard, with an in-app
+      notice and, when SMTP is set, an email. Crisis questions are not stored.
+- [x] The owner of a reading can open a share link, copy it and stop it.
+      `/share/:key` shows the draw and a short summary only.
+
+### Known limitations added by Batch 89
+- A consultation is one question and one reply, free of charge
+- The older anonymous form's rows stay, without an account to show replies to
+- The share summary is written afresh without the question, so it differs from
+  the one the owner sees
+
 ## Batch 88 — Chart dates limited to 1800-2200 (DONE, not yet released)
 - [x] A birth or transit date far in the future made one anonymous request run
       for minutes and nothing else was answered meanwhile. All chart dates are

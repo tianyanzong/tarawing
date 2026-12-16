@@ -180,9 +180,9 @@ test('a token from before tokens carried a version stays valid until a password 
 test('optional sign-in treats a token from before a password change as a visitor', async (t) => {
   let readingLookups = 0;
   let userId = null;
-  const response = await request(t, '/api/consultations', {
+  const response = await request(t, '/api/readings', {
     method: 'POST',
-    body: { question: 'Still mine?', name: 'Old tab' },
+    body: { type: 'tarot' },
     token: signUserToken(USER),
     user: async () => CHANGED,
     write: async (_sql, params) => { readingLookups += 1; [, userId] = params; },

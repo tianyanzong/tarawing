@@ -26,4 +26,19 @@ function saveAdminSecurity(database, value, at) {
   );
 }
 
-module.exports = { getAdminSecurity, getSiteValue, saveAdminSecurity, saveSiteValue };
+/** Switches only a super admin may turn, kept apart for the same reason. */
+async function getFeatures(database) {
+  const row = await database.one("SELECT value FROM settings WHERE key='features'");
+  return row?.value || {};
+}
+
+function saveFeatures(database, value, at) {
+  return database.run(
+    "INSERT INTO settings (key,value,updated_at) VALUES ('features',$1,$2) ON CONFLICT (key) DO UPDATE SET value=$1, updated_at=$2",
+    [JSON.stringify(value), at],
+  );
+}
+
+module.exports = {
+  getAdminSecurity, getFeatures, getSiteValue, saveAdminSecurity, saveFeatures, saveSiteValue,
+};

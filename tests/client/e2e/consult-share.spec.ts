@@ -93,6 +93,8 @@ test('a share link shows the summary and is kept out of search', async ({ page }
 
   await page.goto('/share/shr_abc');
   await expect(page.getByText('A short summary.')).toBeVisible();
+  // Charts carry a "Jump to your written report" link to this anchor.
+  await expect(page.locator('#report')).toContainText('A short summary.');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 
   await page.goto('/share/shr_gone');

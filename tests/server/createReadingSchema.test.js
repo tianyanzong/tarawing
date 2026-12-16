@@ -37,6 +37,22 @@ test('rejects birth dates that are not real YYYY-MM-DD calendar dates', () => {
   assertRejected('birthDate', ['abc', '1992-4-18', '18-04-1992', '1992-13-01', '1992-02-30', '1900-02-29', '']);
 });
 
+// Far years make one calculation run for minutes, stopping the whole server.
+test('keeps every chart date between 1800 and 2200', () => {
+  for (const birthDate of ['1800-01-01', '2200-12-31']) {
+    assert.equal(natal({ birthDate }).success, true, birthDate);
+  }
+  const outside = ['0100-05-17', '1799-12-31', '2201-01-01', '9999-12-31'];
+  assertRejected('birthDate', outside);
+  assertRejected('transitDate', outside);
+  for (const birthDate of outside) {
+    const result = S.createReading.safeParse({
+      type: 'astrology_synastry', birthDate: '1992-04-18', partner: { birthDate },
+    });
+    assert.equal(result.success, false, `partner born ${birthDate} was accepted`);
+  }
+});
+
 test('rejects birth times that are not 24-hour HH:mm', () => {
   assertRejected('birthTime', ['zz', '24:00', '12:60', '8:30', '12:30pm']);
 });

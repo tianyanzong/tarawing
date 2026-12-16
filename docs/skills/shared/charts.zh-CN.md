@@ -6,7 +6,7 @@
 
 | 字段 | 规则 |
 |---|---|
-| `birthDate` | 必填，真实存在的日期，`YYYY-MM-DD` |
+| `birthDate` | 必填，真实存在的日期，`YYYY-MM-DD`，年份 1800 到 2200（对方的出生日期和行运日期相同） |
 | `birthTime` | 选填，24 小时制 `HH:mm`；不填按中午计算 |
 | `latitude`、`longitude` | 选填；东经、北纬为正 |
 | `timeZone` | 选填，IANA 时区名 |

@@ -1247,7 +1247,17 @@ and astrology were repeated with 7 loads.
   last recorded; nothing can be sold there until they are set
 - JWT_SECRET and admin passwords are to be reviewed before opening to users
 
-## Batch 87 — Admin two-step sign-in and phone layouts (DONE, not yet released)
+## Batch 88 — Chart dates limited to 1800-2200 (DONE, not yet released)
+- [x] A birth or transit date far in the future made one anonymous request run
+      for minutes and nothing else was answered meanwhile. All chart dates are
+      now refused outside 1800 to 2200.
+
+### Known limitations added by Batch 88
+- Charts are still calculated on the request itself
+- The forms do not set this range on the date fields; a year outside it is
+  answered with a general "Invalid request." message
+
+## Batch 87 — Admin two-step sign-in and phone layouts (DONE, released 2026-12-15)
 - [x] One-time codes from an authenticator app, with eight single-use recovery
       codes. A super admin turns the requirement on for every admin; it is off
       by default. Another super admin can reset a lost authenticator.

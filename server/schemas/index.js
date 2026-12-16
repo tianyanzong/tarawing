@@ -103,6 +103,9 @@ const smtpSettings = z.object({
   }
 });
 
+// The charts are calculated on the request itself, and for far years that takes
+// minutes, during which nobody else is answered.
+const CHART_YEARS = { first: 1800, last: 2200 };
 // Round-tripping through Date rejects impossible dates such as 1992-02-30,
 // which Date.UTC would otherwise silently roll into the next month.
 const calendarDate = z.string().refine((value) => {
@@ -113,7 +116,10 @@ const calendarDate = z.string().refine((value) => {
   return date.getUTCFullYear() === year
     && date.getUTCMonth() === month - 1
     && date.getUTCDate() === day;
-}, { message: 'Birth date must be a real date in YYYY-MM-DD format.' });
+}, { message: 'Birth date must be a real date in YYYY-MM-DD format.' }).refine((value) => {
+  const year = Number(value.slice(0, 4));
+  return year >= CHART_YEARS.first && year <= CHART_YEARS.last;
+}, { message: `The year must be from ${CHART_YEARS.first} to ${CHART_YEARS.last}.` });
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Birth time must be HH:mm (24-hour).');
 // Real-world UTC offsets span UTC-12:00 to UTC+14:00.
 const utcOffsetMinutes = z.number().int().min(-720).max(840);

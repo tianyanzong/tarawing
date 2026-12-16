@@ -6,7 +6,7 @@ Shared by the natal chart, transit and synastry skills.
 
 | Field | Rule |
 |---|---|
-| `birthDate` | Required, a real calendar date, `YYYY-MM-DD` |
+| `birthDate` | Required, a real calendar date, `YYYY-MM-DD`, years 1800 to 2200 (also the second person's and the transit date) |
 | `birthTime` | Optional, 24-hour `HH:mm`; noon is assumed without it |
 | `latitude`, `longitude` | Optional; east and north are positive |
 | `timeZone` | Optional IANA name |

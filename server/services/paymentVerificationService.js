@@ -40,8 +40,10 @@ async function verifyPayment(orderId, admin) {
   }
 
   const at = now();
-  await db.tx(async (tx) => {
-    await ordersRepo.markPaid(tx, order.id, at);
+  const settledElsewhere = await db.tx(async (tx) => {
+    const { rowCount } = await ordersRepo.markPaid(tx, order.id, at);
+    // Another request settled it after it was read above.
+    if (!rowCount) return ordersRepo.findById(tx, order.id);
     const reading = await readingsRepo.findByIdForUpdate(tx, order.reading_id);
     if (!reading) throw new Error('Reading not found for verified order.');
 
@@ -56,7 +58,13 @@ async function verifyPayment(orderId, admin) {
       meta: { productCode: order.product_code, amountCents: order.amount_cents, userId: order.user_id },
       at,
     });
+    return null;
   });
+
+  if (settledElsewhere) {
+    if (settledElsewhere.status === 'paid') return { order: settledElsewhere, alreadyVerified: true };
+    throw new HttpError(400, 'Only submitted QR payments can be verified.');
+  }
 
   if (parsed.tier === 'detail') {
     await notifyReportReady(db, order.reading_id, order.user_id, 'detail');
@@ -80,7 +88,8 @@ async function rejectPayment(orderId, admin, reason = '') {
   const at = now();
 
   await db.tx(async (tx) => {
-    await ordersRepo.markFailed(tx, order.id, reason || null, at);
+    const { rowCount } = await ordersRepo.markFailed(tx, order.id, reason || null, at);
+    if (!rowCount) throw new HttpError(400, 'Only submitted QR payments can be rejected.');
     if (parsed?.tier === 'detail' && order.reading_id) {
       await readingsRepo.changeStatus(tx, order.reading_id, { from: DETAIL_TOBEPAID, to: DETAIL_UNPAID, at });
     }

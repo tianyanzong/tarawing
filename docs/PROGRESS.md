@@ -1247,7 +1247,16 @@ and astrology were repeated with 7 loads.
   last recorded; nothing can be sold there until they are set
 - JWT_SECRET and admin passwords are to be reviewed before opening to users
 
-## Batch 89 — Consultations and share pages (DONE, not yet released)
+## Batch 90 — One outcome for each payment (DONE, not yet released)
+- [x] Submit, verify and reject requests that arrive together now settle an
+      order once: one audit row and one notice. Before, the same order could be
+      both verified and rejected.
+
+### Known limitations added by Batch 90
+- Two requests to create an order for the same report at once can still make
+  two unpaid orders
+
+## Batch 89 — Consultations and share pages (DONE, released 2026-12-17)
 - [x] Consultations are closed until a super admin opens them on Admin >
       Consultations. Signed-in customers ask one question at a time on
       `/consult`; replies appear there and in the dashboard, with an in-app
@@ -1261,7 +1270,7 @@ and astrology were repeated with 7 loads.
 - The share summary is written afresh without the question, so it differs from
   the one the owner sees
 
-## Batch 88 — Chart dates limited to 1800-2200 (DONE, not yet released)
+## Batch 88 — Chart dates limited to 1800-2200 (DONE, released 2026-12-17)
 - [x] A birth or transit date far in the future made one anonymous request run
       for minutes and nothing else was answered meanwhile. All chart dates are
       now refused outside 1800 to 2200.

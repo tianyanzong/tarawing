@@ -48,9 +48,13 @@ function insertPending(database, { id, userId, readingId, productCode, amountCen
   );
 }
 
+/*
+ * The next three name the status they expect. Of requests that arrive together,
+ * only the one that changes the row gets a `rowCount`.
+ */
 const markSubmitted = (database, orderId, { status, channel, methodName, reference, at }) => database.run(
   `UPDATE orders SET status=$1, channel=$2, payment_method_name=$3, payment_reference=$4,
-     submitted_at=$5, review_note=NULL, updated_at=$5 WHERE id=$6`,
+     submitted_at=$5, review_note=NULL, updated_at=$5 WHERE id=$6 AND status IN ('pending','failed')`,
   [status, channel, methodName, reference, at, orderId],
 );
 /** An order nobody has paid yet follows the current price. */
@@ -66,10 +70,14 @@ const listUnfinished = (database, readingId) => database.all(
   [readingId],
 );
 const markPaid = (database, orderId, at) => database.run(
-  'UPDATE orders SET status=\'paid\', paid_at=$1, updated_at=$1 WHERE id=$2', [at, orderId],
+  `UPDATE orders SET status='paid', paid_at=$1, updated_at=$1
+   WHERE id=$2 AND status IN ('detail_tobepaid','deep_insights_tobepaid')`,
+  [at, orderId],
 );
 const markFailed = (database, orderId, reason, at) => database.run(
-  'UPDATE orders SET status=\'failed\', review_note=$1, updated_at=$2 WHERE id=$3', [reason, at, orderId],
+  `UPDATE orders SET status='failed', review_note=$1, updated_at=$2
+   WHERE id=$3 AND status IN ('detail_tobepaid','deep_insights_tobepaid')`,
+  [reason, at, orderId],
 );
 /** Only a paid order changes, so `rowCount` tells whether this call refunded it. */
 const markRefunded = (database, orderId, at) => database.run(

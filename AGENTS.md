@@ -170,6 +170,9 @@ screenshots included.
   donation prompt; only Deep Insights is paid, once per reading, by a manually
   verified order (`TW-XXXXXXXX`). Crisis questions are refused before any draw
   and nothing is stored.
+- **An order changes status only from the status it expects.** The `UPDATE`
+  names it, and only the request that gets a `rowCount` writes the audit row,
+  notice or email. Reading the status first does not stop a second request.
 - **PDF text may need the bundled font.** Write it through the helpers in
   `services/pdfService.js`, which switch to `server/assets/fonts/` for
   characters Helvetica lacks and keep the footer with the report.

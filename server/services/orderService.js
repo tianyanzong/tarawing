@@ -77,20 +77,28 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
 
   const status = verificationStatusForTier(parsed.tier);
   const at = now();
-  await db.tx(async (tx) => {
+  const submitted = await db.tx(async (tx) => {
     // Shares the lock deleteReading takes, so one of the two waits for the other.
     if (!(await readingsRepo.findByIdForUpdate(tx, order.reading_id))) {
       throw new HttpError(400, 'The reading for this order no longer exists.');
     }
-    await ordersRepo.markSubmitted(tx, order.id, {
+    const { rowCount } = await ordersRepo.markSubmitted(tx, order.id, {
       status, channel: `qr:${method.id}`, methodName: method.name, reference: paymentReference || null, at,
     });
+    if (!rowCount) return false;
 
     await notificationsRepo.insertNotification(tx, {
       id: id('ntf'), userId, type: 'payment',
       message: 'Your payment was submitted and is waiting for admin verification.', at,
     });
+    return true;
   });
+
+  if (!submitted) {
+    const current = await getOrder(orderId, userId);
+    if (isSubmittedOrderStatus(current.status)) return { ...current, alreadySubmitted: true };
+    throw new HttpError(400, 'This order cannot be submitted for payment verification.');
+  }
 
   inBackground(emailAdmin(db, {
     subject: `Payment to verify: ${orderReference(order.id)}`,

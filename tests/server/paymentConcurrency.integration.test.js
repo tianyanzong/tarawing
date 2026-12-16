@@ -8,6 +8,7 @@ serverRequire('dotenv').config({ quiet: true });
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const { setTimeout: delay } = require('node:timers/promises');
 const { SUPER_ADMIN, startApiServer } = require('./support/apiServer');
 
 const connectionString = process.env.TEST_DATABASE_URL;
@@ -65,56 +66,71 @@ concurrencyTest('payment actions that arrive together', { timeout: 600000 }, asy
   const actionsOn = async (orderId) => (await database.all(
     "SELECT action FROM audit_logs WHERE target=$1 AND action LIKE 'payment.%'", [orderId],
   )).map((row) => row.action);
-  const paymentNotices = async () => (await database.one(
-    "SELECT COUNT(*)::int AS c FROM notifications WHERE type='payment'",
+  // Counted by wording: a verified payment also writes its notice later, in the background.
+  const notices = async (wording) => (await database.one(
+    "SELECT COUNT(*)::int AS c FROM notifications WHERE type='payment' AND message LIKE $1", [`%${wording}%`],
   )).c;
+
+  /** Waits for the background notice, then a little longer for a second one. */
+  async function verifiedNoticesSince(before) {
+    for (let attempt = 0; attempt < 100 && await notices('was verified') === before; attempt += 1) {
+      await delay(100);
+    }
+    await delay(500);
+    return await notices('was verified') - before;
+  }
 
   await t.test('submitting three times at once records one submission', async () => {
     for (let round = 0; round < ROUNDS; round += 1) {
       const orderId = await pendingOrder();
-      const before = await paymentNotices();
+      const before = await notices('was submitted');
       const responses = await Promise.all([submit(orderId), submit(orderId), submit(orderId)]);
 
       assert.deepEqual(responses.map((r) => r.status), [200, 200, 200]);
       assert.equal(responses.filter((r) => !r.body.data.alreadySubmitted).length, 1);
-      assert.equal(await paymentNotices() - before, 1);
+      assert.equal(await notices('was submitted') - before, 1);
     }
   });
 
   await t.test('verifying three times at once verifies once', async () => {
     for (let round = 0; round < ROUNDS; round += 1) {
       const orderId = await submittedOrder();
+      const before = await notices('was verified');
       const responses = await Promise.all([verify(orderId), verify(orderId), verify(orderId)]);
 
       assert.deepEqual(responses.map((r) => r.status), [200, 200, 200]);
       assert.equal(responses.filter((r) => r.body.data.verified).length, 1);
       assert.equal(responses.filter((r) => r.body.data.alreadyVerified).length, 2);
       assert.deepEqual(await actionsOn(orderId), ['payment.verify']);
+      assert.equal(await verifiedNoticesSince(before), 1);
     }
   });
 
   await t.test('verifying and rejecting at once lets only one of them through', async () => {
     for (let round = 0; round < ROUNDS; round += 1) {
       const orderId = await submittedOrder();
-      const before = await paymentNotices();
+      const before = await notices('could not be verified');
+      const verifiedBefore = await notices('was verified');
       const [verified, rejected] = await Promise.all([verify(orderId), reject(orderId)]);
 
       assert.deepEqual([verified.status, rejected.status].sort(), [200, 400]);
       const won = verified.status === 200 ? 'payment.verify' : 'payment.reject';
       assert.equal(await statusOf(orderId), verified.status === 200 ? 'paid' : 'failed');
       assert.deepEqual(await actionsOn(orderId), [won]);
-      assert.equal(await paymentNotices() - before, won === 'payment.reject' ? 1 : 0);
+      assert.equal(await notices('could not be verified') - before, won === 'payment.reject' ? 1 : 0);
+      if (won === 'payment.verify') assert.equal(await verifiedNoticesSince(verifiedBefore), 1);
+      else assert.equal(await notices('was verified'), verifiedBefore);
     }
   });
 
   await t.test('rejecting three times at once tells the customer once', async () => {
     for (let round = 0; round < ROUNDS; round += 1) {
       const orderId = await submittedOrder();
-      const before = await paymentNotices();
+      const before = await notices('could not be verified');
       const responses = await Promise.all([reject(orderId), reject(orderId), reject(orderId)]);
 
       assert.deepEqual(responses.map((r) => r.status).sort(), [200, 400, 400]);
-      assert.equal(await paymentNotices() - before, 1);
+      assert.equal(await notices('could not be verified') - before, 1);
       assert.deepEqual(await actionsOn(orderId), ['payment.reject']);
     }
   });

@@ -33,6 +33,21 @@ function insertReading(database, { id, userId, type, question, inputData, result
   );
 }
 
+const findDaily = (database, userId, date) => database.one(
+  "SELECT * FROM readings WHERE user_id=$1 AND input_data->>'dailyDate'=$2", [userId, date],
+);
+/** Writes nothing when that day's card exists, however many requests race. */
+function insertDaily(database, { id, userId, type, question, inputData, resultBasic, at }) {
+  return database.run(
+    `INSERT INTO readings (id,user_id,type,question,status,input_data,result_basic,created_at,updated_at)
+     VALUES ($1,$2,$3,$4,'new',$5,$6,$7,$7) ON CONFLICT DO NOTHING`,
+    [id, userId, type, question, JSON.stringify(inputData), JSON.stringify(resultBasic), at],
+  );
+}
+const saveOutcome = (database, readingId, note, at) => database.run(
+  'UPDATE readings SET outcome_note=$1, outcome_at=$2 WHERE id=$3', [note, at, readingId],
+);
+
 const assignOwner = (database, readingId, userId, at) => database.run(
   'UPDATE readings SET user_id=$1, updated_at=$2 WHERE id=$3', [userId, at, readingId],
 );
@@ -91,7 +106,7 @@ const countByType = (database) => database.all(
 
 module.exports = {
   assignOwner, changeStatus, countAll, countByType, deleteAnonymousBefore, deleteById, findById, findByIdForUpdate,
-  findOwnedOrAnonymous, findOwnerAndStatusById, findShared, findStatusById,
-  findWithOwnerEmail, insertReading, saveAdminNotes, saveDeepInsights, saveDeepInsightsDraft,
-  saveDetailedReport, saveDraftIfMissing, saveSimpleReport, setShareKey,
+  findDaily, findOwnedOrAnonymous, findOwnerAndStatusById, findShared, findStatusById,
+  findWithOwnerEmail, insertDaily, insertReading, saveAdminNotes, saveDeepInsights, saveDeepInsightsDraft,
+  saveDetailedReport, saveDraftIfMissing, saveOutcome, saveSimpleReport, setShareKey,
 };

@@ -173,4 +173,4 @@ function cardAnalysis(type, dealt, focusLabel, { asked, focus } = {}) {
   };
 }
 
-module.exports = { cardAnalysis, cardSummaryLines };
+module.exports = { cardAnalysis, cardSummaryLines, onTopic };

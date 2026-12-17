@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import Notice from '@/features/site/Notice';
 import type { ReadingView } from '@/lib/types';
+import OutcomeNote from '@/features/readings/OutcomeNote';
 import ReadingResult from '@/features/readings/ReadingResult';
 import SharePanel from '@/features/share/SharePanel';
 import ReportFlow from '@/features/report/ReportFlow';
@@ -34,6 +35,8 @@ export default function ReadingDetailPage() {
       <ReadingResult result={view.resultBasic} />
 
       <ReportFlow readingId={view.id} />
+
+      {status === 'authenticated' && view.mine && <OutcomeNote readingId={view.id} initial={view.outcomeNote} />}
 
       {status === 'authenticated' && view.mine && view.type !== 'personal_reading' && (
         <SharePanel readingId={view.id} initialKey={view.shareKey} />

@@ -1557,3 +1557,15 @@ and astrology were repeated with 7 loads.
 ### Known limitations added by Batch 97
 - Only the major-arcana sentences were reviewed by the owner before release.
 - Wellbeing, change and decision questions still use the general meanings.
+
+## Batch 98 — A card a day, and what happened later (DONE, not yet released)
+
+- Signed-in visitors draw one tarot card a day from the dashboard, optionally about
+  relationships, work or money. It is kept as an ordinary `tarot` reading marked with
+  `input_data.dailyDate`; a unique index allows one per person per day.
+- The owner can write what happened later on a reading (`readings.outcome_note`). It is
+  exported and removed with the data, and is not shown to staff, shared or sent to AI.
+
+### Known limitations added by Batch 98
+- Deleting today's card allows another draw.
+- There are no reminders; production has no mail set up.

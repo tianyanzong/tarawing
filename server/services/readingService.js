@@ -111,6 +111,16 @@ async function getReadingView(readingId, userId) {
   return buildReadingView(await findVisibleReading(readingId, userId), userId);
 }
 
+/** The owner's note on what came of a reading; an empty one removes it. */
+async function saveOutcome(readingId, userId, note) {
+  const text = note.trim() || null;
+  refuseCrisis(text);
+  await claimReading(readingId, userId);
+  const at = text ? now() : null;
+  await readingsRepo.saveOutcome(db, readingId, text, at);
+  return { outcomeNote: text, outcomeAt: at };
+}
+
 /** Deleting must not lose a payment being checked or a report still owed. */
 async function deleteReading(readingId, userId) {
   await claimReading(readingId, userId);
@@ -216,5 +226,5 @@ async function getSharedReading(shareKey) {
 
 module.exports = {
   claimReading, createReading, deleteReading, getReadingView, getSharedReading,
-  getSimpleReport, listReadings, openDetail, preparePdfExport, shareReading, unshareReading,
+  getSimpleReport, listReadings, openDetail, preparePdfExport, saveOutcome, shareReading, unshareReading,
 };

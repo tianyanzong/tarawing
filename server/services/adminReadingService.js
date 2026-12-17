@@ -17,6 +17,9 @@ async function saveNotes(readingId, notes) {
 async function getReadingForAdmin(readingId) {
   const reading = await readingsRepo.findWithOwnerEmail(db, readingId);
   if (!reading) throw new HttpError(404, 'Reading not found.');
+  // The customer's note on what came of it is not for staff.
+  delete reading.outcome_note;
+  delete reading.outcome_at;
   reading.ai_prompt = isWrittenByPerson(reading.type) ? null : buildDetailedAiPrompt(reading);
   return reading;
 }

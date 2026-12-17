@@ -602,3 +602,8 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
 .share-panel { margin-top: 32px; }
 .share-panel__actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .share-panel .form-note { margin-bottom: 12px; }
+
+.daily-card { margin-bottom: 24px; }
+.daily-card p { margin-bottom: 10px; }
+.outcome-note { margin-top: 28px; }
+.outcome-note textarea { width: 100%; }

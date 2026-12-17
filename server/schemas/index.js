@@ -226,6 +226,13 @@ const S = {
     body: z.string().min(1).max(20_000),
   }),
 
+  dailyCardQuery: z.object({ date: calendarDate }),
+  drawDailyCard: z.object({
+    date: calendarDate,
+    topic: z.enum(['relationships', 'career', 'money']).optional(),
+  }),
+  saveOutcome: z.object({ note: z.string().max(1000) }),
+
   createReading: z.object({
     type: z.enum(READING_TYPES),
     question: z.string().max(500).optional(),

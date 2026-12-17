@@ -159,6 +159,16 @@ export interface ReadingPricing {
 
 /** The full shape returned by GET /api/readings/:id — drives the whole
  * free reports -> paid Deep Insights UI. */
+export type DailyTopic = 'relationships' | 'career' | 'money';
+
+export interface DailyCard {
+  id: string;
+  date: string;
+  topic: DailyTopic | null;
+  card: { name: string; reversed: boolean };
+  message: string;
+}
+
 export interface ReadingView {
   id: string;
   type: ReadingType;
@@ -171,6 +181,9 @@ export interface ReadingView {
   mine: boolean;
   /** Set while the owner has a share link open. */
   shareKey: string | null;
+  /** What the owner says came of it; theirs alone. */
+  outcomeNote: string | null;
+  outcomeAt: string | null;
   resultBasic: ReadingResult | null;
   simpleReport: string | null;
   detailedUnlocked: boolean;

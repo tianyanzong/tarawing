@@ -51,6 +51,7 @@ async function buildReadingView(r, forUserId) {
   const category = categoryOf(r.type);
   const owned = !r.user_id || r.user_id === forUserId;
   const detailAccess = detailAccessFromStatus(r.status);
+  const mine = !!r.user_id && r.user_id === forUserId;
 
   let deepInsights = { ...NO_DEEP_INSIGHTS };
   if (category) {
@@ -63,8 +64,10 @@ async function buildReadingView(r, forUserId) {
 
   return {
     id: r.id, type: r.type, category, question: r.question, status: r.status,
-    createdAt: r.created_at, owned, mine: !!r.user_id && r.user_id === forUserId,
-    shareKey: r.user_id && r.user_id === forUserId ? (r.share_key || null) : null,
+    createdAt: r.created_at, owned, mine,
+    shareKey: mine ? (r.share_key || null) : null,
+    outcomeNote: mine ? (r.outcome_note || null) : null,
+    outcomeAt: mine ? (r.outcome_at || null) : null,
     resultBasic: owned ? r.result_basic : null,
     simpleReport: owned ? (r.simple_report || null) : null,
     detailedUnlocked: detailAccess.accessible,

@@ -4,7 +4,7 @@
 // Only what the customer is shown: no admin notes, prompts or unpublished drafts.
 const listReadings = (database, userId) => database.all(
   `SELECT id,type,question,input_data,result_basic,simple_report,detailed_report,
-          deep_insights_report,created_at
+          deep_insights_report,outcome_note,outcome_at,created_at
    FROM readings WHERE user_id=$1 ORDER BY created_at`,
   [userId],
 );

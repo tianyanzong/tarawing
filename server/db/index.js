@@ -182,6 +182,12 @@ async function initSchema(database = db) {
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS ai_prompt TEXT');
   // Deep Insights written but not yet published to the customer.
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS deep_insights_draft TEXT');
+  // What the owner says came of it; theirs alone.
+  await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS outcome_note TEXT');
+  await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS outcome_at TEXT');
+  // One daily card per person per day.
+  await database.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_readings_daily
+    ON readings (user_id, (input_data->>'dailyDate')) WHERE input_data->>'dailyDate' IS NOT NULL`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_readings_user ON readings(user_id)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_readings_type ON readings(type)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_readings_share_key ON readings(share_key)`);

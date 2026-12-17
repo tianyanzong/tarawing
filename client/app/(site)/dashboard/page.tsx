@@ -7,6 +7,7 @@ import type { CursorPage, ReadingSummary } from '@/lib/types';
 import AccountSettings from '@/features/account/AccountSettings';
 import AccountData from '@/features/account/AccountData';
 import Notices from '@/features/account/Notices';
+import DailyCardPanel from '@/features/daily/DailyCardPanel';
 import { useDeleteReading } from '@/features/account/useDeleteReading';
 import QuestionList from '@/features/consult/QuestionList';
 import { useConsultations } from '@/features/consult/useConsultations';
@@ -118,6 +119,7 @@ export default function DashboardPage() {
             Open any reading for its free simple and detailed reports and, if you want it, order a Deep Insights report.
           </p>
           <Notices />
+          <DailyCardPanel onDrawn={() => loadReadings()} />
           {deletion.error && <p className="form-error">{deletion.error}</p>}
           <div className="table-scroll">
           <table className="data-table">

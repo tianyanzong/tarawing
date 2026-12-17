@@ -13,7 +13,7 @@ export default function PrivacyPage() {
       <div style={{ lineHeight: 1.75, color: 'var(--parchment-dim)', display: 'flex', flexDirection: 'column', gap: 22 }}>
         <section>
           <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>What we collect</h2>
-          <p>Account details (name, email, hashed password), the questions and birth details you submit for a reading, and the readings/orders tied to your account. Birth date, time, and place are used only to compute your chart and are stored against your account, never shared or sold. If you choose to share a reading, anyone with its link sees the draw or chart and a short summary, not your question or birth details, until you stop sharing it.</p>
+          <p>Account details (name, email, hashed password), the questions and birth details you submit for a reading, and the readings/orders tied to your account. Birth date, time, and place are used only to compute your chart and are stored against your account, never shared or sold. A note you add to a reading about what happened later is visible only to you: it is not shown to our staff on the site, shared through a link or sent to an AI provider. If you choose to share a reading, anyone with its link sees the draw or chart and a short summary, not your question or birth details, until you stop sharing it.</p>
         </section>
         <section>
           <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>What we don&apos;t do</h2>

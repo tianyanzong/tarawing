@@ -7,6 +7,7 @@ const { validate } = require('../middlewares/validate');
 const { limitByAddress } = require('../middlewares/limits');
 const { S } = require('../schemas');
 const readings = require('../services/readingService');
+const dailyCards = require('../services/dailyCardService');
 const { ah, readPage } = require('../utils/http');
 
 const router = Router();
@@ -30,6 +31,18 @@ router.get('/api/readings/:id', optAuth, ah(async (req, res) => {
 router.delete('/api/readings/:id', requireActive, ah(async (req, res) => {
   await readings.deleteReading(req.params.id, req.user.id);
   res.json({ data: { deleted: true } });
+}));
+
+router.get('/api/daily-card', requireActive, validate(S.dailyCardQuery, 'query'), ah(async (req, res) => {
+  res.json({ data: await dailyCards.getDailyCard(req.user.id, req.query.date) });
+}));
+
+router.post('/api/daily-card', requireActive, validate(S.drawDailyCard), ah(async (req, res) => {
+  res.json({ data: await dailyCards.drawDailyCard(req.user.id, req.body) });
+}));
+
+router.put('/api/readings/:id/outcome', requireActive, validate(S.saveOutcome), ah(async (req, res) => {
+  res.json({ data: await readings.saveOutcome(req.params.id, req.user.id, req.body.note) });
 }));
 
 router.post('/api/readings/:id/simple-report', optAuth, ah(async (req, res) => {

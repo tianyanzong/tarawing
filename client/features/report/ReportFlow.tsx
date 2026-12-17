@@ -4,12 +4,13 @@ import { useUserAuth } from '@/lib/auth';
 import { money } from '@/lib/labels';
 import DonationPrompt from './DonationPrompt';
 import PaymentDialog from './PaymentDialog';
+import ReportText from './ReportText';
 import { useReportFlow } from './useReportFlow';
 
 export default function ReportFlow({ readingId }: { readingId: string }) {
   const { status } = useUserAuth();
   const {
-    view, simpleReport: simpleReportText, busy, error, payment, refresh, generateSimpleReport, openDetail, exportPdf,
+    view, simpleReport: simpleReportText, simpleReportDoc, busy, error, payment, refresh, generateSimpleReport, openDetail, exportPdf,
   } = useReportFlow(readingId);
 
   if (!view) {
@@ -35,7 +36,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
       {simpleReportText && (
         <div className="panel" style={{ marginBottom: 20 }}>
           <h3 className="heading-tarot" style={{ fontSize: 17, marginBottom: 10 }}>{personal ? 'Your request' : 'Simple Report'}</h3>
-          <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>{simpleReportText}</p>
+          <ReportText doc={simpleReportDoc} text={simpleReportText} />
         </div>
       )}
 
@@ -63,7 +64,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
             </button>
           </div>
           <DonationPrompt />
-          <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>{view.detailedReport}</p>
+          <ReportText doc={view.detailedReportDoc} text={view.detailedReport} />
         </div>
       )}
 
@@ -81,7 +82,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
                   {busy === 'pdf-deep-insights' ? 'Exporting...' : personal ? 'Export as PDF' : 'Export Deep Insights PDF'}
                 </button>
               </div>
-              <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>{deep.report}</p>
+              <ReportText doc={deep.reportDoc} text={deep.report} />
             </div>
           )}
 

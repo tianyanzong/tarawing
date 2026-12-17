@@ -27,7 +27,8 @@ router.get('/api/admin/deep-insights-queue', canWriteReports, ah(async (_req, re
 }));
 
 router.post('/api/admin/readings/:id/deep-insights/generate-ai', canWriteReports, ah(async (req, res) => {
-  res.json({ data: { deepInsightsDraft: await deepInsights.generateForAdmin(req.params.id) } });
+  const draft = await deepInsights.generateForAdmin(req.params.id);
+  res.json({ data: { deepInsightsDraft: draft.text, deepInsightsDraftDoc: draft.doc } });
 }));
 
 router.post('/api/admin/readings/:id/deep-insights/save-draft', canWriteReports, validate(S.saveAiText), ah(async (req, res) => {

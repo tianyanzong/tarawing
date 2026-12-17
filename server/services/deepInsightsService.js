@@ -7,6 +7,7 @@ const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const { categoryOf, isWrittenByPerson } = require('../data/categories');
 const { crisisSupport } = require('../domain/safety/crisis');
+const { readReport } = require('../domain/reportDoc');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { generateAiReading } = require('./aiReading');
@@ -83,7 +84,7 @@ async function finishDeepInsightsPayment(order, userId, database = db) {
   }
 
   // Generation runs in the background, so an admin may have written one meanwhile.
-  const saved = await readingsRepo.saveDraftIfMissing(database, order.reading_id, generated.text, now());
+  const saved = await readingsRepo.saveDraftIfMissing(database, order.reading_id, readReport(generated.text), now());
   if (!saved.rowCount) return { status: 'superseded' };
   adminNotice(database, 'A Deep Insights draft is ready to review', `Reading ${reading.id} (${reading.type}).`);
   return { status: 'draft', provider: generated.providerName };
@@ -106,19 +107,20 @@ async function generateForAdmin(readingId) {
   if (isWrittenByPerson(reading.type)) throw new HttpError(400, 'A personal reading is written by a person, not by AI.');
   const generated = await generateWithAi(db, reading);
   if (!generated.ok) throw new HttpError(502, generated.error);
-  await readingsRepo.saveDeepInsightsDraft(db, reading.id, generated.text, now());
-  return generated.text;
+  const draft = readReport(generated.text);
+  await readingsRepo.saveDeepInsightsDraft(db, reading.id, draft, now());
+  return draft;
 }
 
 async function saveDraft(readingId, text) {
   const reading = await paidReading(readingId, 'A verified Deep Insights payment is required before saving a draft.');
-  await readingsRepo.saveDeepInsightsDraft(db, reading.id, text, now());
+  await readingsRepo.saveDeepInsightsDraft(db, reading.id, readReport(text), now());
 }
 
 /** Shows `text` to the customer. Only the first publication announces it. */
 async function publishReport(readingId, text, admin) {
   const reading = await paidReading(readingId, 'A verified Deep Insights payment is required before saving the report.');
-  await readingsRepo.saveDeepInsights(db, reading.id, text, now());
+  await readingsRepo.saveDeepInsights(db, reading.id, readReport(text), now());
   await recordAuditEvent(db, {
     eventType: 'report.publish', message: 'Published a Deep Insights report.', admin, target: reading.id,
   });

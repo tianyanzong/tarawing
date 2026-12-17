@@ -2,6 +2,7 @@
 // Report content for the readings that compare two skies: transits and synastry.
 const { ASPECT_NOTES, POINT_THEMES, POINT_TOPICS } = require('../data/chartThemes');
 const { chartDataLines, planetLine } = require('./chartText');
+const { heading: mark } = require('../domain/reportDoc');
 
 const PAIRED_TYPES = new Set(['astrology_transit', 'astrology_synastry', 'astrology_relationship']);
 const DETAIL_ASPECTS = 8;
@@ -56,10 +57,10 @@ function pairedSummaryLines(result) {
     (aspect) => `${aspectPhrase(result, aspect)} — ${ASPECT_NOTES[aspect.type]}. ${concern(result, aspect)}`,
   );
   return [
-    'THE BIG PICTURE',
+    mark('THE BIG PICTURE'),
     pairedAnalysis(result).central,
-    ...(closest.length ? ['', 'CLOSEST CONTACTS', ...closest] : []),
-    ...(result.caveats?.length ? ['', 'WHAT LIMITS THIS READING', ...result.caveats] : []),
+    ...(closest.length ? ['', mark('CLOSEST CONTACTS'), ...closest] : []),
+    ...(result.caveats?.length ? ['', mark('WHAT LIMITS THIS READING'), ...result.caveats] : []),
   ];
 }
 

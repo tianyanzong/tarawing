@@ -610,3 +610,10 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
 
 .share-image { margin-top: 24px; }
 .share-image p { margin-top: 8px; }
+
+.report-doc { line-height: 1.7; }
+.report-doc section + section { margin-top: 18px; }
+.report-doc h4 { color: var(--gold-bright); font-size: 14px; margin-bottom: 6px; }
+.report-doc ol, .report-doc ul { padding-left: 22px; }
+.report-doc p.is-spaced { margin-top: 10px; }
+.report-editor__section { border: 1px solid var(--hairline); border-radius: var(--radius); padding: 12px; margin-bottom: 12px; min-width: 0; }

@@ -6,6 +6,7 @@ const { SPREADS } = require('../data/spreads');
 const { TAROT_TOPICS } = require('../data/tarotTopics');
 const { PLAYING_TOPICS } = require('../data/playingTopics');
 const { LENORMAND_TOPICS } = require('../data/lenormandTopics');
+const { heading: mark } = require('../domain/reportDoc');
 const { SUIT_THEMES, cardAction, connectionLines, keyLine, pairPhrase } = require('./cardConnections');
 
 const quoted = (card) => String(card.meaning || '').replace(/[.\s]+$/, '');
@@ -140,11 +141,11 @@ function cardSummaryLines(type, dealt, { asked, focus } = {}) {
   let opening = [text.central(cards, 'this situation', asked)];
   if (begin) opening = type === 'lenormand_pair' ? [begin, opening[0]] : [begin];
   return [
-    'THE BIG PICTURE',
+    mark('THE BIG PICTURE'),
     ...opening,
     ...themeLines(cards),
     '',
-    'CARD BY CARD',
+    mark('CARD BY CARD'),
     ...cards.map(cardEntry),
     '',
     text.closing(cards, asked),
@@ -166,6 +167,9 @@ function cardAnalysis(type, dealt, focusLabel, { asked, focus } = {}) {
     lines.push(reversalNote(cards[0].card));
   }
   return {
+    // Names only: the free report already carries the meanings.
+    point: keyLine(type, cards, { asked, focus, namesOnly: true })
+      || (cards.length === 1 ? `Start with ${named(cards[0].card)}.` : null),
     heading: 'HOW THE CARDS CONNECT',
     lines,
     central: readingText(type, cards).central(cards, focusLabel, asked),

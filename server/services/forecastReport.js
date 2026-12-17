@@ -2,6 +2,7 @@
 // Sections of the detailed report that look beyond the birth chart:
 // secondary progressions and returns, or the composite chart of a pair.
 const { ASPECT_NOTES, POINT_THEMES } = require('../data/chartThemes');
+const { heading: mark } = require('../domain/reportDoc');
 const { compositeChart } = require('../domain/astrology/composite');
 const { planetaryReturn, secondaryProgressions } = require('../domain/astrology/forecast');
 const { pairTimingLines } = require('./yearReport');
@@ -82,7 +83,7 @@ function compositeLines({ first, second }) {
   ];
 }
 
-const section = (heading, lines) => ['', heading, ...lines];
+const section = (title, lines) => ['', mark(title), ...lines];
 
 /**
  * Extra report lines for an astrology reading. Transits look from their own

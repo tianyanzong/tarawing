@@ -186,7 +186,7 @@ test('Deep Insights are drafted, then published only after confirming', async ({
   });
 
   await page.goto('/admin/readings?id=rd_report');
-  await expect(page.getByLabel(/Report text/)).toHaveValue('A draft from the AI.');
+  await expect(page.getByLabel('Section 1 text')).toHaveValue('A draft from the AI.');
   await expect(page.getByText(/the customer cannot see anything here/)).toBeVisible();
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByText('Draft saved.', { exact: false })).toBeVisible();
@@ -197,4 +197,16 @@ test('Deep Insights are drafted, then published only after confirming', async ({
   await page.getByRole('button', { name: 'Publish to customer' }).click();
   await expect(page.getByText('Published.', { exact: true })).toBeVisible();
   expect(calls).toEqual(['save-draft', 'save-manual']);
+});
+
+test('a report stored as sections is shown with headings and lists', async ({ page }) => {
+  await page.route('**/api/**', (route) => json(route, []));
+  await page.route('**/api/share/key_doc', (route) => json(route, {
+    type: 'tarot', createdAt: '2026-12-18T00:00:00.000Z', resultBasic: { cards: [] },
+    simpleReport: 'NEXT 7 DAYS\n1. Write it down.',
+    simpleReportDoc: { version: 1, sections: [{ heading: 'NEXT 7 DAYS', blocks: [{ type: 'numbered', start: 1, items: ['Write it down.'] }] }] },
+  }));
+  await page.goto('/share/key_doc');
+  await expect(page.getByRole('heading', { name: 'NEXT 7 DAYS' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Write it down.' })).toBeVisible();
 });

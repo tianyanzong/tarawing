@@ -1,6 +1,7 @@
 'use strict';
 const { computeNatalChart } = require('../services/astrologyService');
-const { generateSimpleReport } = require('../services/reportService');
+const { heading, readReport } = require('../domain/reportDoc');
+const { generateDetailedReportBundle, simpleReportBundle } = require('../services/reportService');
 
 // The demo chart is computed, never hand-written, so it cannot drift from what
 // the app would produce for the same birth data.
@@ -44,9 +45,6 @@ const DEMO_READINGS = [
         },
       }],
     },
-    simpleReport: 'The Fool points to a beginning that becomes clearer through action. Make room for one small experiment this week.',
-    detailedReport: null,
-    deepInsightsReport: null,
     createdAt: '2026-10-20T09:00:00.000Z',
   },
   {
@@ -78,9 +76,6 @@ const DEMO_READINGS = [
         },
       ],
     },
-    simpleReport: 'Crossroad sets the subject: a decision is already in front of you. Rider modifies it with movement and incoming news, so compare the practical cost before choosing.',
-    detailedReport: null,
-    deepInsightsReport: null,
     createdAt: '2026-10-21T09:00:00.000Z',
   },
   {
@@ -127,9 +122,8 @@ const DEMO_READINGS = [
         },
       ],
     },
-    simpleReport: 'The spread moves from private reflection to a deliberate choice, then visible progress. The next step is to name the option you are avoiding.',
-    detailedReport: 'The Hermit shows useful preparation, but Two of Wands turns that reflection into a decision. The Sun suggests the result becomes clearer once you make that choice public and commit to a deadline.',
-    deepInsightsReport: 'The project does not need more research first. It needs one visible commitment. Choose the direction that can survive contact with reality, announce the next milestone, and let the result teach you the rest.',
+    detailed: true,
+    deepInsights: `${heading('WHAT THE CARDS ASK')}\n${'The project does not need more research first. It needs one visible commitment. Choose the direction that can survive contact with reality, announce the next milestone, and let the result teach you the rest.'}`,
     createdAt: '2026-10-22T09:00:00.000Z',
   },
   {
@@ -137,9 +131,6 @@ const DEMO_READINGS = [
     ...DEMO_NATAL,
     status: 'new',
     resultBasic: DEMO_NATAL_CHART,
-    simpleReport: generateSimpleReport({ ...DEMO_NATAL, result_basic: DEMO_NATAL_CHART }),
-    detailedReport: null,
-    deepInsightsReport: null,
     createdAt: '2026-10-23T09:00:00.000Z',
   },
   {
@@ -160,9 +151,7 @@ const DEMO_READINGS = [
         },
       }],
     },
-    simpleReport: 'Ace of Spades favors a clear, direct reset rather than preserving ambiguity. Put the non-negotiable point on the table.',
-    detailedReport: 'The negotiation can move, but only after the unresolved issue is named plainly. Expect the conversation to feel sharp before it feels useful.',
-    deepInsightsReport: null,
+    detailed: true,
     createdAt: '2026-10-24T09:00:00.000Z',
   },
   {
@@ -183,9 +172,7 @@ const DEMO_READINGS = [
         { position: 'Outcome', card: { name: 'Queen of Clubs', meaning: 'An intuitive, nurturing influence guiding work, ambition, and communication.', suit: 'Clubs', rank: 'Q' } },
       ],
     },
-    simpleReport: 'The obstacle is structural rather than emotional. A clearer boundary around time or money will do more than another burst of effort.',
-    detailedReport: 'The spread shows momentum that is being redirected by an authority or material constraint. The outcome improves when communication becomes explicit and the routine is protected by a boundary, not a mood.',
-    deepInsightsReport: null,
+    detailed: true,
     createdAt: '2026-10-25T09:00:00.000Z',
   },
 ];
@@ -258,6 +245,25 @@ const DEMO_CONSULTATIONS = [
     createdAt: '2026-10-24T10:00:00.000Z',
   },
 ];
+
+// Free and detailed reports come from the same writers the app uses.
+const NONE = { text: null, doc: null };
+for (const reading of DEMO_READINGS) {
+  const row = { type: reading.type, question: reading.question, result_basic: reading.resultBasic };
+  const simple = simpleReportBundle(row);
+  const detailed = reading.detailed
+    ? generateDetailedReportBundle(row, { asOf: new Date(reading.createdAt) })
+    : null;
+  const deep = reading.deepInsights ? readReport(reading.deepInsights) : NONE;
+  Object.assign(reading, {
+    simpleReport: simple.text,
+    simpleReportDoc: simple.doc,
+    detailedReport: detailed?.detailedReport ?? null,
+    detailedReportDoc: detailed?.detailedReportDoc ?? null,
+    deepInsightsReport: deep.text,
+    deepInsightsReportDoc: deep.doc,
+  });
+}
 
 module.exports = {
   DEMO_USER,

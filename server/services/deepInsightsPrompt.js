@@ -38,7 +38,7 @@ const systemPrompt = (content) => [
   "Write the whole report, headings included, in the language of the customer's question. If there is no question, or its language is unclear, write in English. Keep card names in English.",
   '',
   'FORMAT',
-  'Plain text only. No Markdown (no #, *, | or backticks) and no emoji. Each heading is on its own line, followed by short paragraphs. Number steps "1.", "2." and so on.',
+  'Plain text only. No Markdown (no #, *, | or backticks) and no emoji. Write each heading on its own line as == Heading ==, followed by short paragraphs. Number steps "1.", "2." and so on.',
   '',
   'CONTENT',
   content,

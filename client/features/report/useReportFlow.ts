@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, downloadFile, ApiError } from '@/lib/api';
 import { useUserAuth } from '@/lib/auth';
-import type { PaymentMethod, ReadingView } from '@/lib/types';
+import type { PaymentMethod, ReadingView, ReportDoc } from '@/lib/types';
 import { useSession } from '@/state/sessionStore';
 
 export type Tier = 'detail' | 'deep_insights';
@@ -59,10 +59,10 @@ export function useReportFlow(readingId: string) {
   function generateSimpleReport() {
     const { epoch } = state;
     return run('simple', 'Could not generate the report.', async () => {
-      const res = await api.post<{ simpleReport: string; saved: boolean }>(`/api/readings/${readingId}/simple-report`);
+      const res = await api.post<{ simpleReport: string; simpleReportDoc?: ReportDoc | null; saved: boolean }>(`/api/readings/${readingId}/simple-report`);
       if (res.saved) await refresh();
       // The server does not keep an anonymous report, so the tab does.
-      else dispatch({ type: 'simpleReport', id: readingId, epoch, text: res.simpleReport });
+      else dispatch({ type: 'simpleReport', id: readingId, epoch, text: res.simpleReport, doc: res.simpleReportDoc });
     });
   }
 
@@ -121,6 +121,7 @@ export function useReportFlow(readingId: string) {
   return {
     view,
     simpleReport: view?.simpleReport || state.simpleReports[readingId] || null,
+    simpleReportDoc: view?.simpleReport ? view.simpleReportDoc : state.simpleReportDocs[readingId],
     busy,
     error,
     payment: {

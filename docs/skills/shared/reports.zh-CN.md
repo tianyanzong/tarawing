@@ -82,3 +82,5 @@
 - 测试：`tests/server/reportService.test.js`、`reportWording.test.js`、
   `safetyAndPrompt.test.js`、`aiReading.test.js`、`paymentVerification.test.js`、
   `reportFlowService.test.js`、`pdfService.test.js`。
+
+报告按章节存储（`server/domain/reportDoc.js`）：写报告的代码用 `== 标题 ==` 标出标题行，`1.` 或 `-` 开头的行成为列表，详细报告开头是 IN SHORT。

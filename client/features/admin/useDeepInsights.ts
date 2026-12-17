@@ -2,12 +2,25 @@
 
 import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
-import type { AdminReadingDetail } from '@/lib/types';
+import type { AdminReadingDetail, ReportDoc } from '@/lib/types';
+import { toMarkedText, toSections, type EditedSection } from './reportSections';
+
+// Keys keep each pair of fields with its section when one is removed.
+const keyed = (list: EditedSection[], from = 0) => list.map((section, i) => ({ ...section, key: from + i }));
 
 /** Mount with the reading's id as key, so one reading's text never reaches another. */
 export function useDeepInsights(reading: AdminReadingDetail) {
-  const [text, setText] = useState(reading.deepInsightsDraft || reading.deepInsightsReport || '');
-  const [published, setPublished] = useState(reading.deepInsightsReport);
+  const [sections, setSections] = useState(() => keyed(reading.deepInsightsDraft
+    ? toSections(reading.deepInsightsDraftDoc, reading.deepInsightsDraft)
+    : toSections(reading.deepInsightsReportDoc, reading.deepInsightsReport || '')));
+  const [published, setPublished] = useState(!!reading.deepInsightsReport);
+  const text = toMarkedText(sections);
+  const edit = (key: number, patch: Partial<EditedSection>) => setSections(
+    (list) => list.map((section) => (section.key === key ? { ...section, ...patch } : section)),
+  );
+  const nextKey = (list: { key: number }[]) => Math.max(-1, ...list.map((section) => section.key)) + 1;
+  const add = () => setSections((list) => [...list, ...keyed([{ title: '', body: '' }], nextKey(list))]);
+  const remove = (key: number) => setSections((list) => list.filter((section) => section.key !== key));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -27,8 +40,9 @@ export function useDeepInsights(reading: AdminReadingDetail) {
   function generate() {
     if (text.trim() && !confirm('Replace the text in the editor with a new AI draft?')) return;
     run('AI generation failed.', async () => {
-      const res = await api.post<{ deepInsightsDraft: string }>(`${base}/generate-ai`, {}, true);
-      setText(res.deepInsightsDraft);
+      const res = await api.post<{ deepInsightsDraft: string; deepInsightsDraftDoc?: ReportDoc | null }>(`${base}/generate-ai`, {}, true);
+      // Fresh keys, so no field keeps what was typed into the old draft.
+      setSections((list) => keyed(toSections(res.deepInsightsDraftDoc, res.deepInsightsDraft), nextKey(list)));
       return 'Draft written. Read it before publishing.';
     });
   }
@@ -39,13 +53,13 @@ export function useDeepInsights(reading: AdminReadingDetail) {
   });
 
   function publish() {
-    if (!confirm(published !== null ? 'Replace the report the customer can already read?' : 'Publish this report to the customer?')) return;
+    if (!confirm(published ? 'Replace the report the customer can already read?' : 'Publish this report to the customer?')) return;
     run('Could not publish the report.', async () => {
       await api.post(`${base}/save-manual`, { text }, true);
-      setPublished(text);
+      setPublished(true);
       return 'Published.';
     });
   }
 
-  return { text, setText, published, busy, message, error, generate, saveDraft, publish };
+  return { sections, length: text.length, edit, add, remove, published, busy, message, error, generate, saveDraft, publish };
 }

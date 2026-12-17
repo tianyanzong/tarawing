@@ -352,7 +352,7 @@ test('a reading without cards keeps its wording', () => {
 
 test('a stored detailed report is returned as saved', () => {
   const stored = { ...dealt('seven_planets'), detailed_report: 'Saved earlier.', ai_prompt: 'Saved prompt.' };
-  assert.deepEqual(detailedReportBundleFor(stored), { detailedReport: 'Saved earlier.', aiPrompt: 'Saved prompt.' });
+  assert.deepEqual(detailedReportBundleFor(stored), { detailedReport: 'Saved earlier.', detailedReportDoc: null, aiPrompt: 'Saved prompt.' });
 });
 
 const { ZODIAC_TRAITS } = serverRequire('./data/zodiacTraits');

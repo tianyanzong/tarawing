@@ -9,6 +9,7 @@ const { ZODIAC_TRAITS, elementPairNote } = require('../data/zodiacTraits');
 const { isWrittenByPerson } = require('../data/categories');
 const { cardAnalysis, cardSummaryLines } = require('./cardReport');
 const { buildDeepInsightsPrompt } = require('./deepInsightsPrompt');
+const { heading: mark, readReport } = require('../domain/reportDoc');
 const {
   HOUSE_SYSTEMS, aspectName, chartDataLines, isNotablyRetrograde,
 } = require('./chartText');
@@ -158,11 +159,11 @@ function simpleAstrologyReport(reading) {
   }
   const closest = (chart.aspects || []).slice(0, 3);
   if (closest.length) {
-    parts.push('', 'CLOSEST ASPECTS', ...closest.map(
+    parts.push('', mark('CLOSEST ASPECTS'), ...closest.map(
       (aspect) => `${aspectName(aspect)} — ${ASPECT_NOTES[aspect.type]}. It concerns ${POINT_THEMES[aspect.a] || aspect.a} and ${POINT_THEMES[aspect.b] || aspect.b}.`,
     ));
   }
-  if (chart.caveats?.length) parts.push('', 'WHAT LIMITS THIS READING', ...chart.caveats);
+  if (chart.caveats?.length) parts.push('', mark('WHAT LIMITS THIS READING'), ...chart.caveats);
   const lead = reading.question
     ? `On "${reading.question}", here's what your chart offers at a glance:`
     : "Here's what your chart offers at a glance:";
@@ -211,32 +212,38 @@ function reflectionQuestions(focus) {
   ];
 }
 
-function reportShell({ reading, focus, direct, central, analysis, action }) {
+const firstSentence = (text) => /^.*?[.!?](?=\s|$)/.exec(text)?.[0] || text;
+
+function reportShell({ reading, focus, direct, central, analysis, action, point }) {
   const guidance = FOCUS_GUIDANCE[focus];
   // What this draw suggests comes first; the question's own steps follow.
   const actions = action ? [action, ...guidance.actions.slice(0, 2)] : guidance.actions;
   const questions = reflectionQuestions(focus);
   return [
-    'DIRECT RESPONSE',
+    mark('IN SHORT'),
+    `Main point: ${point || firstSentence(central)}`,
+    `First step: ${actions[0]}`,
+    '',
+    mark('DIRECT RESPONSE'),
     ...(reading.question ? [`You asked: "${reading.question}"`] : []),
     direct,
     '',
-    'CENTRAL PATTERN',
+    mark('CENTRAL PATTERN'),
     central,
     '',
-    analysis.heading,
+    mark(analysis.heading),
     ...analysis.lines,
     '',
-    'PRACTICAL GUIDANCE',
+    mark('PRACTICAL GUIDANCE'),
     guidance.practical,
     '',
-    'NEXT 7 DAYS',
+    mark('NEXT 7 DAYS'),
     ...actions.map((step, index) => `${index + 1}. ${step}`),
     '',
-    'QUESTIONS TO REFLECT ON',
+    mark('QUESTIONS TO REFLECT ON'),
     ...questions.map((item) => `- ${item}`),
     '',
-    'IMPORTANT BOUNDARY',
+    mark('IMPORTANT BOUNDARY'),
     'This is reflective guidance, not a prediction, diagnosis, legal opinion, or financial instruction. You remain responsible for choices that affect your health, money, relationships, and legal obligations.',
   ].join('\n');
 }
@@ -247,7 +254,7 @@ function detailedCardReport(reading) {
   const guidance = FOCUS_GUIDANCE[focus];
   const asked = !!reading.question;
   const label = !asked ? 'this situation' : guidance.label;
-  const { heading, lines, central, action } = cardAnalysis(reading.type, cards, label, { asked, focus });
+  const { heading, lines, central, action, point } = cardAnalysis(reading.type, cards, label, { asked, focus });
 
   return reportShell({
     reading,
@@ -256,6 +263,7 @@ function detailedCardReport(reading) {
     central,
     analysis: { heading, lines },
     action,
+    point,
   });
 }
 
@@ -368,15 +376,17 @@ function buildDetailedAiPrompt(reading, options) {
 
 /** `asOf` is the date progressions and returns look from. */
 function generateDetailedReportBundle(reading, { asOf = new Date() } = {}) {
-  const detailedReport = CARD_TYPES.has(reading.type)
+  const marked = CARD_TYPES.has(reading.type)
     ? detailedCardReport(reading)
     : reading.type === 'astrology_natal'
       ? detailedAstrologyReport(reading, asOf)
       : PAIRED_TYPES.has(reading.type) ? detailedPairedReport(reading, asOf)
         : reading.type === 'astrology_yearly' ? detailedYearReport(reading, asOf) : null;
-  if (!detailedReport) throw new Error(`No detailed-report generator for reading type: ${reading.type}`);
+  if (!marked) throw new Error(`No detailed-report generator for reading type: ${reading.type}`);
+  const { text: detailedReport, doc: detailedReportDoc } = readReport(marked);
   return {
     detailedReport,
+    detailedReportDoc,
     aiPrompt: buildDetailedAiPrompt(reading, { asOf }),
   };
 }
@@ -386,6 +396,7 @@ function detailedReportBundleFor(reading) {
   if (reading.detailed_report) {
     return {
       detailedReport: reading.detailed_report,
+      detailedReportDoc: reading.detailed_report_doc || null,
       aiPrompt: reading.ai_prompt || buildDetailedAiPrompt(reading),
     };
   }
@@ -400,7 +411,7 @@ const PERSONAL_NOTICE = [
   'It is reflective guidance, not a prediction, diagnosis, legal opinion or financial instruction.',
 ].join('\n');
 
-function generateSimpleReport(reading) {
+function markedSimpleReport(reading) {
   if (isWrittenByPerson(reading.type)) return PERSONAL_NOTICE;
   if (CARD_TYPES.has(reading.type)) return simpleCardReport(reading);
   if (reading.type === 'astrology_natal') return simpleAstrologyReport(reading);
@@ -408,6 +419,10 @@ function generateSimpleReport(reading) {
   if (reading.type === 'astrology_yearly') return simpleYearReport(reading);
   throw new Error(`No simple-report generator for reading type: ${reading.type}`);
 }
+
+/** The free report as stored: plain text and its document. */
+const simpleReportBundle = (reading) => readReport(markedSimpleReport(reading));
+const generateSimpleReport = (reading) => simpleReportBundle(reading).text;
 
 function generateDetailedReport(reading) {
   return generateDetailedReportBundle(reading).detailedReport;
@@ -421,4 +436,5 @@ module.exports = {
   generateDetailedReport,
   generateDetailedReportBundle,
   generateSimpleReport,
+  simpleReportBundle,
 };

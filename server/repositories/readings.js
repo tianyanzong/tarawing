@@ -53,19 +53,21 @@ const assignOwner = (database, readingId, userId, at) => database.run(
 );
 const deleteById = (database, readingId) => database.run('DELETE FROM readings WHERE id=$1', [readingId]);
 /** Saves the free report and claims an anonymous reading for this user. */
-const saveSimpleReport = (database, readingId, text, userId, at) => database.run(
-  'UPDATE readings SET simple_report=$1, user_id=COALESCE(user_id,$2), updated_at=$3 WHERE id=$4',
-  [text, userId, at, readingId],
+const json = (doc) => (doc ? JSON.stringify(doc) : null);
+const saveSimpleReport = (database, readingId, { text, doc }, userId, at) => database.run(
+  'UPDATE readings SET simple_report=$1, simple_report_doc=$2, user_id=COALESCE(user_id,$3), updated_at=$4 WHERE id=$5',
+  [text, json(doc), userId, at, readingId],
 );
 
 /** Sets the report status; an existing detailed report or prompt is never overwritten. */
-function saveDetailedReport(database, readingId, { status, detailedReport, aiPrompt, at }) {
+function saveDetailedReport(database, readingId, { status, detailedReport, detailedReportDoc, aiPrompt, at }) {
   return database.run(
     `UPDATE readings
      SET status=$1, detailed_report=COALESCE(detailed_report,$2),
-         ai_prompt=COALESCE(ai_prompt,$3), updated_at=$4
-     WHERE id=$5`,
-    [status, detailedReport, aiPrompt, at, readingId],
+         detailed_report_doc=COALESCE(detailed_report_doc,$3),
+         ai_prompt=COALESCE(ai_prompt,$4), updated_at=$5
+     WHERE id=$6`,
+    [status, detailedReport, json(detailedReportDoc), aiPrompt, at, readingId],
   );
 }
 
@@ -75,18 +77,20 @@ const changeStatus = (database, readingId, { from, to, at }) => database.run(
   [to, at, readingId, from],
 );
 /** Publishes the report to the customer; the draft has served its purpose. */
-const saveDeepInsights = (database, readingId, text, at) => database.run(
-  'UPDATE readings SET deep_insights_report=$1, deep_insights_draft=NULL, updated_at=$2 WHERE id=$3',
-  [text, at, readingId],
+const saveDeepInsights = (database, readingId, { text, doc }, at) => database.run(
+  `UPDATE readings SET deep_insights_report=$1, deep_insights_report_doc=$2,
+     deep_insights_draft=NULL, deep_insights_draft_doc=NULL, updated_at=$3 WHERE id=$4`,
+  [text, json(doc), at, readingId],
 );
-const saveDeepInsightsDraft = (database, readingId, text, at) => database.run(
-  'UPDATE readings SET deep_insights_draft=$1, updated_at=$2 WHERE id=$3', [text, at, readingId],
+const saveDeepInsightsDraft = (database, readingId, { text, doc }, at) => database.run(
+  'UPDATE readings SET deep_insights_draft=$1, deep_insights_draft_doc=$2, updated_at=$3 WHERE id=$4',
+  [text, json(doc), at, readingId],
 );
 /** For automation: writes only where there is neither a report nor a draft. */
-const saveDraftIfMissing = (database, readingId, text, at) => database.run(
-  `UPDATE readings SET deep_insights_draft=$1, updated_at=$2
-   WHERE id=$3 AND deep_insights_report IS NULL AND deep_insights_draft IS NULL`,
-  [text, at, readingId],
+const saveDraftIfMissing = (database, readingId, { text, doc }, at) => database.run(
+  `UPDATE readings SET deep_insights_draft=$1, deep_insights_draft_doc=$2, updated_at=$3
+   WHERE id=$4 AND deep_insights_report IS NULL AND deep_insights_draft IS NULL`,
+  [text, json(doc), at, readingId],
 );
 const saveAdminNotes = (database, readingId, notes, at) => database.run(
   'UPDATE readings SET admin_notes=$1, updated_at=$2 WHERE id=$3', [notes, at, readingId],

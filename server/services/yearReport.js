@@ -2,6 +2,7 @@
 // Report content for the year-ahead reading: what the dated contacts say.
 const { ASPECT_NOTES, POINT_THEMES } = require('../data/chartThemes');
 const { chartDataLines } = require('./chartText');
+const { heading: mark } = require('../domain/reportDoc');
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
@@ -61,13 +62,13 @@ function centralPattern(result) {
 /** The free report: the few themes that shape the year. */
 function yearSummaryLines(result) {
   return [
-    'THE YEAR AT A GLANCE',
+    mark('THE YEAR AT A GLANCE'),
     `From ${dayName(result.from)} to ${dayName(result.to)}.`,
     centralPattern(result),
     '',
-    'MAIN THEMES',
+    mark('MAIN THEMES'),
     ...themes(result).slice(0, HEADLINES).map(themeLine),
-    ...(result.caveats?.length ? ['', 'WHAT LIMITS THIS READING', ...result.caveats] : []),
+    ...(result.caveats?.length ? ['', mark('WHAT LIMITS THIS READING'), ...result.caveats] : []),
   ];
 }
 

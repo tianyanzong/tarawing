@@ -1,5 +1,6 @@
 // Everything the visitor has typed and drawn in this tab. Pure: no React and no
 // browser storage, so each change can be tested and traced to one action.
+import type { ReportDoc } from '../lib/types';
 import { EMPTY_BIRTH, type BirthDraft } from '../features/astrology/birth';
 import type {
   DrawnCard, NatalChartResult, PersonalResult, ReadingType, SpreadResult, SynastryResult, TransitResult, YearResult,
@@ -59,6 +60,7 @@ export interface SessionState {
   history: HistoryEntry[];
   /** Free reports the server does not keep, by reading id. */
   simpleReports: Record<string, string>;
+  simpleReportDocs: Record<string, ReportDoc>;
   /** The newest request still waiting for an answer, per surface. */
   pending: { [S in Surface]?: string };
 }
@@ -85,6 +87,7 @@ export const EMPTY_STATE: SessionState = {
   results: {},
   history: [],
   simpleReports: {},
+  simpleReportDocs: {},
   pending: {},
 };
 
@@ -104,7 +107,7 @@ export type SessionAction =
   | { type: 'failed'; surface: Surface; requestId: string }
   | { type: 'cleared'; surface: Surface }
   | { type: 'forgot'; id: string }
-  | { type: 'simpleReport'; id: string; epoch: number; text: string };
+  | { type: 'simpleReport'; id: string; epoch: number; text: string; doc?: ReportDoc | null };
 
 function without<T extends object>(record: T, key: keyof T): T {
   const next = { ...record };
@@ -133,6 +136,7 @@ function received(state: SessionState, action: Extract<SessionAction, { type: 'r
     results,
     pending: latest ? without(state.pending, surface) : state.pending,
     simpleReports: Object.fromEntries(Object.entries(state.simpleReports).filter(([id]) => kept.has(id))),
+    simpleReportDocs: Object.fromEntries(Object.entries(state.simpleReportDocs).filter(([id]) => kept.has(id))),
   };
 }
 
@@ -142,6 +146,7 @@ function forgot(state: SessionState, id: string): SessionState {
     history: state.history.filter((item) => item.id !== id),
     results: Object.fromEntries(Object.entries(state.results).filter(([, item]) => item.id !== id)),
     simpleReports: without(state.simpleReports, id),
+    simpleReportDocs: without(state.simpleReportDocs, id),
   };
 }
 
@@ -178,9 +183,14 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
     case 'forgot':
       return forgot(state, action.id);
     case 'simpleReport':
-      return action.epoch === state.epoch
-        ? { ...state, simpleReports: { ...state.simpleReports, [action.id]: action.text } }
-        : state;
+      if (action.epoch !== state.epoch) return state;
+      return {
+        ...state,
+        simpleReports: { ...state.simpleReports, [action.id]: action.text },
+        simpleReportDocs: action.doc
+          ? { ...state.simpleReportDocs, [action.id]: action.doc }
+          : without(state.simpleReportDocs, action.id),
+      };
     default:
       return state;
   }

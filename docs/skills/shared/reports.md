@@ -86,3 +86,5 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
 - Tests: `tests/server/reportService.test.js`, `reportWording.test.js`,
   `safetyAndPrompt.test.js`, `aiReading.test.js`, `paymentVerification.test.js`,
   `reportFlowService.test.js`, `pdfService.test.js`.
+
+Reports are stored as sections (`server/domain/reportDoc.js`): a writer marks a heading line as `== Title ==`, lines starting `1.` or `-` become lists, and the detailed report opens with IN SHORT.

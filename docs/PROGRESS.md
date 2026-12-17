@@ -1579,3 +1579,17 @@ and astrology were repeated with 7 loads.
 ### Known limitations added by Batch 99
 - Share links still have no preview image in chats.
 - Charts have no picture. The share sheet has not been tried on a real phone.
+
+## Batch 100 — Reports as documents, laid out on pages and in PDFs (DONE, not yet released)
+
+- A report is stored as sections of paragraphs and lists (`*_doc` JSONB columns); the TEXT
+  column keeps its plain form. Writers mark a heading line `== Title ==` (`domain/reportDoc.js`).
+- Detailed reports open with IN SHORT. Pages show headings and lists; admins edit Deep
+  Insights section by section.
+- PDFs lay out the sections, show the dealt cards (`server/assets/cards/`, small JPEG copies
+  of the client art; pdfkit cannot read WebP) and number pages.
+
+### Known limitations added by Batch 100
+- Reports saved before this batch have no document and show as plain text.
+- New card art needs its JPEG copy too; `tests/server/cardImage.test.js` checks each card has one.
+- Chart PDFs have no chart drawing.

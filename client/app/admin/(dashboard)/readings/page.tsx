@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import DeepInsightsEditor from '@/features/admin/DeepInsightsEditor';
+import ReportText from '@/features/report/ReportText';
 import { api, ApiError } from '@/lib/api';
 import type { AdminReadingDetail, AdminReadingSummary, CursorPage } from '@/lib/types';
 
@@ -103,13 +104,13 @@ function AdminReadingsPageContent() {
           {selected.simpleReport && (
             <div className="form-field">
               <label>Simple report (free, algorithmic)</label>
-              <p className="form-note" style={{ whiteSpace: 'pre-wrap' }}>{selected.simpleReport}</p>
+              <ReportText doc={selected.simpleReportDoc} text={selected.simpleReport} />
             </div>
           )}
           {selected.detailedReport && (
             <div className="form-field">
               <label>Detailed report (free, algorithmic)</label>
-              <p className="form-note" style={{ whiteSpace: 'pre-wrap' }}>{selected.detailedReport}</p>
+              <ReportText doc={selected.detailedReportDoc} text={selected.detailedReport} />
             </div>
           )}
           {selected.aiPrompt && (

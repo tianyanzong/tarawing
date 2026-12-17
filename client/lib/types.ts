@@ -145,6 +145,7 @@ export interface DeepInsightsState {
   pending: boolean; // paid, but report not generated yet (manual or failed auto-gen)
   submitted: boolean;
   report: string | null;
+  reportDoc?: ReportDoc | null;
   orderId: string | null;
   orderStatus: string | null;
   /** The short code the customer writes on the payment. */
@@ -169,6 +170,17 @@ export interface DailyCard {
   message: string;
 }
 
+export type ReportBlock =
+  | { type: 'paragraph'; text: string; spaced?: boolean }
+  | { type: 'numbered'; start: number; items: string[]; spaced?: boolean }
+  | { type: 'bullets'; items: string[]; spaced?: boolean };
+
+/** A report as sections; `spaced` marks a block that follows a blank line. */
+export interface ReportDoc {
+  version: number;
+  sections: { heading: string; blocks: ReportBlock[] }[];
+}
+
 export interface ReadingView {
   id: string;
   type: ReadingType;
@@ -186,9 +198,11 @@ export interface ReadingView {
   outcomeAt: string | null;
   resultBasic: ReadingResult | null;
   simpleReport: string | null;
+  simpleReportDoc?: ReportDoc | null;
   detailedUnlocked: boolean;
   detailedPaid: boolean;
   detailedReport: string | null;
+  detailedReportDoc?: ReportDoc | null;
   deepInsights: DeepInsightsState;
   pricing: ReadingPricing | null;
 }
@@ -275,6 +289,10 @@ export interface AdminReadingDetail extends AdminReadingSummary {
   detailedReport: string | null;
   deepInsightsReport: string | null;
   deepInsightsDraft?: string | null;
+  simpleReportDoc?: ReportDoc | null;
+  detailedReportDoc?: ReportDoc | null;
+  deepInsightsReportDoc?: ReportDoc | null;
+  deepInsightsDraftDoc?: ReportDoc | null;
   aiPrompt?: string | null;
   adminNotes: string | null;
 }
@@ -314,6 +332,7 @@ export interface SharedReading {
   createdAt: string;
   resultBasic: ReadingResult;
   simpleReport: string;
+  simpleReportDoc?: ReportDoc | null;
 }
 
 export interface Consultation {

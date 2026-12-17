@@ -182,6 +182,10 @@ async function initSchema(database = db) {
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS ai_prompt TEXT');
   // Deep Insights written but not yet published to the customer.
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS deep_insights_draft TEXT');
+  // Each report as a document of sections; the TEXT column is its plain form.
+  for (const column of ['simple_report_doc', 'detailed_report_doc', 'deep_insights_report_doc', 'deep_insights_draft_doc']) {
+    await database.run(`ALTER TABLE readings ADD COLUMN IF NOT EXISTS ${column} JSONB`);
+  }
   // What the owner says came of it; theirs alone.
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS outcome_note TEXT');
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS outcome_at TEXT');
@@ -371,13 +375,16 @@ async function seedDemoData(database = db) {
   for (const reading of DEMO_READINGS) {
     await database.run(
       `INSERT INTO readings
-       (id,user_id,type,question,status,input_data,result_basic,simple_report,detailed_report,deep_insights_report,created_at,updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)
+       (id,user_id,type,question,status,input_data,result_basic,simple_report,detailed_report,deep_insights_report,
+        created_at,updated_at,simple_report_doc,detailed_report_doc,deep_insights_report_doc)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11,$12,$13,$14)
        ON CONFLICT (id) DO NOTHING`,
       [
         reading.id, user.id, reading.type, reading.question, reading.status,
         JSON.stringify(reading.inputData), JSON.stringify(reading.resultBasic),
         reading.simpleReport, reading.detailedReport, reading.deepInsightsReport, reading.createdAt,
+        ...[reading.simpleReportDoc, reading.detailedReportDoc, reading.deepInsightsReportDoc]
+          .map((doc) => (doc ? JSON.stringify(doc) : null)),
       ]
     );
   }

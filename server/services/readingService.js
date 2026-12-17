@@ -13,9 +13,9 @@ const {
 } = require('./astrologyService');
 const { drawCards, drawSpread } = require('./cardService');
 const { hasPaidDeepInsightsOrder } = require('./deepInsightsService');
-const { renderReportPdf, selectPdfTemplate } = require('./pdfService');
+const { loadCardPictures, renderReportPdf, selectPdfTemplate } = require('./pdfService');
 const { DETAIL_UNPAID, detailAccessFromStatus } = require('./reportFlowService');
-const { detailedReportBundleFor, generateSimpleReport } = require('./reportService');
+const { detailedReportBundleFor, simpleReportBundle } = require('./reportService');
 const { buildReadingView } = require('./readingViewService');
 const { shareableResult } = require('./shareService');
 const { getSiteSettings } = require('./settingsService');
@@ -148,12 +148,15 @@ async function deleteReading(readingId, userId) {
 async function getSimpleReport(readingId, userId) {
   const reading = await findVisibleReading(readingId, userId);
   const support = crisisSupport(reading.question);
-  if (support) return { simpleReport: support, saved: false };
-  if (reading.simple_report) return { simpleReport: reading.simple_report, saved: !!reading.user_id };
-  const text = generateSimpleReport(reading);
-  if (!userId) return { simpleReport: text, saved: false };
-  await readingsRepo.saveSimpleReport(db, reading.id, text, userId, now());
-  return { simpleReport: text, saved: true };
+  if (support) return { simpleReport: support, simpleReportDoc: null, saved: false };
+  if (reading.simple_report) {
+    return { simpleReport: reading.simple_report, simpleReportDoc: reading.simple_report_doc, saved: !!reading.user_id };
+  }
+  const report = simpleReportBundle(reading);
+  const answer = { simpleReport: report.text, simpleReportDoc: report.doc };
+  if (!userId) return { ...answer, saved: false };
+  await readingsRepo.saveSimpleReport(db, reading.id, report, userId, now());
+  return { ...answer, saved: true };
 }
 
 /** The detailed report is free to anyone signed in. */
@@ -189,9 +192,10 @@ async function preparePdfExport(readingId, userId, tier) {
   const filename = tier === 'deep_insights'
     ? `tarawing-deep-insights-${reading.type}-${reading.id}.pdf`
     : `tarawing-detailed-report-${reading.type}-${reading.id}.pdf`;
+  const pictures = await loadCardPictures(reading);
   return {
     filename,
-    render: () => renderReportPdf(reading, categoryOf(reading.type), tier, template),
+    render: () => renderReportPdf(reading, categoryOf(reading.type), tier, template, pictures),
   };
 }
 
@@ -216,11 +220,13 @@ async function unshareReading(readingId, userId) {
 async function getSharedReading(shareKey) {
   const reading = await readingsRepo.findShared(db, shareKey);
   if (!reading) throw new HttpError(404, 'Shared reading not found.');
+  const report = simpleReportBundle({ ...reading, question: null });
   return {
     type: reading.type,
     created_at: reading.created_at,
     result_basic: shareableResult(reading.type, reading.result_basic),
-    simple_report: generateSimpleReport({ ...reading, question: null }),
+    simple_report: report.text,
+    simple_report_doc: report.doc,
   };
 }
 

@@ -56,6 +56,13 @@ function readHistory(saved: unknown): HistoryEntry[] {
     .slice(0, HISTORY_LIMIT);
 }
 
+function readDocs(saved: unknown): SessionState['simpleReportDocs'] {
+  if (!isObject(saved)) return {};
+  return Object.fromEntries(Object.entries(saved).filter(
+    ([, doc]) => isObject(doc) && Array.isArray(doc.sections),
+  )) as SessionState['simpleReportDocs'];
+}
+
 export function loadState(storage: StorageLike | null): SessionState {
   try {
     const parsed: unknown = JSON.parse(storage?.getItem(SESSION_KEY) ?? 'null');
@@ -69,6 +76,7 @@ export function loadState(storage: StorageLike | null): SessionState {
       results: readResults(saved.results),
       history: readHistory(saved.history),
       simpleReports: Object.fromEntries(reports.filter((entry): entry is [string, string] => isText(entry[1]))),
+      simpleReportDocs: readDocs(saved.simpleReportDocs),
       pending: {},
     };
   } catch {

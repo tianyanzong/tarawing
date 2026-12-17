@@ -107,7 +107,7 @@ apiTest('a share link shows the draw, never the question, and can be stopped', {
     assert.equal((await expect(200, 'GET', `/api/readings/${reading.id}`, { token: alice })).shareKey, shareKey);
 
     const shared = await expect(200, 'GET', `/api/share/${shareKey}`);
-    assert.deepEqual(Object.keys(shared).sort(), ['createdAt', 'resultBasic', 'simpleReport', 'type'], body.type);
+    assert.deepEqual(Object.keys(shared).sort(), ['createdAt', 'resultBasic', 'simpleReport', 'simpleReportDoc', 'type'], body.type);
     assert.ok(shared.simpleReport.length > 40, body.type);
     assert.doesNotMatch(JSON.stringify(shared), /Zanzibar|1992-04|1990-11|utcDate|Australia/, body.type);
 

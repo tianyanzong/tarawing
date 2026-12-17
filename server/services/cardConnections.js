@@ -191,8 +191,8 @@ function keyLine(type, cards, options = {}) {
   const found = ruleFor(type, cards);
   if (!found) return null;
   const parts = found.rule.key(found.ordered, options)
-    .map((card) => [named(card), trimmed(card)].filter(Boolean).join(' — '));
-  const lead = options.asked ? 'For your question, start with' : 'Start with';
+    .map((card) => [named(card), options.namesOnly ? '' : trimmed(card)].filter(Boolean).join(' — '));
+  const lead = options.asked && !options.namesOnly ? 'For your question, start with' : 'Start with';
   return `${lead} ${parts.join(', and ')}.`;
 }
 

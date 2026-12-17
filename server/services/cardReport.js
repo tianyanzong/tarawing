@@ -4,6 +4,8 @@
 const { POSITION_ROLES } = require('../data/spreadText');
 const { SPREADS } = require('../data/spreads');
 const { TAROT_TOPICS } = require('../data/tarotTopics');
+const { PLAYING_TOPICS } = require('../data/playingTopics');
+const { LENORMAND_TOPICS } = require('../data/lenormandTopics');
 const { SUIT_THEMES, cardAction, connectionLines, keyLine, pairPhrase } = require('./cardConnections');
 
 const quoted = (card) => String(card.meaning || '').replace(/[.\s]+$/, '');
@@ -120,7 +122,10 @@ function themeLines(cards) {
 function onTopic(cards, focus) {
   return cards.map((entry) => {
     const { name, reversed } = entry.card;
-    const sentence = Object.hasOwn(TAROT_TOPICS, name) && TAROT_TOPICS[name][focus]?.[reversed ? 1 : 0];
+    let sentence;
+    if (Object.hasOwn(TAROT_TOPICS, name)) sentence = TAROT_TOPICS[name][focus]?.[reversed ? 1 : 0];
+    else if (Object.hasOwn(PLAYING_TOPICS, name)) sentence = PLAYING_TOPICS[name][focus];
+    else if (Object.hasOwn(LENORMAND_TOPICS, name)) sentence = LENORMAND_TOPICS[name][focus];
     return sentence ? { ...entry, card: { ...entry.card, meaning: sentence } } : entry;
   });
 }

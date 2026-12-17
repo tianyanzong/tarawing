@@ -2,6 +2,7 @@
 // then reversed, in Tarawing's own words. They describe something to notice or
 // consider; they promise nothing and give no medical, legal or money advice.
 'use strict';
+const { MINOR_TOPICS } = require('./tarotMinorTopics');
 
 const card = (relationships, career, money) => ({ relationships, career, money });
 
@@ -161,5 +162,6 @@ const TAROT_TOPICS = {
     ['A goal is coming within sight; see the last steps through.',
       'The plan is short of its finish; work out what is still missing.']),
 };
+Object.assign(TAROT_TOPICS, MINOR_TOPICS);
 
 module.exports = { TAROT_TOPICS };

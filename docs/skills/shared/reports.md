@@ -29,6 +29,8 @@ support contacts instead: nothing is drawn or stored.
 The question picks a focus by English keyword, checked in this order: wellbeing,
 relationships, career, money, transition, decision, otherwise general. The focus sets the
 practical guidance and actions. For a card draw the first action comes from the cards drawn.
+For a question about relationships, career or money, each card is read with its sentence for
+that topic (`server/data/*Topics.js`); other questions use the card's general meaning.
 
 ## Writing a Deep Insights report
 

@@ -1547,5 +1547,13 @@ and astrology were repeated with 7 loads.
 
 ### Known limitations added by Batch 96
 - Card tones and Lenormand phrases were judged by hand from the deck meanings.
-- A card's meaning is still general: it is not yet written for love, work or money.
 - Questions in Chinese still count as general; chart reports are unchanged.
+
+## Batch 97 — Cards speak to love, work and money (DONE, not yet released)
+
+- 732 sentences (`data/tarotTopics.js`, `playingTopics.js`, `lenormandTopics.js`) replace
+  a card's general meaning in reports when the question is about one of those topics.
+
+### Known limitations added by Batch 97
+- Only the major-arcana sentences were reviewed by the owner before release.
+- Wellbeing, change and decision questions still use the general meanings.

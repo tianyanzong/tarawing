@@ -25,8 +25,13 @@ jobs:
         run: |
           # Several tries over a few minutes, so a deployment in progress is not an alarm.
           probe() {
-            curl --fail --silent --show-error --output /dev/null --max-time 20 \
-              --retry 5 --retry-delay 45 --retry-all-errors "$1"
+            if ! curl --fail --silent --show-error --output /dev/null --max-time 20 \
+              --retry 5 --retry-delay 45 --retry-all-errors "$1"; then
+              # Who refused: cf-mitigated means Cloudflare challenged this runner.
+              curl --silent --max-time 20 --output /dev/null --dump-header - "$1" \
+                | grep -iE '^(HTTP|server|cf-mitigated|cf-ray)' || true
+              return 1
+            fi
           }
           probe "$SITE/api/health"
           probe "$SITE/"

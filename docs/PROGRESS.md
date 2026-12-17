@@ -1534,3 +1534,18 @@ and astrology were repeated with 7 loads.
 - The untouched first-release FAQ pricing answer is replaced at boot
   (`updateLegacyFaq`); terms and privacy are pages in the client, not database rows
 - `AGENTS.md` now states the draft-and-publish rule and the three tiers
+
+## Batch 96 — Card reports answer the question and connect the cards (DONE, not yet released)
+
+- The free report opens with the cards to start from for the layout and the question,
+  says a reversal once, and writes a Lenormand pair as one phrase.
+- The detailed report has HOW THE CARDS CONNECT in place of a second card-by-card
+  list, and its first NEXT 7 DAYS action comes from the draw.
+- `services/cardConnections.js` holds the rules; `data/cardTones.js` and
+  `data/lenormandPhrases.js` the card data.
+- More everyday words are recognised in questions ("team lead role", "boyfriend", "loan").
+
+### Known limitations added by Batch 96
+- Card tones and Lenormand phrases were judged by hand from the deck meanings.
+- A card's meaning is still general: it is not yet written for love, work or money.
+- Questions in Chinese still count as general; chart reports are unchanged.

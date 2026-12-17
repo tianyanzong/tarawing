@@ -53,8 +53,8 @@ Question: "Where is this friendship going?"
 
 ## Reports
 
-- Simple report: THE BIG PICTURE (the central pattern, and major arcana, a repeated suit or reversals where there are any), then CARD BY CARD with each position and meaning, then a closing line.
-- Detailed report section: CARD-BY-CARD GUIDANCE
+- Simple report: THE BIG PICTURE (which cards to start from, and major arcana, a repeated suit or reversals where there are any), then CARD BY CARD with each position and meaning, then a closing line.
+- Detailed report section: HOW THE CARDS CONNECT (what the cards say about one another, without repeating their meanings); the first of the NEXT 7 DAYS actions comes from this draw.
 
 ## Developing
 

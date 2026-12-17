@@ -67,8 +67,10 @@ const RULES = {
       return suit ? [`${capital(suit)} speaks of ${SUIT_THEMES[suit]}.`] : [];
     },
     action: ([card]) => {
-      const first = trimmed(card).split(/[.,:;]/)[0];
-      return first ? `Notice where "${first}" shows up this week.` : null;
+      const suit = card.arcana === 'major' ? null : suitOf(card);
+      return suit
+        ? `Notice where ${SUIT_THEMES[suit]} comes up this week, with ${named(card)} in mind.`
+        : `Notice where the theme of ${named(card)} shows up this week.`;
     },
     key: (cards) => cards,
   },

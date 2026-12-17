@@ -27,7 +27,7 @@
 7. IMPORTANT BOUNDARY（重要边界）
 
 系统按提问里的关键词判断主题，依次匹配：身心状态、关系、事业、金钱、转变、抉择，
-都不匹配则为一般。主题决定实际建议和行动清单。关键词匹配只认英文。
+都不匹配则为一般。主题决定实际建议和行动清单。关键词匹配只认英文。抽牌类的第一个行动来自抽到的牌。
 
 ## 撰写 Deep Insights 报告
 
@@ -57,6 +57,7 @@
 |---|---|
 | 简版与详细报告文字 | `reportService.js` |
 | 按牌位的抽牌措辞 | `cardReport.js`，以及 `server/data/spreadText.js` |
+| 牌间联系和按牌给出的行动 | `cardConnections.js`、`server/data/cardTones.js`、`lenormandPhrases.js` |
 | AI 提示词与结果检查 | `deepInsightsPrompt.js` |
 | 调用服务商与回退顺序 | `aiReading.js` |
 | 起草、排队与发布 | `deepInsightsService.js` |

@@ -51,8 +51,8 @@ description: "在为 Tarawing 解读 Lenormand 双牌，或修改网站对它的
 
 ## 报告
 
-- 简版报告：先写整体图景 THE BIG PICTURE（核心格局，有大牌、重复花色或逆位时一并说明），再逐张列出牌位和牌义 CARD BY CARD，末尾一句总结。
-- 详细报告小节：CARD-BY-CARD GUIDANCE
+- 简版报告：先写整体图景 THE BIG PICTURE（指出先看哪几张牌，雷诺曼对牌还写出两张合成的短语，有大牌、重复花色或逆位时一并说明），再逐张列出牌位和牌义 CARD BY CARD，末尾一句总结。
+- 详细报告小节：HOW THE CARDS CONNECT（牌与牌之间的关系，不重复逐张牌义）；NEXT 7 DAYS 的第一个行动来自本次抽到的牌。
 
 ## 开发
 

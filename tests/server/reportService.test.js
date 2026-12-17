@@ -220,7 +220,7 @@ const LAYOUT_TEXT = {
     closing: 'Hold the pair as one phrase and check it against what you already know.',
   },
   holy_triangle: {
-    central: `The arc runs from A through B toward C. It begins with "Meaning A" and leads toward "Meaning C." B marks where you are now. The reading is therefore less about a fixed outcome than about how deliberately you handle that shift in ${FOCUS}.`,
+    central: `The arc runs from A through B toward C. B marks where you are now. The reading is therefore less about a fixed outcome than about how deliberately you handle that shift in ${FOCUS}.`,
     closing: 'Together, these cards move from A through B toward C — that arc is worth sitting with, and the present card is where you can act.',
   },
   gypsy_cross: {
@@ -435,4 +435,20 @@ test('a long question full of symbols is quoted as written', () => {
   const reading = { ...dealt('hexagram'), question };
   assert.ok(generateDetailedReport(reading).includes(`You asked: "${question}"`));
   assert.ok(generateSimpleReport(reading).includes(question));
+});
+
+test('a card meaning is not said over and over', () => {
+  const times = (text, needle) => text.split(needle).length - 1;
+  for (const reading of everyReading()) {
+    const simple = generateSimpleReport(reading);
+    const detailed = generateDetailedReport(reading);
+    for (const { card } of reading.result_basic.cards) {
+      const meaning = card.meaning.replace(/\.$/, '');
+      // Once under its card, and once more when the report starts from it.
+      assert.ok(times(simple, meaning) <= 2, `${reading.type} / ${card.name}\n${simple}`);
+      // Only a single card is read through its own words again.
+      const allowed = reading.result_basic.cards.length === 1 ? 1 : 0;
+      assert.equal(times(detailed, meaning), allowed, `${reading.type} / ${card.name}\n${detailed}`);
+    }
+  }
 });

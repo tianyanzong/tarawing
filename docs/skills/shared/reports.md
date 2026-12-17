@@ -28,7 +28,7 @@ support contacts instead: nothing is drawn or stored.
 
 The question picks a focus by English keyword, checked in this order: wellbeing,
 relationships, career, money, transition, decision, otherwise general. The focus sets the
-practical guidance and actions.
+practical guidance and actions. For a card draw the first action comes from the cards drawn.
 
 ## Writing a Deep Insights report
 
@@ -57,6 +57,7 @@ practical guidance and actions.
 |---|---|
 | Simple and detailed text | `reportService.js` |
 | Card wording by position | `cardReport.js`, with `server/data/spreadText.js` |
+| How cards connect, and the card action | `cardConnections.js`, with `server/data/cardTones.js` and `lenormandPhrases.js` |
 | AI prompt and reply checks | `deepInsightsPrompt.js` |
 | Provider calls and fallback order | `aiReading.js` |
 | Drafting, queueing and publishing | `deepInsightsService.js` |

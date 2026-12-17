@@ -32,7 +32,8 @@ test('a single tarot card: its arcana or suit, and one thing to notice', () => {
   assert.match(text('tarot', major), /Strength \(reversed\) is major arcana: a larger theme\./);
   const minor = deal('tarot', ['Two of Cups', { arcana: 'minor', suit: 'cups' }]);
   assert.match(text('tarot', minor), /Cups speaks of feeling\./);
-  assert.equal(cardAction('tarot', minor), 'Notice where "Two of Cups speaks" shows up this week.');
+  assert.equal(cardAction('tarot', minor), 'Notice where feeling comes up this week, with Two of Cups in mind.');
+  assert.equal(cardAction('tarot', major), 'Notice where the theme of Strength (reversed) shows up this week.');
 });
 
 test('a single playing card: the suit gives the area and the rank the pace', () => {

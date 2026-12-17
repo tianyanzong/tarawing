@@ -18,7 +18,7 @@ const LAYOUT_TEXT = {
     closing: () => 'Hold the pair as one phrase and check it against what you already know.',
   },
   holy_triangle: {
-    central: (at, focus) => `The arc runs from ${named(at('Past'))} through ${named(at('Present'))} toward ${named(at('Future'))}. It begins with "${quoted(at('Past'))}" and leads toward "${quoted(at('Future'))}." ${named(at('Present'))} marks where you are now. The reading is therefore less about a fixed outcome than about how deliberately you handle that shift in ${focus}.`,
+    central: (at, focus) => `The arc runs from ${named(at('Past'))} through ${named(at('Present'))} toward ${named(at('Future'))}. ${named(at('Present'))} marks where you are now. The reading is therefore less about a fixed outcome than about how deliberately you handle that shift in ${focus}.`,
     closing: (at) => `Together, these cards move from ${named(at('Past'))} through ${named(at('Present'))} toward ${named(at('Future'))} — that arc is worth sitting with, and the present card is where you can act.`,
   },
   gypsy_cross: {
@@ -119,10 +119,13 @@ function themeLines(cards) {
 function cardSummaryLines(type, cards, { asked, focus } = {}) {
   const text = readingText(type, cards);
   const begin = keyLine(type, cards, { asked, focus });
+  // The layout's central pattern stands in only when there is no card to start
+  // from; a Lenormand pair is also written out as its phrase.
+  let opening = [text.central(cards, 'this situation', asked)];
+  if (begin) opening = type === 'lenormand_pair' ? [begin, opening[0]] : [begin];
   return [
     'THE BIG PICTURE',
-    ...(begin ? [begin] : []),
-    text.central(cards, 'this situation', asked),
+    ...opening,
     ...themeLines(cards),
     '',
     'CARD BY CARD',

@@ -1,5 +1,8 @@
+import type { Metadata } from 'next';
 // Change this when the policy changes; it is not the date the page was built.
 const LAST_UPDATED = 'December 7, 2026';
+
+export const metadata: Metadata = { title: 'Privacy', description: 'What Tarawing keeps about you, and why.' };
 
 export default function PrivacyPage() {
   return (

@@ -1,5 +1,8 @@
+import type { Metadata } from 'next';
 // Change this when the terms change; it is not the date the page was built.
 const LAST_UPDATED = 'December 6, 2026';
+
+export const metadata: Metadata = { title: 'Terms', description: 'The terms of using Tarawing.' };
 
 export default function TermsPage() {
   return (

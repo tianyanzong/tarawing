@@ -26,6 +26,20 @@ async function request<T>(path: string, opts: RequestInit = {}, useAdmin = false
   return body.data as T;
 }
 
+/**
+ * For pages built on the server, which reach the API directly and signed out.
+ * Null when it cannot answer, so a page never fails for want of a title.
+ */
+export async function serverGet<T>(path: string): Promise<T | null> {
+  const base = process.env.API_PROXY_TARGET || 'http://localhost:3301';
+  try {
+    const res = await fetch(`${base}${path}`, { cache: 'no-store', signal: AbortSignal.timeout(3000) });
+    return res.ok ? ((await res.json()).data as T) : null;
+  } catch {
+    return null;
+  }
+}
+
 export const api = {
   get: <T>(path: string, admin = false) => request<T>(path, { method: 'GET' }, admin),
   post: <T>(path: string, body?: unknown, admin = false) => request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }, admin),

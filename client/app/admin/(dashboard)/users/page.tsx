@@ -103,6 +103,7 @@ export default function AdminUsersPage() {
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') load(); }}
           placeholder="Search name or email"
+          aria-label="Search name or email"
           style={{ background: 'var(--ink-panel)', border: '1px solid var(--hairline)', color: 'var(--parchment)', padding: '9px 12px', borderRadius: 3, flex: 1 }}
         />
         <button className="btn btn-ghost" onClick={() => load()} disabled={loading}>Search</button>
@@ -116,7 +117,7 @@ export default function AdminUsersPage() {
               <td>{u.name}</td>
               <td>{u.email}</td>
               <td>
-                <select value={u.role} onChange={(e) => setRole(u.id, e.target.value)} style={{ background: 'var(--ink-panel)', color: 'var(--parchment)', border: '1px solid var(--hairline)', borderRadius: 3, padding: '4px 6px' }}>
+                <select aria-label={`Role for ${u.email}`} value={u.role} onChange={(e) => setRole(u.id, e.target.value)} style={{ background: 'var(--ink-panel)', color: 'var(--parchment)', border: '1px solid var(--hairline)', borderRadius: 3, padding: '4px 6px' }}>
                   <option value="normal">normal</option>
                   <option value="banned_temp">banned_temp</option>
                   <option value="banned_perm">banned_perm</option>

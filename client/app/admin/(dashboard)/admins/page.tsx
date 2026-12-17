@@ -73,11 +73,11 @@ export default function AdminAccountsPage() {
       </div>
       <form onSubmit={create} className="panel">
         <h2 style={{ fontSize: 18, marginBottom: 16 }}>New admin</h2>
-        <div className="form-field"><label>Username</label><input required value={username} onChange={(e) => setUsername(e.target.value)} /></div>
-        <div className="form-field"><label>Password (min. 12 characters)</label><input type="password" required minLength={12} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+        <div className="form-field"><label htmlFor="admin-username">Username</label><input id="admin-username" required value={username} onChange={(e) => setUsername(e.target.value)} /></div>
+        <div className="form-field"><label htmlFor="admin-password">Password (min. 12 characters)</label><input id="admin-password" type="password" required minLength={12} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
         <div className="form-field">
-          <label>Role</label>
-          <select value={role} onChange={(e) => setRole(e.target.value as 'admin' | 'super')}>
+          <label htmlFor="admin-role">Role</label>
+          <select id="admin-role" value={role} onChange={(e) => setRole(e.target.value as 'admin' | 'super')}>
             <option value="admin">admin</option>
             <option value="super">super</option>
           </select>

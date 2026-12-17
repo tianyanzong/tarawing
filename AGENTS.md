@@ -90,6 +90,9 @@ screenshots included.
   `features/report/useReportFlow.ts`). Some account and admin pages still fetch
   inline; keep those readable.
 
+- **A new public page needs a title** (a `metadata` export in the page or its
+  `layout.tsx`) **and a line in `app/sitemap.ts`.** Server-side requests go
+  through `serverGet` in `lib/api.ts`.
 - **Every page must fit a 375px screen.** The public nav and the admin menu
   fold behind a button. Put two columns in `.split`, not an inline grid. An
   admin table scrolls inside the page by default; one that is acted on from a

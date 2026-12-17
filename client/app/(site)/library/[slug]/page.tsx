@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
+import Notice from '@/features/site/Notice';
 import type { Article } from '@/lib/types';
 
 export default function ArticleDetailPage() {
@@ -13,7 +14,7 @@ export default function ArticleDetailPage() {
     api.get<Article>(`/api/library/${slug}`).then(setArticle).catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load this article.'));
   }, [slug]);
 
-  if (error) return <div className="container container--narrow" style={{ paddingTop: 60 }}><p className="form-error">{error}</p></div>;
+  if (error) return <Notice title="We could not show this" message={error} />;
   if (!article) return <div className="container container--narrow" style={{ paddingTop: 60 }}><p className="form-note">Loading…</p></div>;
 
   return (

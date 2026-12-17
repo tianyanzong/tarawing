@@ -1247,6 +1247,18 @@ and astrology were repeated with 7 loads.
   last recorded; nothing can be sold there until they are set
 - JWT_SECRET and admin passwords are to be reviewed before opening to users
 
+## Batch 93 — Site basics (DONE, not yet released)
+- [x] A missing address and a page that crashes have pages of their own, with a
+      way on.
+- [x] `sitemap.xml` and `robots.txt`; each public page has its own title.
+- [x] Form fields on registration and the admin screens are labelled.
+- [x] The four main points of a chart share one row on a wide screen.
+
+### Known limitations added by Batch 93
+- The sitemap names https://tarawing.com on every server unless `SITE_URL` is
+  set
+- The home page and tool pages have no social preview image
+
 ## Batch 92 — Accounts and audit trail (DONE, not yet released)
 - [x] A suspended account draws as an anonymous visitor.
 - [x] Changing the password or email ends the links mailed before it.

@@ -47,16 +47,16 @@ export default function RegisterPage() {
         <h1 style={{ fontSize: 30, marginBottom: 24 }}>Create your account</h1>
         <form onSubmit={submit}>
           <div className="form-field">
-            <label>Name</label>
-            <input required value={name} onChange={(e) => setName(e.target.value)} />
+            <label htmlFor="register-name">Name</label>
+            <input id="register-name" required value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="form-field">
-            <label>Email</label>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <label htmlFor="register-email">Email</label>
+            <input id="register-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div className="form-field">
-            <label>Password (min. 8 characters)</label>
-            <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+            <label htmlFor="register-password">Password (min. 8 characters)</label>
+            <input id="register-password" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           {error && <p className="form-error">{error}</p>}
           {createdMessage && <p className="form-success">{createdMessage}</p>}

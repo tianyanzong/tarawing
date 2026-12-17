@@ -1,11 +1,8 @@
-'use client';
+import type { Metadata } from 'next';
+import DashboardGuard from '@/features/account/DashboardGuard';
 
-import { AdminAuthProvider, UserWorkspaceGuard } from '@/lib/auth';
+export const metadata: Metadata = { title: 'Your dashboard' };
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <AdminAuthProvider>
-      <UserWorkspaceGuard>{children}</UserWorkspaceGuard>
-    </AdminAuthProvider>
-  );
+  return <DashboardGuard>{children}</DashboardGuard>;
 }

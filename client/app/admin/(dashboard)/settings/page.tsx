@@ -224,9 +224,9 @@ export default function AdminSettingsPage() {
       {tab === 'general' && (
         <div className="panel settings-panel">
           <h2 style={{ fontSize: 18, marginBottom: 16 }}>General</h2>
-          <div className="form-field"><label>Site name</label><input value={settings.siteName} onChange={(e) => setSettings({ ...settings, siteName: e.target.value })} /></div>
-          <div className="form-field"><label>Tagline</label><input value={settings.tagline} onChange={(e) => setSettings({ ...settings, tagline: e.target.value })} /></div>
-          <div className="form-field"><label>Support email</label><input value={settings.supportEmail} onChange={(e) => setSettings({ ...settings, supportEmail: e.target.value })} /></div>
+          <div className="form-field"><label htmlFor="site-site-name">Site name</label><input id="site-site-name" value={settings.siteName} onChange={(e) => setSettings({ ...settings, siteName: e.target.value })} /></div>
+          <div className="form-field"><label htmlFor="site-tagline">Tagline</label><input id="site-tagline" value={settings.tagline} onChange={(e) => setSettings({ ...settings, tagline: e.target.value })} /></div>
+          <div className="form-field"><label htmlFor="site-support-email">Support email</label><input id="site-support-email" value={settings.supportEmail} onChange={(e) => setSettings({ ...settings, supportEmail: e.target.value })} /></div>
           <div className="form-field">
             <label htmlFor="admin-notify-email">Notify this address of payments and drafts (needs SMTP)</label>
             <input id="admin-notify-email" type="email" value={settings.adminNotifyEmail ?? ''} onChange={(e) => setSettings({ ...settings, adminNotifyEmail: e.target.value.trim() })} />
@@ -234,7 +234,7 @@ export default function AdminSettingsPage() {
           <div className="form-field">
             <label><input type="checkbox" checked={settings.donationEnabled} onChange={(e) => setSettings({ ...settings, donationEnabled: e.target.checked })} style={{ marginRight: 8 }} />Ask for a donation beside the free detailed report (donations use the payment QR codes)</label>
           </div>
-          <div className="form-field"><label>Donation message</label><textarea rows={3} value={settings.donationMessage} onChange={(e) => setSettings({ ...settings, donationMessage: e.target.value })} /></div>
+          <div className="form-field"><label htmlFor="site-donation-message">Donation message</label><textarea id="site-donation-message" rows={3} value={settings.donationMessage} onChange={(e) => setSettings({ ...settings, donationMessage: e.target.value })} /></div>
         </div>
       )}
 

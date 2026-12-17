@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
+import Notice from '@/features/site/Notice';
 import type { ReadingView } from '@/lib/types';
 import ReadingResult from '@/features/readings/ReadingResult';
 import SharePanel from '@/features/share/SharePanel';
@@ -22,7 +23,7 @@ export default function ReadingDetailPage() {
     api.get<ReadingView>(`/api/readings/${id}`).then(setView).catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load this reading.'));
   }, [id]);
 
-  if (error) return <div className="container container--narrow" style={{ paddingTop: 60 }}><p className="form-error">{error}</p></div>;
+  if (error) return <Notice title="We could not show this" message={error} />;
   if (!view) return <div className="container container--narrow" style={{ paddingTop: 60 }}><p className="form-note">Loading…</p></div>;
 
   return (

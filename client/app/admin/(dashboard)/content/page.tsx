@@ -58,10 +58,10 @@ export default function AdminContentPage() {
             </tbody>
           </table>
           <form onSubmit={saveArticle} className="panel">
-            <div className="form-field"><label>Title</label><input required value={articleForm.title} onChange={(e) => setArticleForm({ ...articleForm, title: e.target.value })} /></div>
-            <div className="form-field"><label>Slug</label><input required value={articleForm.slug} onChange={(e) => setArticleForm({ ...articleForm, slug: e.target.value })} /></div>
-            <div className="form-field"><label>Category</label><input required value={articleForm.category} onChange={(e) => setArticleForm({ ...articleForm, category: e.target.value })} /></div>
-            <div className="form-field"><label>Body</label><textarea required rows={5} value={articleForm.body} onChange={(e) => setArticleForm({ ...articleForm, body: e.target.value })} /></div>
+            <div className="form-field"><label htmlFor="article-title">Title</label><input id="article-title" required value={articleForm.title} onChange={(e) => setArticleForm({ ...articleForm, title: e.target.value })} /></div>
+            <div className="form-field"><label htmlFor="article-slug">Slug</label><input id="article-slug" required value={articleForm.slug} onChange={(e) => setArticleForm({ ...articleForm, slug: e.target.value })} /></div>
+            <div className="form-field"><label htmlFor="article-category">Category</label><input id="article-category" required value={articleForm.category} onChange={(e) => setArticleForm({ ...articleForm, category: e.target.value })} /></div>
+            <div className="form-field"><label htmlFor="article-body">Body</label><textarea id="article-body" required rows={5} value={articleForm.body} onChange={(e) => setArticleForm({ ...articleForm, body: e.target.value })} /></div>
             <button className="btn btn-primary" type="submit">Publish article</button>
           </form>
         </div>
@@ -78,10 +78,10 @@ export default function AdminContentPage() {
             </tbody>
           </table>
           <form onSubmit={saveFaq} className="panel">
-            <div className="form-field"><label>Question</label><input required value={faqForm.question} onChange={(e) => setFaqForm({ ...faqForm, question: e.target.value })} /></div>
-            <div className="form-field"><label>Answer</label><textarea required rows={4} value={faqForm.answer} onChange={(e) => setFaqForm({ ...faqForm, answer: e.target.value })} /></div>
-            <div className="form-field"><label>Category</label><input value={faqForm.category} onChange={(e) => setFaqForm({ ...faqForm, category: e.target.value })} /></div>
-            <div className="form-field"><label>Sort order</label><input type="number" value={faqForm.sortOrder} onChange={(e) => setFaqForm({ ...faqForm, sortOrder: Number(e.target.value) })} /></div>
+            <div className="form-field"><label htmlFor="faq-question">Question</label><input id="faq-question" required value={faqForm.question} onChange={(e) => setFaqForm({ ...faqForm, question: e.target.value })} /></div>
+            <div className="form-field"><label htmlFor="faq-answer">Answer</label><textarea id="faq-answer" required rows={4} value={faqForm.answer} onChange={(e) => setFaqForm({ ...faqForm, answer: e.target.value })} /></div>
+            <div className="form-field"><label htmlFor="faq-category">Category</label><input id="faq-category" value={faqForm.category} onChange={(e) => setFaqForm({ ...faqForm, category: e.target.value })} /></div>
+            <div className="form-field"><label htmlFor="faq-sort-order">Sort order</label><input id="faq-sort-order" type="number" value={faqForm.sortOrder} onChange={(e) => setFaqForm({ ...faqForm, sortOrder: Number(e.target.value) })} /></div>
             <button className="btn btn-primary" type="submit">Add FAQ item</button>
           </form>
         </div>

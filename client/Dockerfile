@@ -17,6 +17,9 @@ RUN npm run build
 FROM node:24-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+# Page titles and the sitemap ask the API while the site runs.
+ARG API_PROXY_TARGET=http://server:3301
+ENV API_PROXY_TARGET=$API_PROXY_TARGET
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force

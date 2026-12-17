@@ -3,6 +3,7 @@
 'use strict';
 const { POSITION_ROLES } = require('../data/spreadText');
 const { SPREADS } = require('../data/spreads');
+const { TAROT_TOPICS } = require('../data/tarotTopics');
 const { SUIT_THEMES, cardAction, connectionLines, keyLine, pairPhrase } = require('./cardConnections');
 
 const quoted = (card) => String(card.meaning || '').replace(/[.\s]+$/, '');
@@ -115,8 +116,18 @@ function themeLines(cards) {
   return lines;
 }
 
+/** For a question about love, work or money, a card speaks to that topic. */
+function onTopic(cards, focus) {
+  return cards.map((entry) => {
+    const { name, reversed } = entry.card;
+    const sentence = Object.hasOwn(TAROT_TOPICS, name) && TAROT_TOPICS[name][focus]?.[reversed ? 1 : 0];
+    return sentence ? { ...entry, card: { ...entry.card, meaning: sentence } } : entry;
+  });
+}
+
 /** The free report: where to begin, the cards together, then each in its position. */
-function cardSummaryLines(type, cards, { asked, focus } = {}) {
+function cardSummaryLines(type, dealt, { asked, focus } = {}) {
+  const cards = onTopic(dealt, focus);
   const text = readingText(type, cards);
   const begin = keyLine(type, cards, { asked, focus });
   // The layout's central pattern stands in only when there is no card to start
@@ -139,7 +150,8 @@ function cardSummaryLines(type, cards, { asked, focus } = {}) {
  * The connections section, central pattern and first action of a detailed
  * report. It names the cards but leaves their meanings to the free report.
  */
-function cardAnalysis(type, cards, focusLabel, { asked, focus } = {}) {
+function cardAnalysis(type, dealt, focusLabel, { asked, focus } = {}) {
+  const cards = onTopic(dealt, focus);
   const lines = cards.length
     ? [`Dealt: ${cards.map(({ position, card }) => `${position} — ${named(card)}`).join('; ')}.`]
     : [];

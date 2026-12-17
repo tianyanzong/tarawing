@@ -37,7 +37,7 @@ router.post('/api/admin/readings/:id/deep-insights/save-draft', canWriteReports,
 
 // Publishing: the customer sees this text.
 router.post('/api/admin/readings/:id/deep-insights/save-manual', canWriteReports, validate(S.saveAiText), ah(async (req, res) => {
-  await deepInsights.publishReport(req.params.id, req.body.text);
+  await deepInsights.publishReport(req.params.id, req.body.text, req.admin);
   res.json({ data: { ok: true } });
 }));
 

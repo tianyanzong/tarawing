@@ -45,7 +45,7 @@ router.get('/api/admin/admins', requireSuper, ah(async (_req, res) => {
 }));
 
 router.post('/api/admin/admins', requireSuper, validate(S.adminCreate), ah(async (req, res) => {
-  res.status(201).json({ data: await adminAccounts.createAdmin(req.body) });
+  res.status(201).json({ data: await adminAccounts.createAdmin(req.body, req.admin) });
 }));
 
 router.delete('/api/admin/admins/:id', requireSuper, ah(async (req, res) => {

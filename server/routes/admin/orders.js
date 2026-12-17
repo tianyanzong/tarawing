@@ -19,12 +19,12 @@ router.get('/api/admin/orders', requirePerm('orders'), ah(async (req, res) => {
 }));
 
 router.delete('/api/admin/orders/:id', requirePerm('orders'), ah(async (req, res) => {
-  await payments.deleteOrder(req.params.id);
+  await payments.deleteOrder(req.params.id, req.admin);
   res.json({ data: { deleted: true } });
 }));
 
 router.post('/api/admin/orders/:id/restore', requirePerm('orders'), ah(async (req, res) => {
-  await payments.restoreOrder(req.params.id);
+  await payments.restoreOrder(req.params.id, req.admin);
   res.json({ data: { restored: true } });
 }));
 

@@ -8,6 +8,7 @@ const readingsRepo = require('../repositories/readings');
 const { listAdminOrders } = require('../repositories/lists');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
+const { recordAuditEvent } = require('./auditService');
 const { finishDeepInsightsPayment } = require('./deepInsightsService');
 const { parseProductCode } = require('./paymentService');
 const { emailCustomer, inBackground } = require('./paymentNoticeService');
@@ -19,14 +20,16 @@ const { detailedReportBundleFor } = require('./reportService');
 
 const listOrdersForAdmin = (filters) => listAdminOrders(db, filters);
 
-async function deleteOrder(orderId) {
+async function deleteOrder(orderId, admin) {
   const { rowCount } = await ordersRepo.softDelete(db, orderId, now());
   if (!rowCount) throw new HttpError(404, 'Order not found.');
+  await recordAuditEvent(db, { eventType: 'order.remove', message: 'Removed an order from the list.', admin, target: orderId });
 }
 
-async function restoreOrder(orderId) {
+async function restoreOrder(orderId, admin) {
   const { rowCount } = await ordersRepo.restore(db, orderId, now());
   if (!rowCount) throw new HttpError(404, 'Order not found.');
+  await recordAuditEvent(db, { eventType: 'order.restore', message: 'Restored a removed order.', admin, target: orderId });
 }
 
 async function findActiveOrder(orderId) {

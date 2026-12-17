@@ -92,8 +92,8 @@ export default function AccountSettings() {
           <input type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
         </div>
         <div className="form-field">
-          <label>New password (min. 6 characters)</label>
-          <input type="password" required minLength={6} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+          <label>New password (min. 8 characters)</label>
+          <input type="password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
         </div>
         {passwordError && <p className="form-error">{passwordError}</p>}
         {passwordSaved && <p className="form-success">Password updated.</p>}

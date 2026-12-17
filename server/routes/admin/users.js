@@ -14,12 +14,12 @@ router.get('/api/admin/users', requirePerm('users'), ah(async (req, res) => {
 }));
 
 router.post('/api/admin/users/:id/role', requirePerm('users'), validate(S.userRole), ah(async (req, res) => {
-  await users.setUserRole(req.params.id, req.body.role);
+  await users.setUserRole(req.params.id, req.body.role, req.admin);
   res.json({ data: { ok: true } });
 }));
 
 router.delete('/api/admin/users/:id', requirePerm('users'), ah(async (req, res) => {
-  await users.deleteUser(req.params.id);
+  await users.deleteUser(req.params.id, req.admin);
   res.json({ data: { deleted: true } });
 }));
 

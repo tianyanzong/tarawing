@@ -27,6 +27,7 @@ function signUserToken(user) {
 }
 /** False once the password has changed. Tokens without a version count as 0. */
 const isCurrent = (claims, user) => (claims.ver || 0) === (user.token_version || 0);
+const isSuspended = (user) => ['banned_temp', 'banned_perm'].includes(user.role);
 /** `twoFactor` marks a sign-in that also proved a one-time code. */
 function signAdminToken(admin, { twoFactor = false } = {}) {
   return jwt.sign({
@@ -80,7 +81,7 @@ const requireActive = ah(async (req, res, next) => {
   const user = await readUser(req, res);
   if (!user) return;
   req.user = user;
-  if (['banned_temp', 'banned_perm'].includes(user.role)) {
+  if (isSuspended(user)) {
     res.status(403).json({ error: 'This account has been suspended.' });
     return;
   }
@@ -88,12 +89,13 @@ const requireActive = ah(async (req, res, next) => {
   next();
 });
 
-// No usable token is fine here: the visitor carries on anonymously.
+// No usable token is fine here: the visitor carries on anonymously, and so
+// does a suspended account.
 const optAuth = ah(async (req, _res, next) => {
   const claims = readClaims(bearerToken(req), 'user');
   if (claims) {
-    const user = await db.one('SELECT id, token_version FROM users WHERE id=$1', [claims.id]);
-    if (user && isCurrent(claims, user)) req.uid = claims.id;
+    const user = await db.one('SELECT id, token_version, role FROM users WHERE id=$1', [claims.id]);
+    if (user && isCurrent(claims, user) && !isSuspended(user)) req.uid = claims.id;
   }
   next();
 });

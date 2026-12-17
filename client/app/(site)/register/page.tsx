@@ -55,8 +55,8 @@ export default function RegisterPage() {
             <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div className="form-field">
-            <label>Password (min. 6 characters)</label>
-            <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+            <label>Password (min. 8 characters)</label>
+            <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           {error && <p className="form-error">{error}</p>}
           {createdMessage && <p className="form-success">{createdMessage}</p>}

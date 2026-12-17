@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const { db, id, now } = require('../db');
 const adminsRepo = require('../repositories/admins');
 const twoFactor = require('./adminTwoFactorService');
+const { recordAuditEvent } = require('./auditService');
 const { parsePerms, signAdminToken } = require('../middlewares/auth');
 const { HttpError } = require('../utils/http');
 
@@ -42,13 +43,17 @@ async function listAdmins() {
   return rows.map((row) => ({ ...row, permissions: parsePerms(row.permissions) }));
 }
 
-async function createAdmin({ username, password, role, permissions }) {
+async function createAdmin({ username, password, role, permissions }, actingAdmin) {
   if (await adminsRepo.findIdByUsername(db, username)) {
     throw new HttpError(409, 'That username is already taken.');
   }
   const passwordHash = await bcrypt.hash(password, 10);
   const adminId = id('adm');
   await adminsRepo.insertAdmin(db, { id: adminId, username, passwordHash, role, permissions, at: now() });
+  await recordAuditEvent(db, {
+    eventType: 'admin.create', message: `Added the admin ${username}.`, admin: actingAdmin, target: adminId,
+    metadata: { role, permissions },
+  });
   return { id: adminId, username, role, permissions };
 }
 
@@ -56,6 +61,9 @@ async function deleteAdmin(adminId, actingAdmin) {
   if (adminId === actingAdmin.id) throw new HttpError(400, 'You cannot delete your own account.');
   const { rowCount } = await adminsRepo.deleteById(db, adminId);
   if (!rowCount) throw new HttpError(404, 'Admin not found.');
+  await recordAuditEvent(db, {
+    eventType: 'admin.delete', message: 'Removed an admin.', admin: actingAdmin, target: adminId,
+  });
 }
 
 module.exports = { changePassword, createAdmin, deleteAdmin, listAdmins, login };

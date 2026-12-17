@@ -10,6 +10,8 @@ const readings = require('../services/readingService');
 const { ah, readPage } = require('../utils/http');
 
 const router = Router();
+// A PDF is rendered on the request itself and holds up everything else meanwhile.
+const exportLimit = limitByAddress('export', 20, 10 * 60 * 1000);
 // Drawing needs no sign-in and stores a row, so each address has a limit.
 const drawLimit = limitByAddress('draw', 30, 10 * 60 * 1000);
 
@@ -39,7 +41,7 @@ router.post('/api/readings/:id/detail', requireActive, ah(async (req, res) => {
 }));
 
 // Paid reports can be exported independently of their text rendering.
-router.get('/api/readings/:id/export-pdf', requireActive, validate(S.exportPdfQuery, 'query'), ah(async (req, res) => {
+router.get('/api/readings/:id/export-pdf', requireActive, exportLimit, validate(S.exportPdfQuery, 'query'), ah(async (req, res) => {
   const pdf = await readings.preparePdfExport(req.params.id, req.user.id, req.query.tier);
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="${pdf.filename}"`);

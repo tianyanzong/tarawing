@@ -116,9 +116,12 @@ async function saveDraft(readingId, text) {
 }
 
 /** Shows `text` to the customer. Only the first publication announces it. */
-async function publishReport(readingId, text) {
+async function publishReport(readingId, text, admin) {
   const reading = await paidReading(readingId, 'A verified Deep Insights payment is required before saving the report.');
   await readingsRepo.saveDeepInsights(db, reading.id, text, now());
+  await recordAuditEvent(db, {
+    eventType: 'report.publish', message: 'Published a Deep Insights report.', admin, target: reading.id,
+  });
   if (!reading.deep_insights_report) {
     await notifyReportReady(db, reading.id, reading.user_id, 'deep_insights');
   }

@@ -12,18 +12,22 @@ const { getSiteSettings } = require('./settingsService');
 
 const listUsers = (filters) => listAdminUsers(db, filters);
 
-async function setUserRole(userId, role) {
+async function setUserRole(userId, role, admin) {
   const { rowCount } = await usersRepo.setRole(db, userId, role, now());
   if (!rowCount) throw new HttpError(404, 'User not found.');
+  await recordAuditEvent(db, {
+    eventType: 'user.role', message: `Set an account to ${role}.`, admin, target: userId, metadata: { role },
+  });
 }
 
 /** Deleting a user deletes their orders too, so payment records stop it. */
-async function deleteUser(userId) {
+async function deleteUser(userId, admin) {
   if ((await ordersRepo.countFinancial(db, userId)).c > 0) {
     throw new HttpError(409, 'This account has payment records and cannot be deleted. Ban it instead.');
   }
   const { rowCount } = await usersRepo.deleteById(db, userId);
   if (!rowCount) throw new HttpError(404, 'User not found.');
+  await recordAuditEvent(db, { eventType: 'user.delete', message: 'Deleted an account.', admin, target: userId });
 }
 
 async function recordContactFailure(error, admin, userId) {

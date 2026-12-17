@@ -2,20 +2,25 @@
 const { db, id, now } = require('../db');
 const contentRepo = require('../repositories/content');
 const { HttpError } = require('../utils/http');
+const { recordAuditEvent } = require('./auditService');
+
+const audit = (eventType, message, admin, target) => recordAuditEvent(db, { eventType, message, admin, target });
 
 const listPublishedArticles = () => contentRepo.listPublishedArticles(db);
 const listPublishedFaq = () => contentRepo.listPublishedFaq(db);
 const listArticles = () => contentRepo.listArticles(db);
 const listFaq = () => contentRepo.listFaq(db);
 
-async function deleteArticle(articleId) {
+async function deleteArticle(articleId, admin) {
   const { rowCount } = await contentRepo.deleteArticle(db, articleId);
   if (!rowCount) throw new HttpError(404, 'Article not found.');
+  await audit('content.article.delete', 'Deleted an article.', admin, articleId);
 }
 
-async function deleteFaq(faqId) {
+async function deleteFaq(faqId, admin) {
   const { rowCount } = await contentRepo.deleteFaq(db, faqId);
   if (!rowCount) throw new HttpError(404, 'Question not found.');
+  await audit('content.faq.delete', 'Deleted an FAQ entry.', admin, faqId);
 }
 
 async function getPublishedArticle(slug) {
@@ -25,20 +30,23 @@ async function getPublishedArticle(slug) {
 }
 
 /** Updates when an id is supplied, otherwise creates. */
-async function saveArticle(article) {
+async function saveArticle(article, admin) {
   if (article.id) {
     const { rowCount } = await contentRepo.updateArticle(db, { ...article, at: now() });
     if (!rowCount) throw new HttpError(404, 'Article not found.');
+    await audit('content.article.save', 'Changed an article.', admin, article.id);
     return { id: article.id, created: false };
   }
   const articleId = id('art');
   await contentRepo.insertArticle(db, { ...article, id: articleId, at: now() });
+  await audit('content.article.save', 'Added an article.', admin, articleId);
   return { id: articleId, created: true };
 }
 
-async function createFaq(entry) {
+async function createFaq(entry, admin) {
   const faqId = id('faq');
   await contentRepo.insertFaq(db, { ...entry, id: faqId, at: now() });
+  await audit('content.faq.create', 'Added an FAQ entry.', admin, faqId);
   return faqId;
 }
 

@@ -7,7 +7,7 @@ const { HttpError } = require('../utils/http');
 const {
   queueAuthEmail, reportVerificationFailure, sendUserVerificationEmail,
 } = require('./accountMailService');
-const { consumeAuthToken, createAuthToken } = require('./authTokenService');
+const { consumeAuthToken, createAuthToken, invalidateAuthTokens } = require('./authTokenService');
 const { selectEmailTemplate, sendPasswordResetEmail } = require('./mailService');
 const { getSiteSettings } = require('./settingsService');
 
@@ -75,6 +75,9 @@ async function updateProfile(user, { name, email, currentPassword }) {
   await usersRepo.updateProfile(db, user.id, { name: name || null, email: nextEmail, at: now() });
   const updated = await usersRepo.findProfileById(db, user.id);
   if (emailChanged) {
+    // Links mailed to the old address must not act on the new one.
+    await invalidateAuthTokens(db, user.id, 'password_reset');
+    await invalidateAuthTokens(db, user.id, 'email_verification');
     try {
       await sendUserVerificationEmail(updated, await getSiteSettings());
     } catch (err) {
@@ -92,6 +95,7 @@ async function changePassword(user, { currentPassword, newPassword }) {
     throw new HttpError(401, 'Current password is incorrect.');
   }
   const updated = await usersRepo.updatePassword(db, user.id, await bcrypt.hash(newPassword, 10), now());
+  await invalidateAuthTokens(db, user.id, 'password_reset');
   // The session making the change carries on with a token for the new password.
   return { token: signUserToken(updated) };
 }

@@ -1247,6 +1247,21 @@ and astrology were repeated with 7 loads.
   last recorded; nothing can be sold there until they are set
 - JWT_SECRET and admin passwords are to be reviewed before opening to users
 
+## Batch 92 — Accounts and audit trail (DONE, not yet released)
+- [x] A suspended account draws as an anonymous visitor.
+- [x] Changing the password or email ends the links mailed before it.
+- [x] New customer passwords need 8 characters and may not be a common one;
+      existing passwords keep working.
+- [x] Admin changes to admins, accounts, orders, content and published reports
+      are written to the audit log.
+- [x] The `semver` advisory is cleared, and PDF export is limited to 20 per
+      address in 10 minutes.
+
+### Known limitations added by Batch 92
+- A Chinese PDF still blocks the server while it renders
+- Admin notes and unpublished drafts are not audited
+- The common-password list is short
+
 ## Batch 91 — Clear answers to bad input (DONE, not yet released)
 - [x] A taken article slug, two registrations with one email at once and a NUL
       character no longer answer with a server error.

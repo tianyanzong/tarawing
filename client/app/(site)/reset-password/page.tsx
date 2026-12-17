@@ -45,11 +45,11 @@ function ResetPasswordContent() {
         <form onSubmit={submit}>
           <div className="form-field">
             <label htmlFor="reset-new-password">New password</label>
-            <input id="reset-new-password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
+            <input id="reset-new-password" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
           </div>
           <div className="form-field">
             <label htmlFor="reset-confirm-password">Confirm password</label>
-            <input id="reset-confirm-password" type="password" required minLength={6} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+            <input id="reset-confirm-password" type="password" required minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
           </div>
           {error && <p className="form-error">{error}</p>}
           <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: '100%', justifyContent: 'center' }}>

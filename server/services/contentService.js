@@ -7,8 +7,16 @@ const listPublishedArticles = () => contentRepo.listPublishedArticles(db);
 const listPublishedFaq = () => contentRepo.listPublishedFaq(db);
 const listArticles = () => contentRepo.listArticles(db);
 const listFaq = () => contentRepo.listFaq(db);
-const deleteArticle = (articleId) => contentRepo.deleteArticle(db, articleId);
-const deleteFaq = (faqId) => contentRepo.deleteFaq(db, faqId);
+
+async function deleteArticle(articleId) {
+  const { rowCount } = await contentRepo.deleteArticle(db, articleId);
+  if (!rowCount) throw new HttpError(404, 'Article not found.');
+}
+
+async function deleteFaq(faqId) {
+  const { rowCount } = await contentRepo.deleteFaq(db, faqId);
+  if (!rowCount) throw new HttpError(404, 'Question not found.');
+}
 
 async function getPublishedArticle(slug) {
   const article = await contentRepo.findPublishedArticle(db, slug);
@@ -19,7 +27,8 @@ async function getPublishedArticle(slug) {
 /** Updates when an id is supplied, otherwise creates. */
 async function saveArticle(article) {
   if (article.id) {
-    await contentRepo.updateArticle(db, { ...article, at: now() });
+    const { rowCount } = await contentRepo.updateArticle(db, { ...article, at: now() });
+    if (!rowCount) throw new HttpError(404, 'Article not found.');
     return { id: article.id, created: false };
   }
   const articleId = id('art');

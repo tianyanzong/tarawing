@@ -11,14 +11,19 @@ const { MailNotConfiguredError, sendContactEmail } = require('./mailService');
 const { getSiteSettings } = require('./settingsService');
 
 const listUsers = (filters) => listAdminUsers(db, filters);
-const setUserRole = (userId, role) => usersRepo.setRole(db, userId, role, now());
+
+async function setUserRole(userId, role) {
+  const { rowCount } = await usersRepo.setRole(db, userId, role, now());
+  if (!rowCount) throw new HttpError(404, 'User not found.');
+}
 
 /** Deleting a user deletes their orders too, so payment records stop it. */
 async function deleteUser(userId) {
   if ((await ordersRepo.countFinancial(db, userId)).c > 0) {
     throw new HttpError(409, 'This account has payment records and cannot be deleted. Ban it instead.');
   }
-  await usersRepo.deleteById(db, userId);
+  const { rowCount } = await usersRepo.deleteById(db, userId);
+  if (!rowCount) throw new HttpError(404, 'User not found.');
 }
 
 async function recordContactFailure(error, admin, userId) {

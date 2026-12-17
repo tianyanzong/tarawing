@@ -22,11 +22,22 @@ function readPage(req) {
   return page;
 }
 
+// A duplicate that got past the check before it: two requests arrived together,
+// or an article was saved under a slug already in use.
+const TAKEN = {
+  users_email_key: 'An account with this email already exists.',
+  admins_username_key: 'That username is already taken.',
+  articles_slug_key: 'Another article already uses this slug.',
+};
+
 function errorHandler(err, req, res, _next) {
   if (err instanceof HttpError) {
     const body = { error: err.message };
     if (err.details) body.details = err.details;
     return res.status(err.status).json(body);
+  }
+  if (err.code === '23505' && Object.hasOwn(TAKEN, err.constraint)) {
+    return res.status(409).json({ error: TAKEN[err.constraint] });
   }
   // The body reader's own refusals: too large, or not JSON.
   if (typeof err.type === 'string' && err.status >= 400 && err.status < 500) {

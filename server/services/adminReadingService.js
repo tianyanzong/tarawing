@@ -7,7 +7,11 @@ const { HttpError } = require('../utils/http');
 const { buildDetailedAiPrompt } = require('./reportService');
 
 const listReadingsForAdmin = (filters) => listAdminReadings(db, filters);
-const saveNotes = (readingId, notes) => readingsRepo.saveAdminNotes(db, readingId, notes, now());
+
+async function saveNotes(readingId, notes) {
+  const { rowCount } = await readingsRepo.saveAdminNotes(db, readingId, notes, now());
+  if (!rowCount) throw new HttpError(404, 'Reading not found.');
+}
 
 /** The prompt shown is the one generation would send now. */
 async function getReadingForAdmin(readingId) {

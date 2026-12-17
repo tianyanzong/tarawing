@@ -18,8 +18,16 @@ const { notifyReportReady } = require('./reportNotificationService');
 const { detailedReportBundleFor } = require('./reportService');
 
 const listOrdersForAdmin = (filters) => listAdminOrders(db, filters);
-const deleteOrder = (orderId) => ordersRepo.softDelete(db, orderId, now());
-const restoreOrder = (orderId) => ordersRepo.restore(db, orderId, now());
+
+async function deleteOrder(orderId) {
+  const { rowCount } = await ordersRepo.softDelete(db, orderId, now());
+  if (!rowCount) throw new HttpError(404, 'Order not found.');
+}
+
+async function restoreOrder(orderId) {
+  const { rowCount } = await ordersRepo.restore(db, orderId, now());
+  if (!rowCount) throw new HttpError(404, 'Order not found.');
+}
 
 async function findActiveOrder(orderId) {
   const order = await ordersRepo.findActiveById(db, orderId);

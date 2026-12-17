@@ -1247,6 +1247,12 @@ and astrology were repeated with 7 loads.
   last recorded; nothing can be sold there until they are set
 - JWT_SECRET and admin passwords are to be reviewed before opening to users
 
+## Batch 91 — Clear answers to bad input (DONE, not yet released)
+- [x] A taken article slug, two registrations with one email at once and a NUL
+      character no longer answer with a server error.
+- [x] Admin actions on an id that does not exist answer 404 instead of success;
+      roles, reading notes and FAQ order are checked.
+
 ## Batch 90 — One outcome for each payment (DONE, not yet released)
 - [x] Submit, verify and reject requests that arrive together now settle an
       order once: one audit row and one notice. Before, the same order could be

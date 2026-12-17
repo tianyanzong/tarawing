@@ -272,9 +272,11 @@ const S = {
     question: z.string().min(1),
     answer: z.string().min(1),
     category: z.string().default('general'),
-    sortOrder: z.number().default(0),
+    sortOrder: z.number().int().min(-1_000_000).max(1_000_000).default(0),
   }),
   saveAiText: z.object({ text: z.string().min(1) }),
+  readingNotes: z.object({ notes: z.string().max(10_000).default('') }),
+  userRole: z.object({ role: z.enum(['normal', 'banned_temp', 'banned_perm']) }),
 
   // The site settings blob is intentionally free-form JSON (see
   // db/index.js seedSettings) so new fields don't require a migration —

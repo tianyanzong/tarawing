@@ -54,7 +54,8 @@ async function createAdmin({ username, password, role, permissions }) {
 
 async function deleteAdmin(adminId, actingAdmin) {
   if (adminId === actingAdmin.id) throw new HttpError(400, 'You cannot delete your own account.');
-  await adminsRepo.deleteById(db, adminId);
+  const { rowCount } = await adminsRepo.deleteById(db, adminId);
+  if (!rowCount) throw new HttpError(404, 'Admin not found.');
 }
 
 module.exports = { changePassword, createAdmin, deleteAdmin, listAdmins, login };

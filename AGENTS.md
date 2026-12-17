@@ -132,6 +132,9 @@ screenshots included.
   handler. Never write a bare `async (req, res) => {}` route without
   wrapping it — an unhandled rejection in an unwrapped route can crash
   the process.
+- **A change that matches no row is a 404**, not a success: check `rowCount`.
+  A new unique key needs its message in `utils/http.js`, or a duplicate
+  answers 500.
 - **Validation before logic.** Every route that accepts a body validates
   it with `validate(S.someSchema)` from `server/schemas/index.js` before
   the handler runs. Add a schema there for any new input shape.

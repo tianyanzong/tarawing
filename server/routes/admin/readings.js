@@ -41,8 +41,8 @@ router.post('/api/admin/readings/:id/deep-insights/save-manual', canWriteReports
   res.json({ data: { ok: true } });
 }));
 
-router.post('/api/admin/readings/:id/notes', requirePerm('readings'), ah(async (req, res) => {
-  await readings.saveNotes(req.params.id, req.body?.notes || '');
+router.post('/api/admin/readings/:id/notes', requirePerm('readings'), validate(S.readingNotes), ah(async (req, res) => {
+  await readings.saveNotes(req.params.id, req.body.notes);
   res.json({ data: { ok: true } });
 }));
 

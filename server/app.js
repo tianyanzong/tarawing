@@ -6,6 +6,7 @@ const { httpLogger } = require('./utils/logger');
 const { dtoResponse } = require('./utils/dto');
 const { errorHandler } = require('./utils/http');
 const routes = require('./routes');
+const { rejectNul } = require('./middlewares/rejectNul');
 const { trustedProxyHops } = require('./utils/proxy');
 
 // Browsers ignore the transport header on plain HTTP, so it is safe everywhere.
@@ -31,6 +32,7 @@ function createApp() {
   app.use(express.json({ limit: '100kb' }));
   app.use(httpLogger);
   app.use(dtoResponse);
+  app.use(rejectNul);
 
   app.use(routes);
 

@@ -452,3 +452,10 @@ test('a card meaning is not said over and over', () => {
     }
   }
 });
+
+test('everyday phrases are not mistaken for work or money', () => {
+  for (const question of ['What should I pay attention to?', 'Where will this lead?', 'What will this lead to?']) {
+    assert.equal(detectQuestionFocus(question), 'general', question);
+  }
+  assert.equal(detectQuestionFocus('Will they pay me on time?'), 'money');
+});

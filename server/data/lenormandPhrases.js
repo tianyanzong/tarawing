@@ -1,0 +1,43 @@
+'use strict';
+// Each card as [what the matter is, how it colours another card], for writing a
+// pair as one phrase.
+const LENORMAND_PHRASES = {
+  'Rider': ['news or an arrival', 'arriving soon'],
+  'Clover': ['a small stroke of luck', 'lucky but brief'],
+  'Ship': ['a journey or distance', 'far-off or on the move'],
+  'House': ['home and family', 'close to home'],
+  'Tree': ['health and slow growth', 'slow to grow'],
+  'Clouds': ['confusion', 'still unclear'],
+  'Snake': ['a complication', 'by a roundabout way'],
+  'Coffin': ['an ending', 'coming to a close'],
+  'Bouquet': ['a gift or invitation', 'pleasant and welcome'],
+  'Scythe': ['a sharp cut', 'sudden and decisive'],
+  'Whip': ['a quarrel or a repeated strain', 'argued over again and again'],
+  'Birds': ['a nervous conversation', 'talked over anxiously'],
+  'Child': ['a small new start', 'new and small'],
+  'Fox': ['work that needs caution', 'to be checked carefully'],
+  'Bear': ['a powerful influence', 'strong and protective'],
+  'Stars': ['a hope or a guide', 'hopeful and clear'],
+  'Stork': ['a change for the better', 'already changing'],
+  'Dog': ['a loyal friend', 'loyal and trustworthy'],
+  'Tower': ['an institution', 'kept at a distance'],
+  'Garden': ['public life or a gathering', 'out in public'],
+  'Mountain': ['an obstacle', 'delayed or blocked'],
+  'Crossroad': ['a choice', 'still to be decided'],
+  'Mice': ['a slow loss', 'wearing away'],
+  'Heart': ['love', 'heartfelt'],
+  'Ring': ['a commitment or contract', 'binding'],
+  'Book': ['something not yet known', 'still hidden'],
+  'Letter': ['a message or document', 'in writing'],
+  'Man': ['a man, perhaps you', 'tied to a man'],
+  'Woman': ['a woman, perhaps you', 'tied to a woman'],
+  'Lily': ['a calm, mature influence', 'calm and unhurried'],
+  'Sun': ['success', 'bright and successful'],
+  'Moon': ['recognition and feeling', 'felt deeply or widely noticed'],
+  'Key': ['a solution', 'certain and decisive'],
+  'Fish': ['money and resources', 'involving money'],
+  'Anchor': ['stability', 'settled and lasting'],
+  'Cross': ['a burden', 'heavy to carry'],
+};
+
+module.exports = { LENORMAND_PHRASES };

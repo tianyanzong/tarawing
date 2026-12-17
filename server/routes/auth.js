@@ -5,6 +5,7 @@ const { validate } = require('../middlewares/validate');
 const { limitByAddress } = require('../middlewares/limits');
 const { S } = require('../schemas');
 const accounts = require('../services/accountService');
+const accountData = require('../services/accountDataService');
 const { ah } = require('../utils/http');
 
 const router = Router();
@@ -29,6 +30,15 @@ router.put('/api/auth/me', requireActive, validate(S.updateProfile), accountLimi
 
 router.post('/api/auth/change-password', requireActive, validate(S.changePassword), accountLimit, ah(async (req, res) => {
   res.json({ data: { ok: true, ...await accounts.changePassword(req.user, req.body) } });
+}));
+
+router.get('/api/auth/export', requireActive, accountLimit, ah(async (req, res) => {
+  res.json({ data: await accountData.exportData(req.user) });
+}));
+
+router.post('/api/auth/delete-account', requireActive, validate(S.deleteAccount), accountLimit, ah(async (req, res) => {
+  await accountData.deleteAccount(req.user, req.body.currentPassword);
+  res.json({ data: { deleted: true } });
 }));
 
 router.post('/api/auth/forgot-password', authRateLimit, validate(S.forgotPassword), ah(async (req, res) => {

@@ -395,6 +395,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sky); }
 .placement { margin-bottom: 14px; }
 .placements { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
 .placements > .placement { margin-bottom: 0; }
+.account-data { margin-top: 18px; }
+.account-data__delete { margin-top: 24px; }
+.account-data__actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .notice { padding-top: 60px; padding-bottom: 70px; text-align: center; }
 .notice__title { font-size: 28px; margin-bottom: 10px; }
 .notice__message { margin-bottom: 22px; }

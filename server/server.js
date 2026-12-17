@@ -20,6 +20,7 @@ const {
 const { createApp } = require('./app');
 const { maintainQuietly } = require('./services/visitService');
 const { purgeExpired } = require('./services/rateLimitService');
+const { purgeQuietly } = require('./services/retentionService');
 
 // ── Production startup guard ─────────────────────────────────────
 if (process.env.NODE_ENV === 'production') {
@@ -49,6 +50,9 @@ const PORT = process.env.PORT || 3301;
   // Rate limit counters whose window has run out are removed every hour.
   await purgeExpired();
   setInterval(purgeExpired, 60 * 60 * 1000).unref();
+  // Readings no account claimed are removed at start and every six hours.
+  await purgeQuietly();
+  setInterval(purgeQuietly, 6 * 60 * 60 * 1000).unref();
   app.listen(PORT, () => logger.info(`Tarawing API listening on :${PORT}`));
 })().catch((err) => {
   if (err.code === '3D000') {

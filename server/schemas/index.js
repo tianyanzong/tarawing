@@ -191,6 +191,7 @@ const S = {
     currentPassword: z.string().min(1),
     newPassword,
   }),
+  deleteAccount: z.object({ currentPassword: z.string().min(1).max(100) }),
   forgotPassword: z.object({
     email: z.string().email(),
   }),

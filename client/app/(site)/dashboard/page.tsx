@@ -5,6 +5,7 @@ import { api, downloadFile, ApiError } from '@/lib/api';
 import { useUserAuth } from '@/lib/auth';
 import type { CursorPage, ReadingSummary } from '@/lib/types';
 import AccountSettings from '@/features/account/AccountSettings';
+import AccountData from '@/features/account/AccountData';
 import Notices from '@/features/account/Notices';
 import { useDeleteReading } from '@/features/account/useDeleteReading';
 import QuestionList from '@/features/consult/QuestionList';
@@ -180,7 +181,7 @@ export default function DashboardPage() {
         </>
       )}
 
-      {tab === 'account' && <AccountSettings />}
+      {tab === 'account' && <><AccountSettings /><AccountData /></>}
     </div>
   );
 }

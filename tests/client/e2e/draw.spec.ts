@@ -66,7 +66,14 @@ for (const { path, button, type } of [
     await page.goto(path);
     await expect(veil(page)).toBeVisible();
 
-    await page.getByRole('button', { name: button }).focus();
+    // The server renders the button before React can answer it; a key pressed
+    // in between is lost.
+    const deal = page.getByRole('button', { name: button });
+    await page.waitForFunction(
+      (node) => Object.keys(node as object).some((key) => key.startsWith('__reactProps')),
+      await deal.elementHandle(),
+    );
+    await deal.focus();
     await page.keyboard.press('Enter');
 
     await expect(page.locator('.tarot-card')).toHaveCount(1);

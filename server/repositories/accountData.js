@@ -1,0 +1,55 @@
+'use strict';
+// Everything kept under one account, for export and removal.
+
+// Only what the customer is shown: no admin notes, prompts or unpublished drafts.
+const listReadings = (database, userId) => database.all(
+  `SELECT id,type,question,input_data,result_basic,simple_report,detailed_report,
+          deep_insights_report,created_at
+   FROM readings WHERE user_id=$1 ORDER BY created_at`,
+  [userId],
+);
+const listOrders = (database, userId) => database.all(
+  `SELECT id,reading_id,product_code,amount_cents,currency,status,payment_method_name,
+          payment_reference,created_at,submitted_at,paid_at
+   FROM orders WHERE user_id=$1 ORDER BY created_at`,
+  [userId],
+);
+const listConsultations = (database, userId) => database.all(
+  'SELECT question,admin_reply,status,created_at FROM consultations WHERE user_id=$1 ORDER BY created_at',
+  [userId],
+);
+const listNotifications = (database, userId) => database.all(
+  'SELECT type,message,created_at FROM notifications WHERE user_id=$1 ORDER BY created_at', [userId],
+);
+const lockReadings = (database, userId) => database.all(
+  'SELECT id FROM readings WHERE user_id=$1 FOR UPDATE', [userId],
+);
+const listOrderStates = (database, userId) => database.all(
+  `SELECT o.status, o.product_code, (r.deep_insights_report IS NOT NULL) AS delivered
+   FROM orders o LEFT JOIN readings r ON r.id=o.reading_id
+   WHERE o.user_id=$1`,
+  [userId],
+);
+const deleteConsultations = (database, userId) => database.run(
+  'DELETE FROM consultations WHERE user_id=$1', [userId],
+);
+
+/** Removes all but the orders that record money. */
+async function stripToPayments(database, userId) {
+  await database.run("DELETE FROM orders WHERE user_id=$1 AND status NOT IN ('paid','refunded')", [userId]);
+  await database.run('DELETE FROM readings WHERE user_id=$1', [userId]);
+  await database.run('DELETE FROM notifications WHERE user_id=$1', [userId]);
+  await database.run('DELETE FROM auth_tokens WHERE user_id=$1', [userId]);
+}
+
+const anonymise = (database, userId, passwordHash, at) => database.run(
+  `UPDATE users SET name='Deleted account', email=$1, password=$2, email_verified_at=NULL,
+     last_active=NULL, token_version=token_version+1, updated_at=$3
+   WHERE id=$4`,
+  [`deleted-${userId}@deleted.invalid`, passwordHash, at, userId],
+);
+
+module.exports = {
+  anonymise, deleteConsultations, listConsultations, listNotifications, listOrderStates,
+  listOrders, listReadings, lockReadings, stripToPayments,
+};

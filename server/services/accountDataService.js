@@ -1,0 +1,54 @@
+'use strict';
+// What a customer can do with everything kept about them: take a copy, or have
+// it removed. Payment records stay, without a name on them.
+const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
+const { db, now } = require('../db');
+const accountDataRepo = require('../repositories/accountData');
+const ordersRepo = require('../repositories/orders');
+const usersRepo = require('../repositories/users');
+const { HttpError } = require('../utils/http');
+
+async function exportData(user) {
+  const [profile, readings, orders, consultations, notifications] = await Promise.all([
+    usersRepo.findProfileById(db, user.id),
+    accountDataRepo.listReadings(db, user.id),
+    accountDataRepo.listOrders(db, user.id),
+    accountDataRepo.listConsultations(db, user.id),
+    accountDataRepo.listNotifications(db, user.id),
+  ]);
+  return { exportedAt: now(), profile, readings, orders, consultations, notifications };
+}
+
+/** Throws while a payment is being checked or a paid report is still to come. */
+function refuseWhileOwed(orders) {
+  if (orders.some((o) => o.status.endsWith('_tobepaid'))) {
+    throw new HttpError(409, 'A payment is being verified. You can delete your account afterwards.');
+  }
+  if (orders.some((o) => o.status === 'paid' && o.product_code.startsWith('deep_insights_') && !o.delivered)) {
+    throw new HttpError(409, 'Your paid Deep Insights report is still being prepared. You can delete your account once it arrives.');
+  }
+}
+
+async function deleteAccount(user, currentPassword) {
+  if (!(await bcrypt.compare(currentPassword, user.password))) {
+    throw new HttpError(400, 'Current password is incorrect.');
+  }
+  // Nobody can sign in with it: the value behind the hash is thrown away.
+  const unusable = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+
+  await db.tx(async (tx) => {
+    // The lock submitting a payment takes, so neither slips past the other.
+    await accountDataRepo.lockReadings(tx, user.id);
+    refuseWhileOwed(await accountDataRepo.listOrderStates(tx, user.id));
+    await accountDataRepo.deleteConsultations(tx, user.id);
+    if (!(await ordersRepo.countFinancial(tx, user.id)).c) {
+      await usersRepo.deleteById(tx, user.id);
+      return;
+    }
+    await accountDataRepo.stripToPayments(tx, user.id);
+    await accountDataRepo.anonymise(tx, user.id, unusable, now());
+  });
+}
+
+module.exports = { deleteAccount, exportData };

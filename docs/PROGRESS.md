@@ -1247,6 +1247,24 @@ and astrology were repeated with 7 loads.
   last recorded; nothing can be sold there until they are set
 - JWT_SECRET and admin passwords are to be reviewed before opening to users
 
+## Batch 94 — Personal data and operations (DONE, not yet released)
+- [x] A customer can download their data and delete their account from the
+      dashboard. An account with paid or refunded orders is made anonymous and
+      keeps those orders; others are removed. A payment being checked or a paid
+      report still to come blocks deletion.
+- [x] Readings made without signing in and never saved are deleted after 90 days.
+- [x] `.github/workflows/health.yml` asks tarawing.com whether it is up every
+      15 minutes; a failed run mails the alert.
+- [x] Next.js 16.5.3; the keyboard dealing test waits until the page can answer.
+
+### Known limitations added by Batch 94
+- Restoring a production backup has not been rehearsed
+- The probe starts only once it is on `main`, can run late, and GitHub pauses it
+  after 60 days without repository activity
+- Payment references an admin or customer typed stay on anonymised orders, and
+  audit entries keep the account id
+- Backups keep deleted data until they expire
+
 ## Batch 93 — Site basics (DONE, not yet released)
 - [x] A missing address and a page that crashes have pages of their own, with a
       way on.

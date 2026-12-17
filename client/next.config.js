@@ -12,6 +12,9 @@ const SECURITY_HEADERS = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Next would otherwise write its own instructions for coding agents into
+  // this folder; the project keeps its own in ../AGENTS.md.
+  agentRules: false,
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {

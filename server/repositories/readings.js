@@ -79,13 +79,18 @@ const saveAdminNotes = (database, readingId, notes, at) => database.run(
 const setShareKey = (database, readingId, shareKey) => database.run(
   'UPDATE readings SET share_key=$1 WHERE id=$2', [shareKey, readingId],
 );
+const deleteAnonymousBefore = (database, cutoff) => database.run(
+  `DELETE FROM readings WHERE user_id IS NULL AND created_at < $1
+     AND NOT EXISTS (SELECT 1 FROM orders WHERE orders.reading_id=readings.id)`,
+  [cutoff],
+);
 const countAll = (database) => database.one('SELECT COUNT(*)::int AS c FROM readings');
 const countByType = (database) => database.all(
   'SELECT type, COUNT(*)::int AS c FROM readings GROUP BY type ORDER BY c DESC',
 );
 
 module.exports = {
-  assignOwner, changeStatus, countAll, countByType, deleteById, findById, findByIdForUpdate,
+  assignOwner, changeStatus, countAll, countByType, deleteAnonymousBefore, deleteById, findById, findByIdForUpdate,
   findOwnedOrAnonymous, findOwnerAndStatusById, findShared, findStatusById,
   findWithOwnerEmail, insertReading, saveAdminNotes, saveDeepInsights, saveDeepInsightsDraft,
   saveDetailedReport, saveDraftIfMissing, saveSimpleReport, setShareKey,

@@ -27,6 +27,8 @@ const ROUTES = [
   ['GET', '/api/auth/me', 'user'],
   ['PUT', '/api/auth/me', 'active'],
   ['POST', '/api/auth/change-password', 'active'],
+  ['GET', '/api/auth/export', 'active'],
+  ['POST', '/api/auth/delete-account', 'active'],
   ['POST', '/api/auth/forgot-password', 'public'],
   ['POST', '/api/auth/reset-password', 'public'],
   ['POST', '/api/auth/verify-email', 'public'],

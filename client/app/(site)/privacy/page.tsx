@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 // Change this when the policy changes; it is not the date the page was built.
-const LAST_UPDATED = 'December 7, 2026';
+const LAST_UPDATED = 'December 17, 2026';
 
 export const metadata: Metadata = { title: 'Privacy', description: 'What Tarawing keeps about you, and why.' };
 
@@ -29,7 +29,8 @@ export default function PrivacyPage() {
         </section>
         <section>
           <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>Your controls</h2>
-          <p>You can delete any saved reading from your dashboard at any time. To delete your account entirely, contact support via the email on our <a href="/faq" style={{ color: 'var(--gold-bright)' }}>FAQ page</a>.</p>
+          <p>From your dashboard you can delete any saved reading, download a copy of your data, or delete your account. Deleting the account removes your readings and messages; records of payments are kept for our accounts without your name or email. While a payment is being checked, or a paid report is still to come, the account cannot be deleted.</p>
+          <p style={{ marginTop: 10 }}>A reading made without signing in, and not saved to an account, is deleted after 90 days.</p>
         </section>
         <section>
           <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>Visit statistics</h2>

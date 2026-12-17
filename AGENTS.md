@@ -160,6 +160,9 @@ screenshots included.
   its own `settings` row (`features`), like `admin_security`, never part of the
   site settings. Closing keeps history readable. Crisis questions are answered
   with support text and not stored.
+- **Anything new stored about a customer** goes into the export and the account
+  removal (`services/accountDataService.js`); payment records are kept without a
+  name. Unclaimed readings go after 90 days (`services/retentionService.js`).
 - **A share link never carries the question or birth details.** Its summary is
   generated without the question (the saved simple report quotes it).
 - **Card reports are worded by position name, never by card order.** A new

@@ -6,6 +6,7 @@ import Notice from '@/features/site/Notice';
 import type { ReadingView } from '@/lib/types';
 import OutcomeNote from '@/features/readings/OutcomeNote';
 import ReadingResult from '@/features/readings/ReadingResult';
+import ShareImageButton from '@/features/share/ShareImageButton';
 import SharePanel from '@/features/share/SharePanel';
 import ReportFlow from '@/features/report/ReportFlow';
 import { useDeleteReading } from '@/features/account/useDeleteReading';
@@ -33,6 +34,8 @@ export default function ReadingDetailPage() {
       {view.question && <p className="form-note" style={{ marginBottom: 20 }}>Question: {view.question}</p>}
 
       <ReadingResult result={view.resultBasic} />
+
+      {view.resultBasic && 'cards' in view.resultBasic && <ShareImageButton type={view.type} cards={view.resultBasic.cards} />}
 
       <ReportFlow readingId={view.id} />
 

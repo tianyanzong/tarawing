@@ -1569,3 +1569,13 @@ and astrology were repeated with 7 loads.
 ### Known limitations added by Batch 98
 - Deleting today's card allows another draw.
 - There are no reminders; production has no mail set up.
+
+## Batch 99 — A picture of the cards to pass on (DONE, not yet released)
+
+- A card reading page draws a 1080×1350 PNG in the browser: layout name, position and
+  card names, card art (reversed cards turned) and tarawing.com. No question, birth
+  details or report text. Phones open the share sheet; elsewhere it downloads.
+
+### Known limitations added by Batch 99
+- Share links still have no preview image in chats.
+- Charts have no picture. The share sheet has not been tried on a real phone.

@@ -607,3 +607,6 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
 .daily-card p { margin-bottom: 10px; }
 .outcome-note { margin-top: 28px; }
 .outcome-note textarea { width: 100%; }
+
+.share-image { margin-top: 24px; }
+.share-image p { margin-top: 8px; }

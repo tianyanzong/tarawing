@@ -726,6 +726,18 @@ database. Remove old images now and then (`docker image ls`, `docker image rm`).
 - Use letters and digits in `.env` secrets; Compose reads `$` as a variable.
 - The client build downloads fonts from Google Fonts.
 
+### Outage alerts
+
+The `monitor` service in `compose.yml` checks the API, which checks the
+database, and the frontend every minute. After three failures it mails the
+notification address, and mails again once every check passes. Set it up in
+Admin > Settings: SMTP on the Features tab, the address on the General tab, then
+send a test. To try it, stop the frontend for five minutes
+(`docker compose stop client`, then `docker compose start client`).
+
+It runs on the same machine, so it cannot report the VPS, Traefik, Nginx or
+Cloudflare being down.
+
 ## After going live
 
 - [ ] `JWT_SECRET`, `ADMIN_TOKEN`, database passwords are new random values. The

@@ -44,6 +44,24 @@ services:
       - "127.0.0.1:${CLIENT_PORT:-3300}:3300"
     logging: *logging
 
+  # Mails the notification address in Admin > Settings when the site stops
+  # answering. It cannot report this whole machine going down.
+  monitor:
+    image: tarawing-server:${IMAGE_TAG:-latest}
+    command: ["node", "scripts/watch.js"]
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      LOG_FORMAT: json
+    healthcheck:
+      disable: true
+    networks:
+      - default
+      - shared-db
+    logging: *logging
+
 networks:
   shared-db:
     external: true

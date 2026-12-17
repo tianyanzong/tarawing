@@ -1247,20 +1247,28 @@ and astrology were repeated with 7 loads.
   last recorded; nothing can be sold there until they are set
 - JWT_SECRET and admin passwords are to be reviewed before opening to users
 
+## Batch 95 — Outage alerts (DONE, not yet released)
+- [x] A monitor container in the production compose file checks the API (and
+      through it the database) and the frontend each minute, and mails the
+      notification address after three failures and again on recovery.
+- [x] The GitHub probe is removed: Cloudflare challenges GitHub's runners.
+
+### Known limitations added by Batch 95
+- Nothing reports the whole VPS, Traefik, Nginx or Cloudflare being down
+- Nothing is sent until SMTP and the notification address are set in Admin;
+  if the database is already down when the monitor starts, it has no settings
+- UAT runs under PM2 and has no monitor
+
 ## Batch 94 — Personal data and operations (DONE, not yet released)
 - [x] A customer can download their data and delete their account from the
       dashboard. An account with paid or refunded orders is made anonymous and
       keeps those orders; others are removed. A payment being checked or a paid
       report still to come blocks deletion.
 - [x] Readings made without signing in and never saved are deleted after 90 days.
-- [x] `.github/workflows/health.yml` asks tarawing.com whether it is up every
-      15 minutes; a failed run mails the alert.
 - [x] Next.js 16.5.3; the keyboard dealing test waits until the page can answer.
 
 ### Known limitations added by Batch 94
 - Restoring a production backup has not been rehearsed
-- The probe starts only once it is on `main`, can run late, and GitHub pauses it
-  after 60 days without repository activity
 - Payment references an admin or customer typed stay on anonymised orders, and
   audit entries keep the account id
 - Backups keep deleted data until they expire

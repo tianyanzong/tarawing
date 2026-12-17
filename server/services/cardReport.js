@@ -3,10 +3,10 @@
 'use strict';
 const { POSITION_ROLES } = require('../data/spreadText');
 const { SPREADS } = require('../data/spreads');
+const { SUIT_THEMES, cardAction, connectionLines, keyLine, pairPhrase } = require('./cardConnections');
 
 const quoted = (card) => String(card.meaning || '').replace(/[.\s]+$/, '');
 const named = (card) => `${card.name}${card.reversed ? ' (reversed)' : ''}`;
-
 /*
  * Each layout's CENTRAL PATTERN and the simple report's closing line. `at` finds
  * the card dealt to a position. Only Holy Triangle and Hexagram have positions
@@ -14,8 +14,8 @@ const named = (card) => `${card.name}${card.reversed ? ' (reversed)' : ''}`;
  */
 const LAYOUT_TEXT = {
   lenormand_pair: {
-    central: (at, focus) => `These two cards make one phrase, not a sequence. ${named(at('Subject'))} is the subject ("${quoted(at('Subject'))}"), and ${named(at('Modifier'))} colours or changes it ("${quoted(at('Modifier'))}"). For ${focus}, put the two into one concrete sentence before weighing either alone.`,
-    closing: (at) => `Read these two as one phrase: ${named(at('Subject'))} is the subject and ${named(at('Modifier'))} colours it. Make one sentence from the pair before you weigh either card alone.`,
+    central: (at) => pairPhrase(at('Subject'), at('Modifier')),
+    closing: () => 'Hold the pair as one phrase and check it against what you already know.',
   },
   holy_triangle: {
     central: (at, focus) => `The arc runs from ${named(at('Past'))} through ${named(at('Present'))} toward ${named(at('Future'))}. It begins with "${quoted(at('Past'))}" and leads toward "${quoted(at('Future'))}." ${named(at('Present'))} marks where you are now. The reading is therefore less about a fixed outcome than about how deliberately you handle that shift in ${focus}.`,
@@ -73,26 +73,24 @@ function readingText(type, cards) {
   };
 }
 
+const reversalNote = (card) => `Because ${card.name} is reversed, read its theme as delayed, turned inward, or blocked, and ask what that means here.`;
+
 function cardLine(dc) {
   const orientation = dc.card.reversed ? ' (reversed)' : '';
   return `${dc.position}: ${dc.card.name}${orientation} — ${dc.card.meaning}`;
 }
 
-/** The card, what its position asks of it, and what a reversal changes. */
-function cardEntry(entry) {
+/**
+ * The card and what its position asks of it. A single card also says what being
+ * reversed changes; among several cards that is said once, for them all.
+ */
+function cardEntry(entry, _index, all) {
   const notes = [
     Object.hasOwn(POSITION_ROLES, entry.position) ? POSITION_ROLES[entry.position] : '',
-    entry.card.reversed
-      ? `Because ${entry.card.name} is reversed, read its theme as delayed, turned inward, or blocked, and ask what that means here.`
-      : '',
+    entry.card.reversed && all.length === 1 ? reversalNote(entry.card) : '',
   ].filter(Boolean);
   return notes.length ? `${cardLine(entry)}\n${notes.join(' ')}` : cardLine(entry);
 }
-
-const SUIT_THEMES = {
-  wands: 'drive', cups: 'feeling', swords: 'thought and conflict', pentacles: 'work and resources',
-  hearts: 'love', diamonds: 'money', clubs: 'work', spades: 'challenge',
-};
 
 /** What the cards say as a group: major arcana, a repeated suit, reversals. */
 function themeLines(cards) {
@@ -111,17 +109,19 @@ function themeLines(cards) {
     lines.push(`${count} cards are ${suit[0].toUpperCase()}${suit.slice(1)}: ${SUIT_THEMES[suit]} runs through this reading.`);
   }
   const reversed = cards.filter(({ card }) => card.reversed).length;
-  if (reversed) {
+  if (reversed && cards.length > 1) {
     lines.push(`${reversed} card${reversed > 1 ? 's are' : ' is'} reversed. A reversal points to something delayed, internalised, or resisted rather than the opposite meaning.`);
   }
   return lines;
 }
 
-/** The free report: the cards together first, then each in its position. */
-function cardSummaryLines(type, cards, { asked } = {}) {
+/** The free report: where to begin, the cards together, then each in its position. */
+function cardSummaryLines(type, cards, { asked, focus } = {}) {
   const text = readingText(type, cards);
+  const begin = keyLine(type, cards, { asked, focus });
   return [
     'THE BIG PICTURE',
+    ...(begin ? [begin] : []),
     text.central(cards, 'this situation', asked),
     ...themeLines(cards),
     '',
@@ -132,17 +132,24 @@ function cardSummaryLines(type, cards, { asked } = {}) {
   ];
 }
 
-/** The card section and central pattern of a detailed report. */
-function cardAnalysis(type, cards, focusLabel, { asked } = {}) {
-  const lines = cards.map(cardEntry);
-  const reversed = cards.filter((entry) => entry.card.reversed);
-  if (reversed.length) {
-    lines.push('', `${reversed.length} card${reversed.length > 1 ? 's are' : ' is'} reversed. A reversal points to something delayed, internalised, or resisted rather than a simple reversal of meaning.`);
+/**
+ * The connections section, central pattern and first action of a detailed
+ * report. It names the cards but leaves their meanings to the free report.
+ */
+function cardAnalysis(type, cards, focusLabel, { asked, focus } = {}) {
+  const lines = cards.length
+    ? [`Dealt: ${cards.map(({ position, card }) => `${position} — ${named(card)}`).join('; ')}.`]
+    : [];
+  lines.push(...connectionLines(type, cards, { focus }), ...themeLines(cards));
+  // A single card has no group summary to carry what a reversal changes.
+  if (cards.length === 1 && cards[0].card.reversed) {
+    lines.push(reversalNote(cards[0].card));
   }
   return {
-    heading: 'CARD-BY-CARD GUIDANCE',
+    heading: 'HOW THE CARDS CONNECT',
     lines,
     central: readingText(type, cards).central(cards, focusLabel, asked),
+    action: cardAction(type, cards, { focus }),
   };
 }
 

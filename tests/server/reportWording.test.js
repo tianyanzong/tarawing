@@ -139,3 +139,15 @@ test('people who gave no name are not written as "You\'s"', () => {
   assert.doesNotMatch(text, /You's/);
   assert.match(text, /Your \w+/);
 });
+
+test('no long sentence appears twice anywhere in a detailed card report', () => {
+  for (const question of [null, 'How is my relationship?', 'What about my job?', 'And my money?', 'Should I move?']) {
+    for (const type of Object.keys(SPREADS)) {
+      for (let draw = 0; draw < 5; draw += 1) {
+        const report = generateDetailedReport({ type, question, result_basic: drawSpread(type) });
+        const sentences = report.split(/(?<=[.?])\s+|\n/).filter((s) => s.length > 50);
+        assert.deepEqual(sentences.filter((s, i) => sentences.indexOf(s) !== i), [], type);
+      }
+    }
+  }
+});

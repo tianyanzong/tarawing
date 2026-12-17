@@ -64,7 +64,7 @@ test('builds a structured question-specific detailed report', () => {
   assert.match(report, new RegExp(question.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   assert.match(report, /DIRECT RESPONSE/);
   assert.match(report, /CENTRAL PATTERN/);
-  assert.match(report, /CARD-BY-CARD GUIDANCE/);
+  assert.match(report, /HOW THE CARDS CONNECT/);
   assert.match(report, /PRACTICAL GUIDANCE/);
   assert.match(report, /NEXT 7 DAYS/);
   assert.match(report, /QUESTIONS TO REFLECT ON/);
@@ -216,8 +216,8 @@ const lastLine = (text) => text.split('\n').at(-1);
 
 const LAYOUT_TEXT = {
   lenormand_pair: {
-    central: `These two cards make one phrase, not a sequence. A is the subject ("Meaning A"), and B colours or changes it ("Meaning B"). For ${FOCUS}, put the two into one concrete sentence before weighing either alone.`,
-    closing: 'Read these two as one phrase: A is the subject and B colours it. Make one sentence from the pair before you weigh either card alone.',
+    central: 'These two cards make one phrase: A coloured by B.',
+    closing: 'Hold the pair as one phrase and check it against what you already know.',
   },
   holy_triangle: {
     central: `The arc runs from A through B toward C. It begins with "Meaning A" and leads toward "Meaning C." B marks where you are now. The reading is therefore less about a fixed outcome than about how deliberately you handle that shift in ${FOCUS}.`,
@@ -250,7 +250,7 @@ const SINGLE_CLOSING = 'Sit with this one a moment before you act on it — a si
 
 test('every position of every layout gets its own role sentence', () => {
   for (const reading of everyReading()) {
-    const report = generateDetailedReport(reading);
+    const report = generateSimpleReport(reading);
     for (const { position, card } of reading.result_basic.cards) {
       assert.ok(ROLES[position], `no approved sentence for ${position}`);
       const expected = `${position}: ${card.name} — ${card.meaning}\n${ROLES[position]}`;
@@ -301,7 +301,31 @@ test('a reversed card is read against its position', () => {
   const reading = dealt('solomon_star');
   reading.result_basic.cards[3].card.reversed = true;
   const expected = `${ROLES['What Blocks You']} Because D is reversed, read its theme as delayed, turned inward, or blocked, and ask what that means here.`;
-  assert.ok(generateDetailedReport(reading).includes(expected));
+  assert.equal(generateDetailedReport(reading).split('A reversal points to').length, 2);
+  const report = generateSimpleReport(reading);
+  assert.doesNotMatch(report, /is reversed, read its theme/);
+  assert.equal(report.split('A reversal points to').length, 2, expected);
+});
+
+test('a reversal is explained once, however many cards are reversed', () => {
+  const reading = dealt('hexagram');
+  for (const { card } of reading.result_basic.cards) card.reversed = true;
+  const report = generateSimpleReport(reading);
+  assert.equal(report.split('A reversal points to').length, 2);
+  assert.doesNotMatch(report, /is reversed, read its theme/);
+
+  const single = dealt('tarot', ['Draw']);
+  single.result_basic.cards[0].card.reversed = true;
+  const one = generateSimpleReport(single);
+  assert.doesNotMatch(one, /1 card is reversed/);
+  assert.equal(one.split('Because A is reversed').length, 2);
+});
+
+test('a Lenormand pair is written out as one phrase', () => {
+  const reading = dealt('lenormand_pair');
+  reading.result_basic.cards[0].card.name = 'Ship';
+  reading.result_basic.cards[1].card.name = 'Letter';
+  assert.match(generateSimpleReport(reading), /These two cards make one phrase: a journey or distance, in writing\./);
 });
 
 test('unrecognised or incomplete positions get neutral wording', () => {
@@ -316,7 +340,8 @@ test('unrecognised or incomplete positions get neutral wording', () => {
     assert.equal(lastLine(generateSimpleReport(reading)), NEUTRAL.closing, reading.type);
   }
   // An unknown position has no role sentence: its card line stands alone.
-  assert.match(generateDetailedReport(readings[0]), /constructor: C — Meaning C\.\n\nPRACTICAL GUIDANCE/);
+  assert.match(generateSimpleReport(readings[0]), /constructor: C — Meaning C\.\n\n/);
+  assert.match(generateDetailedReport(readings[0]), /Dealt: Past — A; Present — B; constructor — C\./);
 });
 
 test('a reading without cards keeps its wording', () => {
@@ -368,4 +393,46 @@ test('common words for work, love and money are recognised', () => {
     ['What should I notice this week?', 'general'],
     ['How do I explain the next example?', 'general'],
   ]) assert.equal(detectQuestionFocus(question), focus, question);
+});
+
+test('the question decides where a card report starts and what it advises', () => {
+  for (const type of Object.keys(SPREADS)) {
+    const ask = (question) => ({ ...dealt(type), question });
+    for (const generate of [generateSimpleReport, generateDetailedReport]) {
+      assert.notEqual(generate(ask('How is my relationship?')), generate(ask('How is my job?')), type);
+    }
+  }
+});
+
+test('the free report starts from the cards that matter for the layout', () => {
+  assert.match(generateSimpleReport(dealt('holy_triangle')), /^Here's.+\n+THE BIG PICTURE\nFor your question, start with B — Meaning B, and C — Meaning C\./);
+  const silent = generateSimpleReport({ ...dealt('holy_triangle'), question: null });
+  assert.match(silent, /THE BIG PICTURE\nStart with B — /);
+  assert.doesNotMatch(silent, /your question|You asked/i);
+});
+
+test('the detailed report connects the cards instead of listing them again', () => {
+  for (const reading of everyReading()) {
+    const report = generateDetailedReport(reading);
+    for (const { position, card } of reading.result_basic.cards) {
+      assert.ok(!report.includes(`${position}: ${card.name} — `), `${reading.type} / ${position}`);
+    }
+    assert.match(report, /HOW THE CARDS CONNECT\nDealt: /, reading.type);
+  }
+  const report = generateDetailedReport(dealt('solomon_star'));
+  assert.match(report, /Block and support: D against E\./);
+  assert.match(section(report, 'NEXT 7 DAYS'), /^1\. Lean on E to loosen D\.\n2\. .+\n3\. [^\n]+$/);
+});
+
+test('a single reversed card is still explained in the detailed report', () => {
+  const reading = dealt('tarot', ['Draw']);
+  reading.result_basic.cards[0].card.reversed = true;
+  assert.equal(generateDetailedReport(reading).split('Because A is reversed').length, 2);
+});
+
+test('a long question full of symbols is quoted as written', () => {
+  const question = `Should I (really) take the [lead] role? .*+ ${'x'.repeat(460)}`;
+  const reading = { ...dealt('hexagram'), question };
+  assert.ok(generateDetailedReport(reading).includes(`You asked: "${question}"`));
+  assert.ok(generateSimpleReport(reading).includes(question));
 });

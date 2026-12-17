@@ -112,7 +112,8 @@ function simpleCardReport(reading) {
   const lead = reading.question
     ? `Here's a quick read on "${reading.question}":`
     : "Here's a quick read on your draw:";
-  return [lead, '', ...cardSummaryLines(reading.type, cards, { asked: !!reading.question })].join('\n');
+  const options = { asked: !!reading.question, focus: detectQuestionFocus(reading.question) };
+  return [lead, '', ...cardSummaryLines(reading.type, cards, options)].join('\n');
 }
 
 const TENSE = new Set(['square', 'opposition']);
@@ -210,8 +211,10 @@ function reflectionQuestions(focus) {
   ];
 }
 
-function reportShell({ reading, focus, direct, central, analysis }) {
+function reportShell({ reading, focus, direct, central, analysis, action }) {
   const guidance = FOCUS_GUIDANCE[focus];
+  // What this draw suggests comes first; the question's own steps follow.
+  const actions = action ? [action, ...guidance.actions.slice(0, 2)] : guidance.actions;
   const questions = reflectionQuestions(focus);
   return [
     'DIRECT RESPONSE',
@@ -228,7 +231,7 @@ function reportShell({ reading, focus, direct, central, analysis }) {
     guidance.practical,
     '',
     'NEXT 7 DAYS',
-    ...guidance.actions.map((action, index) => `${index + 1}. ${action}`),
+    ...actions.map((step, index) => `${index + 1}. ${step}`),
     '',
     'QUESTIONS TO REFLECT ON',
     ...questions.map((item) => `- ${item}`),
@@ -244,7 +247,7 @@ function detailedCardReport(reading) {
   const guidance = FOCUS_GUIDANCE[focus];
   const asked = !!reading.question;
   const label = !asked ? 'this situation' : guidance.label;
-  const { heading, lines, central } = cardAnalysis(reading.type, cards, label, { asked });
+  const { heading, lines, central, action } = cardAnalysis(reading.type, cards, label, { asked, focus });
 
   return reportShell({
     reading,
@@ -252,6 +255,7 @@ function detailedCardReport(reading) {
     direct: `${guidance.direct} The cards suggest that the quality of the next step matters more than forcing an immediate final answer.`,
     central,
     analysis: { heading, lines },
+    action,
   });
 }
 

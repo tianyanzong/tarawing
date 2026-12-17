@@ -415,7 +415,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(404, 'POST', '/api/readings/missing/detail', { token: aliceToken });
     await expect(400, 'POST', '/api/orders', { token: aliceToken, body: { readingId: spreadId, tier: 'detail' } });
     const opened = await expect(200, 'POST', `/api/readings/${spreadId}/detail`, { token: aliceToken });
-    assert.match(opened.detailedReport, /CARD-BY-CARD GUIDANCE/);
+    assert.match(opened.detailedReport, /HOW THE CARDS CONNECT/);
     const none = await database.one('SELECT COUNT(*)::int AS c FROM orders WHERE reading_id=$1', [spreadId]);
     assert.equal(none.c, 0);
     const pdf = await expect(200, 'GET', `/api/readings/${spreadId}/export-pdf`, { token: aliceToken });

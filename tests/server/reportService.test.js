@@ -354,3 +354,18 @@ test('a Moon sign without a description still reads as a sentence', () => {
   });
   assert.ok(report.includes('Ophiuchus Moon at 3° — your emotional style tends to be distinctly your own.\n'), report);
 });
+
+test('common words for work, love and money are recognised', () => {
+  for (const [question, focus] of [
+    ['Should I take on the team lead role?', 'career'],
+    ['Will my boss notice what I do?', 'career'],
+    ['How did the interview go?', 'career'],
+    ['Is my business partner right for this?', 'career'],
+    ['Does my boyfriend mean it?', 'relationships'],
+    ['Should I text my ex?', 'relationships'],
+    ['Can I afford this with my savings?', 'money'],
+    ['Is the loan a good idea?', 'money'],
+    ['What should I notice this week?', 'general'],
+    ['How do I explain the next example?', 'general'],
+  ]) assert.equal(detectQuestionFocus(question), focus, question);
+});

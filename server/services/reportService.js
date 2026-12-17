@@ -97,9 +97,11 @@ const FOCUS_GUIDANCE = {
 function detectQuestionFocus(question = '') {
   const q = String(question).toLowerCase();
   if (/\b(health|wellbeing|well-being|sleep|energy|anxiety|burnout|body)\b/.test(q)) return 'wellbeing';
-  if (/\b(relationship|partner|love|marriage|dating|friend|family|communication)\b/.test(q)) return 'relationships';
-  if (/\b(job|career|work|business|project|manager|colleague|coworker|promotion)\b/.test(q)) return 'career';
-  if (/\b(money|finance|financial|debt|income|salary|budget|rent|invest)\b/.test(q)) return 'money';
+  // A business partner is work, not romance, so it is settled first.
+  if (/\bbusiness partner\b/.test(q)) return 'career';
+  if (/\b(relationship|partner|love|marriage|dating|friend|family|communication|boyfriend|girlfriend|husband|wife|ex|crush)\b/.test(q)) return 'relationships';
+  if (/\b(job|career|work|business|project|manager|colleague|coworker|promotion|role|boss|lead|interview|team|job offer|study|exam)\b/.test(q)) return 'career';
+  if (/\b(money|finance|financial|debt|income|salary|budget|rent|invest|savings|loan|afford|pay|price|mortgage)\b/.test(q)) return 'money';
   if (/\b(move|moving|leave|leaving|change|changing|transition|start over|new chapter|ending)\b/.test(q)) return 'transition';
   if (/(should i .*(choose|accept|leave|stay|start|end)|choose|choice|option|decide|decision)/.test(q)) return 'decision';
   return 'general';

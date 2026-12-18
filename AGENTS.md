@@ -165,6 +165,20 @@ screenshots included.
   name. Unclaimed readings go after 90 days (`services/retentionService.js`).
 - **A share link never carries the question or birth details.** Its summary is
   generated without the question (the saved simple report quotes it).
+- **A report is a document and a text.** Writers mark headings `== Title ==`
+  (`domain/reportDoc.js`); the repository saves `{text, doc}` together, and the
+  TEXT column stays the plain form used by export, share and email. Old rows
+  without a document show as plain text. PDF card pictures are small JPEG copies in
+  `server/assets/cards/` (pdfkit cannot read WebP): a new card needs its copy
+  (`tests/server/cardImage.test.js`). The chart wheel in a PDF
+  (`services/pdfWheel.js`) repeats `client/.../wheelGeometry.ts`; change both.
+- **One follow-up per Deep Insights report**, asked after publication, drafted and
+  published like the report (`services/followUpService.js`). A crisis question is
+  refused unstored; an unanswered follow-up still counts as owed (no reading or
+  account deletion). Share links never carry it; the export carries no draft.
+- **Birthplace search** reads `server/assets/places.tsv.gz` (GeoNames cities5000,
+  CC BY 4.0; rebuild with `scripts/build-places.mjs`) into memory on first use and
+  keeps no searches. Keep GeoNames credited on the form.
 - **Card reports are worded by position name, never by card order.** A new
   position needs a sentence in `data/spreadText.js`; a new layout needs its
   central pattern and closing line in `services/cardReport.js`.

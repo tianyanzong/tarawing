@@ -56,7 +56,8 @@ tarawing/
 │   ├── middlewares/   auth (user JWT + admin JWT/RBAC), zod validation
 │   ├── schemas/       zod request schemas
 │   ├── data/          decks, spread layouts, report wording, templates
-│   ├── assets/fonts/  the font PDF reports use for non-Latin text
+│   ├── assets/        fonts PDF reports use (non-Latin text, chart symbols), small JPEG
+│   │                  copies of the card art, and the GeoNames city list
 │   └── utils/         HTTP helpers, logger, pagination, API DTO serialization
 └── client/            Next.js app
     ├── features/      feature code: draw/ (ritual, cards, card art), astrology/,
@@ -865,6 +866,14 @@ Every reading goes through three tiers, free to paid to paid:
    With auto-drafting on, a verified payment produces a **draft**. Nothing reaches
    the customer until an admin presses **Publish to customer** in Admin →
    Readings. The first publication notifies the customer.
+   The published report takes **one follow-up question** (500 characters, included in
+   the price). The answer is drafted the same way and also needs publishing
+   (`server/services/followUpService.js`).
+
+Reports are stored as sections of paragraphs and lists (`readings.*_doc` JSONB columns,
+`server/domain/reportDoc.js`) beside their plain text, so pages and PDFs lay them out
+with headings and lists, and admins edit Deep Insights section by section. A PDF shows the
+dealt cards (or the chart wheel for charts), headings and page numbers.
 
 A question about self-harm or harming someone is answered with support contacts:
 no cards are drawn, no chart is cast and nothing is stored

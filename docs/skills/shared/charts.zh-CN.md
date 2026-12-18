@@ -77,3 +77,5 @@
 `paired.spec.ts`。
 
 出生地可以按城市名搜索（`server/domain/places.js`，GeoNames 数据）。它只填经纬度和时区，星盘仍然由这些数值计算。
+
+星盘解读的 PDF 开头有星盘圆图，由 `server/services/pdfWheel.js` 根据保存的结果绘制，样式与网页圆图（`client/features/astrology/ChartWheel.tsx`）一致，改动时两边要一起改。

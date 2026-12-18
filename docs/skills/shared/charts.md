@@ -82,3 +82,5 @@ time that was skipped or repeated by a clock change is flagged in `caveats`.
 `paired.spec.ts`.
 
 A birthplace can be searched by city name (`server/domain/places.js`, GeoNames data). It only fills latitude, longitude and time zone; a chart is cast from those, as before.
+
+The PDF of a chart reading opens with the chart wheel, drawn by `server/services/pdfWheel.js` from the stored result. It follows the page's wheel (`client/features/astrology/ChartWheel.tsx`); change both together.

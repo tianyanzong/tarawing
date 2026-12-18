@@ -1592,7 +1592,7 @@ and astrology were repeated with 7 loads.
 ### Known limitations added by Batch 100
 - Reports saved before this batch have no document and show as plain text.
 - New card art needs its JPEG copy too; `tests/server/cardImage.test.js` checks each card has one.
-- Chart PDFs have no chart drawing.
+- Chart PDFs had no chart drawing (added in Batch 103).
 
 ## Batch 101 — One follow-up question on Deep Insights (DONE, not yet released)
 
@@ -1616,3 +1616,16 @@ and astrology were repeated with 7 loads.
   `scripts/build-places.mjs`); GeoNames must stay credited.
 - The list takes about 60 MB of memory and its first search about a second to load.
   A search blocks the server for about 15 ms; the route is limited per address.
+
+## Batch 103 — Chart wheel in PDFs (DONE, not yet released)
+
+- Natal, year-ahead, transit, synastry and relationship PDFs open with the chart wheel (one ring,
+  or two for transits and pairs) and an aspect legend (`services/pdfWheel.js`,
+  `domain/astrology/wheel.js`). A chart with no birth time or place has no Ascendant or houses,
+  so the wheel shows none.
+
+### Known limitations added by Batch 103
+- The wheel arithmetic is a copy of `client/features/astrology/wheelGeometry.ts`; a change to one
+  must be made to the other (`tests/server/wheel.test.js` repeats the client cases).
+- Charts saved before planets were calculated have no wheel in their PDF.
+- The wheel has no hover text or tables; the report text carries the positions.

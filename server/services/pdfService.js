@@ -11,7 +11,9 @@ const path = require('node:path');
 const PDFDocument = require('pdfkit');
 const { DEFAULT_PDF_TEMPLATE_CONTENT } = require('../data/defaultTemplates');
 const { cardImageKey } = require('../domain/cardImage');
+const { wheelModel } = require('../domain/astrology/wheel');
 const { readReport } = require('../domain/reportDoc');
+const { LEGEND, drawWheel } = require('./pdfWheel');
 
 // The built-in PDF fonts hold only these characters. Text with any other one is
 // set in Noto Sans SC (see assets/fonts/OFL.txt), which has Chinese and Japanese.
@@ -19,6 +21,10 @@ const BUILT_IN_ONLY = /^[\t\n\r\x20-\x7e\xa0-\xff\u20ac\u201a\u0192\u201e\u2026\
 const UNICODE_FONT = 'NotoSansSC';
 // Read once, when the server starts, never while answering a request.
 const unicodeFontFile = readFileSync(path.join(__dirname, '..', 'assets', 'fonts', 'NotoSansSC-Regular.otf'));
+// The signs of the zodiac and the planets: Noto Sans SC has almost none of them.
+const SYMBOL_FONT = 'NotoSansSymbols';
+const symbolFontFile = readFileSync(path.join(__dirname, '..', 'assets', 'fonts', 'NotoSansSymbols-Regular.ttf'));
+const WHEEL = { size: 300 };
 /** The footer may use the bottom margin, down to this far from the page edge. */
 const PAGE_EDGE = 24;
 const FOOTER_GAP = { least: 4, wanted: 24 };
@@ -233,6 +239,8 @@ function renderReportPdf(reading, category, tier = 'detail', template = null, pi
   const doc = new PDFDocument({ size: 'A4', margins: { top: 64, bottom: 64, left: 64, right: 64 }, bufferPages: true });
   const content = getPdfReportContent(reading, category, tier);
   doc.registerFont(UNICODE_FONT, unicodeFontFile);
+  doc.registerFont(SYMBOL_FONT, symbolFontFile);
+  const wheel = wheelModel(reading.result_basic);
 
   doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(22).text('Tarawing', { continued: false });
   doc.fillColor(MUTED).font('Helvetica').fontSize(11).text('Read the Cosmos. Find Your Path.');
@@ -242,6 +250,19 @@ function renderReportPdf(reading, category, tier = 'detail', template = null, pi
 
   const report = content.doc || readReport(content.body).doc;
   const writeBody = () => {
+    if (wheel) {
+      keepTogether(doc, WHEEL.size + LEGEND);
+      const top = doc.y;
+      const used = drawWheel(doc, wheel, {
+        left: doc.page.margins.left + (textWidth(doc) - WHEEL.size) / 2,
+        top,
+        size: WHEEL.size,
+        fonts: { symbols: SYMBOL_FONT, sun: UNICODE_FONT },
+      });
+      doc.x = doc.page.margins.left;
+      // Drawing text at a position moves the cursor, so it is put back.
+      doc.y = top + used + 10;
+    }
     if (pictures.length) {
       drawCardRow(doc, pictures);
       doc.moveDown(0.8);

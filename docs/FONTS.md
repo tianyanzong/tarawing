@@ -31,6 +31,13 @@ licence is beside it in `OFL.txt`). It is read once when the server starts and
 only the glyphs used are embedded in each PDF. There is no bold file, so titles
 in that font are regular weight.
 
+The chart wheel in a chart PDF needs the signs of the zodiac and the planets,
+which Noto Sans SC lacks. They are set in
+`server/assets/fonts/NotoSansSymbols-Regular.ttf` (Noto Sans Symbols from
+[notofonts/symbols](https://github.com/notofonts/symbols), SIL OFL 1.1; the licence
+is beside it in `OFL-NotoSansSymbols.txt`). It has every sign used except the Sun
+(☉), which comes from Noto Sans SC, and ℞, which the wheel writes as a small R.
+
 ## The display font for cards
 
 `--font-tarot` is the display font:

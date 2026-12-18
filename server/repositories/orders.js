@@ -1,5 +1,13 @@
 'use strict';
 
+// A report is owed until it is published, and a follow-up until it is answered.
+const DELIVERED = `(r.deep_insights_report IS NOT NULL
+  AND (r.followup_question IS NULL OR r.followup_answer IS NOT NULL))`;
+const AWAITING = `(r.deep_insights_report IS NULL
+  OR (r.followup_question IS NOT NULL AND r.followup_answer IS NULL))`;
+const HAS_DRAFT = `(CASE WHEN r.deep_insights_report IS NULL
+  THEN r.deep_insights_draft IS NOT NULL ELSE r.followup_draft IS NOT NULL END)`;
+
 const findById = (database, orderId) => database.one('SELECT * FROM orders WHERE id=$1', [orderId]);
 const findActiveById = (database, orderId) => database.one(
   'SELECT * FROM orders WHERE id=$1 AND deleted=false', [orderId],
@@ -31,12 +39,12 @@ const findPaid = (database, readingId, productCode) => database.one(
 const listAwaitingDeepInsights = (database) => database.all(`
   SELECT o.id AS order_id, o.product_code, o.amount_cents, o.paid_at,
          r.id AS reading_id, r.type, r.question, r.created_at AS reading_created_at,
-         (r.deep_insights_draft IS NOT NULL) AS has_draft,
+         ${HAS_DRAFT} AS has_draft, (r.deep_insights_report IS NOT NULL) AS follow_up,
          u.email AS user_email
   FROM orders o
   JOIN readings r ON r.id = o.reading_id
   JOIN users u ON u.id = o.user_id
-  WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND r.deep_insights_report IS NULL
+  WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND ${AWAITING}
   ORDER BY o.paid_at ASC
 `);
 
@@ -64,7 +72,8 @@ const reprice = (database, orderId, amountCents, at) => database.run(
 );
 /** Orders that a reading still owes something on, or is owed money for. */
 const listUnfinished = (database, readingId) => database.all(
-  `SELECT o.status, o.product_code, (r.deep_insights_report IS NOT NULL) AS delivered
+  `SELECT o.status, o.product_code, ${DELIVERED} AS delivered,
+       (r.followup_question IS NOT NULL AND r.followup_answer IS NULL) AS followup_pending
    FROM orders o JOIN readings r ON r.id=o.reading_id
    WHERE o.reading_id=$1 AND o.status IN ('detail_tobepaid','deep_insights_tobepaid','paid')`,
   [readingId],
@@ -107,10 +116,10 @@ const countWaiting = (database) => database.one(`
     (SELECT MIN(COALESCE(submitted_at, updated_at)) FROM orders
       WHERE deleted=false AND status IN ('detail_tobepaid','deep_insights_tobepaid')) AS oldest_submitted_at,
     (SELECT COUNT(*)::int FROM orders o JOIN readings r ON r.id=o.reading_id
-      WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND r.deep_insights_report IS NULL) AS awaiting_report,
+      WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND ${AWAITING}) AS awaiting_report,
     (SELECT COUNT(*)::int FROM orders o JOIN readings r ON r.id=o.reading_id
-      WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND r.deep_insights_report IS NULL
-        AND r.deep_insights_draft IS NOT NULL) AS drafts_to_review
+      WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND ${AWAITING}
+        AND ${HAS_DRAFT}) AS drafts_to_review
 `);
 
 module.exports = {

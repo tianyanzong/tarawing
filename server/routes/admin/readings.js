@@ -6,6 +6,7 @@ const { validate } = require('../../middlewares/validate');
 const { S } = require('../../schemas');
 const readings = require('../../services/adminReadingService');
 const deepInsights = require('../../services/deepInsightsService');
+const followUps = require('../../services/followUpService');
 const { ah, readPage } = require('../../utils/http');
 
 const router = Router();
@@ -39,6 +40,21 @@ router.post('/api/admin/readings/:id/deep-insights/save-draft', canWriteReports,
 // Publishing: the customer sees this text.
 router.post('/api/admin/readings/:id/deep-insights/save-manual', canWriteReports, validate(S.saveAiText), ah(async (req, res) => {
   await deepInsights.publishReport(req.params.id, req.body.text, req.admin);
+  res.json({ data: { ok: true } });
+}));
+
+router.post('/api/admin/readings/:id/follow-up/generate-ai', canWriteReports, ah(async (req, res) => {
+  res.json({ data: { followupDraft: await followUps.generateAnswer(req.params.id) } });
+}));
+
+router.post('/api/admin/readings/:id/follow-up/save-draft', canWriteReports, validate(S.saveAiText), ah(async (req, res) => {
+  await followUps.saveAnswerDraft(req.params.id, req.body.text);
+  res.json({ data: { ok: true } });
+}));
+
+// Publishing: the customer sees this answer.
+router.post('/api/admin/readings/:id/follow-up/save-manual', canWriteReports, validate(S.saveAiText), ah(async (req, res) => {
+  await followUps.publishAnswer(req.params.id, req.body.text, req.admin);
   res.json({ data: { ok: true } });
 }));
 

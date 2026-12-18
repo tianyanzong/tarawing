@@ -292,6 +292,7 @@ const S = {
     sortOrder: z.number().int().min(-1_000_000).max(1_000_000).default(0),
   }),
   saveAiText: z.object({ text: z.string().min(1) }),
+  askFollowUp: z.object({ question: z.string().trim().min(1).max(500) }),
   readingNotes: z.object({ notes: z.string().max(10_000).default('') }),
   userRole: z.object({ role: z.enum(['normal', 'banned_temp', 'banned_perm']) }),
 

@@ -22,8 +22,8 @@ export default function DeepInsightsQueuePage() {
     <div>
       <h1 style={{ fontSize: 28, marginBottom: 10 }}>Deep Insights Queue</h1>
       <p className="form-note" style={{ marginBottom: 20 }}>
-        Paid Deep Insights orders not yet published: drafts waiting for review, and
-        reports still to be written.
+        Paid Deep Insights orders still owed something: drafts waiting for review,
+        reports to be written and follow-up questions to answer.
       </p>
       {error && <p className="form-error">{error}</p>}
       <div className="table-scroll">
@@ -34,7 +34,7 @@ export default function DeepInsightsQueuePage() {
               <tr key={r.orderId}>
                 <td>{typeLabel(r.type)}</td>
                 <td>{r.userEmail || '-'}</td>
-                <td><span className={`tag ${r.hasDraft ? 'tag--gold' : ''}`}>{r.hasDraft ? 'Draft to review' : 'To write'}</span></td>
+                <td><span className={`tag ${r.hasDraft ? 'tag--gold' : ''}`}>{r.followUp ? (r.hasDraft ? 'Follow-up draft' : 'Follow-up to answer') : (r.hasDraft ? 'Draft to review' : 'To write')}</span></td>
                 <td>{r.question || '—'}</td>
                 <td>{r.paidAt ? new Date(r.paidAt).toLocaleString() : '—'}</td>
                 <td><Link href={`/admin/readings?id=${r.readingId}`} className="btn btn-ghost">Open in Readings</Link></td>

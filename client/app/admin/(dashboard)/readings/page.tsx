@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import DeepInsightsEditor from '@/features/admin/DeepInsightsEditor';
+import FollowUpEditor from '@/features/admin/FollowUpEditor';
 import ReportText from '@/features/report/ReportText';
 import { api, ApiError } from '@/lib/api';
 import type { AdminReadingDetail, AdminReadingSummary, CursorPage } from '@/lib/types';
@@ -132,6 +133,7 @@ function AdminReadingsPageContent() {
           )}
 
           <hr style={{ border: 'none', borderTop: '1px solid var(--hairline)', margin: '18px 0' }} />
+          {selected.followupQuestion && <FollowUpEditor key={`follow-up-${selected.id}`} reading={selected} />}
           <DeepInsightsEditor key={selected.id} reading={selected} />
         </div>
       )}

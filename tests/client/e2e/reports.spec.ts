@@ -210,3 +210,55 @@ test('a report stored as sections is shown with headings and lists', async ({ pa
   await expect(page.getByRole('heading', { name: 'NEXT 7 DAYS' })).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'Write it down.' })).toBeVisible();
 });
+
+test('a paid report takes one follow-up question', async ({ page }) => {
+  let sent: unknown;
+  let followUp: unknown = null;
+  await signedIn(page);
+  await mockReading(page, () => view({
+    simpleReport: 'Simple.',
+    deepInsights: { ...NO_DEEP, ordered: true, paid: true, ready: true, report: 'The report.', canAskFollowUp: !followUp, followUp },
+  }));
+  await page.route('**/api/readings/rd_report/follow-up', (route) => {
+    sent = route.request().postDataJSON();
+    followUp = { question: 'Which first?', askedAt: '2026-12-18T00:00:00.000Z', answer: null, answeredAt: null };
+    return json(route, view({ simpleReport: 'Simple.' }));
+  });
+
+  await page.goto('/readings/rd_report');
+  await page.getByLabel('Ask one follow-up question').fill('Which first?');
+  await page.getByRole('button', { name: 'Send question' }).click();
+
+  await expect(page.getByText('Your answer is being prepared', { exact: false })).toBeVisible();
+  await expect(page.getByText('Which first?')).toBeVisible();
+  await expect(page.getByLabel('Ask one follow-up question')).toHaveCount(0);
+  expect(sent).toEqual({ question: 'Which first?' });
+});
+
+test('a follow-up is answered from the admin reading page', async ({ page }) => {
+  const calls: unknown[] = [];
+  const reading = {
+    id: 'rd_report', userId: USER.id, userEmail: USER.email, type: 'tarot', question: null, status: 'detail_unpaid',
+    createdAt: '2026-12-01T00:00:00.000Z', resultBasic: {}, simpleReport: null, detailedReport: null,
+    deepInsightsReport: 'Published report.', aiPrompt: 'Prompt', adminNotes: null,
+    followupQuestion: 'Which first?', followupDraft: 'A drafted answer.', followupAnswer: null,
+  };
+  await adminSession(page);
+  await page.route(/\/api\/admin\/readings(?:\?.*)?$/, (route) => json(route, { items: [reading], nextCursor: null }));
+  await page.route('**/api/admin/readings/rd_report', (route) => json(route, reading));
+  await page.route('**/api/admin/readings/rd_report/follow-up/*', (route) => {
+    calls.push([route.request().url().split('/').pop(), route.request().postDataJSON()]);
+    return json(route, { ok: true });
+  });
+
+  await page.goto('/admin/readings?id=rd_report');
+  await expect(page.getByText('Which first?')).toBeVisible();
+  const answer = page.getByLabel('Follow-up answer');
+  await expect(answer).toHaveValue('A drafted answer.');
+  await answer.fill('Look at the first card.');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Publish answer' }).click();
+
+  await expect(page.getByText('Answer published.')).toBeVisible();
+  expect(calls).toEqual([['save-manual', { text: 'Look at the first card.' }]]);
+});

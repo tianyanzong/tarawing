@@ -8,6 +8,7 @@ const { limitByAddress } = require('../middlewares/limits');
 const { S } = require('../schemas');
 const readings = require('../services/readingService');
 const dailyCards = require('../services/dailyCardService');
+const followUps = require('../services/followUpService');
 const { ah, readPage } = require('../utils/http');
 
 const router = Router();
@@ -51,6 +52,10 @@ router.post('/api/readings/:id/simple-report', optAuth, ah(async (req, res) => {
 
 router.post('/api/readings/:id/detail', requireActive, ah(async (req, res) => {
   res.json({ data: await readings.openDetail(req.params.id, req.user.id) });
+}));
+
+router.post('/api/readings/:id/follow-up', requireActive, validate(S.askFollowUp), ah(async (req, res) => {
+  res.json({ data: await followUps.askFollowUp(req.params.id, req.user.id, req.body.question) });
 }));
 
 // Paid reports can be exported independently of their text rendering.

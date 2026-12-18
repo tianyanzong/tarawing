@@ -4,7 +4,8 @@
 // Only what the customer is shown: no admin notes, prompts or unpublished drafts.
 const listReadings = (database, userId) => database.all(
   `SELECT id,type,question,input_data,result_basic,simple_report,detailed_report,
-          deep_insights_report,outcome_note,outcome_at,created_at
+          deep_insights_report,
+          followup_question,followup_asked_at,followup_answer,followup_answered_at,outcome_note,outcome_at,created_at
    FROM readings WHERE user_id=$1 ORDER BY created_at`,
   [userId],
 );
@@ -25,7 +26,10 @@ const lockReadings = (database, userId) => database.all(
   'SELECT id FROM readings WHERE user_id=$1 FOR UPDATE', [userId],
 );
 const listOrderStates = (database, userId) => database.all(
-  `SELECT o.status, o.product_code, (r.deep_insights_report IS NOT NULL) AS delivered
+  `SELECT o.status, o.product_code,
+     (r.deep_insights_report IS NOT NULL
+       AND (r.followup_question IS NULL OR r.followup_answer IS NOT NULL)) AS delivered,
+     (r.followup_question IS NOT NULL AND r.followup_answer IS NULL) AS followup_pending
    FROM orders o LEFT JOIN readings r ON r.id=o.reading_id
    WHERE o.user_id=$1`,
   [userId],

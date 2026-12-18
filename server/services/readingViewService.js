@@ -18,7 +18,20 @@ const NO_DEEP_INSIGHTS = Object.freeze({
   orderStatus: null,
   reference: null,
   reviewNote: null,
+  canAskFollowUp: false,
+  followUp: null,
 });
+
+/** The question and the published answer; the draft is never part of it. */
+function followUpView(reading) {
+  if (!reading.followup_question) return null;
+  return {
+    question: reading.followup_question,
+    askedAt: reading.followup_asked_at,
+    answer: reading.followup_answer || null,
+    answeredAt: reading.followup_answered_at || null,
+  };
+}
 
 function deepInsightsView(order, reading) {
   if (!order) return { ...NO_DEEP_INSIGHTS };
@@ -39,6 +52,8 @@ function deepInsightsView(order, reading) {
     orderStatus: order.status,
     reference: orderReference(order.id),
     reviewNote: order.status === 'failed' ? (order.review_note || null) : null,
+    canAskFollowUp: paid && !!reading.deep_insights_report && !reading.followup_question,
+    followUp: paid ? followUpView(reading) : null,
   };
 }
 
@@ -58,6 +73,8 @@ async function buildReadingView(r, forUserId) {
   if (category) {
     deepInsights = deepInsightsView(await ordersRepo.findLatest(db, r.id, `deep_insights_${category}`), r);
   }
+  // Only the signed-in owner has something to ask about.
+  if (!mine) deepInsights = { ...deepInsights, canAskFollowUp: false };
 
   const pricing = category ? {
     deepInsightsCents: await resolvePriceCents(db, category, 'deep_insights'),

@@ -175,6 +175,7 @@ refundTest('admin refunds', { timeout: 600000 }, async (t) => {
     assert.deepEqual(rest, {
       ordered: false, paid: false, ready: false, pending: false,
       submitted: false, report: null, orderId: null, orderStatus: 'refunded', reviewNote: null,
+      canAskFollowUp: false, followUp: null,
     });
     await expect(402, 'GET', `/api/readings/${readingId}/export-pdf?tier=deep_insights`, { token: customer });
     await expect(402, 'POST', `/api/admin/readings/${readingId}/deep-insights/save-manual`, { token: root, body: { text: 'x' } });

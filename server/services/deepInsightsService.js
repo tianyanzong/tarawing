@@ -27,12 +27,12 @@ async function hasPaidDeepInsightsOrder(database, reading) {
  * Runs the configured AI providers on a prompt built now, so that rule changes
  * reach readings made before them. Failures are recorded for Admin > Monitor.
  */
-async function generateWithAi(database, reading) {
+async function generateWithAi(database, reading, { prompt = buildDeepInsightsPrompt, review = reviewAiReport } = {}) {
   const generated = crisisSupport(reading.question)
     ? { ok: false, error: 'This question needs a person, not an automatic report. Write the reply by hand.' }
-    : await generateAiReading(buildDeepInsightsPrompt(reading), {
+    : await generateAiReading(prompt(reading), {
       loadEndpoints: () => getAiEndpoints(database),
-      review: reviewAiReport,
+      review,
     });
   if (!generated.ok) {
     await recordAuditEvent(database, {
@@ -130,5 +130,6 @@ async function publishReport(readingId, text, admin) {
 }
 
 module.exports = {
-  finishDeepInsightsPayment, generateForAdmin, hasPaidDeepInsightsOrder, listQueue, publishReport, saveDraft,
+  finishDeepInsightsPayment, generateForAdmin, generateWithAi, hasPaidDeepInsightsOrder, listQueue,
+  paidReading, publishReport, saveDraft,
 };

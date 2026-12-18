@@ -92,6 +92,26 @@ const saveDraftIfMissing = (database, readingId, { text, doc }, at) => database.
    WHERE id=$4 AND deep_insights_report IS NULL AND deep_insights_draft IS NULL`,
   [text, json(doc), at, readingId],
 );
+/** Changes a row only for a published report nobody has asked about yet. */
+const saveFollowUpQuestion = (database, readingId, question, at) => database.run(
+  `UPDATE readings SET followup_question=$1, followup_asked_at=$2, updated_at=$2
+   WHERE id=$3 AND followup_question IS NULL AND deep_insights_report IS NOT NULL`,
+  [question, at, readingId],
+);
+const saveFollowUpDraft = (database, readingId, text, at) => database.run(
+  'UPDATE readings SET followup_draft=$1, updated_at=$2 WHERE id=$3', [text, at, readingId],
+);
+/** For automation: writes only where there is neither an answer nor a draft. */
+const saveFollowUpDraftIfMissing = (database, readingId, text, at) => database.run(
+  `UPDATE readings SET followup_draft=$1, updated_at=$2
+   WHERE id=$3 AND followup_answer IS NULL AND followup_draft IS NULL`,
+  [text, at, readingId],
+);
+const saveFollowUpAnswer = (database, readingId, text, at) => database.run(
+  `UPDATE readings SET followup_answer=$1, followup_answered_at=COALESCE(followup_answered_at,$2),
+     followup_draft=NULL, updated_at=$2 WHERE id=$3`,
+  [text, at, readingId],
+);
 const saveAdminNotes = (database, readingId, notes, at) => database.run(
   'UPDATE readings SET admin_notes=$1, updated_at=$2 WHERE id=$3', [notes, at, readingId],
 );
@@ -112,5 +132,6 @@ module.exports = {
   assignOwner, changeStatus, countAll, countByType, deleteAnonymousBefore, deleteById, findById, findByIdForUpdate,
   findDaily, findOwnedOrAnonymous, findOwnerAndStatusById, findShared, findStatusById,
   findWithOwnerEmail, insertDaily, insertReading, saveAdminNotes, saveDeepInsights, saveDeepInsightsDraft,
-  saveDetailedReport, saveDraftIfMissing, saveOutcome, saveSimpleReport, setShareKey,
+  saveDetailedReport, saveDraftIfMissing,
+  saveFollowUpAnswer, saveFollowUpDraft, saveFollowUpDraftIfMissing, saveFollowUpQuestion, saveOutcome, saveSimpleReport, setShareKey,
 };

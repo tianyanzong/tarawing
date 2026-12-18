@@ -1593,3 +1593,15 @@ and astrology were repeated with 7 loads.
 - Reports saved before this batch have no document and show as plain text.
 - New card art needs its JPEG copy too; `tests/server/cardImage.test.js` checks each card has one.
 - Chart PDFs have no chart drawing.
+
+## Batch 101 — One follow-up question on Deep Insights (DONE, not yet released)
+
+- A customer asks once, after the report is published; an AI draft (hand-written for a personal
+  reading) is shown only after an admin publishes it (`services/followUpService.js`).
+- The queue, the overview counts, the PDF, the data export and the delete-reading /
+  delete-account refusals include it. Share links do not.
+
+### Known limitations added by Batch 101
+- One question per reading; selling more would need its own table.
+- The AI drafting path has not been tried against a real provider.
+- A follow-up on a refunded order is hidden and no longer owed.

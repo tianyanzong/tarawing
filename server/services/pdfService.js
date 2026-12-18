@@ -35,12 +35,32 @@ const GOLD = '#B8434F';
 const INK = '#241D14';
 const MUTED = '#6B5D46';
 
+/** The published report, followed by the follow-up once that is answered too. */
+function withFollowUp(reading) {
+  const body = reading.deep_insights_report || '';
+  const doc = reading.deep_insights_report_doc;
+  const { followup_question: question, followup_answer: answer } = reading;
+  if (!question || !answer) return { body, doc };
+  const [first = { heading: null, blocks: [] }, ...rest] = readReport(answer).doc.sections;
+  return {
+    body: `${body}\n\nYOUR FOLLOW-UP QUESTION\n${question}\n\nTHE ANSWER\n${answer}`,
+    doc: {
+      version: 1,
+      sections: [
+        ...(doc || readReport(body).doc)?.sections || [],
+        // Built by hand: a heading mark typed by the customer stays plain text.
+        { heading: 'YOUR FOLLOW-UP QUESTION', blocks: [{ type: 'paragraph', text: question }] },
+        { ...first, heading: first.heading || 'THE ANSWER' }, ...rest,
+      ],
+    },
+  };
+}
+
 function getPdfReportContent(reading, category, tier = 'detail') {
   if (tier === 'deep_insights') {
     return {
       title: `Deep Insights Report — ${CATEGORY_LABEL[category] || category}`,
-      body: reading.deep_insights_report || '',
-      doc: reading.deep_insights_report_doc,
+      ...withFollowUp(reading),
       footer: 'This Deep Insights report combines the underlying draw or chart with a paid personalised interpretation. It is reflective guidance, not professional advice.',
     };
   }

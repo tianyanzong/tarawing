@@ -605,6 +605,15 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
 
 .daily-card { margin-bottom: 24px; }
 .daily-card p { margin-bottom: 10px; }
+.follow-up { margin-top: 20px; }
+.follow-up h3 { font-size: 17px; margin-bottom: 10px; }
+.follow-up textarea { width: 100%; }
+.follow-up__question { border-left: 3px solid var(--gold); padding-left: 12px; margin-bottom: 14px; }
+.follow-up-editor { margin-bottom: 24px; }
+.follow-up-editor h3 { font-size: 16px; margin-bottom: 6px; }
+.follow-up-editor > * { margin-bottom: 10px; }
+.follow-up-editor textarea { width: 100%; }
+
 .outcome-note { margin-top: 28px; }
 .outcome-note textarea { width: 100%; }
 

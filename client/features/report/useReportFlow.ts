@@ -25,6 +25,7 @@ export function useReportFlow(readingId: string) {
   const [paymentSession, setPaymentSession] = useState<PaymentSession | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [followUpText, setFollowUpText] = useState('');
   // The free report is asked for once per reading and account state.
   const asked = useRef('');
 
@@ -109,6 +110,11 @@ export function useReportFlow(readingId: string) {
     });
   }
 
+  const askFollowUp = () => run('follow-up', 'Could not send your question.', async () => {
+    setView(await api.post<ReadingView>(`/api/readings/${readingId}/follow-up`, { question: followUpText.trim() }));
+    await refresh();
+  });
+
   const exportPdf = (tier: Tier) => run(
     tier === 'detail' ? 'pdf-detail' : 'pdf-deep-insights',
     'Could not export the PDF.',
@@ -139,5 +145,6 @@ export function useReportFlow(readingId: string) {
     generateSimpleReport,
     openDetail,
     exportPdf,
+    followUp: { text: followUpText, change: setFollowUpText, send: askFollowUp },
   };
 }

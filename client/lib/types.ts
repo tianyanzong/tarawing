@@ -138,7 +138,17 @@ export interface ReadingSummary {
   createdAt: string;
 }
 
+export interface FollowUp {
+  question: string;
+  askedAt: string;
+  answer: string | null;
+  answeredAt: string | null;
+}
+
 export interface DeepInsightsState {
+  /** True once, after the report is published and before anything is asked. */
+  canAskFollowUp?: boolean;
+  followUp?: FollowUp | null;
   ordered: boolean;
   paid: boolean;
   ready: boolean;
@@ -293,6 +303,9 @@ export interface AdminReadingDetail extends AdminReadingSummary {
   detailedReportDoc?: ReportDoc | null;
   deepInsightsReportDoc?: ReportDoc | null;
   deepInsightsDraftDoc?: ReportDoc | null;
+  followupQuestion?: string | null;
+  followupDraft?: string | null;
+  followupAnswer?: string | null;
   aiPrompt?: string | null;
   adminNotes: string | null;
 }
@@ -359,6 +372,8 @@ export interface DeepInsightsQueueItem {
   category: string | null;
   userEmail?: string | null;
   hasDraft?: boolean;
+  /** The report is out; what is waiting is the customer's follow-up. */
+  followUp?: boolean;
 }
 
 export type AiAdapter = 'anthropic' | 'openai' | 'deepseek' | 'openai_compatible';

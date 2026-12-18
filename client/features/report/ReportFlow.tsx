@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useUserAuth } from '@/lib/auth';
 import { money } from '@/lib/labels';
 import DonationPrompt from './DonationPrompt';
+import FollowUp from './FollowUp';
 import PaymentDialog from './PaymentDialog';
 import ReportText from './ReportText';
 import { useReportFlow } from './useReportFlow';
@@ -10,7 +11,7 @@ import { useReportFlow } from './useReportFlow';
 export default function ReportFlow({ readingId }: { readingId: string }) {
   const { status } = useUserAuth();
   const {
-    view, simpleReport: simpleReportText, simpleReportDoc, busy, error, payment, refresh, generateSimpleReport, openDetail, exportPdf,
+    view, simpleReport: simpleReportText, simpleReportDoc, busy, error, payment, refresh, generateSimpleReport, openDetail, exportPdf, followUp,
   } = useReportFlow(readingId);
 
   if (!view) {
@@ -86,6 +87,10 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
             </div>
           )}
 
+          {deep.ready && (
+            <FollowUp deep={deep} text={followUp.text} busy={busy === 'follow-up'} onChange={followUp.change} onSend={followUp.send} />
+          )}
+
           {deep.pending && (
             <div className="panel">
               <p className="form-note" style={{ marginBottom: 10 }}>
@@ -113,6 +118,10 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
 
           {deep.orderStatus === 'refunded' && (
             <p className="form-note">Order {deep.reference} was marked as refunded.</p>
+          )}
+
+          {!deep.paid && !submitted && view.pricing && (
+            <p className="form-note">Includes one follow-up question once you have read it.</p>
           )}
 
           {!deep.paid && !submitted && view.pricing && (

@@ -16,7 +16,11 @@ const YEAR_CONTENT = 'This is a report on the twelve months ahead. Open with the
 
 const RELATIONSHIP_CONTENT = 'This is a full report on a relationship between two people. Cover in turn: what draws them together, how they talk, where friction tends to start and how to meet it, what the composite chart suggests they are building, and the months of the year ahead that the timeline marks for either of them. Offer things the two can try together. Close with three questions they can ask each other and one closing sentence. Be warm, even-handed and specific. Return only the report.';
 
-const systemPrompt = (content) => [
+const FORMAT = 'Plain text only. No Markdown (no #, *, | or backticks) and no emoji. Write each heading on its own line as == Heading ==, followed by short paragraphs. Number steps "1.", "2." and so on.';
+
+const FOLLOW_UP_CONTENT = 'The customer has read the report in the block and asks one question about it, given as "followUpQuestion". Answer only that question, directly, in terms of this reading and the report, and end with one thing they could try. Be warm, plain and specific. Return only the answer.';
+
+const systemPrompt = (content, format = FORMAT) => [
   'You write the paid "Deep Insights" report for Tarawing, a tarot and astrology site. The reading is for reflection. It is not prediction.',
   '',
   'INPUT',
@@ -38,7 +42,7 @@ const systemPrompt = (content) => [
   "Write the whole report, headings included, in the language of the customer's question. If there is no question, or its language is unclear, write in English. Keep card names in English.",
   '',
   'FORMAT',
-  'Plain text only. No Markdown (no #, *, | or backticks) and no emoji. Write each heading on its own line as == Heading ==, followed by short paragraphs. Number steps "1.", "2." and so on.',
+  format,
   '',
   'CONTENT',
   content,
@@ -59,14 +63,15 @@ function cardData({ position, card }) {
   };
 }
 
-/** `asOf` is the date progressions and returns look from. */
-function buildDeepInsightsPrompt(reading, { asOf = new Date() } = {}) {
+// Escaped so that nothing in the data can close the block.
+const block = (data) => ['<reading>', JSON.stringify(data, null, 1).replace(/</g, '\\u003c'), '</reading>'];
+
+/** Everything about the reading itself that a model may use. */
+function readingData(reading, asOf) {
   const basic = reading.result_basic || {};
   const isChart = reading.type.startsWith('astrology_');
   const isYear = reading.type === 'astrology_yearly';
-  const isRelationship = reading.type === 'astrology_relationship';
-  const long = isYear || isRelationship;
-  const data = {
+  return {
     type: reading.type,
     layout: Object.hasOwn(SPREADS, reading.type) ? SPREADS[reading.type].label : null,
     question: reading.question || null,
@@ -78,26 +83,46 @@ function buildDeepInsightsPrompt(reading, { asOf = new Date() } = {}) {
       }
       : { cards: (basic.cards || []).map(cardData) }),
   };
-  // Escaped so that nothing in the data can close the block.
-  const json = JSON.stringify(data, null, 1).replace(/</g, '\\u003c');
+}
+
+/** `asOf` is the date progressions and returns look from. */
+function buildDeepInsightsPrompt(reading, { asOf = new Date() } = {}) {
+  const isYear = reading.type === 'astrology_yearly';
+  const isRelationship = reading.type === 'astrology_relationship';
+  const long = isYear || isRelationship;
   return {
     system: systemPrompt(isYear ? YEAR_CONTENT : isRelationship ? RELATIONSHIP_CONTENT : SINGLE_QUESTION_CONTENT),
     user: [
       `Write a Deep Insights report of ${long ? LENGTHS.long : LENGTHS.single} for this reading.`,
       'The customer has already seen the card or chart meanings and some general advice: go further than definitions.',
       '',
-      '<reading>',
-      json,
-      '</reading>',
+      ...block(readingData(reading, asOf)),
+    ].join('\n'),
+  };
+}
+
+/** The published report and the customer's one question about it. */
+function buildFollowUpPrompt(reading, { asOf = new Date() } = {}) {
+  return {
+    system: systemPrompt(FOLLOW_UP_CONTENT, 'Plain text only, in short paragraphs. No headings, no Markdown and no emoji.'),
+    user: [
+      'Answer the follow-up question in about 150-300 words (about 300-600 characters in Chinese or Japanese).',
+      '',
+      ...block({
+        ...readingData(reading, asOf),
+        report: reading.deep_insights_report,
+        followUpQuestion: reading.followup_question,
+      }),
     ].join('\n'),
   };
 }
 
 // Shorter than this is a refusal or a broken reply, whatever the language.
 const MIN_REPORT_CHARS = 400;
+const MIN_ANSWER_CHARS = 100;
 
 /** The report as plain text, or why it must not be kept. */
-function reviewAiReport(raw) {
+function reviewAiReport(raw, minChars = MIN_REPORT_CHARS) {
   const source = String(raw || '');
   if (source.includes('[[NEEDS_REVIEW]]')) return { ok: false, reason: 'The AI asked for a person to review this question.' };
   const text = source
@@ -110,8 +135,10 @@ function reviewAiReport(raw) {
     .replace(/\[([^\]\n]+)\]\((https?:[^)\s]+)\)/g, '$1 ($2)')
     .replace(/(^|[\s(])([*_])(\S|\S[^*_\n]*?\S)\2(?=[\s).,;:!?]|$)/gm, '$1$3')
     .trim();
-  if (text.length < MIN_REPORT_CHARS) return { ok: false, reason: 'The AI reply was too short to be a report.' };
+  if (text.length < minChars) return { ok: false, reason: 'The AI reply was too short to be a report.' };
   return { ok: true, text };
 }
 
-module.exports = { buildDeepInsightsPrompt, reviewAiReport };
+const reviewAiAnswer = (raw) => reviewAiReport(raw, MIN_ANSWER_CHARS);
+
+module.exports = { buildDeepInsightsPrompt, buildFollowUpPrompt, reviewAiAnswer, reviewAiReport };

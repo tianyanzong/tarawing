@@ -88,3 +88,7 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
   `reportFlowService.test.js`, `pdfService.test.js`.
 
 Reports are stored as sections (`server/domain/reportDoc.js`): a writer marks a heading line as `== Title ==`, lines starting `1.` or `-` become lists, and the detailed report opens with IN SHORT.
+
+## The follow-up question
+
+A published Deep Insights report takes one follow-up question (up to 500 characters, included in the price). Answer only what was asked, in terms of the same cards or chart and the report. It follows the same rules as the report and reaches the customer only when an admin publishes it (`server/services/followUpService.js`).

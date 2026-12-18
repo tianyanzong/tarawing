@@ -183,6 +183,10 @@ async function initSchema(database = db) {
   // Deep Insights written but not yet published to the customer.
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS deep_insights_draft TEXT');
   // Each report as a document of sections; the TEXT column is its plain form.
+  // One follow-up question on a published Deep Insights report, answered the same way.
+  for (const column of ['followup_question', 'followup_asked_at', 'followup_draft', 'followup_answer', 'followup_answered_at']) {
+    await database.run(`ALTER TABLE readings ADD COLUMN IF NOT EXISTS ${column} TEXT`);
+  }
   for (const column of ['simple_report_doc', 'detailed_report_doc', 'deep_insights_report_doc', 'deep_insights_draft_doc']) {
     await database.run(`ALTER TABLE readings ADD COLUMN IF NOT EXISTS ${column} JSONB`);
   }

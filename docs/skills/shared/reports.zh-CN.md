@@ -84,3 +84,7 @@
   `reportFlowService.test.js`、`pdfService.test.js`。
 
 报告按章节存储（`server/domain/reportDoc.js`）：写报告的代码用 `== 标题 ==` 标出标题行，`1.` 或 `-` 开头的行成为列表，详细报告开头是 IN SHORT。
+
+## 追问
+
+Deep Insights 报告发布后可追问一次（最多 500 字，含在价格里）。只回答所问的内容，依据同一组牌或星盘和报告本身。规则与报告相同，管理员发布后客户才能看到（`server/services/followUpService.js`）。

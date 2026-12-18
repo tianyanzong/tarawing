@@ -211,7 +211,7 @@ existed keep their three-point shape and are shown without a wheel.
   5° square and trine, 4° sextile. There is no compatibility score.
 - Both use the three report tiers, with their own price categories (default
   $9.99 for Deep Insights, editable in Admin settings). The detailed report is
-  free once signed in.
+  free for a new account's first 30 days, then bought (a visitor sees a preview).
 - **Relationship report** (`astrology_relationship`, US$29): synastry plus the
   dated contacts of the slower planets with both people over twelve months.
 - **Year ahead** (`astrology_yearly`, US$29): one chart over twelve months,

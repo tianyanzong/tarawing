@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { BirthDraft } from './birth';
+import PlaceSearch from './PlaceSearch';
 
 interface BirthFieldsProps {
   /** Keeps ids unique when two people are entered on one page. */
@@ -34,6 +35,7 @@ export default function BirthFields({ idPrefix, value, onChange }: BirthFieldsPr
         {label('birthTime', 'Birth time (optional, improves accuracy)')}
         <input type="time" {...bind('birthTime')} />
       </div>
+      <PlaceSearch idPrefix={idPrefix} value={value} onChange={onChange} />
       <div className="form-row">
         <div className="form-field">
           {label('latitude', 'Latitude (optional — needed for houses)')}

@@ -226,6 +226,7 @@ const S = {
     body: z.string().min(1).max(20_000),
   }),
 
+  placeQuery: z.object({ q: z.string().trim().min(1).max(60) }),
   dailyCardQuery: z.object({ date: calendarDate }),
   drawDailyCard: z.object({
     date: calendarDate,

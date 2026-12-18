@@ -1605,3 +1605,14 @@ and astrology were repeated with 7 loads.
 - One question per reading; selling more would need its own table.
 - The AI drafting path has not been tried against a real provider.
 - A follow-up on a refunded order is hidden and no longer owed.
+
+## Batch 102 — Birthplace search (DONE, not yet released)
+
+- Birth forms search a bundled GeoNames list by name (English or Chinese) and fill the
+  latitude, longitude and time zone (`domain/places.js`, `services/placeService.js`).
+
+### Known limitations added by Batch 102
+- Places under 5,000 people are missing, and the data is a snapshot (rebuild with
+  `scripts/build-places.mjs`); GeoNames must stay credited.
+- The list takes about 60 MB of memory and its first search about a second to load.
+  A search blocks the server for about 15 ms; the route is limited per address.

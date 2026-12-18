@@ -63,6 +63,7 @@ const ROUTES = [
   ['GET', '/api/library', 'public'],
   ['GET', '/api/library/:slug', 'public'],
   ['GET', '/api/faq', 'public'],
+  ['GET', '/api/places', 'public'],
   ['GET', '/api/settings', 'public'],
   ['GET', '/api/payment-methods', 'public'],
   ['POST', '/api/admin/login', 'public'],
@@ -406,6 +407,8 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'GET', `/api/library/${library.map((a) => a.slug).sort()[0]}`);
     await expect(404, 'GET', '/api/library/missing');
     await expect(200, 'GET', '/api/faq');
+    assert.equal((await expect(200, 'GET', '/api/places?q=chengdu'))[0].countryCode, 'CN');
+    await expect(400, 'GET', '/api/places?q=');
     await expect(501, 'POST', '/api/payments/notify/bank', { body: {} });
     await expect(404, 'GET', '/api/nope');
   });

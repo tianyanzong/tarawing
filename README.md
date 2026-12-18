@@ -175,6 +175,12 @@ All calculation is on the server (`server/domain/astrology/`):
   CC0). Daylight saving and historical offsets come from Node's time zone data;
   skipped or repeated clock times are flagged. With none of these the time is
   read as UTC and the chart says so.
+- **Birthplace search:** every birth form can look a city up by name, in English or
+  Chinese (`GET /api/places`). The list is GeoNames `cities5000` (about 70,000 places,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credited on the form),
+  built by `scripts/build-places.mjs` into `server/assets/places.tsv.gz` and read into
+  memory on first use (about 60 MB). Places under 5,000 people are not listed; the
+  latitude and longitude can still be typed.
 - **Planets:** apparent geocentric longitudes (true ecliptic of date) for the Sun
   through Pluto from [astronomy-engine](https://github.com/cosinekitty/astronomy)
   (MIT), with retrograde motion; the Moon's mean north node; and Chiron for

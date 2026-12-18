@@ -613,6 +613,11 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
 .follow-up-editor h3 { font-size: 16px; margin-bottom: 6px; }
 .follow-up-editor > * { margin-bottom: 10px; }
 .follow-up-editor textarea { width: 100%; }
+.place-search__box { position: relative; }
+.place-search__box input { width: 100%; }
+.place-search__list { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; margin-top: 2px; list-style: none; padding: 4px 0; background: var(--ink-panel); border: 1px solid var(--hairline); border-radius: var(--radius); max-height: 260px; overflow: auto; }
+.place-search__list li { padding: 10px 13px; cursor: pointer; }
+.place-search__list li:hover, .place-search__list li.is-active { background: var(--hairline); }
 
 .outcome-note { margin-top: 28px; }
 .outcome-note textarea { width: 100%; }

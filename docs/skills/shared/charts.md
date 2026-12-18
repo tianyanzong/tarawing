@@ -80,3 +80,5 @@ time that was skipped or repeated by a clock change is flagged in `caveats`.
 `pairedCharts.test.js`, `pairedChartReport.test.js`, `forecast.test.js`;
 `tests/client/wheelGeometry.test.ts`; browser: `tests/client/e2e/chart.spec.ts`,
 `paired.spec.ts`.
+
+A birthplace can be searched by city name (`server/domain/places.js`, GeoNames data). It only fills latitude, longitude and time zone; a chart is cast from those, as before.

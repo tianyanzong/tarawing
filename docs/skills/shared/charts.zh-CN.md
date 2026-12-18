@@ -75,3 +75,5 @@
 `pairedCharts.test.js`、`pairedChartReport.test.js`、`forecast.test.js`；
 `tests/client/wheelGeometry.test.ts`；浏览器测试 `tests/client/e2e/chart.spec.ts`、
 `paired.spec.ts`。
+
+出生地可以按城市名搜索（`server/domain/places.js`，GeoNames 数据）。它只填经纬度和时区，星盘仍然由这些数值计算。

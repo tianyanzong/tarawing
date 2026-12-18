@@ -1247,7 +1247,7 @@ and astrology were repeated with 7 loads.
   last recorded; nothing can be sold there until they are set
 - JWT_SECRET and admin passwords are to be reviewed before opening to users
 
-## Batch 95 — Outage alerts (DONE, not yet released)
+## Batch 95 — Outage alerts (DONE, released to production 2026-12-18)
 - [x] A monitor container in the production compose file checks the API (and
       through it the database) and the frontend each minute, and mails the
       notification address after three failures and again on recovery.
@@ -1543,7 +1543,7 @@ and astrology were repeated with 7 loads.
   (`updateLegacyFaq`); terms and privacy are pages in the client, not database rows
 - `AGENTS.md` now states the draft-and-publish rule and the three tiers
 
-## Batch 96 — Card reports answer the question and connect the cards (DONE, not yet released)
+## Batch 96 — Card reports answer the question and connect the cards (DONE, released to production 2026-12-18)
 
 - The free report opens with the cards to start from for the layout and the question,
   says a reversal once, and writes a Lenormand pair as one phrase.
@@ -1557,7 +1557,7 @@ and astrology were repeated with 7 loads.
 - Card tones and Lenormand phrases were judged by hand from the deck meanings.
 - Questions in Chinese still count as general; chart reports are unchanged.
 
-## Batch 97 — Cards speak to love, work and money (DONE, not yet released)
+## Batch 97 — Cards speak to love, work and money (DONE, released to production 2026-12-18)
 
 - 732 sentences (`data/tarotTopics.js`, `playingTopics.js`, `lenormandTopics.js`) replace
   a card's general meaning in reports when the question is about one of those topics.
@@ -1566,7 +1566,7 @@ and astrology were repeated with 7 loads.
 - Only the major-arcana sentences were reviewed by the owner before release.
 - Wellbeing, change and decision questions still use the general meanings.
 
-## Batch 98 — A card a day, and what happened later (DONE, not yet released)
+## Batch 98 — A card a day, and what happened later (DONE, released to production 2026-12-18)
 
 - Signed-in visitors draw one tarot card a day from the dashboard, optionally about
   relationships, work or money. It is kept as an ordinary `tarot` reading marked with
@@ -1578,7 +1578,7 @@ and astrology were repeated with 7 loads.
 - Deleting today's card allows another draw.
 - There are no reminders; production has no mail set up.
 
-## Batch 99 — A picture of the cards to pass on (DONE, not yet released)
+## Batch 99 — A picture of the cards to pass on (DONE, released to production 2026-12-18)
 
 - A card reading page draws a 1080×1350 PNG in the browser: layout name, position and
   card names, card art (reversed cards turned) and tarawing.com. No question, birth
@@ -1588,7 +1588,7 @@ and astrology were repeated with 7 loads.
 - Share links still have no preview image in chats.
 - Charts have no picture. The share sheet has not been tried on a real phone.
 
-## Batch 100 — Reports as documents, laid out on pages and in PDFs (DONE, not yet released)
+## Batch 100 — Reports as documents, laid out on pages and in PDFs (DONE, released to production 2026-12-18)
 
 - A report is stored as sections of paragraphs and lists (`*_doc` JSONB columns); the TEXT
   column keeps its plain form. Writers mark a heading line `== Title ==` (`domain/reportDoc.js`).
@@ -1602,7 +1602,7 @@ and astrology were repeated with 7 loads.
 - New card art needs its JPEG copy too; `tests/server/cardImage.test.js` checks each card has one.
 - Chart PDFs had no chart drawing (added in Batch 103).
 
-## Batch 101 — One follow-up question on Deep Insights (DONE, not yet released)
+## Batch 101 — One follow-up question on Deep Insights (DONE, released to production 2026-12-18)
 
 - A customer asks once, after the report is published; an AI draft (hand-written for a personal
   reading) is shown only after an admin publishes it (`services/followUpService.js`).
@@ -1614,7 +1614,7 @@ and astrology were repeated with 7 loads.
 - The AI drafting path has not been tried against a real provider.
 - A follow-up on a refunded order is hidden and no longer owed.
 
-## Batch 102 — Birthplace search (DONE, not yet released)
+## Batch 102 — Birthplace search (DONE, released to production 2026-12-18)
 
 - Birth forms search a bundled GeoNames list by name (English or Chinese) and fill the
   latitude, longitude and time zone (`domain/places.js`, `services/placeService.js`).
@@ -1625,7 +1625,7 @@ and astrology were repeated with 7 loads.
 - The list takes about 60 MB of memory and its first search about a second to load.
   A search blocks the server for about 15 ms; the route is limited per address.
 
-## Batch 103 — Chart wheel in PDFs (DONE, not yet released)
+## Batch 103 — Chart wheel in PDFs (DONE, released to production 2026-12-18)
 
 - Natal, year-ahead, transit, synastry and relationship PDFs open with the chart wheel (one ring,
   or two for transits and pairs) and an aspect legend (`services/pdfWheel.js`,
@@ -1637,3 +1637,8 @@ and astrology were repeated with 7 loads.
   must be made to the other (`tests/server/wheel.test.js` repeats the client cases).
 - Charts saved before planets were calculated have no wheel in their PDF.
 - The wheel has no hover text or tables; the report text carries the positions.
+
+## Release status (2026-12-18)
+- Production (tarawing.com) runs main `28c8bc2`: Batches 95 to 103, including the outage monitor container. Checked read-only on the VPS: server, client, nginx and monitor containers up.
+- Not yet done before taking money: payment methods, SMTP (also needed for outage mails) and an AI provider in Admin; a real AI trial; one full paid order on production. `JWT_SECRET` and admin passwords are deliberately left until the site is opened to users.
+- Batch H (Chinese interface and content) is not planned. Future ideas, not scheduled: gift readings, monthly subscription (needs a payment gateway).

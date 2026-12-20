@@ -107,6 +107,7 @@ export default function ConsultForm() {
           onPaymentReference={payment.setReference}
           onClose={payment.close}
           onComplete={payment.complete}
+          card={{ available: payment.card.available, busy: payment.card.busy, onPay: () => { payment.card.pay(); } }}
         />
       )}
     </>

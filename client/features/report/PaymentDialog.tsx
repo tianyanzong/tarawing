@@ -19,6 +19,8 @@ interface PaymentDialogProps {
   onPaymentReference: (value: string) => void;
   onClose: () => void;
   onComplete: () => void;
+  /** Paying by card on Stripe's page, when the site takes cards. */
+  card?: { available: boolean; busy: boolean; onPay: () => void };
 }
 
 export default function PaymentDialog({
@@ -35,6 +37,7 @@ export default function PaymentDialog({
   onPaymentReference,
   onClose,
   onComplete,
+  card,
 }: PaymentDialogProps) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -67,8 +70,17 @@ export default function PaymentDialog({
         </p>
         {error && <p className="form-error">{error}</p>}
 
+        {card?.available && (
+          <div className="payment-card-option">
+            <button className="btn btn-primary" onClick={card.onPay} disabled={busy || card.busy}>
+              {card.busy ? 'Opening…' : 'Pay by card'}
+            </button>
+            <p className="form-note">You pay on Stripe&apos;s page and this is settled at once, with no admin check.{methods.length > 0 ? ' Or pay by QR code below.' : ''}</p>
+          </div>
+        )}
+
         {methods.length === 0 ? (
-          <div className="payment-empty">No payment methods are currently available. Please try again later.</div>
+          card?.available ? null : <div className="payment-empty">No payment methods are currently available. Please try again later.</div>
         ) : (
           <>
             <div className="payment-method-grid">

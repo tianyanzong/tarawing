@@ -78,6 +78,12 @@ export default function AdminMembershipPage() {
             </select>
           </div>
         </div>
+        <div className="form-field">
+          <label htmlFor="detail-free-days">Days a new account reads detailed reports free (0 charges at once)</label>
+          <input id="detail-free-days" type="number" inputMode="numeric" value={draft.detailFreeDays}
+            onChange={(e) => change((c) => ({ ...c, detailFreeDays: Number(e.target.value) }))} />
+          <p className="form-note">Counted from the day the account was made. Reports opened in that time stay open.</p>
+        </div>
         <div className="form-field" style={{ marginBottom: 0 }}>
           <label htmlFor="consultation-price">Consultation list price</label>
           <span style={{ marginRight: 4 }}>$</span>
@@ -95,10 +101,12 @@ export default function AdminMembershipPage() {
               {view.products.map((product) => {
                 const row = discountOf(product.key);
                 const listCents = product.key === 'consultation' ? draft.consultationCents : product.baseCents;
+                // The detailed report is priced per category, so there is no one price to show.
+                const priced = listCents !== null;
                 return (
                   <tr key={product.key}>
                     <td data-label="Product">{product.label}</td>
-                    <td data-label="List price">{money(listCents)}</td>
+                    <td data-label="List price">{priced ? money(listCents) : 'Per category'}</td>
                     {PAID.map((level) => (
                       <td key={level} data-label={LEVEL_NAME[level]}>
                         <input type="number" inputMode="numeric" style={{ width: 70 }}
@@ -106,7 +114,7 @@ export default function AdminMembershipPage() {
                           value={row[level]}
                           onChange={(e) => setDiscount(product.key, level, Number(e.target.value))} />
                         {' '}%
-                        <span className="form-note"> → {money(Math.max(0, Math.ceil((listCents * (100 - row[level])) / 100)))}</span>
+                        {priced && <span className="form-note"> → {money(Math.max(0, Math.ceil((listCents * (100 - row[level])) / 100)))}</span>}
                       </td>
                     ))}
                   </tr>

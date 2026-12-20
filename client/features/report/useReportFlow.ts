@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, downloadFile, ApiError } from '@/lib/api';
 import { useUserAuth } from '@/lib/auth';
-import type { PaymentMethod, ReadingView, ReportDoc } from '@/lib/types';
+import { useCardCheckout } from '@/features/payment/useCardCheckout';
+import type { DetailPreview, PaymentMethod, ReadingView, ReportDoc } from '@/lib/types';
 import { useSession } from '@/state/sessionStore';
 
 export type Tier = 'detail' | 'deep_insights';
@@ -26,6 +27,11 @@ export function useReportFlow(readingId: string) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [followUpText, setFollowUpText] = useState('');
+  const [paymentTier, setPaymentTier] = useState<Tier>('deep_insights');
+  const [preview, setPreview] = useState<DetailPreview | null>(null);
+  // Back from Stripe's page with ?paid=1.
+  const [paidReturn] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('paid') === '1');
+  const card = useCardCheckout();
   // The free report is asked for once per reading and account state.
   const asked = useRef('');
 
@@ -82,15 +88,47 @@ export function useReportFlow(readingId: string) {
     generateSimpleReport();
   }, [wanted, readingId, status]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A visitor may read the first section of the detailed report; the rest needs an account.
+  const wantsPreview = !!view?.owned && status === 'anonymous' && view.type !== 'personal_reading';
+  useEffect(() => {
+    if (!wantsPreview || !(view?.simpleReport || state.simpleReports[readingId])) return;
+    let current = true;
+    api.post<DetailPreview>(`/api/readings/${readingId}/detail-preview`)
+      .then((next) => { if (current) setPreview(next); })
+      .catch(() => { if (current) setPreview(null); });
+    return () => { current = false; };
+  }, [wantsPreview, readingId, view?.simpleReport, state.simpleReports]);
+
+  // Back from Stripe: the server hears of the payment a moment later, so look again for a little while.
+  useEffect(() => {
+    if (!paidReturn) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
+      refresh();
+      if (tries >= 10) window.clearInterval(timer);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [readingId, paidReturn]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const openDetail = () => run('detail', 'Could not open the detailed report.', async () => {
-    setView(await api.post<ReadingView>(`/api/readings/${readingId}/detail`));
+    try {
+      setView(await api.post<ReadingView>(`/api/readings/${readingId}/detail`));
+    } catch (e) {
+      // The free days are over: the report is bought like Deep Insights.
+      if (e instanceof ApiError && e.status === 402) {
+        await startPayment('detail');
+        return;
+      }
+      throw e;
+    }
   });
 
-  const openPayment = () => run('open-payment', 'Could not open the payment dialog.', async () => {
-    const methods = await api.get<PaymentMethod[]>('/api/payment-methods');
+  async function startPayment(tier: Tier) {
+    const [methods] = await Promise.all([api.get<PaymentMethod[]>('/api/payment-methods'), card.check()]);
     // Asked every time: the server reuses an unpaid order and gives it today's price.
     const order = await api.post<{ id: string; amountCents: number; reference: string; status?: string }>(
-      '/api/orders', { readingId, tier: 'deep_insights' },
+      '/api/orders', { readingId, tier },
     );
     // A member's price of nothing is not paid: the report goes straight to being written.
     if (order.status === 'paid') {
@@ -100,8 +138,11 @@ export function useReportFlow(readingId: string) {
     setPaymentMethods(methods);
     setSelectedMethodId(methods[0]?.id || '');
     setPaymentReference('');
+    setPaymentTier(tier);
     setPaymentSession({ orderId: order.id, amountCents: order.amountCents, reference: order.reference });
-  });
+  }
+
+  const openPayment = () => run('open-payment', 'Could not open the payment dialog.', () => startPayment('deep_insights'));
 
   function completePayment() {
     if (!paymentSession || !selectedMethodId) return undefined;
@@ -143,9 +184,13 @@ export function useReportFlow(readingId: string) {
       reference: paymentReference,
       setReference: setPaymentReference,
       open: openPayment,
+      card: { available: card.available, busy: card.busy, error: card.error, pay: () => (paymentSession ? card.pay(paymentSession.orderId) : undefined) },
+      tier: paymentTier,
       close: () => setPaymentSession(null),
       complete: completePayment,
     },
+    preview,
+    paidReturn,
     refresh,
     generateSimpleReport,
     openDetail,

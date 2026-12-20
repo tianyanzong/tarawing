@@ -165,6 +165,11 @@ export interface DeepInsightsState {
 }
 
 export interface ReadingPricing {
+  /** What the detailed report costs this reader (their level's price). */
+  detailCents: number | null;
+  /** True while the account's free days last, or the level's price is nothing. */
+  detailFree: boolean;
+  detailFreeUntil: string | null;
   /** What this viewer pays: their membership price. */
   deepInsightsCents: number;
   /** The price before any membership discount. */
@@ -194,6 +199,8 @@ export interface MembershipOffer {
   plans: MembershipPlans;
   trialDays: number;
   trialLevel: PaidLevel;
+  /** Days a new account reads detailed reports free. */
+  detailFreeDays: number;
   discounts: DiscountRow[];
 }
 
@@ -217,6 +224,8 @@ export interface MemberPrice {
 /** GET /api/pricing: the report prices by category, plus the membership offer. */
 export interface PricingResponse {
   membership: MembershipOffer;
+  /** True when Stripe is on and set up. */
+  cardPayments?: boolean;
   member?: { level: MembershipLevel; prices: MemberPrice[] };
   [category: string]: unknown;
 }
@@ -331,6 +340,7 @@ export interface AdminUser {
 export interface MembershipSettings {
   trialDays: number;
   trialLevel: PaidLevel;
+  detailFreeDays: number;
   consultationCents: number;
   plans: MembershipPlans;
   discounts: DiscountRow[];
@@ -339,7 +349,25 @@ export interface MembershipSettings {
 export interface MembershipAdminView {
   settings: MembershipSettings;
   /** Every product a discount can apply to, with the list price it starts from. */
-  products: { key: string; label: string; baseCents: number }[];
+  products: { key: string; label: string; baseCents: number | null }[];
+}
+
+/** What the admin Stripe page shows: whether the keys are set, never the keys. */
+export interface StripeSettingsView {
+  enabled: boolean;
+  mode: 'test' | 'live';
+  hasSecretKey: boolean;
+  secretKeyLast4: string;
+  hasWebhookSecret: boolean;
+  ready: boolean;
+  webhookPath: string;
+}
+
+/** A visitor's look at a detailed report: its first section. */
+export interface DetailPreview {
+  preview: string;
+  previewDoc: ReportDoc;
+  hiddenSections: number;
 }
 
 export interface Order {

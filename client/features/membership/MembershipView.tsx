@@ -34,6 +34,18 @@ export default function MembershipView() {
           Payment submitted for order {membership.submittedFor}. Your membership starts once an admin has checked the payment.
         </p>
       )}
+      {pricing.cardPayments && membership.status?.source === 'purchase' && (
+        <p style={{ marginTop: 20 }}>
+          <button className="btn btn-ghost" onClick={membership.managePortal} disabled={membership.portalBusy}>
+            {membership.portalBusy ? 'Opening…' : 'Manage card subscription'}
+          </button>
+        </p>
+      )}
+      {membership.paidReturn && (
+        <p className="form-note" role="status" style={{ marginTop: 20 }}>
+          Thank you. Your card payment is being confirmed; this page updates in a moment.
+        </p>
+      )}
       {payment.session && membership.bought && (
         <PaymentDialog
           product={`${LEVEL_NAME[membership.bought.level]} membership`}
@@ -49,6 +61,7 @@ export default function MembershipView() {
           onPaymentReference={payment.setReference}
           onClose={payment.close}
           onComplete={payment.complete}
+          card={{ available: payment.card.available, busy: payment.card.busy, onPay: () => { payment.card.pay(); } }}
         />
       )}
     </>

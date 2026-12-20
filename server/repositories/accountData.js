@@ -55,7 +55,7 @@ async function stripToPayments(database, userId) {
 
 const anonymise = (database, userId, passwordHash, at) => database.run(
   `UPDATE users SET name='Deleted account', email=$1, password=$2, email_verified_at=NULL,
-     last_active=NULL, token_version=token_version+1, updated_at=$3
+     last_active=NULL, stripe_customer_id=NULL, token_version=token_version+1, updated_at=$3
    WHERE id=$4`,
   [`deleted-${userId}@deleted.invalid`, passwordHash, at, userId],
 );

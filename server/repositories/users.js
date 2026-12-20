@@ -69,7 +69,13 @@ const setRole = (database, userId, role, at) => database.run(
 const deleteById = (database, userId) => database.run('DELETE FROM users WHERE id=$1', [userId]);
 const countAll = (database) => database.one('SELECT COUNT(*)::int AS c FROM users');
 
+/** Remembers the customer Stripe made for this account; a number already used elsewhere is left alone. */
+const setStripeCustomer = (database, userId, customerId) => database.run(
+  'UPDATE users SET stripe_customer_id=$1 WHERE id=$2 AND stripe_customer_id IS NULL', [customerId, userId],
+);
+
 module.exports = {
+  setStripeCustomer,
   countAll, deleteById, findByEmail, findById, findContactById, findIdByEmail,
   findOtherIdByEmail, findProfileByEmail, findProfileById, insertUser,
   markEmailVerified, resetPassword, setRole, touchLastActive, updatePassword, updateProfile,

@@ -3,6 +3,7 @@ const { db } = require('../db');
 const ordersRepo = require('../repositories/orders');
 const { categoryOf } = require('../data/categories');
 const { priceFor } = require('./pricingService');
+const { detailTerms } = require('./detailAccessService');
 const {
   DEEP_INSIGHTS_TOBEPAID, detailAccessFromStatus, orderReference,
 } = require('./reportFlowService');
@@ -78,7 +79,12 @@ async function buildReadingView(r, forUserId) {
 
   // What this viewer would pay: the owner's membership counts, nobody else's.
   const price = category ? await priceFor(mine ? forUserId : null, `deep_insights_${category}`) : null;
+  // The detailed report: free while the account is new, then its own price.
+  const detail = category && mine ? await detailTerms(forUserId, category) : null;
   const pricing = price ? {
+    detailCents: detail ? detail.price.cents : null,
+    detailFree: detail ? detail.free : false,
+    detailFreeUntil: detail ? detail.freeUntil : null,
     deepInsightsCents: price.cents,
     listCents: price.baseCents,
     discountPercent: price.discountPercent,

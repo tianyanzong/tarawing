@@ -12,6 +12,7 @@ const { finishDeepInsightsPayment } = require('./deepInsightsService');
 const { getPaymentMethodById, parseProductCode } = require('./paymentService');
 const { getMembershipSettings } = require('./membershipSettingsService');
 const { priceFor } = require('./pricingService');
+const { detailTerms } = require('./detailAccessService');
 const { logger } = require('../utils/logger');
 const { emailAdmin, inBackground } = require('./paymentNoticeService');
 const { isSubmittedOrderStatus, orderReference, verificationStatusForTier } = require('./reportFlowService');
@@ -35,6 +36,10 @@ async function createOrder({ readingId, tier }, userId) {
   const productCode = `${tier}_${category}`;
   if (await ordersRepo.findPaid(db, reading.id, productCode)) {
     throw new HttpError(400, 'This report is already paid for.');
+  }
+  if (tier === 'detail') {
+    if (reading.status === 'detail_unpaid' || reading.status === 'detail_paid') throw new HttpError(400, 'This report is already open.');
+    if ((await detailTerms(userId, category)).free) throw new HttpError(400, 'This detailed report is free for you: open it without paying.');
   }
 
   const price = await priceFor(userId, productCode);
@@ -134,7 +139,6 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
 
   const parsed = parseProductCode(order.product_code);
   if (!parsed) throw new HttpError(400, 'Unsupported order product.');
-  if (parsed.tier === 'detail') throw new HttpError(400, 'Detailed reports are now free: open yours without paying.');
   const method = await getPaymentMethodById(db, paymentMethodId);
   if (!method) throw new HttpError(400, 'Select an enabled payment method with a QR code.');
 

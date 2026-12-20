@@ -38,6 +38,7 @@ const ROUTES = [
   ['GET', '/api/readings/:id', 'optional'],
   ['DELETE', '/api/readings/:id', 'active'],
   ['POST', '/api/readings/:id/simple-report', 'optional'],
+  ['POST', '/api/readings/:id/detail-preview', 'optional'],
   ['POST', '/api/readings/:id/detail', 'active'],
   ['GET', '/api/readings/:id/export-pdf', 'active'],
   ['POST', '/api/readings/:id/share', 'active'],
@@ -108,6 +109,12 @@ const ROUTES = [
   ['POST', '/api/admin/settings/smtp/test', 'perm:settings'],
   ['GET', '/api/admin/membership', 'perm:settings'],
   ['PUT', '/api/admin/membership', 'perm:settings'],
+  ['POST', '/api/stripe/webhook', 'public'],
+  ['POST', '/api/orders/:id/checkout', 'active'],
+  ['POST', '/api/membership/portal', 'active'],
+  ['GET', '/api/admin/stripe', 'super'],
+  ['PUT', '/api/admin/stripe', 'super'],
+  ['POST', '/api/admin/stripe/check', 'super'],
   ['POST', '/api/admin/users/:id/membership', 'perm:users'],
   ['GET', '/api/admin/audit-logs', 'perm:settings'],
   ['GET', '/api/admin/monitor', 'perm:settings'],
@@ -458,6 +465,15 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(201, 'POST', '/api/membership/orders', { token: member, body: { level: 'vip', period: 'yearly' } });
     assert.equal((await expect(200, 'POST', '/api/membership/trial', { token: member })).level, 'advanced');
     await expect(400, 'POST', '/api/membership/trial', { token: member });
+
+    // Card payments: nothing is set up here, so none can start and the webhook trusts nothing.
+    await expect(400, 'POST', '/api/stripe/webhook', { body: {} });
+    await expect(400, 'POST', `/api/orders/${order.id}/checkout`, { token: member });
+    await expect(400, 'POST', '/api/membership/portal', { token: member });
+    assert.equal((await expect(200, 'GET', '/api/admin/stripe', { token: root })).ready, false);
+    await expect(200, 'PUT', '/api/admin/stripe', { token: root, body: { enabled: false, mode: 'test' } });
+    await expect(503, 'POST', '/api/admin/stripe/check', { token: root });
+    assert.ok((await expect(200, 'POST', `/api/readings/${natalId}/detail-preview`)).preview);
 
     const submit = `/api/orders/${order.id}/submit-payment`;
     const paying = { paymentMethodId: 'qr1', paymentReference: 'BANK-778899' };

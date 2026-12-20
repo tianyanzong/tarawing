@@ -55,7 +55,7 @@ dbTest('orders are priced by membership level', { timeout: 600000 }, async (t) =
   assert.equal(visitor.member, undefined);
   assert.equal(visitor.membership.plans.vip.yearlyCents, 14900);
   assert.equal(visitor.membership.trialDays, 7);
-  assert.equal(visitor.membership.discounts.length, 9);
+  assert.equal(visitor.membership.discounts.length, 10);
   const normal = await member('normal@example.test');
   const advanced = await member('advanced@example.test', 'advanced');
   const vip = await member('vip@example.test', 'vip');

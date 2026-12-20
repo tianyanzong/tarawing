@@ -52,7 +52,20 @@ function saveMembership(database, value, at) {
   );
 }
 
+/** Stripe's switch and keys (the keys encrypted): their own row, never part of the site settings. */
+async function getStripe(database) {
+  const row = await database.one("SELECT value FROM settings WHERE key='stripe'");
+  return row?.value || {};
+}
+
+function saveStripe(database, value, at) {
+  return database.run(
+    "INSERT INTO settings (key,value,updated_at) VALUES ('stripe',$1,$2) ON CONFLICT (key) DO UPDATE SET value=$1, updated_at=$2",
+    [JSON.stringify(value), at],
+  );
+}
+
 module.exports = {
-  getAdminSecurity, getFeatures, getMembership, getSiteValue, saveAdminSecurity, saveFeatures,
-  saveMembership, saveSiteValue,
+  getAdminSecurity, getFeatures, getMembership, getSiteValue, getStripe, saveAdminSecurity, saveFeatures,
+  saveMembership, saveSiteValue, saveStripe,
 };

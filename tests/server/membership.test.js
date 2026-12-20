@@ -30,12 +30,12 @@ test('products and default settings', () => {
   assert.deepEqual(LEVELS, ['normal', 'advanced', 'vip']);
   assert.deepEqual(PERIODS, ['monthly', 'yearly']);
   const keys = productKeys();
-  assert.equal(keys.length, 9);
+  assert.equal(keys.length, 10);
   assert.ok(keys.includes('consultation'));
   assert.ok(keys.includes('deep_insights_forecast'));
   const defaults = defaultMembershipSettings();
   for (const key of keys) {
-    assert.equal(defaults.discounts.vip[key], 50);
+    assert.equal(defaults.discounts.vip[key], key === 'detail' ? 100 : 50);
     assert.equal(defaults.discounts.advanced[key], 40);
   }
   assert.equal(planPrice(defaults, 'vip', 'yearly'), 14900);

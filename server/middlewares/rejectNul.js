@@ -6,6 +6,7 @@ function hasNul(value) {
   const pending = [value];
   while (pending.length) {
     const item = pending.pop();
+    if (Buffer.isBuffer(item)) continue; // a raw body (Stripe's webhook) is checked by its signature
     if (typeof item === 'string') {
       if (item.includes('\0')) return true;
     } else if (item && typeof item === 'object') {

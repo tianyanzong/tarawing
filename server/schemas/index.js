@@ -271,10 +271,10 @@ const S = {
   // tier, not productCode: the price is looked up server-side from the
   // reading's category + the live settings.pricing blob, never supplied
   // by the client. See paymentService.resolvePriceCents.
-  // Only Deep Insights is sold; the detailed report is free.
+  // Deep Insights is sold; a detailed report is sold once the account's free days are over.
   createOrder: z.object({
     readingId: z.string().min(1),
-    tier: z.literal('deep_insights'),
+    tier: z.enum(['detail', 'deep_insights']),
   }),
   submitPayment: z.object({
     paymentMethodId: z.string().min(1).max(80),
@@ -294,12 +294,20 @@ const S = {
   membershipSettings: z.object({
     trialDays: z.number().int().min(1).max(60),
     trialLevel: z.enum(PAID_LEVELS),
+    detailFreeDays: z.number().int().min(0).max(3650),
     consultationCents: membershipCents,
     plans: z.object({
       advanced: z.object({ monthlyCents: membershipCents, yearlyCents: membershipCents }).strict(),
       vip: z.object({ monthlyCents: membershipCents, yearlyCents: membershipCents }).strict(),
     }).strict(),
     discounts: discountTable,
+  }).strict(),
+  stripeSettings: z.object({
+    enabled: z.boolean(),
+    mode: z.enum(['test', 'live']),
+    // Blank keeps the stored key; a key is never sent back.
+    secretKey: z.string().trim().max(300).optional(),
+    webhookSecret: z.string().trim().max(300).optional(),
   }).strict(),
   buyMembership: z.object({ level: z.enum(PAID_LEVELS), period: z.enum(PERIODS) }).strict(),
   grantMembership: z.object({

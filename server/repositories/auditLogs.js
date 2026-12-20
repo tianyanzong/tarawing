@@ -4,7 +4,7 @@ function insertAdminAction(database, { id, admin, action, target, meta, at }) {
   return database.run(
     `INSERT INTO audit_logs (id,admin_id,admin_name,action,target,meta,created_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-    [id, admin.id, admin.username, action, target, JSON.stringify(meta), at],
+    [id, admin?.id || null, admin?.username || null, action, target, JSON.stringify(meta), at],
   );
 }
 

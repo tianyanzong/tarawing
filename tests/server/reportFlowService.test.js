@@ -28,8 +28,9 @@ test('an order has a short reference a customer can write on a payment', () => {
   assert.equal(orderReference('ord_0123456789abcdef0a1b'), 'TW-CDEF0A1B');
 });
 
-test('only Deep Insights can be ordered, with an optional payment reference', () => {
-  assert.equal(S.createOrder.safeParse({ readingId: 'rd', tier: 'detail' }).success, false);
+test('a detailed report or Deep Insights can be ordered, with an optional payment reference', () => {
+  assert.equal(S.createOrder.safeParse({ readingId: 'rd', tier: 'detail' }).success, true);
+  assert.equal(S.createOrder.safeParse({ readingId: 'rd', tier: 'consultation' }).success, false);
   assert.equal(S.createOrder.safeParse({ readingId: 'rd', tier: 'deep_insights' }).success, true);
   assert.equal(S.submitPayment.safeParse({ paymentMethodId: 'pm', paymentReference: 'x'.repeat(81) }).success, false);
 });

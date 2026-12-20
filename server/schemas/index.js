@@ -1,6 +1,7 @@
 'use strict';
 const { z } = require('zod');
 const { isValidTimeZone } = require('../domain/astrology/timezone');
+const { PAID_LEVELS, PERIODS, productKeys } = require('../domain/membership');
 
 const READING_TYPES = [
   'astrology_natal', 'tarot', 'playing_cards', 'lenormand_pair',
@@ -148,6 +149,13 @@ const oneTimeCode = z.string().trim().min(6).max(20);
 const personName = z.string().trim().max(40).optional();
 const price = z.object({ detail: z.number().int().min(0), deepInsights: z.number().int().min(0) });
 
+const membershipCents = z.number().int().min(0).max(10_000_00);
+// Every key must be a product a discount can apply to; a missing one is 0.
+const discountTable = z.record(z.string(), z.number().int().min(0).max(100)).refine(
+  (table) => Object.keys(table).every((key) => productKeys().includes(key)),
+  { message: 'A discount names a product that does not exist.' },
+);
+
 const S = {
   register: z.object({
     name: z.string().min(1).max(80),
@@ -277,6 +285,22 @@ const S = {
   createConsult: z.object({ question: z.string().trim().min(1).max(1000) }),
   consultReply: z.object({ reply: z.string().trim().min(1).max(4000) }),
   featureSwitches: z.object({ consultationsEnabled: z.boolean() }),
+
+  membershipSettings: z.object({
+    trialDays: z.number().int().min(1).max(60),
+    trialLevel: z.enum(PAID_LEVELS),
+    consultationCents: membershipCents,
+    plans: z.object({
+      advanced: z.object({ monthlyCents: membershipCents, yearlyCents: membershipCents }).strict(),
+      vip: z.object({ monthlyCents: membershipCents, yearlyCents: membershipCents }).strict(),
+    }).strict(),
+    discounts: z.object({ advanced: discountTable, vip: discountTable }).strict(),
+  }).strict(),
+  buyMembership: z.object({ level: z.enum(PAID_LEVELS), period: z.enum(PERIODS) }).strict(),
+  grantMembership: z.object({
+    level: z.enum(PAID_LEVELS),
+    days: z.number().int().min(1).max(3650),
+  }).strict(),
 
   articleSave: z.object({
     id: z.string().optional(),

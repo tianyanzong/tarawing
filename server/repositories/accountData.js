@@ -29,7 +29,9 @@ const listOrderStates = (database, userId) => database.all(
   `SELECT o.status, o.product_code,
      (r.deep_insights_report IS NOT NULL
        AND (r.followup_question IS NULL OR r.followup_answer IS NOT NULL)) AS delivered,
-     (r.followup_question IS NOT NULL AND r.followup_answer IS NULL) AS followup_pending
+     (r.followup_question IS NOT NULL AND r.followup_answer IS NULL) AS followup_pending,
+     (o.product_code='consultation' AND EXISTS (
+       SELECT 1 FROM consultations c WHERE c.order_id=o.id AND c.status='open')) AS consultation_pending
    FROM orders o LEFT JOIN readings r ON r.id=o.reading_id
    WHERE o.user_id=$1`,
   [userId],

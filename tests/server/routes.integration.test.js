@@ -642,6 +642,11 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'GET', `/api/admin/readings/${spreadId}`, { token: root });
 
     await expect(200, 'PUT', '/api/admin/features', { token: root, body: { consultationsEnabled: true } });
+    // Questions are free here: payment is covered in consultation.paid.integration.test.js.
+    await database.run(
+      `INSERT INTO settings (key,value,updated_at) VALUES ('membership',$1,$2)`,
+      [JSON.stringify({ consultationCents: 0 }), new Date().toISOString()],
+    );
     await expect(200, 'GET', '/api/admin/features', { token: root });
     await expect(400, 'POST', '/api/consultations', { token: aliceToken, body: {} });
     const consult = await expect(201, 'POST', '/api/consultations', { token: aliceToken, body: { question: 'Mine?' } });

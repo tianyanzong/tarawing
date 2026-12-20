@@ -10,6 +10,7 @@ const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
 const { finishDeepInsightsPayment } = require('./deepInsightsService');
+const { activateByOrder, noticeToAdmin } = require('./consultationService');
 const { grantPurchase } = require('./membershipService');
 const { parseProductCode } = require('./paymentService');
 const { emailCustomer, inBackground } = require('./paymentNoticeService');
@@ -55,11 +56,13 @@ async function verifyPayment(orderId, admin) {
 
   const at = now();
   let granted = null;
+  let opened = false;
   const settledElsewhere = await db.tx(async (tx) => {
     const { rowCount } = await ordersRepo.markPaid(tx, order.id, at);
     // Another request settled it after it was read above.
     if (!rowCount) return ordersRepo.findById(tx, order.id);
     if (parsed.kind === 'membership') granted = await grantPurchase(tx, order);
+    if (parsed.kind === 'consultation') opened = await activateByOrder(tx, order);
     if (!forReading) {
       await auditLogsRepo.insertAdminAction(tx, {
         id: id('log'), admin, action: 'payment.verify', target: order.id,
@@ -94,6 +97,8 @@ async function verifyPayment(orderId, admin) {
     inBackground(emailCustomer(db, order.user_id, {
       subject: 'Your Tarawing membership is active', lines: [granted.message], path: '/membership',
     }));
+  } else if (opened) {
+    noticeToAdmin();
   } else if (!forReading) {
     // Nothing more to do for the customer yet.
   } else if (parsed.tier === 'detail') {

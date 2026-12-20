@@ -25,6 +25,9 @@ function refuseWhileOwed(orders) {
   if (orders.some((o) => o.status.endsWith('_tobepaid'))) {
     throw new HttpError(409, 'A payment is being verified. You can delete your account afterwards.');
   }
+  if (orders.some((o) => o.status === 'paid' && o.consultation_pending)) {
+    throw new HttpError(409, 'Your paid question is still waiting for an answer. You can delete your account once it is answered.');
+  }
   const owed = orders.filter((o) => o.status === 'paid' && o.product_code.startsWith('deep_insights_') && !o.delivered);
   if (owed.some((o) => o.followup_pending)) {
     throw new HttpError(409, 'Your follow-up question is still being answered. You can delete your account once the answer arrives.');

@@ -282,11 +282,14 @@ async function initSchema(database = db) {
     name        TEXT,
     contact     TEXT,
     question    TEXT NOT NULL,
-    status      TEXT NOT NULL DEFAULT 'open', -- open|answered|closed
+    status      TEXT NOT NULL DEFAULT 'open', -- awaiting_payment|open|answered|closed
     admin_reply TEXT,
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL
   )`);
+
+  // The order that pays for the question; an admin sees it only once that order is paid.
+  await database.run('ALTER TABLE consultations ADD COLUMN IF NOT EXISTS order_id TEXT REFERENCES orders(id) ON DELETE SET NULL');
 
   await database.run(`CREATE TABLE IF NOT EXISTS articles (
     id          TEXT PRIMARY KEY,

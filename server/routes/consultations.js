@@ -12,8 +12,7 @@ const router = Router();
 const questionLimit = limitByAddress('consult', 5, 60 * 60 * 1000);
 
 router.post('/api/consultations', requireActive, validate(S.createConsult), questionLimit, ah(async (req, res) => {
-  const consultationId = await consultations.createConsultation(req.body, req.user);
-  res.status(201).json({ data: { id: consultationId } });
+  res.status(201).json({ data: await consultations.createConsultation(req.body, req.user) });
 }));
 
 router.get('/api/consultations', requireUser, ah(async (req, res) => {

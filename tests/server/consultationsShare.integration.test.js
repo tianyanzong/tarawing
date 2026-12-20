@@ -53,6 +53,11 @@ apiTest('consultations stay closed until a super admin opens them', { timeout: 3
   assert.equal((await expect(200, 'GET', '/api/settings')).consultationsEnabled, true);
   assert.equal((await expect(200, 'GET', '/api/admin/features', { token: scoped })).consultationsEnabled, true);
 
+  // Questions are free here: payment is covered in consultation.paid.integration.test.js.
+  await api.database.run(
+    `INSERT INTO settings (key,value,updated_at) VALUES ('membership',$1,$2)`,
+    [JSON.stringify({ consultationCents: 0 }), new Date().toISOString()],
+  );
   await ask(401, 'Anonymous?', null);
   await ask(400, '   ');
   const refused = await ask(422, 'I want to kill myself');

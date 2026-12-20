@@ -556,7 +556,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     for (const reading of [transit, pair]) {
       await expect(200, 'POST', `/api/readings/${reading.id}/simple-report`, { token: aliceToken });
       const view = await expect(200, 'GET', `/api/readings/${reading.id}`, { token: aliceToken });
-      assert.deepEqual(view.pricing, { deepInsightsCents: 999 });
+      assert.equal(view.pricing.deepInsightsCents, 999);
       const detail = await expect(200, 'POST', `/api/readings/${reading.id}/detail`, { token: aliceToken });
       assert.match(detail.detailedReport, /GUIDANCE/);
       const share = await expect(200, 'POST', `/api/readings/${reading.id}/share`, { token: aliceToken });

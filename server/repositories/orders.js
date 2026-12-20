@@ -48,13 +48,35 @@ const listAwaitingDeepInsights = (database) => database.all(`
   ORDER BY o.paid_at ASC
 `);
 
-function insertPending(database, { id, userId, readingId, productCode, amountCents, at }) {
+function insertPending(database, {
+  id, userId, readingId = null, productCode, amountCents, listPriceCents = amountCents, discountPercent = 0, at,
+}) {
   return database.run(
-    `INSERT INTO orders (id,user_id,reading_id,product_code,amount_cents,currency,status,created_at,updated_at)
-     VALUES ($1,$2,$3,$4,$5,'USD','pending',$6,$6)`,
-    [id, userId, readingId, productCode, amountCents, at],
+    `INSERT INTO orders (id,user_id,reading_id,product_code,amount_cents,list_price_cents,discount_percent,
+       currency,status,created_at,updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,'USD','pending',$8,$8)`,
+    [id, userId, readingId, productCode, amountCents, listPriceCents, discountPercent, at],
   );
 }
+
+/** A product the customer's membership makes free: paid at once, for nothing. */
+function insertFree(database, {
+  id, userId, readingId = null, productCode, listPriceCents, discountPercent, at,
+}) {
+  return database.run(
+    `INSERT INTO orders (id,user_id,reading_id,product_code,amount_cents,list_price_cents,discount_percent,
+       currency,channel,status,paid_at,created_at,updated_at)
+     VALUES ($1,$2,$3,$4,0,$5,$6,'USD','member:free','paid',$7,$7,$7)`,
+    [id, userId, readingId, productCode, listPriceCents, discountPercent, at],
+  );
+}
+/** An unpaid order that has become free: only one that nobody has submitted. */
+const settleFree = (database, orderId, { listPriceCents, discountPercent, at }) => database.run(
+  `UPDATE orders SET status='paid', amount_cents=0, list_price_cents=$1, discount_percent=$2,
+     channel='member:free', paid_at=$3, updated_at=$3
+   WHERE id=$4 AND status IN ('pending','failed')`,
+  [listPriceCents, discountPercent, at, orderId],
+);
 
 /*
  * The next three name the status they expect. Of requests that arrive together,
@@ -66,9 +88,10 @@ const markSubmitted = (database, orderId, { status, channel, methodName, referen
   [status, channel, methodName, reference, at, orderId],
 );
 /** An order nobody has paid yet follows the current price. */
-const reprice = (database, orderId, amountCents, at) => database.run(
-  "UPDATE orders SET amount_cents=$1, updated_at=$2 WHERE id=$3 AND status IN ('pending','failed')",
-  [amountCents, at, orderId],
+const reprice = (database, orderId, { amountCents, listPriceCents, discountPercent }, at) => database.run(
+  `UPDATE orders SET amount_cents=$1, list_price_cents=$2, discount_percent=$3, updated_at=$4
+   WHERE id=$5 AND status IN ('pending','failed')`,
+  [amountCents, listPriceCents, discountPercent, at, orderId],
 );
 /** Orders that a reading still owes something on, or is owed money for. */
 const listUnfinished = (database, readingId) => database.all(
@@ -124,6 +147,6 @@ const countWaiting = (database) => database.one(`
 
 module.exports = {
   countFinancial, countPaid, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findPaid,
-  insertPending, listAwaitingDeepInsights, listUnfinished, markFailed, markPaid, markRefunded,
-  markSubmitted, reprice, restore, softDelete, sumPaidCents,
+  insertFree, insertPending, listAwaitingDeepInsights, listUnfinished, markFailed, markPaid, markRefunded,
+  markSubmitted, reprice, restore, settleFree, softDelete, sumPaidCents,
 };

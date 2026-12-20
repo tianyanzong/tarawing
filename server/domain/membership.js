@@ -1,7 +1,9 @@
 'use strict';
 // Membership levels, the products they discount, and the price arithmetic.
 // Pure calculation: no database, no clock.
-const { CATEGORIES } = require('../data/categories');
+// The report categories of data/categories.js, repeated here because a domain
+// file takes nothing from outside domain/ (a test keeps the two lists equal).
+const CATEGORIES = ['tarot', 'astrology', 'spreads', 'transit', 'synastry', 'forecast', 'personal', 'relationship'];
 
 const LEVELS = ['normal', 'advanced', 'vip'];
 const PAID_LEVELS = ['advanced', 'vip'];
@@ -41,9 +43,29 @@ function planPrice(settings, level, period) {
   return settings.plans[level][`${period}Cents`];
 }
 
+/*
+ * The API camel-cases every object key it sends, which would turn a product key
+ * such as `deep_insights_tarot` into another word. Over HTTP the discount table
+ * is therefore a list of rows that name their product in a value.
+ */
+const discountRows = (settings) => productKeys().map((product) => ({
+  product, advanced: settings.discounts.advanced[product] ?? 0, vip: settings.discounts.vip[product] ?? 0,
+}));
+function settingsToApi(settings) {
+  return { ...settings, discounts: discountRows(settings) };
+}
+function settingsFromApi(input) {
+  const discounts = { advanced: {}, vip: {} };
+  for (const row of input.discounts) {
+    discounts.advanced[row.product] = row.advanced;
+    discounts.vip[row.product] = row.vip;
+  }
+  return { ...input, discounts };
+}
+
 const levelRank = (level) => LEVELS.indexOf(level);
 
 module.exports = {
-  CONSULTATION, LEVELS, PAID_LEVELS, PERIOD_DAYS, PERIODS,
-  defaultMembershipSettings, discountedCents, levelRank, planPrice, productKeys,
+  CATEGORIES, CONSULTATION, LEVELS, PAID_LEVELS, PERIOD_DAYS, PERIODS,
+  defaultMembershipSettings, discountedCents, levelRank, planPrice, productKeys, settingsFromApi, settingsToApi,
 };

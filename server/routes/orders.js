@@ -1,17 +1,20 @@
 'use strict';
 // Pricing, orders and manual QR payment submission.
 const { Router } = require('express');
-const { requireActive } = require('../middlewares/auth');
+const { optAuth, requireActive } = require('../middlewares/auth');
 const { validate } = require('../middlewares/validate');
 const { S } = require('../schemas');
 const orders = require('../services/orderService');
+const { priceTableFor } = require('../services/pricingService');
 const settings = require('../services/settingsService');
 const { ah, readPage } = require('../utils/http');
 
 const router = Router();
 
-router.get('/api/pricing', ah(async (_req, res) => {
-  res.json({ data: await settings.getPricing() });
+router.get('/api/pricing', optAuth, ah(async (req, res) => {
+  const pricing = await settings.getPricing();
+  // A signed-in customer also sees what their membership level pays.
+  res.json({ data: req.uid ? { ...pricing, member: await priceTableFor(req.uid) } : pricing });
 }));
 
 router.get('/api/orders', requireActive, ah(async (req, res) => {

@@ -2,7 +2,7 @@
 const { db } = require('../db');
 const ordersRepo = require('../repositories/orders');
 const { categoryOf } = require('../data/categories');
-const { resolvePriceCents } = require('./paymentService');
+const { priceFor } = require('./pricingService');
 const {
   DEEP_INSIGHTS_TOBEPAID, detailAccessFromStatus, orderReference,
 } = require('./reportFlowService');
@@ -76,8 +76,13 @@ async function buildReadingView(r, forUserId) {
   // Only the signed-in owner has something to ask about.
   if (!mine) deepInsights = { ...deepInsights, canAskFollowUp: false };
 
-  const pricing = category ? {
-    deepInsightsCents: await resolvePriceCents(db, category, 'deep_insights'),
+  // What this viewer would pay: the owner's membership counts, nobody else's.
+  const price = category ? await priceFor(mine ? forUserId : null, `deep_insights_${category}`) : null;
+  const pricing = price ? {
+    deepInsightsCents: price.cents,
+    listCents: price.baseCents,
+    discountPercent: price.discountPercent,
+    level: price.level,
   } : null;
 
   return {

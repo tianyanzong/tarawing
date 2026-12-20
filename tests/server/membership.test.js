@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
   LEVELS, PERIODS, discountedCents, defaultMembershipSettings, planPrice, productKeys,
+  settingsFromApi, settingsToApi,
 } = serverRequire('./domain/membership');
 const { S } = serverRequire('./schemas');
 
@@ -19,6 +20,10 @@ test('discounted prices round up to the cent and stay within 0 and the base', ()
   assert.throws(() => discountedCents(999, -1));
   assert.throws(() => discountedCents(999, 101));
   assert.throws(() => discountedCents(999, 12.5));
+});
+
+test('the domain list of categories matches the data one', () => {
+  assert.deepEqual(serverRequire('./domain/membership').CATEGORIES, serverRequire('./data/categories').CATEGORIES);
 });
 
 test('products and default settings', () => {
@@ -42,13 +47,17 @@ test('products and default settings', () => {
 });
 
 test('the settings schema accepts the defaults and refuses unknown products or bad numbers', () => {
-  const defaults = defaultMembershipSettings();
+  const defaults = settingsToApi(defaultMembershipSettings());
   assert.ok(S.membershipSettings.safeParse(defaults).success);
+  assert.deepEqual(settingsFromApi(S.membershipSettings.parse(defaults)), defaultMembershipSettings());
   const unknown = structuredClone(defaults);
-  unknown.discounts.vip.deep_insights_nothing = 10;
+  unknown.discounts.push({ product: 'deep_insights_nothing', advanced: 10, vip: 10 });
   assert.equal(S.membershipSettings.safeParse(unknown).success, false);
+  const twice = structuredClone(defaults);
+  twice.discounts.push({ ...twice.discounts[0] });
+  assert.equal(S.membershipSettings.safeParse(twice).success, false);
   const over = structuredClone(defaults);
-  over.discounts.vip.consultation = 101;
+  over.discounts[0].vip = 101;
   assert.equal(S.membershipSettings.safeParse(over).success, false);
   const dear = structuredClone(defaults);
   dear.plans.vip.yearlyCents = 10_000_01;

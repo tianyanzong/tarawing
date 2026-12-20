@@ -150,10 +150,15 @@ const personName = z.string().trim().max(40).optional();
 const price = z.object({ detail: z.number().int().min(0), deepInsights: z.number().int().min(0) });
 
 const membershipCents = z.number().int().min(0).max(10_000_00);
-// Every key must be a product a discount can apply to; a missing one is 0.
-const discountTable = z.record(z.string(), z.number().int().min(0).max(100)).refine(
-  (table) => Object.keys(table).every((key) => productKeys().includes(key)),
-  { message: 'A discount names a product that does not exist.' },
+// One row for each product; a product left out has no discount.
+const discountRow = z.object({
+  product: z.enum(productKeys()),
+  advanced: z.number().int().min(0).max(100),
+  vip: z.number().int().min(0).max(100),
+}).strict();
+const discountTable = z.array(discountRow).max(productKeys().length).refine(
+  (rows) => new Set(rows.map((row) => row.product)).size === rows.length,
+  { message: 'A product has more than one discount row.' },
 );
 
 const S = {
@@ -294,7 +299,7 @@ const S = {
       advanced: z.object({ monthlyCents: membershipCents, yearlyCents: membershipCents }).strict(),
       vip: z.object({ monthlyCents: membershipCents, yearlyCents: membershipCents }).strict(),
     }).strict(),
-    discounts: z.object({ advanced: discountTable, vip: discountTable }).strict(),
+    discounts: discountTable,
   }).strict(),
   buyMembership: z.object({ level: z.enum(PAID_LEVELS), period: z.enum(PERIODS) }).strict(),
   grantMembership: z.object({

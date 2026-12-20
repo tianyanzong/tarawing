@@ -22,11 +22,19 @@ function productCode(category, tier) {
   return `${tier}_${category}`;
 }
 
+/**
+ * What an order is for: a report (`{kind:'report', tier, category}`; `tier` and
+ * `category` stay at the top level for older callers), a membership
+ * (`membership_<level>_<period>`) or a consultation.
+ */
 function parseProductCode(code) {
+  if (code === 'consultation') return { kind: 'consultation' };
+  const plan = /^membership_(advanced|vip)_(monthly|yearly)$/.exec(code);
+  if (plan) return { kind: 'membership', level: plan[1], period: plan[2] };
   for (const tier of TIERS) {
     if (code.startsWith(`${tier}_`)) {
       const category = code.slice(tier.length + 1);
-      if (CATEGORIES.includes(category)) return { tier, category };
+      if (CATEGORIES.includes(category)) return { kind: 'report', tier, category };
     }
   }
   return null;

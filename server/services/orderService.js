@@ -7,7 +7,10 @@ const { listUserOrders } = require('../repositories/lists');
 const { categoryOf } = require('../data/categories');
 const { crisisSupport } = require('../domain/safety/crisis');
 const { HttpError } = require('../utils/http');
-const { getPaymentMethodById, parseProductCode, resolvePriceCents } = require('./paymentService');
+const { finishDeepInsightsPayment } = require('./deepInsightsService');
+const { getPaymentMethodById, parseProductCode } = require('./paymentService');
+const { priceFor } = require('./pricingService');
+const { logger } = require('../utils/logger');
 const { emailAdmin, inBackground } = require('./paymentNoticeService');
 const { isSubmittedOrderStatus, orderReference, verificationStatusForTier } = require('./reportFlowService');
 const { claimReading } = require('./readingService');
@@ -32,13 +35,19 @@ async function createOrder({ readingId, tier }, userId) {
     throw new HttpError(400, 'This report is already paid for.');
   }
 
-  const amountCents = await resolvePriceCents(db, category, tier);
+  const price = await priceFor(userId, productCode);
+  const amountCents = price.cents;
+  const priced = { amountCents, listPriceCents: price.baseCents, discountPercent: price.discountPercent };
+  if (amountCents === 0) return createFreeOrder({ reading, productCode, tier, category, price, userId });
+
   const existing = await ordersRepo.findOpen(db, reading.id, productCode);
   if (existing) {
     // Until the customer says they paid, the order costs what is asked now.
     if (!isSubmittedOrderStatus(existing.status)) {
-      await ordersRepo.reprice(db, existing.id, amountCents, now());
-      existing.amount_cents = amountCents;
+      await ordersRepo.reprice(db, existing.id, priced, now());
+      Object.assign(existing, {
+        amount_cents: amountCents, list_price_cents: priced.listPriceCents, discount_percent: priced.discountPercent,
+      });
     }
     return {
       created: false,
@@ -47,12 +56,49 @@ async function createOrder({ readingId, tier }, userId) {
   }
 
   const orderId = id('ord');
-  await ordersRepo.insertPending(db, { id: orderId, userId, readingId, productCode, amountCents, at: now() });
+  await ordersRepo.insertPending(db, {
+    id: orderId, userId, readingId, productCode, ...priced, at: now(),
+  });
   return {
     created: true,
     order: {
       id: orderId, amountCents, currency: 'USD', status: 'pending', tier, category, reference: orderReference(orderId),
     },
+  };
+}
+
+/**
+ * A product the membership makes free is not paid for: the order is recorded as
+ * paid at 0 and the report goes to the writing queue like any paid one.
+ */
+async function createFreeOrder({ reading, productCode, tier, category, price, userId }) {
+  const at = now();
+  const free = { listPriceCents: price.baseCents, discountPercent: price.discountPercent, at };
+  const { orderId, alreadyPaid } = await db.tx(async (tx) => {
+    // The lock that deleting the reading takes: two requests together make one order.
+    await readingsRepo.findByIdForUpdate(tx, reading.id);
+    if (await ordersRepo.findPaid(tx, reading.id, productCode)) return { alreadyPaid: true };
+    const open = await ordersRepo.findOpen(tx, reading.id, productCode);
+    if (open && isSubmittedOrderStatus(open.status)) return { orderId: open.id, submitted: true };
+    if (open) {
+      const { rowCount } = await ordersRepo.settleFree(tx, open.id, free);
+      if (rowCount) return { orderId: open.id };
+    }
+    const newId = id('ord');
+    await ordersRepo.insertFree(tx, { id: newId, userId, readingId: reading.id, productCode, ...free });
+    return { orderId: newId };
+  });
+  if (alreadyPaid) throw new HttpError(400, 'This report is already paid for.');
+  const order = await ordersRepo.findById(db, orderId);
+  if (order.status !== 'paid') {
+    return { created: false, order: { ...order, tier, category, reference: orderReference(order.id), reused: true } };
+  }
+  finishDeepInsightsPayment(order, userId, db).catch((err) => {
+    logger.error('Deep Insights generation failed after a free order', { err, orderId });
+  });
+  return {
+    created: true,
+    order: { ...order, tier, category, reference: orderReference(order.id), free: true },
   };
 }
 

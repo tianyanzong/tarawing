@@ -332,7 +332,7 @@ test.describe('on a phone', () => {
     await adminSignedIn(page);
     await page.route('**/api/admin/stripe', (route) => json(route, { enabled: true, mode: 'live', hasSecretKey: true, secretKeyLast4: '1234', hasWebhookSecret: true, ready: true, webhookPath: '/api/stripe/webhook' }));
     await page.goto('/admin/stripe');
-    await expect(page.getByRole('heading', { name: 'Stripe' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Stripe', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 });

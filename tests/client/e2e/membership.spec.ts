@@ -15,9 +15,11 @@ const OFFER = {
   plans: PLANS,
   trialDays: 7,
   trialLevel: 'advanced',
+  detailFreeDays: 30,
   discounts: [
     { product: 'deep_insights_tarot', advanced: 40, vip: 50 },
     { product: 'consultation', advanced: 40, vip: 100 },
+    { product: 'detail', advanced: 40, vip: 100 },
   ],
 };
 const PRICING = { spreads: { detail: 299, deepInsights: 599 }, membership: OFFER };
@@ -39,6 +41,10 @@ test('a visitor sees the three levels and their prices', async ({ page }) => {
   await expect(page.getByText('$89.00 a year')).toBeVisible();
   await expect(page.getByText('$14.99 a month')).toBeVisible();
   await expect(page.getByText('40% off Deep Insights: Tarot')).toBeVisible();
+  await expect(page.getByText('40% off detailed reports')).toBeVisible();
+  await expect(page.getByText('Free: a consultation, detailed reports')).toBeVisible();
+  await expect(page.getByText('Detailed reports are free for your first 30 days, then bought one by one')).toBeVisible();
+  await expect(page.getByText('Free simple and detailed reports')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Sign in to start the free trial' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Buy/ })).toHaveCount(0);
 });

@@ -50,7 +50,12 @@ export default function MembershipPlans({
           <h2 className="heading-tarot" style={{ fontSize: 22 }}>Normal</h2>
           <p className="plan-card__price">Free</p>
           <ul className="plan-card__list">
-            <li>Free simple and detailed reports</li>
+            <li>Free simple reports</li>
+            <li>
+              {offer.detailFreeDays > 0
+                ? `Detailed reports are free for your first ${offer.detailFreeDays} days, then bought one by one`
+                : 'Detailed reports are bought one by one'}
+            </li>
             <li>Deep Insights and consultations at list price</li>
           </ul>
         </section>

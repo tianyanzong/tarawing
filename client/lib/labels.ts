@@ -31,9 +31,10 @@ export const readingStatusLabel = (status: string) => READING_STATUS[status] ?? 
 
 export const LEVEL_NAME = { normal: 'Normal', advanced: 'Advanced', vip: 'VIP' } as const;
 
-/** `deep_insights_tarot` -> `Deep Insights: Tarot`. */
+/** `deep_insights_tarot` -> `Deep Insights: Tarot`; `detail` -> `detailed reports`. */
 export function discountProductLabel(product: string) {
   if (product === 'consultation') return 'a consultation';
+  if (product === 'detail') return 'detailed reports';
   const category = product.replace('deep_insights_', '');
   return `Deep Insights: ${category.charAt(0).toUpperCase()}${category.slice(1)}`;
 }

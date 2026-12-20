@@ -44,4 +44,4 @@ async function priceTableFor(userId, database = db) {
   return { level, prices };
 }
 
-module.exports = { priceFor, priceTableFor };
+module.exports = { baseCentsOf, priceFor, priceTableFor };

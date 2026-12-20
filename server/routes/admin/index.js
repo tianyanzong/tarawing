@@ -6,6 +6,7 @@ const router = Router();
 router.use(require('./accounts'));
 router.use(require('./overview'));
 router.use(require('./users'));
+router.use(require('./membership'));
 router.use(require('./orders'));
 router.use(require('./readings'));
 router.use(require('./consultations'));

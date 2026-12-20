@@ -3,6 +3,9 @@
 const { SUBMITTED_SQL } = require('../domain/orderStatus');
 const { buildPage } = require('../utils/pagination');
 
+// The clock as the stored text: the same shape as `new Date().toISOString()`.
+const NOW_SQL = "to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"')";
+
 async function queryPage(database, {
   select,
   from,
@@ -59,7 +62,10 @@ function listUserOrders(database, userId, limit, cursor = null) {
 
 function listAdminUsers(database, { q = '', limit, cursor = null }) {
   return queryPage(database, {
-    select: 'id,name,email,role,last_active,created_at',
+    select: `id,name,email,role,last_active,created_at,
+      COALESCE((SELECT m.level FROM memberships m WHERE m.user_id=users.id AND m.starts_at<=${NOW_SQL} AND m.ends_at>${NOW_SQL}
+        ORDER BY CASE m.level WHEN 'vip' THEN 2 ELSE 1 END DESC LIMIT 1), 'normal') AS membership_level,
+      (SELECT MAX(m.ends_at) FROM memberships m WHERE m.user_id=users.id AND m.starts_at<=${NOW_SQL} AND m.ends_at>${NOW_SQL}) AS membership_ends_at`,
     from: 'users',
     where: ['(name ILIKE $1 OR email ILIKE $1)'],
     params: [`%${q}%`],

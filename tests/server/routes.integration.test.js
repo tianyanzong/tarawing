@@ -106,6 +106,9 @@ const ROUTES = [
   ['GET', '/api/admin/settings', 'perm:settings'],
   ['PUT', '/api/admin/settings', 'perm:settings'],
   ['POST', '/api/admin/settings/smtp/test', 'perm:settings'],
+  ['GET', '/api/admin/membership', 'perm:settings'],
+  ['PUT', '/api/admin/membership', 'perm:settings'],
+  ['POST', '/api/admin/users/:id/membership', 'perm:users'],
   ['GET', '/api/admin/audit-logs', 'perm:settings'],
   ['GET', '/api/admin/monitor', 'perm:settings'],
   ['POST', '/api/track', 'optional'],
@@ -618,6 +621,11 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'GET', '/api/admin/users?q=Alice', { token: root });
     await expect(400, 'GET', '/api/admin/users?cursor=broken', { token: root });
     await expect(400, 'POST', `/api/admin/users/${banned.user.id}/role`, { token: root, body: { role: 'king' } });
+    const membershipView = await expect(200, 'GET', '/api/admin/membership', { token: root });
+    await expect(200, 'PUT', '/api/admin/membership', { token: root, body: membershipView.settings });
+    await expect(400, 'PUT', '/api/admin/membership', { token: root, body: {} });
+    await expect(404, 'POST', '/api/admin/users/missing/membership', { token: root, body: { level: 'vip', days: 30 } });
+    await expect(200, 'POST', `/api/admin/users/${banned.user.id}/membership`, { token: root, body: { level: 'vip', days: 30 } });
     await expect(404, 'POST', '/api/admin/users/missing/contact', { token: root, body: { subject: 's', body: 'b' } });
     await expect(400, 'POST', `/api/admin/users/${alice.user.id}/contact`, { token: root, body: { subject: 's', body: 'b' } });
     await expect(400, 'POST', '/api/admin/settings/smtp/test', { token: root, body: { to: 'a@example.test' } });
@@ -644,7 +652,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'PUT', '/api/admin/features', { token: root, body: { consultationsEnabled: true } });
     // Questions are free here: payment is covered in consultation.paid.integration.test.js.
     await database.run(
-      `INSERT INTO settings (key,value,updated_at) VALUES ('membership',$1,$2)`,
+      `INSERT INTO settings (key,value,updated_at) VALUES ('membership',$1,$2) ON CONFLICT (key) DO UPDATE SET value=$1, updated_at=$2`,
       [JSON.stringify({ consultationCents: 0 }), new Date().toISOString()],
     );
     await expect(200, 'GET', '/api/admin/features', { token: root });

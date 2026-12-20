@@ -75,7 +75,7 @@ async function dropAll(database = db) {
   await new Promise((r) => setTimeout(r, 3000));
   await database.run(`DROP TABLE IF EXISTS
     page_views, visit_daily, visit_daily_pages, rate_limit_buckets,
-    audit_logs, faq, articles, notifications, consultations, orders,
+    audit_logs, faq, articles, notifications, consultations, orders, memberships,
     readings, auth_tokens, admins, settings, schema_migrations, users CASCADE`);
   logger.warn('All tables dropped');
 }
@@ -243,6 +243,25 @@ async function initSchema(database = db) {
     UPDATE readings SET status='detail_unpaid'
     WHERE status='detail_unlocked'
   `);
+
+  // What a customer paid for (or was given) and when it runs out. One row is one
+  // period; a renewal starts where the last one ends.
+  await database.run(`CREATE TABLE IF NOT EXISTS memberships (
+    id                  TEXT PRIMARY KEY,
+    user_id             TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    level               TEXT NOT NULL,   -- advanced|vip
+    source              TEXT NOT NULL,   -- purchase|trial|admin
+    starts_at           TEXT NOT NULL,
+    ends_at             TEXT NOT NULL,
+    order_id            TEXT REFERENCES orders(id) ON DELETE SET NULL,
+    reminded_at         TEXT,
+    expired_notified_at TEXT,
+    created_at          TEXT NOT NULL
+  )`);
+  await database.run('CREATE INDEX IF NOT EXISTS idx_memberships_user_end ON memberships(user_id,ends_at)');
+  // One trial for each account, even when two requests arrive together.
+  await database.run("CREATE UNIQUE INDEX IF NOT EXISTS idx_memberships_one_trial ON memberships(user_id) WHERE source='trial'");
+  await database.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_memberships_order ON memberships(order_id) WHERE order_id IS NOT NULL');
 
   await database.run(`CREATE TABLE IF NOT EXISTS notifications (
     id          TEXT PRIMARY KEY,

@@ -21,6 +21,7 @@ const { createApp } = require('./app');
 const { maintainQuietly } = require('./services/visitService');
 const { purgeExpired } = require('./services/rateLimitService');
 const { purgeQuietly } = require('./services/retentionService');
+const { maintainQuietly: maintainMembershipsQuietly } = require('./services/membershipService');
 
 // ── Production startup guard ─────────────────────────────────────
 if (process.env.NODE_ENV === 'production') {
@@ -53,6 +54,9 @@ const PORT = process.env.PORT || 3301;
   // Readings no account claimed are removed at start and every six hours.
   await purgeQuietly();
   setInterval(purgeQuietly, 6 * 60 * 60 * 1000).unref();
+  // Memberships that end soon or have ended are noticed at start and every six hours.
+  await maintainMembershipsQuietly();
+  setInterval(maintainMembershipsQuietly, 6 * 60 * 60 * 1000).unref();
   app.listen(PORT, () => logger.info(`Tarawing API listening on :${PORT}`));
 })().catch((err) => {
   if (err.code === '3D000') {

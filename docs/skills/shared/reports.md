@@ -89,6 +89,12 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
 
 Reports are stored as sections (`server/domain/reportDoc.js`): a writer marks a heading line as `== Title ==`, lines starting `1.` or `-` become lists, and the detailed report opens with IN SHORT.
 
+## Membership prices and consultations
+
+Only Deep Insights (per category) and a consultation have a membership discount; the simple and detailed reports are free for everyone.
+The price a customer pays is the list price less the discount their level earns (`server/services/pricingService.js`), kept on the order beside the list price. A price of 0 skips payment: the order is recorded as paid for 0 and the report joins the writing queue as usual.
+A consultation is a paid product: the question is saved as `awaiting_payment` with its own order and reaches an admin only after the payment is verified.
+
 ## The follow-up question
 
 A published Deep Insights report takes one follow-up question (up to 500 characters, included in the price). Answer only what was asked, in terms of the same cards or chart and the report. It follows the same rules as the report and reaches the customer only when an admin publishes it (`server/services/followUpService.js`).

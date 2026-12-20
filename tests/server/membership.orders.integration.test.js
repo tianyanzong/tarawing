@@ -103,6 +103,13 @@ dbTest('buying a membership: order, verification, rejection and refund', { timeo
   assert.equal(after.level, 'advanced', 'the other advanced periods still stand');
   await expect(400, 'POST', `/api/admin/orders/${buyerOrder.id}/refund`, { token: root });
 
+  // A plan priced at 0 cannot be bought.
+  await database.run(
+    `INSERT INTO settings (key,value,updated_at) VALUES ('membership',$1,$2) ON CONFLICT (key) DO UPDATE SET value=$1, updated_at=$2`,
+    [JSON.stringify({ plans: { advanced: { monthlyCents: 0 } } }), new Date().toISOString()],
+  );
+  await expect(400, 'POST', '/api/membership/orders', { token, body: { level: 'advanced', period: 'monthly' } });
+
   // Trial over HTTP: once.
   await expect(200, 'POST', '/api/membership/trial', { token: await register('trial@example.test'), body: {} });
   const trialist = await register('trial2@example.test');

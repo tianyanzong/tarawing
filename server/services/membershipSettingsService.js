@@ -2,7 +2,7 @@
 // Membership prices, the trial and per-product discounts. Kept in their own
 // settings row, apart from the site settings.
 const { db, now } = require('../db');
-const { defaultMembershipSettings } = require('../domain/membership');
+const { defaultMembershipSettings, settingsToApi } = require('../domain/membership');
 const settingsRepo = require('../repositories/settings');
 const { recordAuditEvent } = require('./auditService');
 
@@ -39,4 +39,10 @@ async function saveMembershipSettings(input, admin) {
   return next;
 }
 
-module.exports = { getMembershipSettings, saveMembershipSettings };
+/** What a visitor may see of the offer: plans, the trial and each level's discounts. */
+async function getMembershipOffer(database = db) {
+  const { plans, trialDays, trialLevel, discounts } = settingsToApi(await getMembershipSettings(database));
+  return { plans, trialDays, trialLevel, discounts };
+}
+
+module.exports = { getMembershipOffer, getMembershipSettings, saveMembershipSettings };

@@ -1637,3 +1637,40 @@ and astrology were repeated with 7 loads.
   must be made to the other (`tests/server/wheel.test.js` repeats the client cases).
 - Charts saved before planets were calculated have no wheel in their PDF.
 - The wheel has no hover text or tables; the report text carries the positions.
+
+## Batch 104 — Memberships and product prices (DONE, not yet released)
+
+- Three levels: Normal, Advanced and VIP. An admin sets, under Admin > Membership, the yearly and
+  monthly price of each paid level, the free-trial length and level, the list price of a consultation
+  and a percentage discount (0 to 100) for each level on each of the eight Deep Insights categories
+  and on a consultation. The settings are their own `membership` row, apart from the site settings.
+- Prices are worked out only on the server (`services/pricingService.js`; the pure arithmetic is
+  `domain/membership.js`): `ceil(list × (100 − discount) / 100)`. A customer sends no price. An order
+  keeps its list price and discount (`orders.list_price_cents`, `discount_percent`). A price of 0
+  makes a paid order of 0 at once (channel `member:free`) and the report goes to the writing queue.
+- A membership is bought with an order (`membership_<level>_<period>`, month 30 days, year 365) that an
+  admin verifies like any manual payment; new order statuses `membership_tobepaid` and
+  `consultation_tobepaid`. A renewal of the same level starts where the last period ends. A refund
+  ends only the period that order bought.
+- One 7-day trial for each account, no card (unique index, so two requests together give one).
+  `memberships` rows also record gifts from an admin (Users > Give membership). The six-hourly
+  task tells a member once when their membership has a week left and once when it has ended.
+- A consultation is a paid product: asking creates a `consultations` row waiting for payment
+  (`awaiting_payment`) and its order. An admin sees and answers it only after the order is verified
+  (or it is free). A rejected payment leaves it waiting, to be submitted again. A paid, unanswered
+  consultation stops the account from being deleted, like a Deep Insights report.
+- The membership page (`/membership`), member prices beside the list price on a report, and the
+  consultation payment all use the existing QR payment dialog. The data export carries
+  `memberships` and account removal deletes them.
+
+### Known limitations added by Batch 104
+- There is no automatic renewal, no card on file and no trial-to-yearly conversion: a member
+  buys again by hand (Stripe subscriptions are a later batch).
+- The detailed report stays free for everyone; the discount table covers only the eight Deep
+  Insights categories and a consultation. So VIP's "everything else free" is only as wide as that table.
+- The default discounts (Advanced 40%, VIP 50%) are a starting point; revenue effects have not been measured.
+- A membership refund ends that period at once; periods queued behind it do not move forward.
+- Consultations waiting for payment are not shown in Admin > Consultations; they appear in
+  Admin > Orders once submitted.
+- Existing consultations (answered before this batch) stay readable and are not priced.
+- Payments are still verified by hand; nothing here was tried against a real payment.

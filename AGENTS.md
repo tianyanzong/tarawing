@@ -190,6 +190,19 @@ screenshots included.
   (`reviewAiReport`), and a question that `domain/safety/crisis.js` flags gets
   no automatic report. The prompt is always rebuilt from
   `services/deepInsightsPrompt.js`, never read from a stored copy.
+- **Prices are worked out on the server only** (`services/pricingService.js` over
+  `domain/membership.js`); no route takes an amount or a discount. Membership prices and
+  discounts live in their own `membership` settings row, never in the site settings. Over HTTP the
+  discount table is a list of `{product, advanced, vip}` rows, because the API camel-cases object
+  keys. A price of 0 makes a paid order of 0 (`member:free`), not a pending one.
+- **Membership and consultation orders** have no reading (`reading_id` is null) and the statuses
+  `membership_tobepaid` and `consultation_tobepaid`; use `SUBMITTED_SQL` from
+  `domain/orderStatus.js` rather than a written-out list. A verified membership order inserts a
+  `memberships` row in the same transaction (`grantPurchase`); a refund ends only that order's
+  period (`endByOrder`). A consultation waits as `awaiting_payment` until its order is verified,
+  and stays out of the admin list and admin email until then.
+- **Memberships are customer data:** they are in the export and go with the account
+  (`accountDataService`); payment records stay.
 - **Tiers:** the simple report is free and shown automatically; the detailed
   report is free once signed in (`POST /api/readings/:id/detail`) and shows a
   donation prompt; only Deep Insights is paid, once per reading, by a manually

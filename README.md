@@ -243,6 +243,20 @@ It uses the same orders, verification, queue and publishing as Deep Insights.
 Nothing is drawn or generated, there is no detailed report, and it cannot be
 shared.
 
+## Memberships and prices
+
+Three levels: Normal, Advanced and VIP (`/membership`). Under Admin > Membership an admin
+sets the plan prices (monthly and yearly), the free trial (default 7 days of Advanced, once for each
+account), the consultation price and, for each level, a discount percentage on every Deep Insights
+category and on a consultation (100 makes it free). Report list prices stay under Admin > Settings >
+Report pricing. The detailed report is free for everyone.
+
+A membership is bought with an order and verified by an admin like any QR payment; an admin can also
+give one (Admin > Users). Memberships that are about to end or have ended are noticed every six
+hours. Consultations (when a super admin opens them) are paid before an admin sees them. Prices are
+worked out on the server only; the data export lists a customer's membership periods and removing
+the account deletes them.
+
 ## What the browser tab remembers
 
 `client/state/` holds what a visitor has typed and drawn, so a refresh loses

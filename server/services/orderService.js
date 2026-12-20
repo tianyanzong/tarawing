@@ -73,6 +73,8 @@ async function createOrder({ readingId, tier }, userId) {
 async function createMembershipOrder({ level, period }, userId) {
   const productCode = `membership_${level}_${period}`;
   const amountCents = planPrice(await getMembershipSettings(db), level, period);
+  // A plan the admin priced at nothing is not for sale; the trial and gifts are the free ways in.
+  if (amountCents <= 0) throw new HttpError(400, 'This plan is not available.');
   const existing = await ordersRepo.findOpenForUser(db, userId, productCode);
   if (existing) {
     if (!isSubmittedOrderStatus(existing.status)) {

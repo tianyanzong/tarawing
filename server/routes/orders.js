@@ -5,6 +5,7 @@ const { optAuth, requireActive } = require('../middlewares/auth');
 const { validate } = require('../middlewares/validate');
 const { S } = require('../schemas');
 const orders = require('../services/orderService');
+const { getMembershipOffer } = require('../services/membershipSettingsService');
 const { priceTableFor } = require('../services/pricingService');
 const settings = require('../services/settingsService');
 const { ah, readPage } = require('../utils/http');
@@ -12,7 +13,7 @@ const { ah, readPage } = require('../utils/http');
 const router = Router();
 
 router.get('/api/pricing', optAuth, ah(async (req, res) => {
-  const pricing = await settings.getPricing();
+  const pricing = { ...await settings.getPricing(), membership: await getMembershipOffer() };
   // A signed-in customer also sees what their membership level pays.
   res.json({ data: req.uid ? { ...pricing, member: await priceTableFor(req.uid) } : pricing });
 }));

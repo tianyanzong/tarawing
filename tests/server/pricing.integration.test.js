@@ -51,7 +51,11 @@ dbTest('orders are priced by membership level', { timeout: 600000 }, async (t) =
   });
 
   // A visitor sees list prices; a member's table is added after sign-in.
-  assert.equal((await expect(200, 'GET', '/api/pricing')).member, undefined);
+  const visitor = await expect(200, 'GET', '/api/pricing');
+  assert.equal(visitor.member, undefined);
+  assert.equal(visitor.membership.plans.vip.yearlyCents, 14900);
+  assert.equal(visitor.membership.trialDays, 7);
+  assert.equal(visitor.membership.discounts.length, 9);
   const normal = await member('normal@example.test');
   const advanced = await member('advanced@example.test', 'advanced');
   const vip = await member('vip@example.test', 'vip');

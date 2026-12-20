@@ -249,13 +249,33 @@ Three levels: Normal, Advanced and VIP (`/membership`). Under Admin > Membership
 sets the plan prices (monthly and yearly), the free trial (default 7 days of Advanced, once for each
 account), the consultation price and, for each level, a discount percentage on every Deep Insights
 category and on a consultation (100 makes it free). Report list prices stay under Admin > Settings >
-Report pricing. The detailed report is free for everyone.
+Report pricing, and the detailed report (see below).
 
 A membership is bought with an order and verified by an admin like any QR payment; an admin can also
 give one (Admin > Users). Memberships that are about to end or have ended are noticed every six
 hours. Consultations (when a super admin opens them) are paid before an admin sees them. Prices are
 worked out on the server only; the data export lists a customer's membership periods and removing
 the account deletes them.
+
+### Detailed reports
+
+A visitor sees the first section of a detailed report as a preview. A new account reads detailed
+reports free for its first 30 days (Admin > Membership, "days a new account reads detailed reports
+free"; 0 charges at once). After that each new detailed report costs its category's price under
+Admin > Settings > Report pricing, less the member discount in the discount table (the "Detailed
+report" row; VIP is free by default). Reports opened earlier stay open.
+
+### Card payments (Stripe)
+
+Off until a super admin turns it on under Admin > Stripe, so nothing here needs an `.env` entry. Enter
+the secret key (`sk_test_…` in Test mode) and the webhook signing secret; keys are stored encrypted
+and never shown again. In the Stripe dashboard add a webhook endpoint for `/api/stripe/webhook`
+(API version 2024-06-20) with the events listed on that page. With it on, the payment dialog offers
+"Pay by card" next to the QR codes, and memberships renew by themselves (Stripe subscription;
+"Manage card subscription" opens Stripe's own page). A card order is paid only when Stripe's webhook
+says so. Refunds from Admin > Orders are made at Stripe first. The public site address (Settings >
+email) must be the real one, because Stripe sends the customer back to it. The server cannot reach
+Stripe's webhook from inside a private network: use a tunnel or the Stripe CLI to test on UAT.
 
 ## What the browser tab remembers
 
@@ -880,12 +900,12 @@ Every reading goes through three tiers, free to paid to paid:
    screen. Written by a deterministic, non-AI algorithm
    (`server/services/reportService.js`): what the cards or points say together,
    then each one in its position, with a chart's caveats. Saved when signed in.
-2. **Detailed report (free, signed in)** — deterministic guidance tailored to the
+2. **Detailed report (free for a new account's first 30 days, then bought; a visitor sees a preview)** — deterministic guidance tailored to the
    question, with a direct response, central pattern, card-by-card or chart-point
    analysis, practical guidance, a seven-day plan, reflection questions and safety
-   boundaries. It can be exported as a PDF. When **Admin → Settings → General**
+   boundaries. It can be exported as a PDF. While it is free, when **Admin → Settings → General**
    has the donation prompt on, the message and the payment QR codes are offered
-   beside it; a donation creates no order.
+   beside it; a donation creates no order. A report that was paid for shows no donation prompt.
 3. **Deep Insights report (paid once)** — an AI-written or hand-written
    interpretation. The customer pays by QR code, writes the order reference
    (`TW-XXXXXXXX`) on the payment and submits it; an admin verifies it in Orders.

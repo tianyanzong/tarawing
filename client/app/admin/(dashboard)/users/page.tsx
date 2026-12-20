@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
-import type { AdminUser, CursorPage, FreeformTemplate, SiteSettings } from '@/lib/types';
+import { refusalText } from '@/features/admin/useMembershipSettings';
+import { LEVEL_NAME } from '@/lib/labels';
+import type { AdminUser, CursorPage, FreeformTemplate, PaidLevel, SiteSettings } from '@/lib/types';
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUser[] | null>(null);
@@ -17,6 +19,11 @@ export default function AdminUsersPage() {
   const [contactBusy, setContactBusy] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
   const [contactSent, setContactSent] = useState(false);
+  const [giftTarget, setGiftTarget] = useState<AdminUser | null>(null);
+  const [giftLevel, setGiftLevel] = useState<PaidLevel>('advanced');
+  const [giftDays, setGiftDays] = useState(30);
+  const [giftError, setGiftError] = useState<string | null>(null);
+  const [giftBusy, setGiftBusy] = useState(false);
 
   async function load(cursor?: string) {
     setLoading(true);
@@ -49,6 +56,21 @@ export default function AdminUsersPage() {
       return;
     }
     load();
+  }
+
+  async function gift(event: React.FormEvent) {
+    event.preventDefault();
+    if (!giftTarget) return;
+    setGiftBusy(true); setGiftError(null);
+    try {
+      await api.post(`/api/admin/users/${giftTarget.id}/membership`, { level: giftLevel, days: giftDays }, true);
+      setGiftTarget(null);
+      load();
+    } catch (e) {
+      setGiftError(refusalText(e, 'Could not give the membership.'));
+    } finally {
+      setGiftBusy(false);
+    }
   }
 
   async function openContact(user: AdminUser) {
@@ -110,7 +132,7 @@ export default function AdminUsersPage() {
       </div>
       {error && <p className="form-error">{error}</p>}
       <table className="data-table">
-        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last active</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Membership</th><th>Last active</th><th></th></tr></thead>
         <tbody>
           {users?.map((u) => (
             <tr key={u.id}>
@@ -123,11 +145,16 @@ export default function AdminUsersPage() {
                   <option value="banned_perm">banned_perm</option>
                 </select>
               </td>
+              <td>
+                {LEVEL_NAME[u.membershipLevel]}
+                {u.membershipEndsAt && <span className="form-note"> until {new Date(u.membershipEndsAt).toLocaleDateString()}</span>}
+              </td>
               <td>{u.lastActive ? new Date(u.lastActive).toLocaleString() : '—'}</td>
               <td>
                 <div className="table-actions">
                   <button className="btn btn-ghost" onClick={() => remove(u.id)}>Delete</button>
                   <button className="btn btn-ghost" onClick={() => openContact(u)}>Contact</button>
+                  <button className="btn btn-ghost" onClick={() => { setGiftTarget(u); setGiftError(null); }}>Give membership</button>
                 </div>
               </td>
             </tr>
@@ -138,6 +165,38 @@ export default function AdminUsersPage() {
         <button className="btn btn-ghost" onClick={() => load(nextCursor)} disabled={loading} style={{ marginTop: 16 }}>
           {loading ? 'Loading…' : 'Load more users'}
         </button>
+      )}
+
+      {giftTarget && (
+        <div className="payment-dialog-backdrop" onMouseDown={(event) => {
+          if (event.currentTarget === event.target) setGiftTarget(null);
+        }}>
+          <form className="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="gift-title" onSubmit={gift}>
+            <div className="payment-dialog__heading">
+              <div>
+                <p className="workspace-header__eyebrow">Give membership</p>
+                <h2 id="gift-title" style={{ fontSize: 22 }}>{giftTarget.name}</h2>
+                <p className="form-note">{giftTarget.email}</p>
+              </div>
+              <button className="btn btn-ghost btn-compact" type="button" onClick={() => setGiftTarget(null)}>Close</button>
+            </div>
+            <div className="form-field">
+              <label htmlFor="gift-level">Level</label>
+              <select id="gift-level" value={giftLevel} onChange={(e) => setGiftLevel(e.target.value as PaidLevel)}>
+                <option value="advanced">Advanced</option>
+                <option value="vip">VIP</option>
+              </select>
+            </div>
+            <div className="form-field">
+              <label htmlFor="gift-days">Days (1 to 3650)</label>
+              <input id="gift-days" type="number" inputMode="numeric" value={giftDays} onChange={(e) => setGiftDays(Number(e.target.value))} />
+            </div>
+            {giftError && <p className="form-error" role="alert">{giftError}</p>}
+            <div className="payment-dialog__actions">
+              <button className="btn btn-primary" type="submit" disabled={giftBusy}>{giftBusy ? 'Giving…' : 'Give membership'}</button>
+            </div>
+          </form>
+        </div>
       )}
 
       {contactTarget && (

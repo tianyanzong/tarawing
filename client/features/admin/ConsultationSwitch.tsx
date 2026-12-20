@@ -32,6 +32,10 @@ export default function ConsultationSwitch() {
   return (
     <div className="panel" style={{ marginBottom: 20 }}>
       <p>Consultations are <strong>{open === null ? '…' : open ? 'open' : 'closed'}</strong> to customers.</p>
+      <p className="form-note">
+        While open, a customer who asks a question first orders and pays for it (the price is set under Membership).
+        It appears below once an admin has verified the payment under Orders.
+      </p>
       {admin?.isSuper && open !== null && (
         <button className="btn btn-ghost btn-compact" onClick={() => change(!open)} disabled={saving}>
           {open ? 'Close consultations' : 'Open consultations'}

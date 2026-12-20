@@ -13,6 +13,7 @@ const NAV: { href: string; label: string; perm?: string }[] = [
   { href: '/admin/deep-insights', label: 'Deep Insights Queue', perm: 'readings' },
   { href: '/admin/consultations', label: 'Consultations', perm: 'consults' },
   { href: '/admin/content', label: 'Content & FAQ', perm: 'content' },
+  { href: '/admin/membership', label: 'Membership', perm: 'settings' },
   { href: '/admin/settings', label: 'Settings', perm: 'settings' },
   { href: '/admin/visitors', label: 'Visitors', perm: 'settings' },
   { href: '/admin/monitor', label: 'Monitor', perm: 'settings' },

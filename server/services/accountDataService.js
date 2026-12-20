@@ -10,14 +10,15 @@ const usersRepo = require('../repositories/users');
 const { HttpError } = require('../utils/http');
 
 async function exportData(user) {
-  const [profile, readings, orders, consultations, notifications] = await Promise.all([
+  const [profile, readings, orders, consultations, memberships, notifications] = await Promise.all([
     usersRepo.findProfileById(db, user.id),
     accountDataRepo.listReadings(db, user.id),
     accountDataRepo.listOrders(db, user.id),
     accountDataRepo.listConsultations(db, user.id),
+    accountDataRepo.listMemberships(db, user.id),
     accountDataRepo.listNotifications(db, user.id),
   ]);
-  return { exportedAt: now(), profile, readings, orders, consultations, notifications };
+  return { exportedAt: now(), profile, readings, orders, consultations, memberships, notifications };
 }
 
 /** Throws while a payment is being checked or a paid report is still to come. */

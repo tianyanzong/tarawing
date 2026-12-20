@@ -19,6 +19,10 @@ const listConsultations = (database, userId) => database.all(
   'SELECT question,admin_reply,status,created_at FROM consultations WHERE user_id=$1 ORDER BY created_at',
   [userId],
 );
+// Level, source and dates only: no order or row identifiers.
+const listMemberships = (database, userId) => database.all(
+  'SELECT level,source,starts_at,ends_at,created_at FROM memberships WHERE user_id=$1 ORDER BY starts_at', [userId],
+);
 const listNotifications = (database, userId) => database.all(
   'SELECT type,message,created_at FROM notifications WHERE user_id=$1 ORDER BY created_at', [userId],
 );
@@ -44,6 +48,7 @@ const deleteConsultations = (database, userId) => database.run(
 async function stripToPayments(database, userId) {
   await database.run("DELETE FROM orders WHERE user_id=$1 AND status NOT IN ('paid','refunded')", [userId]);
   await database.run('DELETE FROM readings WHERE user_id=$1', [userId]);
+  await database.run('DELETE FROM memberships WHERE user_id=$1', [userId]);
   await database.run('DELETE FROM notifications WHERE user_id=$1', [userId]);
   await database.run('DELETE FROM auth_tokens WHERE user_id=$1', [userId]);
 }
@@ -56,6 +61,6 @@ const anonymise = (database, userId, passwordHash, at) => database.run(
 );
 
 module.exports = {
-  anonymise, deleteConsultations, listConsultations, listNotifications, listOrderStates,
+  anonymise, deleteConsultations, listConsultations, listMemberships, listNotifications, listOrderStates,
   listOrders, listReadings, lockReadings, stripToPayments,
 };

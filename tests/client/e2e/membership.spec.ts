@@ -45,8 +45,17 @@ test('a visitor sees the three levels and their prices', async ({ page }) => {
   await expect(page.getByText('Free: a consultation, detailed reports')).toBeVisible();
   await expect(page.getByText('Detailed reports are free for your first 30 days, then bought one by one')).toBeVisible();
   await expect(page.getByText('Free simple and detailed reports')).toHaveCount(0);
+  await expect(page.getByText("Simple reports are free for everyone. Detailed reports are free for a new account's first 30 days.")).toBeVisible();
+  await expect(page.getByText('The free reports stay free for everyone')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Sign in to start the free trial' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Buy/ })).toHaveCount(0);
+});
+
+test('with no free days the top line says detailed reports are bought', async ({ page }) => {
+  await page.route('**/api/pricing', (route) => json(route, { ...PRICING, membership: { ...OFFER, detailFreeDays: 0 } }));
+  await page.goto('/membership');
+
+  await expect(page.getByText('Simple reports are free for everyone. Detailed reports are bought one by one.')).toBeVisible();
 });
 
 test('the free trial starts once and shows when it ends', async ({ page }) => {

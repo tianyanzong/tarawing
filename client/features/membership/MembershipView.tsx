@@ -6,6 +6,13 @@ import MembershipPlans from './MembershipPlans';
 import { useMembership } from './useMembership';
 import { usePricingOffer } from './usePricingOffer';
 
+/** What stays free, from the admin's free-days setting. */
+function freeReportsNote(detailFreeDays: number) {
+  return detailFreeDays > 0
+    ? `Simple reports are free for everyone. Detailed reports are free for a new account's first ${detailFreeDays} days.`
+    : 'Simple reports are free for everyone. Detailed reports are bought one by one.';
+}
+
 export default function MembershipView() {
   const { status } = useUserAuth();
   const signedIn = status === 'authenticated';
@@ -18,6 +25,7 @@ export default function MembershipView() {
 
   return (
     <>
+      <p className="form-note" style={{ marginBottom: 20 }}>{freeReportsNote(pricing.membership.detailFreeDays)}</p>
       {membership.error && <p className="form-error" role="alert">{membership.error}</p>}
       <MembershipPlans
         offer={pricing.membership}

@@ -1666,11 +1666,55 @@ and astrology were repeated with 7 loads.
 ### Known limitations added by Batch 104
 - There is no automatic renewal, no card on file and no trial-to-yearly conversion: a member
   buys again by hand (Stripe subscriptions are a later batch).
-- The detailed report stays free for everyone; the discount table covers only the eight Deep
-  Insights categories and a consultation. So VIP's "everything else free" is only as wide as that table.
+- (Changed in Batch 105: the detailed report is now paid after a new account's free days.) The discount
+  table covers the Deep Insights categories, the detailed report and a consultation. So VIP's
+  "everything else free" is only as wide as that table.
 - The default discounts (Advanced 40%, VIP 50%) are a starting point; revenue effects have not been measured.
 - A membership refund ends that period at once; periods queued behind it do not move forward.
 - Consultations waiting for payment are not shown in Admin > Consultations; they appear in
   Admin > Orders once submitted.
 - Existing consultations (answered before this batch) stay readable and are not priced.
 - Payments are still verified by hand; nothing here was tried against a real payment.
+
+## Batch 105 — Stripe card payments, and paid detailed reports (DONE, not yet released)
+
+- **Detailed reports are paid after the free days.** A visitor sees the first section
+  (`POST /api/readings/:id/detail-preview`, cut on the server). A signed-in account opens them free
+  for `detailFreeDays` (default 30, Admin > Membership; 0 charges at once) counted from
+  `users.created_at`, or whenever the level's price is 0 (`services/detailAccessService.js`). After that
+  `POST /api/readings/:id/detail` answers 402 and the report is bought with a `detail_<category>` order,
+  priced from Settings > Report pricing less the new `detail` discount row (Advanced 40%, VIP 100%
+  by default). A reading opened earlier stays open. The donation prompt shows only while the report is free.
+- **Stripe.** Admin > Stripe (super admin) holds the switch, mode and keys in a `stripe` settings row;
+  the secret key and webhook secret are encrypted, never returned, and a key must fit its mode. The
+  payment dialog gains "Pay by card" (a Stripe Checkout page: payment mode for reports and
+  consultations, subscription mode for memberships); Membership gains "Manage card subscription"
+  (Stripe's portal). Calls go through `services/stripeClient.js` (`fetch`, fixed host, API version
+  2024-06-20, no new dependency).
+- **The webhook pays.** `POST /api/stripe/webhook` (raw body, signature checked first, five minutes'
+  tolerance) is the only thing that marks a card order paid. Events are remembered by id and handlers
+  repeat safely: `checkout.session.completed` settles the order through the same `settleOrder` an admin's
+  verification uses; `invoice.paid` for a renewal adds a paid order and the next membership period;
+  `charge.refunded` refunds the order; `checkout.session.expired` cancels it; a failed renewal, a
+  cancelled subscription and a dispute notify the customer or the admins and change nothing else. A payment
+  for an order not saved yet answers 404 so Stripe sends it again.
+- Admin refunds of a card order are made at Stripe first. Deleting an account deletes its Stripe customer
+  (ending its subscription) first, and is refused if Stripe cannot be reached. The data export carries
+  the Stripe customer number only.
+- Tests play Stripe with a local stand-in (`STRIPE_API_BASE`, ignored in production); nothing in the
+  suite or the deployment contains a key.
+
+### Known limitations added by Batch 105
+- **Nothing was tried against real Stripe.** The account is not registered yet. Before going live: set
+  up the webhook in Test mode, run a subscription, a renewal, a refund and a cancellation, then one
+  small real payment and refund.
+- A trial member who subscribes pays at once; the trial days are not carried into the Stripe billing
+  period, so the membership period starts after the trial but renewals follow the payment date.
+- Changing a plan price does not change running subscriptions; switching Stripe off hides card payment
+  but running subscriptions keep renewing until cancelled in Stripe.
+- A dispute only alerts the admins; the order and the membership are not changed.
+- A part refund made in Stripe leaves the order paid and emails the admins.
+- Card payments below US$0.50 are refused (Stripe's minimum); the customer is told to pay another way.
+- Stripe sends the customer back to the public site address in Settings > email; if that is still
+  `localhost`, the return link is wrong.
+- Detailed reports the visitor read in the free period stay free; there is no refund or re-lock.

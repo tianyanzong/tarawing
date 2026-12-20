@@ -7,12 +7,14 @@ const { categoryOf, isWrittenByPerson } = require('../data/categories');
 const { crisisSupport } = require('../domain/safety/crisis');
 const { SPREADS } = require('../data/spreads');
 const { createShuffler } = require('../domain/shuffle');
+const { parseReport, renderReport } = require('../domain/reportDoc');
 const { HttpError } = require('../utils/http');
 const {
   computeNatalChart, computeRelationshipChart, computeSynastryChart, computeTransitChart, computeYearChart,
 } = require('./astrologyService');
 const { drawCards, drawSpread } = require('./cardService');
 const { hasPaidDeepInsightsOrder } = require('./deepInsightsService');
+const { detailTerms } = require('./detailAccessService');
 const { loadCardPictures, renderReportPdf, selectPdfTemplate } = require('./pdfService');
 const { DETAIL_UNPAID, detailAccessFromStatus } = require('./reportFlowService');
 const { detailedReportBundleFor, simpleReportBundle } = require('./reportService');
@@ -162,7 +164,28 @@ async function getSimpleReport(readingId, userId) {
   return { ...answer, saved: true };
 }
 
-/** The detailed report is free to anyone signed in. */
+/**
+ * A visitor's look at the detailed report: its first section only. The rest is
+ * not sent, so there is nothing to uncover in the page.
+ */
+async function getDetailPreview(readingId, userId) {
+  const reading = await findVisibleReading(readingId, userId);
+  if (!categoryOf(reading.type) || isWrittenByPerson(reading.type)) {
+    throw new HttpError(400, 'This reading type has no detailed report.');
+  }
+  refuseCrisis(reading.question);
+  const bundle = detailedReportBundleFor(reading);
+  const doc = bundle.detailedReportDoc || parseReport(bundle.detailedReport);
+  const sections = doc?.sections || [];
+  const first = { version: 1, sections: sections.slice(0, 1) };
+  return {
+    preview: renderReport(first),
+    previewDoc: first,
+    hiddenSections: Math.max(0, sections.length - 1),
+  };
+}
+
+/** Free while the account is new (or the price is 0); after that the report is bought. */
 async function openDetail(readingId, userId) {
   const reading = await claimReading(readingId, userId);
   if (!categoryOf(reading.type) || isWrittenByPerson(reading.type)) {
@@ -171,6 +194,9 @@ async function openDetail(readingId, userId) {
   refuseCrisis(reading.question);
 
   if (!detailAccessFromStatus(reading.status).accessible || !reading.detailed_report) {
+    if (!detailAccessFromStatus(reading.status).accessible && !(await detailTerms(userId, categoryOf(reading.type))).free) {
+      throw new HttpError(402, 'The free days for detailed reports are over. Buy this report to read it.', { code: 'PAYMENT_REQUIRED' });
+    }
     await readingsRepo.saveDetailedReport(db, reading.id, {
       status: ['detail_tobepaid', 'detail_paid'].includes(reading.status) ? reading.status : DETAIL_UNPAID,
       ...detailedReportBundleFor(reading),
@@ -235,5 +261,5 @@ async function getSharedReading(shareKey) {
 
 module.exports = {
   claimReading, createReading, deleteReading, getReadingView, getSharedReading,
-  getSimpleReport, listReadings, openDetail, preparePdfExport, saveOutcome, shareReading, unshareReading,
+  getDetailPreview, getSimpleReport, listReadings, openDetail, preparePdfExport, saveOutcome, shareReading, unshareReading,
 };

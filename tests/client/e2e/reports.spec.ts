@@ -16,7 +16,11 @@ const view = (patch: Record<string, unknown> = {}) => ({
   id: 'rd_report', type: 'holy_triangle', category: 'spreads', question: 'What now?', status: 'new',
   createdAt: '2026-12-01T00:00:00.000Z', owned: true, resultBasic: { deck: 'tarot', cards: [] },
   simpleReport: null, detailedUnlocked: false, detailedReport: null, deepInsights: NO_DEEP,
-  pricing: { deepInsightsCents: 599 }, ...patch,
+  pricing: {
+    deepInsightsCents: 599, listCents: 599, discountPercent: 0, level: 'normal',
+    detailCents: 299, detailFree: true, detailFreeUntil: '2027-01-01T00:00:00.000Z',
+  },
+  ...patch,
 });
 
 async function mockReading(page: Page, current: () => unknown) {
@@ -38,11 +42,64 @@ test('the free report appears without being asked for', async ({ page }) => {
     return json(route, { simpleReport: 'THE BIG PICTURE\nShown straight away.', saved: false });
   });
 
+  await page.route('**/api/readings/rd_report/detail-preview', (route) => json(route, {
+    preview: 'IN SHORT\nOnly the first part.',
+    previewDoc: { version: 1, sections: [{ heading: 'In short', blocks: [{ type: 'paragraph', text: 'Only the first part.' }] }] },
+    hiddenSections: 4,
+  }));
+
   await page.goto('/readings/rd_report');
 
   await expect(page.getByText('Shown straight away.')).toBeVisible();
-  await expect(page.getByText(/read the detailed report free of charge/)).toBeVisible();
+  await expect(page.getByText(/read the whole detailed report/)).toBeVisible();
+  // A visitor gets the first section of the detailed report, and is told how much more there is.
+  await expect(page.getByText('Only the first part.')).toBeVisible();
+  await expect(page.getByText(/4 more sections are in the full report/)).toBeVisible();
   expect(asked).toBe(1);
+});
+
+test('after the free days the detailed report is bought, by card or by QR code', async ({ page }) => {
+  let sentOrder: unknown;
+  await signedIn(page);
+  await mockReading(page, () => view({
+    simpleReport: 'Simple.',
+    pricing: {
+      deepInsightsCents: 599, listCents: 599, discountPercent: 0, level: 'normal',
+      detailCents: 299, detailFree: false, detailFreeUntil: '2026-12-02T00:00:00.000Z',
+    },
+  }));
+  await page.route('**/api/pricing', (route) => json(route, { membership: {}, cardPayments: true }));
+  await page.route('**/api/readings/rd_report/detail', (route) => json(route, {
+    error: 'The free days for detailed reports are over. Buy this report to read it.', details: { code: 'PAYMENT_REQUIRED' },
+  }, 402));
+  await page.route('**/api/orders', (route) => {
+    sentOrder = route.request().postDataJSON();
+    return json(route, { id: 'ord_d', amountCents: 299, reference: 'TW-DETAIL01', status: 'pending' });
+  });
+  await page.route('**/api/orders/ord_d/checkout', (route) => json(route, { url: 'https://checkout.stripe.test/cs_1' }));
+  await page.route('https://checkout.stripe.test/**', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Stripe page</h1>' }));
+
+  await page.goto('/readings/rd_report');
+  await page.getByRole('button', { name: 'Get the Detailed Report ($2.99)' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('TW-DETAIL01')).toBeVisible();
+  await expect(dialog.getByText('$2.99')).toBeVisible();
+  expect(sentOrder).toEqual({ readingId: 'rd_report', tier: 'detail' });
+  // The QR code stays an option, and the card goes to Stripe's page.
+  await expect(dialog.getByAltText('PayID QR code')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Pay by card' }).click();
+  await expect(page.getByRole('heading', { name: 'Stripe page' })).toBeVisible();
+});
+
+test('without Stripe there is no card button', async ({ page }) => {
+  await signedIn(page);
+  await mockReading(page, () => view({ simpleReport: 'Simple.' }));
+  await page.route('**/api/pricing', (route) => json(route, { membership: {}, cardPayments: false }));
+  await page.route('**/api/orders', (route) => json(route, { id: 'ord_1', amountCents: 599, reference: 'TW-AB12CD34', status: 'pending' }));
+  await page.goto('/readings/rd_report');
+  await page.getByRole('button', { name: 'Get Deep Insights Report ($5.99)' }).click();
+  await expect(page.getByRole('dialog').getByText('TW-AB12CD34')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pay by card' })).toHaveCount(0);
 });
 
 test('the detailed report is free and asks for a donation beside it', async ({ page }) => {

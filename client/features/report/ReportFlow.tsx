@@ -11,7 +11,7 @@ import { useReportFlow } from './useReportFlow';
 export default function ReportFlow({ readingId }: { readingId: string }) {
   const { status } = useUserAuth();
   const {
-    view, simpleReport: simpleReportText, simpleReportDoc, busy, error, payment, refresh, generateSimpleReport, openDetail, exportPdf, followUp,
+    view, simpleReport: simpleReportText, simpleReportDoc, busy, error, payment, preview, paidReturn, refresh, generateSimpleReport, openDetail, exportPdf, followUp,
   } = useReportFlow(readingId);
 
   if (!view) {
@@ -44,16 +44,45 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
       {simpleReportText && (status === 'anonymous' || status === 'error') && (
         <div className="panel">
           <p className="form-note">
-            <Link href="/login" style={{ color: 'var(--gold-bright)' }}>Sign in</Link>{personal ? ' to book this reading' : ' to save this report and read the detailed report free of charge'}
+            <Link href="/login" style={{ color: 'var(--gold-bright)' }}>Sign in</Link>{personal ? ' to book this reading' : ' to save this report and read the whole detailed report (free for your first month)'}
             {view.pricing ? `. ${personal ? 'It' : 'A personal Deep Insights report'} is ${money(view.pricing.deepInsightsCents)}` : ''}.
           </p>
         </div>
       )}
 
-      {simpleReportText && signedIn && !personal && !view.detailedUnlocked && (
-        <button className="btn btn-primary" onClick={openDetail} disabled={busy === 'detail'}>
-          {busy === 'detail' ? 'Opening...' : 'View Detailed Report (free)'}
-        </button>
+      {preview && !personal && (status === 'anonymous' || status === 'error') && (
+        <div className="panel" style={{ marginTop: 20 }}>
+          <h3 className="heading-tarot" style={{ fontSize: 17, marginBottom: 10 }}>Detailed Report: preview</h3>
+          <ReportText doc={preview.previewDoc} text={preview.preview} />
+          {preview.hiddenSections > 0 && (
+            <p className="form-note" style={{ marginTop: 12 }}>
+              {preview.hiddenSections} more {preview.hiddenSections === 1 ? 'section is' : 'sections are'} in the full report.{' '}
+              <Link href="/login" style={{ color: 'var(--gold-bright)' }}>Sign in or register</Link> to read it.
+            </p>
+          )}
+        </div>
+      )}
+
+      {simpleReportText && signedIn && !personal && !view.detailedUnlocked && view.pricing && (
+        <div style={{ marginTop: 20 }}>
+          {!view.pricing.detailFree && view.pricing.detailCents !== null && view.pricing.discountPercent > 0 && (
+            <p className="form-note">{LEVEL_NAME[view.pricing.level]} price for members.</p>
+          )}
+          {view.pricing.detailFree && view.pricing.detailFreeUntil && view.pricing.detailCents !== 0 && (
+            <p className="form-note">Free for you until {new Date(view.pricing.detailFreeUntil).toLocaleDateString()}.</p>
+          )}
+          <button className="btn btn-primary" onClick={openDetail} disabled={busy === 'detail' || busy === 'open-payment'}>
+            {busy === 'detail' || busy === 'open-payment' ? 'Opening...'
+              : view.pricing.detailFree ? 'View Detailed Report (free)'
+                : `Get the Detailed Report (${money(view.pricing.detailCents ?? 0)})`}
+          </button>
+        </div>
+      )}
+
+      {paidReturn && !view.detailedUnlocked && !deep.paid && (
+        <p className="form-note" role="status" style={{ marginTop: 16 }}>
+          Thank you. Your card payment is being confirmed; this page updates in a moment.
+        </p>
       )}
 
       {view.detailedUnlocked && view.detailedReport && (
@@ -64,7 +93,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
               {busy === 'pdf-detail' ? 'Exporting...' : 'Export as PDF'}
             </button>
           </div>
-          <DonationPrompt />
+          {!view.detailedPaid && <DonationPrompt />}
           <ReportText doc={view.detailedReportDoc} text={view.detailedReport} />
         </div>
       )}
@@ -140,6 +169,8 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
 
       {payment.session && (
         <PaymentDialog
+          product={payment.tier === 'detail' ? 'Detailed report' : 'Deep Insights report'}
+          afterwards={payment.tier === 'detail' ? 'An admin checks the payment before your detailed report opens.' : undefined}
           amountCents={payment.session.amountCents}
           reference={payment.session.reference}
           methods={payment.methods}
@@ -151,6 +182,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
           onPaymentReference={payment.setReference}
           onClose={payment.close}
           onComplete={payment.complete}
+          card={{ available: payment.card.available, busy: payment.card.busy, onPay: () => { payment.card.pay(); } }}
         />
       )}
     </div>

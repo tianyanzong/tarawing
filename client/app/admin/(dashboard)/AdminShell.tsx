@@ -26,7 +26,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
   const current = NAV.find((n) => n.href === pathname)?.label
-    ?? (pathname === '/admin/admins' ? 'Admin accounts' : 'Sign-in and security');
+    ?? (pathname === '/admin/admins' ? 'Admin accounts' : pathname === '/admin/stripe' ? 'Stripe' : 'Sign-in and security');
 
   return (
     <div className="container admin-layout">
@@ -54,6 +54,14 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               {n.label}
             </Link>
           ))}
+          {admin?.isSuper && (
+            <Link
+              href="/admin/stripe"
+              className={`admin-nav__link${pathname === '/admin/stripe' ? ' is-active' : ''}`}
+            >
+              Stripe
+            </Link>
+          )}
           {admin?.isSuper && (
             <Link
               href="/admin/admins"

@@ -203,11 +203,29 @@ screenshots included.
   and stays out of the admin list and admin email until then.
 - **Memberships are customer data:** they are in the export and go with the account
   (`accountDataService`); payment records stay.
-- **Tiers:** the simple report is free and shown automatically; the detailed
-  report is free once signed in (`POST /api/readings/:id/detail`) and shows a
-  donation prompt; only Deep Insights is paid, once per reading, by a manually
-  verified order (`TW-XXXXXXXX`). Crisis questions are refused before any draw
-  and nothing is stored.
+- **Tiers:** the simple report is free and shown automatically. A visitor sees
+  the first section of the detailed report (`POST /api/readings/:id/detail-preview`,
+  cut on the server; the rest is never sent). A signed-in account opens detailed
+  reports free for `detailFreeDays` (default 30) from `users.created_at`
+  (`services/detailAccessService.js`), or whenever its level's price is 0; after
+  that `POST /api/readings/:id/detail` answers 402 and the report is bought with
+  an order `detail_<category>` (discount key `detail`). A reading opened before
+  stays open. Deep Insights is paid once per reading. Either is paid by a manually
+  verified order (`TW-XXXXXXXX`) or by card. Crisis questions are refused before
+  any draw and nothing is stored.
+- **A card order is paid only by a verified Stripe webhook.** `POST /api/stripe/webhook`
+  reads the raw body (`express.raw` in `app.js`, before the JSON parser), checks
+  `Stripe-Signature` (`domain/stripe.js`, five minutes' tolerance) before reading
+  anything, remembers each event id (`stripe_events`) and runs handlers that can repeat
+  safely (`services/stripeEventService.js`). A redirect back from Stripe changes
+  nothing. Stripe is called with plain `fetch` on a fixed host (`services/stripeClient.js`;
+  no SDK), with an idempotency key on checkouts and refunds. The keys live encrypted in
+  their own `stripe` settings row, are never sent back, and a key must match its mode;
+  only a super admin sets them. The amount of a checkout is the order's, priced on the
+  server; the client names only the order. A card refund goes to Stripe first, and the
+  order changes only if that succeeds. Deleting an account deletes its Stripe customer
+  first, and is refused if that fails. Tests use a local stand-in for Stripe
+  (`STRIPE_API_BASE`, ignored in production), never the real one.
 - **An order changes status only from the status it expects.** The `UPDATE`
   names it, and only the request that gets a `rowCount` writes the audit row,
   notice or email. Reading the status first does not stop a second request.

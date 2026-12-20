@@ -92,6 +92,36 @@ test('a yearly membership is bought like any manual payment', async ({ page }) =
   expect(submitted).toEqual({ paymentMethodId: 'pm_1' });
 });
 
+test('a membership can be paid by card, and a card subscription is managed on Stripe', async ({ page }) => {
+  let checkout = 0;
+  await signedIn(page);
+  await page.route('**/api/pricing', (route) => json(route, { ...PRICING, cardPayments: true }));
+  await page.route('**/api/membership', (route) => json(route, { ...NORMAL, trialUsed: true }));
+  await page.route('**/api/payment-methods', (route) => json(route, []));
+  await page.route('**/api/membership/orders', (route) => json(route, { id: 'ord_c1', amountCents: 8900, reference: 'TW-CARD0001', status: 'pending' }, 201));
+  await page.route('**/api/orders/ord_c1/checkout', (route) => { checkout += 1; return json(route, { url: 'https://checkout.stripe.test/cs_m' }); });
+  await page.route('https://checkout.stripe.test/**', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Stripe page</h1>' }));
+
+  await page.goto('/membership');
+  await page.getByRole('button', { name: 'Buy Advanced, yearly' }).click();
+  // With no QR code set up the card is the way to pay, and it says so.
+  await expect(page.getByRole('dialog').getByText('No payment methods')).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: 'Pay by card' }).click();
+  await expect(page.getByRole('heading', { name: 'Stripe page' })).toBeVisible();
+  expect(checkout).toBe(1);
+});
+
+test('a member who pays by card can open their subscription on Stripe', async ({ page }) => {
+  await signedIn(page);
+  await page.route('**/api/pricing', (route) => json(route, { ...PRICING, cardPayments: true }));
+  await page.route('**/api/membership', (route) => json(route, { ...NORMAL, level: 'vip', source: 'purchase', trialUsed: true, endsAt: '2027-12-20T00:00:00.000Z' }));
+  await page.route('**/api/membership/portal', (route) => json(route, { url: 'https://billing.stripe.test/p/1' }));
+  await page.route('https://billing.stripe.test/**', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Stripe portal</h1>' }));
+  await page.goto('/membership');
+  await page.getByRole('button', { name: 'Manage card subscription' }).click();
+  await expect(page.getByRole('heading', { name: 'Stripe portal' })).toBeVisible();
+});
+
 test('Deep Insights shows the member price beside the list price', async ({ page }) => {
   await signedIn(page);
   await page.route('**/api/readings/rd_member', (route) => json(route, {
@@ -152,12 +182,14 @@ test('a consultation waits for payment, which is made from the list', async ({ p
 
 const ADMIN = { id: 'adm_m', username: 'preview-admin', role: 'super', permissions: [], isSuper: true };
 const PRODUCTS = [
+  { key: 'detail', label: 'Detailed report (each category has its own price, set in Site settings)', baseCents: null },
   { key: 'deep_insights_tarot', label: 'Deep Insights: Tarot', baseCents: 999 },
   { key: 'consultation', label: 'Consultation (manual answer)', baseCents: 4900 },
 ];
 const ADMIN_SETTINGS = {
-  trialDays: 7, trialLevel: 'advanced', consultationCents: 4900, plans: PLANS,
+  trialDays: 7, trialLevel: 'advanced', detailFreeDays: 30, consultationCents: 4900, plans: PLANS,
   discounts: [
+    { product: 'detail', advanced: 40, vip: 100 },
     { product: 'deep_insights_tarot', advanced: 40, vip: 50 },
     { product: 'consultation', advanced: 40, vip: 50 },
   ],
@@ -192,6 +224,46 @@ test('an admin changes a plan price and a discount, and it is still there after 
   await page.reload();
   await expect(page.getByLabel('Advanced yearly price')).toHaveValue('99.00');
   await expect(page.getByLabel('Consultation (manual answer): VIP discount')).toHaveValue('100');
+});
+
+test('an admin sets up Stripe: keys are sent once and never shown again', async ({ page }) => {
+  let stored = { enabled: false, mode: 'test', hasSecretKey: false, secretKeyLast4: '', hasWebhookSecret: false, ready: false, webhookPath: '/api/stripe/webhook' };
+  const saves: unknown[] = [];
+  await adminSignedIn(page);
+  await page.route('**/api/admin/stripe', (route) => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON();
+      saves.push(body);
+      stored = {
+        ...stored, enabled: body.enabled, mode: body.mode,
+        hasSecretKey: stored.hasSecretKey || !!body.secretKey, secretKeyLast4: body.secretKey ? body.secretKey.slice(-4) : stored.secretKeyLast4,
+        hasWebhookSecret: stored.hasWebhookSecret || !!body.webhookSecret,
+        ready: body.enabled && (stored.hasSecretKey || !!body.secretKey) && (stored.hasWebhookSecret || !!body.webhookSecret),
+      };
+    }
+    return json(route, stored);
+  });
+  await page.route('**/api/admin/stripe/check', (route) => json(route, { ok: true }));
+
+  await page.goto('/admin/stripe');
+  await expect(page.getByText('Status: off')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Check the saved key' })).toBeDisabled();
+  await page.getByLabel('Take card payments').check();
+  await page.getByLabel(/Secret key/).fill('sk_test_abcdefgh1234');
+  await page.getByLabel(/Webhook signing secret/).fill('whsec_abc123');
+  await page.getByRole('button', { name: 'Save Stripe settings' }).click();
+
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(page.getByText('on and ready')).toBeVisible();
+  await expect(page.getByLabel(/Secret key/)).toHaveValue('');
+  await expect(page.getByText('saved, ends 1234')).toBeVisible();
+  expect(saves).toEqual([{ enabled: true, mode: 'test', secretKey: 'sk_test_abcdefgh1234', webhookSecret: 'whsec_abc123' }]);
+  await page.getByRole('button', { name: 'Check the saved key' }).click();
+  await expect(page.getByText('the saved key works')).toBeVisible();
+  // Saving again without typing the keys keeps them: nothing secret is sent.
+  await page.getByRole('button', { name: 'Save Stripe settings' }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  expect(saves[1]).toEqual({ enabled: true, mode: 'test' });
 });
 
 test('a value the server refuses is shown with its reason', async ({ page }) => {
@@ -253,6 +325,14 @@ test.describe('on a phone', () => {
     await link.click();
     await expect(page.getByRole('heading', { name: 'Membership' })).toBeVisible();
     await expect(page.getByLabel('VIP yearly price')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  test('the admin Stripe page fits the screen', async ({ page }) => {
+    await adminSignedIn(page);
+    await page.route('**/api/admin/stripe', (route) => json(route, { enabled: true, mode: 'live', hasSecretKey: true, secretKeyLast4: '1234', hasWebhookSecret: true, ready: true, webhookPath: '/api/stripe/webhook' }));
+    await page.goto('/admin/stripe');
+    await expect(page.getByRole('heading', { name: 'Stripe', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 });

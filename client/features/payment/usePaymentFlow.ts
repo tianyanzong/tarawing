@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { orderReference } from '@/lib/labels';
 import type { NewOrder, PaymentMethod } from '@/lib/types';
+import { useCardCheckout } from './useCardCheckout';
 
 export interface PaymentSession {
   orderId: string;
@@ -22,6 +23,7 @@ export function usePaymentFlow(onSubmitted: (session: PaymentSession) => Promise
   const [reference, setReference] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const card = useCardCheckout();
 
   async function run(fallback: string, action: () => Promise<void>) {
     setBusy(true); setError(null);
@@ -36,7 +38,7 @@ export function usePaymentFlow(onSubmitted: (session: PaymentSession) => Promise
 
   /** `makeOrder` creates the order, or finds the unpaid one, and says what it costs. */
   const open = (makeOrder: () => Promise<NewOrder>) => run('Could not open the payment dialog.', async () => {
-    const [available, order] = await Promise.all([api.get<PaymentMethod[]>('/api/payment-methods'), makeOrder()]);
+    const [available, order] = await Promise.all([api.get<PaymentMethod[]>('/api/payment-methods'), makeOrder(), card.check()]);
     setMethods(available);
     setSelectedMethodId(available[0]?.id || '');
     setReference('');
@@ -57,6 +59,7 @@ export function usePaymentFlow(onSubmitted: (session: PaymentSession) => Promise
 
   return {
     session, methods, selectedMethodId, select: setSelectedMethodId, reference, setReference,
-    busy, error, open, complete, close: () => { setSession(null); setError(null); },
+    busy, error: error || card.error, open, complete, card: { available: card.available, busy: card.busy, pay: () => (session ? card.pay(session.orderId) : undefined) },
+     close: () => { setSession(null); setError(null); },
   };
 }

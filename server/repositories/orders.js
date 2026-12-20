@@ -110,10 +110,43 @@ const listUnfinished = (database, readingId) => database.all(
    WHERE o.reading_id=$1 AND (o.status IN ${SUBMITTED_SQL} OR o.status='paid')`,
   [readingId],
 );
-const markPaid = (database, orderId, at) => database.run(
-  `UPDATE orders SET status='paid', paid_at=$1, updated_at=$1
-   WHERE id=$2 AND status IN ${SUBMITTED_SQL}`,
-  [at, orderId],
+/** An admin pays a submitted order; a verified card payment (`gateway`) pays one that is still pending. */
+const markPaid = (database, orderId, at, { gateway = false, channel = null } = {}) => database.run(
+  `UPDATE orders SET status='paid', paid_at=$1, updated_at=$1, channel=COALESCE($3, channel)
+   WHERE id=$2 AND (status IN ${SUBMITTED_SQL} OR ($4 AND status IN ('pending','failed')))`,
+  [at, orderId, channel, gateway],
+);
+
+// Card payments. The session, intent, subscription and invoice are Stripe's ids.
+const findByStripeSession = (database, sessionId) => database.one('SELECT * FROM orders WHERE stripe_session_id=$1', [sessionId]);
+const findByStripeInvoice = (database, invoiceId) => database.one('SELECT * FROM orders WHERE stripe_invoice_id=$1', [invoiceId]);
+const findByStripeIntent = (database, intentId) => database.one('SELECT * FROM orders WHERE stripe_payment_intent=$1 ORDER BY created_at LIMIT 1', [intentId]);
+/** The order that started a subscription (its first one). */
+const findByStripeSubscription = (database, subscriptionId) => database.one(
+  'SELECT * FROM orders WHERE stripe_subscription_id=$1 ORDER BY created_at ASC LIMIT 1', [subscriptionId],
+);
+const setStripeSession = (database, orderId, { sessionId, livemode, at }) => database.run(
+  `UPDATE orders SET stripe_session_id=$1, livemode=$2, channel='stripe', updated_at=$3
+   WHERE id=$4 AND status IN ('pending','failed')`,
+  [sessionId, livemode, at, orderId],
+);
+const setStripeIds = (database, orderId, { subscriptionId = null, paymentIntent = null }) => database.run(
+  `UPDATE orders SET stripe_subscription_id=COALESCE($1, stripe_subscription_id),
+     stripe_payment_intent=COALESCE($2, stripe_payment_intent) WHERE id=$3`,
+  [subscriptionId, paymentIntent, orderId],
+);
+/** A session that ran out unpaid: only an order nobody has paid. */
+const cancelPending = (database, orderId, at) => database.run(
+  "UPDATE orders SET status='cancelled', updated_at=$1 WHERE id=$2 AND status='pending'", [at, orderId],
+);
+/** A subscription's later period: an order born paid, for the invoice Stripe took money for. */
+const insertRenewal = (database, {
+  id, userId, productCode, amountCents, subscriptionId, invoiceId, paymentIntent, livemode, at,
+}) => database.run(
+  `INSERT INTO orders (id,user_id,product_code,amount_cents,list_price_cents,discount_percent,currency,channel,
+     status,paid_at,created_at,updated_at,stripe_subscription_id,stripe_invoice_id,stripe_payment_intent,livemode)
+   VALUES ($1,$2,$3,$4,$4,0,'USD','stripe','paid',$5,$5,$5,$6,$7,$8,$9)`,
+  [id, userId, productCode, amountCents, at, subscriptionId, invoiceId, paymentIntent, livemode],
 );
 const markFailed = (database, orderId, reason, at) => database.run(
   `UPDATE orders SET status='failed', review_note=$1, updated_at=$2
@@ -156,6 +189,7 @@ const countWaiting = (database) => database.one(`
 
 module.exports = {
   countFinancial, countPaid, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findOpenForUser, findPaid,
-  insertFree, insertPending, listAwaitingDeepInsights, listUnfinished, markFailed, markPaid, markRefunded,
+  cancelPending, findByStripeIntent, findByStripeInvoice, findByStripeSession, findByStripeSubscription,
+  insertFree, insertPending, insertRenewal, setStripeIds, setStripeSession, listAwaitingDeepInsights, listUnfinished, markFailed, markPaid, markRefunded,
   markSubmitted, reprice, restore, settleFree, softDelete, sumPaidCents,
 };

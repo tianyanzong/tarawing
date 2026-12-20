@@ -8,6 +8,7 @@ const accountDataRepo = require('../repositories/accountData');
 const ordersRepo = require('../repositories/orders');
 const usersRepo = require('../repositories/users');
 const { HttpError } = require('../utils/http');
+const { deleteCustomer } = require('./stripeClient');
 
 async function exportData(user) {
   const [profile, readings, orders, consultations, memberships, notifications] = await Promise.all([
@@ -18,7 +19,12 @@ async function exportData(user) {
     accountDataRepo.listMemberships(db, user.id),
     accountDataRepo.listNotifications(db, user.id),
   ]);
-  return { exportedAt: now(), profile, readings, orders, consultations, memberships, notifications };
+  // The Stripe customer number only; card details are never held here.
+  const card = await usersRepo.findById(db, user.id);
+  return {
+    exportedAt: now(), profile, readings, orders, consultations, memberships, notifications,
+    cardCustomer: card?.stripe_customer_id || null,
+  };
 }
 
 /** Throws while a payment is being checked or a paid report is still to come. */
@@ -49,6 +55,15 @@ async function deleteAccount(user, currentPassword) {
     // The lock submitting a payment takes, so neither slips past the other.
     await accountDataRepo.lockReadings(tx, user.id);
     refuseWhileOwed(await accountDataRepo.listOrderStates(tx, user.id));
+    // Removing the Stripe customer ends any card subscription. If that fails the account stays, so nobody is charged for one they cannot see.
+    const card = await usersRepo.findById(tx, user.id);
+    if (card?.stripe_customer_id) {
+      try {
+        await deleteCustomer(card.stripe_customer_id);
+      } catch {
+        throw new HttpError(409, 'Your card subscription could not be cancelled just now. Try deleting your account again in a moment.');
+      }
+    }
     await accountDataRepo.deleteConsultations(tx, user.id);
     if (!(await ordersRepo.countFinancial(tx, user.id)).c) {
       await usersRepo.deleteById(tx, user.id);

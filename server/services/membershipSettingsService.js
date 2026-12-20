@@ -13,6 +13,7 @@ function merge(stored) {
   return {
     trialDays: stored.trialDays ?? base.trialDays,
     trialLevel: stored.trialLevel ?? base.trialLevel,
+    detailFreeDays: stored.detailFreeDays ?? base.detailFreeDays,
     consultationCents: stored.consultationCents ?? base.consultationCents,
     plans: {
       advanced: { ...base.plans.advanced, ...stored.plans?.advanced },
@@ -41,8 +42,8 @@ async function saveMembershipSettings(input, admin) {
 
 /** What a visitor may see of the offer: plans, the trial and each level's discounts. */
 async function getMembershipOffer(database = db) {
-  const { plans, trialDays, trialLevel, discounts } = settingsToApi(await getMembershipSettings(database));
-  return { plans, trialDays, trialLevel, discounts };
+  const { plans, trialDays, trialLevel, detailFreeDays, discounts } = settingsToApi(await getMembershipSettings(database));
+  return { plans, trialDays, trialLevel, detailFreeDays, discounts };
 }
 
 module.exports = { getMembershipOffer, getMembershipSettings, saveMembershipSettings };

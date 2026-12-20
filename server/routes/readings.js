@@ -50,6 +50,11 @@ router.post('/api/readings/:id/simple-report', optAuth, ah(async (req, res) => {
   res.json({ data: await readings.getSimpleReport(req.params.id, req.uid) });
 }));
 
+// A visitor may look at the first section of the detailed report; the rest is for accounts.
+router.post('/api/readings/:id/detail-preview', optAuth, ah(async (req, res) => {
+  res.json({ data: await readings.getDetailPreview(req.params.id, req.uid || null) });
+}));
+
 router.post('/api/readings/:id/detail', requireActive, ah(async (req, res) => {
   res.json({ data: await readings.openDetail(req.params.id, req.user.id) });
 }));

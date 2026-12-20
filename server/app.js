@@ -28,6 +28,8 @@ function createApp() {
   // QR images are stored as validated data URLs in settings, and templates and
   // articles are long, so admin routes take more than public ones. A body that
   // is already parsed is not parsed again by the second reader.
+  // Stripe signs the exact bytes it sends, so its webhook is read raw, before any JSON parser.
+  app.use('/api/stripe/webhook', express.raw({ type: '*/*', limit: '1mb' }));
   app.use('/api/admin', express.json({ limit: '3mb' }));
   app.use(express.json({ limit: '100kb' }));
   app.use(httpLogger);

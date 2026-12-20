@@ -75,7 +75,7 @@ async function dropAll(database = db) {
   await new Promise((r) => setTimeout(r, 3000));
   await database.run(`DROP TABLE IF EXISTS
     page_views, visit_daily, visit_daily_pages, rate_limit_buckets,
-    audit_logs, faq, articles, notifications, consultations, orders, memberships,
+    audit_logs, faq, articles, notifications, consultations, orders, memberships, stripe_events,
     readings, auth_tokens, admins, settings, schema_migrations, users CASCADE`);
   logger.warn('All tables dropped');
 }
@@ -224,6 +224,23 @@ async function initSchema(database = db) {
   // What the product cost before the customer's membership discount, for the books.
   await database.run('ALTER TABLE orders ADD COLUMN IF NOT EXISTS list_price_cents INTEGER');
   await database.run('ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_percent INTEGER');
+  // Card payments through Stripe. An order is only ever paid by a verified webhook.
+  for (const column of ['stripe_session_id', 'stripe_payment_intent', 'stripe_subscription_id', 'stripe_invoice_id']) {
+    await database.run(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS ${column} TEXT`);
+  }
+  await database.run('ALTER TABLE orders ADD COLUMN IF NOT EXISTS livemode BOOLEAN');
+  await database.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_stripe_session ON orders(stripe_session_id) WHERE stripe_session_id IS NOT NULL');
+  await database.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_stripe_invoice ON orders(stripe_invoice_id) WHERE stripe_invoice_id IS NOT NULL');
+  await database.run('CREATE INDEX IF NOT EXISTS idx_orders_stripe_subscription ON orders(stripe_subscription_id) WHERE stripe_subscription_id IS NOT NULL');
+  await database.run('CREATE INDEX IF NOT EXISTS idx_orders_stripe_intent ON orders(stripe_payment_intent) WHERE stripe_payment_intent IS NOT NULL');
+  await database.run(`CREATE TABLE IF NOT EXISTS stripe_events (
+    id            TEXT PRIMARY KEY,
+    type          TEXT NOT NULL,
+    received_at   TEXT NOT NULL,
+    processed_at  TEXT
+  )`);
+  await database.run('ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_customer_id TEXT');
+  await database.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_stripe_customer ON users(stripe_customer_id) WHERE stripe_customer_id IS NOT NULL');
   await database.run(`CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_orders_user_page ON orders(user_id,created_at DESC,id DESC)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_orders_page ON orders(deleted,created_at DESC,id DESC)`);

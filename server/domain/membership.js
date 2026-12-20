@@ -12,19 +12,25 @@ const PERIOD_DAYS = { monthly: 30, yearly: 365 };
 const CONSULTATION = 'consultation';
 
 /** What a discount can apply to: Deep Insights per category, and a consultation. */
-const productKeys = () => [...CATEGORIES.map((category) => `deep_insights_${category}`), CONSULTATION];
+const DETAIL = 'detail';
+const productKeys = () => [...CATEGORIES.map((category) => `deep_insights_${category}`), DETAIL, CONSULTATION];
 
 function defaultMembershipSettings() {
   const discounts = (percent) => Object.fromEntries(productKeys().map((key) => [key, percent]));
   return {
     trialDays: 7,
+    // A new account reads detailed reports free for this many days; after that each one is paid.
+    detailFreeDays: 30,
     trialLevel: 'advanced',
     consultationCents: 4900,
     plans: {
       advanced: { monthlyCents: 899, yearlyCents: 8900 },
       vip: { monthlyCents: 1499, yearlyCents: 14900 },
     },
-    discounts: { advanced: discounts(40), vip: discounts(50) },
+    discounts: {
+      advanced: discounts(40),
+      vip: { ...discounts(50), [DETAIL]: 100 },
+    },
   };
 }
 
@@ -66,6 +72,6 @@ function settingsFromApi(input) {
 const levelRank = (level) => LEVELS.indexOf(level);
 
 module.exports = {
-  CATEGORIES, CONSULTATION, LEVELS, PAID_LEVELS, PERIOD_DAYS, PERIODS,
+  CATEGORIES, CONSULTATION, DETAIL, LEVELS, PAID_LEVELS, PERIOD_DAYS, PERIODS,
   defaultMembershipSettings, discountedCents, levelRank, planPrice, productKeys, settingsFromApi, settingsToApi,
 };

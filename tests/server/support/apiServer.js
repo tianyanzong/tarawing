@@ -44,7 +44,7 @@ function waitUntilListening(child) {
   });
 }
 
-async function startApiServer(connectionString) {
+async function startApiServer(connectionString, { env: extraEnv = {} } = {}) {
   const url = new URL(connectionString);
   if (!url.pathname.endsWith('_test')) {
     throw new Error('TEST_DATABASE_URL must point to a database whose name ends with _test.');
@@ -92,6 +92,7 @@ async function startApiServer(connectionString) {
         ALLOWED_ORIGIN: '*',
         LOG_HTTP: 'false',
         LOG_FORMAT: 'text',
+        ...extraEnv,
       },
     });
     await waitUntilListening(child);

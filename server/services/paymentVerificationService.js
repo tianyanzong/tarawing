@@ -9,6 +9,7 @@ const { listAdminOrders } = require('../repositories/lists');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
+const { createRefund } = require('./stripeClient');
 const { finishDeepInsightsPayment } = require('./deepInsightsService');
 const { activateByOrder, noticeToAdmin } = require('./consultationService');
 const { grantPurchase } = require('./membershipService');
@@ -41,31 +42,26 @@ async function findActiveOrder(orderId) {
   return order;
 }
 
-async function verifyPayment(orderId, admin) {
-  const order = await findActiveOrder(orderId);
-  if (order.status === 'paid') return { order, alreadyVerified: true };
-  if (!isSubmittedOrderStatus(order.status)) {
-    throw new HttpError(400, 'Only submitted QR payments can be verified.');
-  }
-
-  const parsed = parseProductCode(order.product_code);
+/**
+ * Marks an order paid and does what paying earns: opens the membership, the
+ * consultation or the report. An admin does it for a QR payment (the order is
+ * submitted); a verified Stripe webhook does it with `gateway` (the order is
+ * still pending). Only the request that changes the row does the rest.
+ */
+async function settleOrder(order, parsed, { admin = null, gateway = false, channel = null } = {}) {
   const forReading = parsed?.kind === 'report';
-  if (!parsed || (forReading && !order.reading_id)) {
-    throw new HttpError(400, 'The order is missing its report details.');
-  }
-
   const at = now();
   let granted = null;
   let opened = false;
   const settledElsewhere = await db.tx(async (tx) => {
-    const { rowCount } = await ordersRepo.markPaid(tx, order.id, at);
+    const { rowCount } = await ordersRepo.markPaid(tx, order.id, at, { gateway, channel });
     // Another request settled it after it was read above.
     if (!rowCount) return ordersRepo.findById(tx, order.id);
     if (parsed.kind === 'membership') granted = await grantPurchase(tx, order);
     if (parsed.kind === 'consultation') opened = await activateByOrder(tx, order);
     if (!forReading) {
       await auditLogsRepo.insertAdminAction(tx, {
-        id: id('log'), admin, action: 'payment.verify', target: order.id,
+        id: id('log'), admin, action: gateway ? 'payment.stripe' : 'payment.verify', target: order.id,
         meta: { productCode: order.product_code, amountCents: order.amount_cents, userId: order.user_id },
         at,
       });
@@ -81,7 +77,7 @@ async function verifyPayment(orderId, admin) {
     }
 
     await auditLogsRepo.insertAdminAction(tx, {
-      id: id('log'), admin, action: 'payment.verify', target: order.id,
+      id: id('log'), admin, action: gateway ? 'payment.stripe' : 'payment.verify', target: order.id,
       meta: { productCode: order.product_code, amountCents: order.amount_cents, userId: order.user_id },
       at,
     });
@@ -90,7 +86,7 @@ async function verifyPayment(orderId, admin) {
 
   if (settledElsewhere) {
     if (settledElsewhere.status === 'paid') return { order: settledElsewhere, alreadyVerified: true };
-    throw new HttpError(400, 'Only submitted QR payments can be verified.');
+    throw new HttpError(400, gateway ? 'This order can no longer be paid.' : 'Only submitted QR payments can be verified.');
   }
 
   if (granted) {
@@ -112,6 +108,22 @@ async function verifyPayment(orderId, admin) {
   }
 
   return { order: await ordersRepo.findById(db, order.id), verified: true };
+}
+
+async function verifyPayment(orderId, admin) {
+  const order = await findActiveOrder(orderId);
+  if (order.status === 'paid') return { order, alreadyVerified: true };
+  if (!isSubmittedOrderStatus(order.status)) {
+    throw new HttpError(400, 'Only submitted QR payments can be verified.');
+  }
+
+  const parsed = parseProductCode(order.product_code);
+  const forReading = parsed?.kind === 'report';
+  if (!parsed || (forReading && !order.reading_id)) {
+    throw new HttpError(400, 'The order is missing its report details.');
+  }
+
+  return settleOrder(order, parsed, { admin });
 }
 
 async function rejectPayment(orderId, admin, reason = '') {
@@ -165,9 +177,12 @@ function refundNotice(parsed, short = false) {
   return short ? 'That report no longer counts as paid.' : 'Your report payment was marked as refunded. That report no longer counts as paid.';
 }
 
-/** Records a refund the admin has made by hand; no money moves here. */
-async function refundPayment(orderId, admin) {
-  const order = await findActiveOrder(orderId);
+/**
+ * Ends what an order earned and tells the customer. Money is not moved here: for
+ * a QR payment the admin has refunded by hand; for a card payment this is called
+ * after Stripe has refunded (or told us it did).
+ */
+async function applyRefund(order, { admin = null, source = 'admin' } = {}) {
   const parsed = parseProductCode(order.product_code);
   const at = now();
 
@@ -181,7 +196,7 @@ async function refundPayment(orderId, admin) {
     if (parsed?.kind === 'membership') await membershipsRepo.endByOrder(tx, order.id, at);
     await auditLogsRepo.insertAdminAction(tx, {
       id: id('log'), admin, action: 'payment.refund', target: order.id,
-      meta: { productCode: order.product_code, amountCents: order.amount_cents, userId: order.user_id },
+      meta: { productCode: order.product_code, amountCents: order.amount_cents, userId: order.user_id, source },
       at,
     });
     await notificationsRepo.insertNotification(tx, {
@@ -200,6 +215,16 @@ async function refundPayment(orderId, admin) {
   return { order: await ordersRepo.findById(db, order.id), refunded: true };
 }
 
+/** An admin's refund. A card payment is refunded at Stripe first; if that fails, nothing changes here. */
+async function refundPayment(orderId, admin) {
+  const order = await findActiveOrder(orderId);
+  if (order.channel === 'stripe' && order.status === 'paid') {
+    if (!order.stripe_payment_intent) throw new HttpError(400, 'Stripe has not reported this card payment yet. Try again shortly.');
+    await createRefund({ payment_intent: order.stripe_payment_intent }, `refund:${order.id}`);
+  }
+  return applyRefund(order, { admin, source: order.channel === 'stripe' ? 'stripe' : 'admin' });
+}
+
 module.exports = {
-  deleteOrder, listOrdersForAdmin, refundPayment, rejectPayment, restoreOrder, verifyPayment,
+  applyRefund, deleteOrder, listOrdersForAdmin, refundPayment, rejectPayment, restoreOrder, settleOrder, verifyPayment,
 };

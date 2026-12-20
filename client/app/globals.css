@@ -111,6 +111,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sky); }
   height: var(--brand-logo-size, 48px);
 }
 .nav-links { display: flex; gap: 26px; font-size: 14.5px; align-items: center; }
+/* Nine links share the bar on a narrow desktop window: they sit closer until the phone menu takes over. */
+@media (max-width: 1100px) { .nav-links { gap: 12px; } }
 .nav-links a { color: var(--parchment); transition: color 0.15s ease; }
 .nav-links a:hover, .nav-links a:focus-visible { color: var(--gold-bright); }
 .nav-cta {
@@ -631,3 +633,14 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
 .report-doc ol, .report-doc ul { padding-left: 22px; }
 .report-doc p.is-spaced { margin-top: 10px; }
 .report-editor__section { border: 1px solid var(--hairline); border-radius: var(--radius); padding: 12px; margin-bottom: 12px; min-width: 0; }
+
+/* Membership levels side by side; one column on a phone. */
+.plan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.plan-card { display: flex; flex-direction: column; gap: 10px; }
+.plan-card--current { border-color: var(--gold-bright); }
+.plan-card__price { font-size: 22px; font-weight: 600; color: var(--gold-bright); }
+.plan-card__list { margin: 4px 0 8px; padding-left: 18px; color: var(--parchment-dim); font-size: 14px; line-height: 1.6; }
+.plan-card__actions { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+@media (max-width: 760px) {
+  .plan-grid { grid-template-columns: minmax(0, 1fr); }
+}

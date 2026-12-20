@@ -62,3 +62,15 @@ test('admin sign-in asks for a code when the server does', async ({ page }) => {
     { username: 'preview-admin', password: 'preview-password', code: '123456' },
   ]);
 });
+
+test('the membership levels stack on a phone without scrolling sideways', async ({ page }) => {
+  await page.route('**/api/pricing', (route) => json(route, {
+    membership: {
+      plans: { advanced: { monthlyCents: 899, yearlyCents: 8900 }, vip: { monthlyCents: 1499, yearlyCents: 14900 } },
+      trialDays: 7, trialLevel: 'advanced', discounts: [{ product: 'consultation', advanced: 40, vip: 50 }],
+    },
+  }));
+  await page.goto('/membership');
+  await expect(page.getByRole('heading', { name: 'VIP', exact: true })).toBeVisible();
+  expect(await fitsScreen(page)).toBe(true);
+});

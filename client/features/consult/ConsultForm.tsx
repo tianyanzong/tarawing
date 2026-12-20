@@ -4,9 +4,14 @@ import { useState } from 'react';
 import Link from 'next/link';
 import QuestionList from './QuestionList';
 import { useConsultations } from './useConsultations';
+import { usePricingOffer } from '@/features/membership/usePricingOffer';
+import { usePaymentFlow } from '@/features/payment/usePaymentFlow';
+import PaymentDialog from '@/features/report/PaymentDialog';
 import SessionForm from '@/features/readings/SessionForm';
 import { api, ApiError } from '@/lib/api';
 import { useUserAuth } from '@/lib/auth';
+import { money } from '@/lib/labels';
+import type { Consultation, NewConsultation, NewOrder } from '@/lib/types';
 import { useConsultationsOpen } from '@/lib/useSiteFeatures';
 import { useDraft } from '@/state/sessionStore';
 
@@ -15,18 +20,22 @@ export default function ConsultForm() {
   const { status } = useUserAuth();
   const signedIn = status === 'authenticated';
   const { rows, error: listError, reload } = useConsultations(signedIn);
+  const { pricing } = usePricingOffer(status === 'loading' ? null : signedIn);
+  const price = pricing?.member?.prices.find((row) => row.key === 'consultation') ?? null;
   const [{ question }, setDraft] = useDraft('consult');
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<NewConsultation | null>(null);
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [paying, setPaying] = useState<string | null>(null);
+  const payment = usePaymentFlow(async () => { setSubmitted(true); await reload(); });
 
   async function send() {
     if (!question.trim()) { setError('Write the question you want to ask.'); return; }
-    setSending(true); setError(null); setSent(false);
+    setSending(true); setError(null); setSent(null); setSubmitted(false);
     try {
-      await api.post('/api/consultations', { question: question.trim() });
+      setSent(await api.post<NewConsultation>('/api/consultations', { question: question.trim() }));
       setDraft({ question: '' });
-      setSent(true);
       await reload();
     } catch (e) {
       // A question that asks for help comes back with where to find it.
@@ -35,6 +44,16 @@ export default function ConsultForm() {
       setSending(false);
     }
   }
+
+  const pay = (row: Consultation) => {
+    if (!row.orderId) return;
+    const orderId = row.orderId;
+    setPaying(orderId);
+    setSubmitted(false);
+    return payment.open(async (): Promise<NewOrder> => ({
+      id: orderId, amountCents: row.amountCents ?? 0, status: row.orderStatus ?? 'pending',
+    }));
+  };
 
   if (open === null || status === 'loading') return <p className="form-note">Loading…</p>;
 
@@ -47,7 +66,10 @@ export default function ConsultForm() {
       {open && signedIn && (
         <SessionForm>
           <p className="form-note" style={{ marginBottom: 20 }}>
-            Ask one question, free of charge. The reply appears here and in your dashboard.
+            Ask one question; a reader replies here and in your dashboard.
+            {price && (price.cents === 0
+              ? ' It is free with your membership.'
+              : ` A question costs ${money(price.cents)}${price.discountPercent > 0 ? ` (your member price; ${money(price.baseCents)} for everyone else)` : ''}, paid before a reader sees it.`)}
           </p>
           <div className="form-field">
             <label htmlFor="consult-question">Your question</label>
@@ -57,12 +79,36 @@ export default function ConsultForm() {
           <button className="btn btn-primary" onClick={send} disabled={sending}>
             {sending ? 'Sending…' : 'Send question'}
           </button>
-          {sent && <p className="form-note" role="status">Your question has been sent.</p>}
+          {sent?.status === 'open' && <p className="form-note" role="status">Your question has been sent.</p>}
+          {sent?.status === 'awaiting_payment' && (
+            <p className="form-note" role="status">Your question is saved. Pay for it below, and a reader will see it.</p>
+          )}
+          {submitted && (
+            <p className="form-note" role="status">Payment submitted. A reader sees your question once an admin has checked it.</p>
+          )}
           {error && <p className="form-error pre-line" role="alert">{error}</p>}
         </SessionForm>
       )}
       {listError && <p className="form-error">{listError}</p>}
-      {!!rows?.length && <QuestionList rows={rows} />}
+      {payment.error && !payment.session && <p className="form-error" role="alert">{payment.error}</p>}
+      {!!rows?.length && <QuestionList rows={rows} onPay={pay} busy={payment.busy} />}
+      {payment.session && paying && (
+        <PaymentDialog
+          product="Consultation"
+          afterwards="An admin checks the payment before a reader sees your question."
+          amountCents={payment.session.amountCents}
+          reference={payment.session.reference}
+          methods={payment.methods}
+          selectedMethodId={payment.selectedMethodId}
+          paymentReference={payment.reference}
+          busy={payment.busy}
+          error={payment.error}
+          onSelect={payment.select}
+          onPaymentReference={payment.setReference}
+          onClose={payment.close}
+          onComplete={payment.complete}
+        />
+      )}
     </>
   );
 }

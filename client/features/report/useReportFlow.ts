@@ -89,9 +89,14 @@ export function useReportFlow(readingId: string) {
   const openPayment = () => run('open-payment', 'Could not open the payment dialog.', async () => {
     const methods = await api.get<PaymentMethod[]>('/api/payment-methods');
     // Asked every time: the server reuses an unpaid order and gives it today's price.
-    const order = await api.post<{ id: string; amountCents: number; reference: string }>(
+    const order = await api.post<{ id: string; amountCents: number; reference: string; status?: string }>(
       '/api/orders', { readingId, tier: 'deep_insights' },
     );
+    // A member's price of nothing is not paid: the report goes straight to being written.
+    if (order.status === 'paid') {
+      await refresh();
+      return;
+    }
     setPaymentMethods(methods);
     setSelectedMethodId(methods[0]?.id || '');
     setPaymentReference('');

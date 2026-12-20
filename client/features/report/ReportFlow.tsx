@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useUserAuth } from '@/lib/auth';
-import { money } from '@/lib/labels';
+import { LEVEL_NAME, money } from '@/lib/labels';
 import DonationPrompt from './DonationPrompt';
 import FollowUp from './FollowUp';
 import PaymentDialog from './PaymentDialog';
@@ -124,9 +124,15 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
             <p className="form-note">Includes one follow-up question once you have read it.</p>
           )}
 
+          {!deep.paid && !submitted && view.pricing && view.pricing.discountPercent > 0 && (
+            <p className="form-note">
+              {LEVEL_NAME[view.pricing.level]} price, {view.pricing.discountPercent}% off the list price of {money(view.pricing.listCents)}.
+            </p>
+          )}
+
           {!deep.paid && !submitted && view.pricing && (
             <button className="btn btn-primary" onClick={payment.open} disabled={busy === 'open-payment'}>
-              {deep.orderStatus === 'failed' ? 'Submit payment again' : personal ? 'Book this reading' : 'Get Deep Insights Report'} ({money(view.pricing.deepInsightsCents)})
+              {deep.orderStatus === 'failed' ? 'Submit payment again' : personal ? 'Book this reading' : 'Get Deep Insights Report'} ({view.pricing.deepInsightsCents === 0 ? 'free' : money(view.pricing.deepInsightsCents)})
             </button>
           )}
         </div>

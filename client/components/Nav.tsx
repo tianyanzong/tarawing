@@ -41,6 +41,7 @@ export default function Nav() {
           <Link href="/spreads">Spreads</Link>
           <Link href="/ask">Ask a Reader</Link>
           {consultationsOpen && <Link href="/consult">Consult</Link>}
+          <Link href="/membership">Membership</Link>
           <Link href="/library">Library</Link>
           <Link href="/faq">FAQ</Link>
           {status === 'loading' ? (

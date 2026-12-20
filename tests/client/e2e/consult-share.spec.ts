@@ -32,7 +32,7 @@ test('a customer asks a question and reads the reply', async ({ page }) => {
   await page.route('**/api/consultations', (route) => {
     if (route.request().method() !== 'POST') return json(route, rows);
     rows.unshift({ id: 'cns_2', question: route.request().postDataJSON().question, adminReply: null, status: 'open', createdAt: '2026-12-02T00:00:00.000Z' });
-    return json(route, { id: 'cns_2' }, 201);
+    return json(route, { id: 'cns_2', orderId: 'ord_free', amountCents: 0, status: 'open' }, 201);
   });
 
   await page.goto('/consult');

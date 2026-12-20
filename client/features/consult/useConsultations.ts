@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import type { Consultation } from '@/lib/types';
 
-/** The signed-in customer's questions and their replies. */
+/** The signed-in customer's questions, what each cost and their replies. */
 export function useConsultations(enabled: boolean) {
   const [rows, setRows] = useState<Consultation[] | null>(null);
   const [error, setError] = useState<string | null>(null);

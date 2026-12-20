@@ -10,6 +10,7 @@ import Notices from '@/features/account/Notices';
 import DailyCardPanel from '@/features/daily/DailyCardPanel';
 import { useDeleteReading } from '@/features/account/useDeleteReading';
 import QuestionList from '@/features/consult/QuestionList';
+import MembershipBadge from '@/features/membership/MembershipBadge';
 import { useConsultations } from '@/features/consult/useConsultations';
 import { readingStatusLabel, typeLabel } from '@/lib/labels';
 
@@ -97,6 +98,8 @@ export default function DashboardPage() {
           <h1>Your dashboard</h1>
         </div>
       </header>
+
+      <MembershipBadge />
 
       <div style={{ display: 'flex', gap: 10, marginBottom: 28 }}>
         <button className={`tab-btn ${tab === 'readings' ? 'is-active' : ''}`} onClick={() => setTab('readings')}>Readings</button>

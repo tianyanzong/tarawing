@@ -4,6 +4,10 @@ import { money } from '@/lib/labels';
 import type { PaymentMethod } from '@/lib/types';
 
 interface PaymentDialogProps {
+  /** What is being bought, named above the title. */
+  product?: string;
+  /** What happens once an admin has checked the payment. */
+  afterwards?: string;
   amountCents: number;
   reference: string;
   methods: PaymentMethod[];
@@ -18,6 +22,8 @@ interface PaymentDialogProps {
 }
 
 export default function PaymentDialog({
+  product = 'Deep Insights report',
+  afterwards = 'An admin checks the payment before your report is prepared.',
   amountCents,
   reference,
   methods,
@@ -45,7 +51,7 @@ export default function PaymentDialog({
       <section className="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="payment-dialog-title">
         <div className="payment-dialog__heading">
           <div>
-            <p className="workspace-header__eyebrow">Deep Insights report</p>
+            <p className="workspace-header__eyebrow">{product}</p>
             <h2 id="payment-dialog-title">Complete your payment</h2>
           </div>
           <button className="btn btn-ghost btn-compact" onClick={onClose}>Close</button>
@@ -57,7 +63,7 @@ export default function PaymentDialog({
         </p>
         <p className="form-note" style={{ marginBottom: 18 }}>
           Scan a QR code and pay this amount, writing the order reference in the payment note.
-          Then submit it here. An admin checks the payment before your report is prepared.
+          Then submit it here. {afterwards}
         </p>
         {error && <p className="form-error">{error}</p>}
 

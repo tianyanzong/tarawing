@@ -165,7 +165,69 @@ export interface DeepInsightsState {
 }
 
 export interface ReadingPricing {
+  /** What this viewer pays: their membership price. */
   deepInsightsCents: number;
+  /** The price before any membership discount. */
+  listCents: number;
+  discountPercent: number;
+  level: MembershipLevel;
+}
+
+export type MembershipLevel = 'normal' | 'advanced' | 'vip';
+export type PaidLevel = 'advanced' | 'vip';
+export type MembershipPeriod = 'monthly' | 'yearly';
+
+export interface MembershipPlans {
+  advanced: { monthlyCents: number; yearlyCents: number };
+  vip: { monthlyCents: number; yearlyCents: number };
+}
+
+/** The product a discount applies to: `deep_insights_<category>` or `consultation`. */
+export interface DiscountRow {
+  product: string;
+  advanced: number;
+  vip: number;
+}
+
+/** What GET /api/pricing says about memberships, to anyone. */
+export interface MembershipOffer {
+  plans: MembershipPlans;
+  trialDays: number;
+  trialLevel: PaidLevel;
+  discounts: DiscountRow[];
+}
+
+export interface MembershipStatus {
+  level: MembershipLevel;
+  endsAt: string | null;
+  source: 'purchase' | 'trial' | 'admin' | null;
+  trialUsed: boolean;
+  trialDays: number;
+  trialLevel: PaidLevel;
+  plans: MembershipPlans;
+}
+
+export interface MemberPrice {
+  key: string;
+  baseCents: number;
+  cents: number;
+  discountPercent: number;
+}
+
+/** GET /api/pricing: the report prices by category, plus the membership offer. */
+export interface PricingResponse {
+  membership: MembershipOffer;
+  member?: { level: MembershipLevel; prices: MemberPrice[] };
+  [category: string]: unknown;
+}
+
+/** An order as the server returns it when one is made. */
+export interface NewOrder {
+  id: string;
+  amountCents: number;
+  reference?: string;
+  status: string;
+  productCode?: string;
 }
 
 /** The full shape returned by GET /api/readings/:id — drives the whole
@@ -261,6 +323,23 @@ export interface AdminUser {
   role: string;
   lastActive: string | null;
   createdAt: string;
+  membershipLevel: MembershipLevel;
+  membershipEndsAt: string | null;
+}
+
+/** What the admin membership page loads and saves. */
+export interface MembershipSettings {
+  trialDays: number;
+  trialLevel: PaidLevel;
+  consultationCents: number;
+  plans: MembershipPlans;
+  discounts: DiscountRow[];
+}
+
+export interface MembershipAdminView {
+  settings: MembershipSettings;
+  /** Every product a discount can apply to, with the list price it starts from. */
+  products: { key: string; label: string; baseCents: number }[];
 }
 
 export interface Order {
@@ -358,6 +437,18 @@ export interface Consultation {
   status: string;
   adminReply: string | null;
   createdAt: string;
+  /** The order that pays for the question, and where it stands. */
+  orderId?: string | null;
+  amountCents?: number | null;
+  orderStatus?: string | null;
+}
+
+/** What POST /api/consultations answers. */
+export interface NewConsultation {
+  id: string;
+  orderId: string;
+  amountCents: number;
+  status: 'awaiting_payment' | 'open';
 }
 
 export interface DeepInsightsQueueItem {

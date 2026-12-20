@@ -1,5 +1,6 @@
 'use strict';
 
+const { SUBMITTED_SQL } = require('../domain/orderStatus');
 const { buildPage } = require('../utils/pagination');
 
 async function queryPage(database, {
@@ -76,7 +77,7 @@ function listAdminOrders(database, { status = '', removed = false, q = '', limit
   const where = [removed ? 'o.deleted=true' : 'o.deleted=false'];
   const params = [];
   if (status === 'to_verify') {
-    where.push("o.status IN ('detail_tobepaid','deep_insights_tobepaid')");
+    where.push(`o.status IN ${SUBMITTED_SQL}`);
   } else if (status) {
     params.push(status);
     where.push(`o.status=$${params.length}`);

@@ -5,10 +5,12 @@ const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const { listUserOrders } = require('../repositories/lists');
 const { categoryOf } = require('../data/categories');
+const { planPrice } = require('../domain/membership');
 const { crisisSupport } = require('../domain/safety/crisis');
 const { HttpError } = require('../utils/http');
 const { finishDeepInsightsPayment } = require('./deepInsightsService');
 const { getPaymentMethodById, parseProductCode } = require('./paymentService');
+const { getMembershipSettings } = require('./membershipSettingsService');
 const { priceFor } = require('./pricingService');
 const { logger } = require('../utils/logger');
 const { emailAdmin, inBackground } = require('./paymentNoticeService');
@@ -67,6 +69,23 @@ async function createOrder({ readingId, tier }, userId) {
   };
 }
 
+/** Returns `{ created, order }`; the customer's unfinished order for the same plan is reused. */
+async function createMembershipOrder({ level, period }, userId) {
+  const productCode = `membership_${level}_${period}`;
+  const amountCents = planPrice(await getMembershipSettings(db), level, period);
+  const existing = await ordersRepo.findOpenForUser(db, userId, productCode);
+  if (existing) {
+    if (!isSubmittedOrderStatus(existing.status)) {
+      await ordersRepo.reprice(db, existing.id, { amountCents, listPriceCents: amountCents, discountPercent: 0 }, now());
+      Object.assign(existing, { amount_cents: amountCents, list_price_cents: amountCents, discount_percent: 0 });
+    }
+    return { created: false, order: { ...existing, reference: orderReference(existing.id), reused: true } };
+  }
+  const orderId = id('ord');
+  await ordersRepo.insertPending(db, { id: orderId, userId, productCode, amountCents, at: now() });
+  return { created: true, order: { ...(await ordersRepo.findById(db, orderId)), reference: orderReference(orderId) } };
+}
+
 /**
  * A product the membership makes free is not paid for: the order is recorded as
  * paid at 0 and the report goes to the writing queue like any paid one.
@@ -117,15 +136,17 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
   const method = await getPaymentMethodById(db, paymentMethodId);
   if (!method) throw new HttpError(400, 'Select an enabled payment method with a QR code.');
 
-  if (!order.reading_id || !(await readingsRepo.findStatusById(db, order.reading_id))) {
+  // A membership or a consultation belongs to the account, not to a reading.
+  const forReading = parsed.kind === 'report';
+  if (forReading && (!order.reading_id || !(await readingsRepo.findStatusById(db, order.reading_id)))) {
     throw new HttpError(400, 'The reading for this order no longer exists.');
   }
 
-  const status = verificationStatusForTier(parsed.tier);
+  const status = verificationStatusForTier(forReading ? parsed.tier : parsed.kind);
   const at = now();
   const submitted = await db.tx(async (tx) => {
     // Shares the lock deleteReading takes, so one of the two waits for the other.
-    if (!(await readingsRepo.findByIdForUpdate(tx, order.reading_id))) {
+    if (forReading && !(await readingsRepo.findByIdForUpdate(tx, order.reading_id))) {
       throw new HttpError(400, 'The reading for this order no longer exists.');
     }
     const { rowCount } = await ordersRepo.markSubmitted(tx, order.id, {
@@ -159,4 +180,4 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
   return { ...updated, paymentMethod: method.name };
 }
 
-module.exports = { createOrder, getOrder, listOrders, submitPayment };
+module.exports = { createMembershipOrder, createOrder, getOrder, listOrders, submitPayment };

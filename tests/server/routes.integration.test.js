@@ -52,6 +52,9 @@ const ROUTES = [
   ['POST', '/api/orders', 'active'],
   ['GET', '/api/orders/:id', 'active'],
   ['POST', '/api/orders/:id/submit-payment', 'active'],
+  ['GET', '/api/membership', 'user'],
+  ['POST', '/api/membership/orders', 'active'],
+  ['POST', '/api/membership/trial', 'active'],
   ['POST', '/api/payments/notify/:channel', 'public'],
   ['GET', '/api/notifications', 'active'],
   ['GET', '/api/notifications/unread-count', 'active'],
@@ -440,6 +443,18 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(400, 'GET', '/api/orders?cursor=broken', { token: aliceToken });
     await expect(200, 'GET', `/api/orders/${order.id}`, { token: aliceToken });
     await expect(404, 'GET', '/api/orders/missing', { token: aliceToken });
+
+    // Memberships use their own account, so Alice keeps paying list prices below.
+    await database.run(
+      `INSERT INTO users (id,name,email,password,role,created_at,updated_at)
+       VALUES ('usr_mina','Mina','mina@example.test','x','normal',$1,$1)`, [new Date().toISOString()],
+    );
+    const member = userToken('usr_mina');
+    assert.equal((await expect(200, 'GET', '/api/membership', { token: member })).level, 'normal');
+    await expect(400, 'POST', '/api/membership/orders', { token: member, body: { level: 'vip' } });
+    await expect(201, 'POST', '/api/membership/orders', { token: member, body: { level: 'vip', period: 'yearly' } });
+    assert.equal((await expect(200, 'POST', '/api/membership/trial', { token: member })).level, 'advanced');
+    await expect(400, 'POST', '/api/membership/trial', { token: member });
 
     const submit = `/api/orders/${order.id}/submit-payment`;
     const paying = { paymentMethodId: 'qr1', paymentReference: 'BANK-778899' };

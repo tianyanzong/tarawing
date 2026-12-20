@@ -1,4 +1,5 @@
 'use strict';
+const { SUBMITTED_SQL } = require('../domain/orderStatus');
 
 // A report is owed until it is published, and a follow-up until it is answered.
 const DELIVERED = `(r.deep_insights_report IS NOT NULL
@@ -25,9 +26,17 @@ const findLatest = (database, readingId, productCode) => database.one(
 const findOpen = (database, readingId, productCode) => database.one(
   `SELECT * FROM orders
    WHERE reading_id=$1 AND product_code=$2
-     AND status IN ('pending','failed','detail_tobepaid','deep_insights_tobepaid')
+     AND (status IN ('pending','failed') OR status IN ${SUBMITTED_SQL})
    ORDER BY created_at DESC LIMIT 1`,
   [readingId, productCode],
+);
+/** An unfinished order of the customer's for a product with no reading (a membership). */
+const findOpenForUser = (database, userId, productCode) => database.one(
+  `SELECT * FROM orders
+   WHERE user_id=$1 AND product_code=$2 AND reading_id IS NULL AND deleted=false
+     AND (status IN ('pending','failed') OR status IN ${SUBMITTED_SQL})
+   ORDER BY created_at DESC LIMIT 1`,
+  [userId, productCode],
 );
 const findPaid = (database, readingId, productCode) => database.one(
   `SELECT id FROM orders
@@ -98,17 +107,17 @@ const listUnfinished = (database, readingId) => database.all(
   `SELECT o.status, o.product_code, ${DELIVERED} AS delivered,
        (r.followup_question IS NOT NULL AND r.followup_answer IS NULL) AS followup_pending
    FROM orders o JOIN readings r ON r.id=o.reading_id
-   WHERE o.reading_id=$1 AND o.status IN ('detail_tobepaid','deep_insights_tobepaid','paid')`,
+   WHERE o.reading_id=$1 AND (o.status IN ${SUBMITTED_SQL} OR o.status='paid')`,
   [readingId],
 );
 const markPaid = (database, orderId, at) => database.run(
   `UPDATE orders SET status='paid', paid_at=$1, updated_at=$1
-   WHERE id=$2 AND status IN ('detail_tobepaid','deep_insights_tobepaid')`,
+   WHERE id=$2 AND status IN ${SUBMITTED_SQL}`,
   [at, orderId],
 );
 const markFailed = (database, orderId, reason, at) => database.run(
   `UPDATE orders SET status='failed', review_note=$1, updated_at=$2
-   WHERE id=$3 AND status IN ('detail_tobepaid','deep_insights_tobepaid')`,
+   WHERE id=$3 AND status IN ${SUBMITTED_SQL}`,
   [reason, at, orderId],
 );
 /** Only a paid order changes, so `rowCount` tells whether this call refunded it. */
@@ -124,7 +133,7 @@ const restore = (database, orderId, at) => database.run(
 /** Orders that money has moved for, or may have. */
 const countFinancial = (database, userId) => database.one(
   `SELECT COUNT(*)::int AS c FROM orders
-   WHERE user_id=$1 AND status IN ('detail_tobepaid','deep_insights_tobepaid','paid','refunded')`,
+   WHERE user_id=$1 AND (status IN ${SUBMITTED_SQL} OR status IN ('paid','refunded'))`,
   [userId],
 );
 const countPaid = (database) => database.one("SELECT COUNT(*)::int AS c FROM orders WHERE status='paid'");
@@ -135,9 +144,9 @@ const sumPaidCents = (database) => database.one(
 const countWaiting = (database) => database.one(`
   SELECT
     (SELECT COUNT(*)::int FROM orders
-      WHERE deleted=false AND status IN ('detail_tobepaid','deep_insights_tobepaid')) AS awaiting_verification,
+      WHERE deleted=false AND status IN ${SUBMITTED_SQL}) AS awaiting_verification,
     (SELECT MIN(COALESCE(submitted_at, updated_at)) FROM orders
-      WHERE deleted=false AND status IN ('detail_tobepaid','deep_insights_tobepaid')) AS oldest_submitted_at,
+      WHERE deleted=false AND status IN ${SUBMITTED_SQL}) AS oldest_submitted_at,
     (SELECT COUNT(*)::int FROM orders o JOIN readings r ON r.id=o.reading_id
       WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND ${AWAITING}) AS awaiting_report,
     (SELECT COUNT(*)::int FROM orders o JOIN readings r ON r.id=o.reading_id
@@ -146,7 +155,7 @@ const countWaiting = (database) => database.one(`
 `);
 
 module.exports = {
-  countFinancial, countPaid, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findPaid,
+  countFinancial, countPaid, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findOpenForUser, findPaid,
   insertFree, insertPending, listAwaitingDeepInsights, listUnfinished, markFailed, markPaid, markRefunded,
   markSubmitted, reprice, restore, settleFree, softDelete, sumPaidCents,
 };

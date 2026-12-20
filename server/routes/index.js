@@ -7,6 +7,7 @@ router.use(require('./health'));
 router.use(require('./auth'));
 router.use(require('./readings'));
 router.use(require('./orders'));
+router.use(require('./membership'));
 router.use(require('./notifications'));
 router.use(require('./consultations'));
 router.use(require('./content'));

@@ -10,6 +10,7 @@ const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
 const { finishDeepInsightsPayment } = require('./deepInsightsService');
+const { grantPurchase } = require('./membershipService');
 const { parseProductCode } = require('./paymentService');
 const { emailCustomer, inBackground } = require('./paymentNoticeService');
 const {
@@ -18,6 +19,7 @@ const {
 const { notifyReportReady } = require('./reportNotificationService');
 const { detailedReportBundleFor } = require('./reportService');
 
+const membershipsRepo = require('../repositories/memberships');
 const listOrdersForAdmin = (filters) => listAdminOrders(db, filters);
 
 async function deleteOrder(orderId, admin) {
@@ -46,15 +48,26 @@ async function verifyPayment(orderId, admin) {
   }
 
   const parsed = parseProductCode(order.product_code);
-  if (!parsed || !order.reading_id) {
+  const forReading = parsed?.kind === 'report';
+  if (!parsed || (forReading && !order.reading_id)) {
     throw new HttpError(400, 'The order is missing its report details.');
   }
 
   const at = now();
+  let granted = null;
   const settledElsewhere = await db.tx(async (tx) => {
     const { rowCount } = await ordersRepo.markPaid(tx, order.id, at);
     // Another request settled it after it was read above.
     if (!rowCount) return ordersRepo.findById(tx, order.id);
+    if (parsed.kind === 'membership') granted = await grantPurchase(tx, order);
+    if (!forReading) {
+      await auditLogsRepo.insertAdminAction(tx, {
+        id: id('log'), admin, action: 'payment.verify', target: order.id,
+        meta: { productCode: order.product_code, amountCents: order.amount_cents, userId: order.user_id },
+        at,
+      });
+      return null;
+    }
     const reading = await readingsRepo.findByIdForUpdate(tx, order.reading_id);
     if (!reading) throw new Error('Reading not found for verified order.');
 
@@ -77,7 +90,13 @@ async function verifyPayment(orderId, admin) {
     throw new HttpError(400, 'Only submitted QR payments can be verified.');
   }
 
-  if (parsed.tier === 'detail') {
+  if (granted) {
+    inBackground(emailCustomer(db, order.user_id, {
+      subject: 'Your Tarawing membership is active', lines: [granted.message], path: '/membership',
+    }));
+  } else if (!forReading) {
+    // Nothing more to do for the customer yet.
+  } else if (parsed.tier === 'detail') {
     await notifyReportReady(db, order.reading_id, order.user_id, 'detail');
   } else {
     // Writing the report can take longer than the request may. Until it is
@@ -135,6 +154,12 @@ async function revokeDetailPayment(tx, order, at) {
   await readingsRepo.changeStatus(tx, order.reading_id, { from: DETAIL_PAID, to: DETAIL_UNPAID, at });
 }
 
+function refundNotice(parsed, short = false) {
+  if (parsed?.kind === 'membership') return short ? 'That membership has ended.' : 'Your membership payment was marked as refunded. That membership has ended.';
+  if (parsed?.kind === 'consultation') return short ? 'That consultation no longer counts as paid.' : 'Your consultation payment was marked as refunded.';
+  return short ? 'That report no longer counts as paid.' : 'Your report payment was marked as refunded. That report no longer counts as paid.';
+}
+
 /** Records a refund the admin has made by hand; no money moves here. */
 async function refundPayment(orderId, admin) {
   const order = await findActiveOrder(orderId);
@@ -147,6 +172,8 @@ async function refundPayment(orderId, admin) {
     if (parsed?.tier === 'detail' && order.reading_id) {
       await revokeDetailPayment(tx, order, at);
     }
+    // Only the period this order bought ends; other sources of membership stand.
+    if (parsed?.kind === 'membership') await membershipsRepo.endByOrder(tx, order.id, at);
     await auditLogsRepo.insertAdminAction(tx, {
       id: id('log'), admin, action: 'payment.refund', target: order.id,
       meta: { productCode: order.product_code, amountCents: order.amount_cents, userId: order.user_id },
@@ -154,13 +181,14 @@ async function refundPayment(orderId, admin) {
     });
     await notificationsRepo.insertNotification(tx, {
       id: id('ntf'), userId: order.user_id, type: 'payment',
-      message: 'Your report payment was marked as refunded. That report no longer counts as paid.', at,
+      message: refundNotice(parsed),
+      at,
     });
   });
 
   inBackground(emailCustomer(db, order.user_id, {
     subject: 'Your Tarawing payment was marked as refunded',
-    lines: [`Order ${orderReference(order.id)} was marked as refunded. That report no longer counts as paid.`],
+    lines: [`Order ${orderReference(order.id)} was marked as refunded. ${refundNotice(parsed, true)}`],
     path: order.reading_id ? `/readings/${order.reading_id}` : '/dashboard',
   }));
 

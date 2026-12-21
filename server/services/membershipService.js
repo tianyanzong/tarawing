@@ -24,12 +24,19 @@ async function levelOf(userId, database = db, atIso = now()) {
 
 async function getStatus(userId, database = db) {
   const at = now();
-  const [active, settings, trial] = await Promise.all([
+  const [active, settings, trial, rows] = await Promise.all([
     membershipsRepo.activeFor(database, userId, at),
     getMembershipSettings(database),
     membershipsRepo.hasTrial(database, userId),
+    membershipsRepo.listWithRenewal(database, userId),
   ]);
+  const periods = rows.map((row) => ({
+    level: row.level, source: row.source, startsAt: row.starts_at, endsAt: row.ends_at,
+    current: row.id === active?.id, cardRenewal: Boolean(row.card_renewal),
+  }));
   return {
+    periods,
+    autoRenews: periods.some((period) => period.current && period.cardRenewal),
     level: active ? active.level : 'normal',
     endsAt: active ? active.ends_at : null,
     source: active ? active.source : null,
@@ -111,10 +118,13 @@ function notify(userId, type, message, subject, at) {
 async function maintain(atIso = now()) {
   for (const row of await membershipsRepo.dueForReminder(db, atIso, addDays(atIso, REMINDER_DAYS))) {
     if (!(await membershipsRepo.markReminded(db, row.id, atIso)).rowCount) continue;
+    const trial = row.source === 'trial';
     await notify(
       row.user_id, 'membership.reminder',
-      `Your ${LEVEL_NAME[row.level]} membership ends on ${dayOf(row.ends_at)}.`,
-      'Your Tarawing membership ends soon', atIso,
+      trial
+        ? `Your ${LEVEL_NAME[row.level]} trial ends on ${dayOf(row.ends_at)}. Choose a plan to keep your savings.`
+        : `Your ${LEVEL_NAME[row.level]} membership ends on ${dayOf(row.ends_at)}. Renew to keep it.`,
+      trial ? 'Your Tarawing trial ends soon' : 'Your Tarawing membership ends soon', atIso,
     );
   }
   for (const row of await membershipsRepo.dueForExpiry(db, atIso)) {
@@ -137,6 +147,28 @@ async function maintainQuietly() {
   }
 }
 
+/** What the admin membership page shows: who the members are and what they bring in. */
+async function getOverview(atIso = now()) {
+  const since = addDays(atIso, -30);
+  const [byLevel, activeTrials, trialsStarted, trialBuyers, paid] = await Promise.all([
+    membershipsRepo.countMembersByLevel(db, atIso),
+    membershipsRepo.countActiveTrials(db, atIso),
+    membershipsRepo.countTrialsStarted(db, since),
+    membershipsRepo.countTrialBuyers(db),
+    membershipsRepo.paidSince(db, since),
+  ]);
+  const count = (level) => byLevel.find((row) => row.level === level)?.c || 0;
+  const last30Days = {};
+  for (const kind of ['membership', 'detail', 'deepInsights', 'consultation']) {
+    const row = paid.find((entry) => entry.kind === kind);
+    last30Days[kind] = { orders: row?.orders || 0, cents: row?.cents || 0 };
+  }
+  return {
+    members: { advanced: count('advanced'), vip: count('vip') },
+    activeTrials: activeTrials.c, trialsStarted30Days: trialsStarted.c, trialBuyers: trialBuyers.c, last30Days,
+  };
+}
+
 module.exports = {
-  getStatus, grantByAdmin, grantPurchase, levelOf, maintain, maintainQuietly, startTrial,
+  getOverview, getStatus, grantByAdmin, grantPurchase, levelOf, maintain, maintainQuietly, startTrial,
 };

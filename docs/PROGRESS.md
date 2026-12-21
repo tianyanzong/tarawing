@@ -1259,7 +1259,7 @@ and astrology were repeated with 7 loads.
   if the database is already down when the monitor starts, it has no settings
 - UAT runs under PM2 and has no monitor
 
-## Batch 94 — Personal data and operations (DONE, not yet released)
+## Batch 94 — Personal data and operations (DONE, released)
 - [x] A customer can download their data and delete their account from the
       dashboard. An account with paid or refunded orders is made anonymous and
       keeps those orders; others are removed. A payment being checked or a paid
@@ -1273,7 +1273,7 @@ and astrology were repeated with 7 loads.
   audit entries keep the account id
 - Backups keep deleted data until they expire
 
-## Batch 93 — Site basics (DONE, not yet released)
+## Batch 93 — Site basics (DONE, released)
 - [x] A missing address and a page that crashes have pages of their own, with a
       way on.
 - [x] `sitemap.xml` and `robots.txt`; each public page has its own title.
@@ -1285,7 +1285,7 @@ and astrology were repeated with 7 loads.
   set
 - The home page and tool pages have no social preview image
 
-## Batch 92 — Accounts and audit trail (DONE, not yet released)
+## Batch 92 — Accounts and audit trail (DONE, released)
 - [x] A suspended account draws as an anonymous visitor.
 - [x] Changing the password or email ends the links mailed before it.
 - [x] New customer passwords need 8 characters and may not be a common one;
@@ -1300,13 +1300,13 @@ and astrology were repeated with 7 loads.
 - Admin notes and unpublished drafts are not audited
 - The common-password list is short
 
-## Batch 91 — Clear answers to bad input (DONE, not yet released)
+## Batch 91 — Clear answers to bad input (DONE, released)
 - [x] A taken article slug, two registrations with one email at once and a NUL
       character no longer answer with a server error.
 - [x] Admin actions on an id that does not exist answer 404 instead of success;
       roles, reading notes and FAQ order are checked.
 
-## Batch 90 — One outcome for each payment (DONE, not yet released)
+## Batch 90 — One outcome for each payment (DONE, released)
 - [x] Submit, verify and reject requests that arrive together now settle an
       order once: one audit row and one notice. Before, the same order could be
       both verified and rejected.
@@ -1424,7 +1424,7 @@ and astrology were repeated with 7 loads.
   read after a restore
 - No SMTP, payment methods or AI provider are configured there yet
 
-## Batch 78 — DeepSeek as the AI provider (DONE, not yet released)
+## Batch 78 — DeepSeek as the AI provider (DONE, released)
 - [x] The DeepSeek format sends `thinking: disabled` (DeepSeek thinks by default,
       which risks the 55 s and 4000-token limits), and a reply it interrupts for
       lack of capacity counts as a failure.
@@ -1439,7 +1439,7 @@ and astrology were repeated with 7 loads.
 - No provider has been tried with a real key
 - A slow reasoning model can pass the 55 s limit
 
-## Batch 77 — Rate limit holds when the database is slow (DONE, not yet released)
+## Batch 77 — Rate limit holds when the database is slow (DONE, released)
 - [x] The limiter let every attempt through whose counter query failed, so a slow
       database (no free connection in 5 s) let a burst past it. Each process now
       also counts in memory first: over the limit is refused without a query, and
@@ -1451,7 +1451,7 @@ and astrology were repeated with 7 loads.
 - Deleting a row in `rate_limit_buckets` no longer unblocks someone until the API
   restarts or the window ends
 
-## Batch 76 — Deployment waits for CI (DONE, not yet released)
+## Batch 76 — Deployment waits for CI (DONE, released)
 - [x] `pm2-auto-deploy.mjs` releases a commit only after the CI workflow passed it.
       Pending, failed, cancelled or unreachable leaves the site as it is and is
       asked again on the next run. `DEPLOY_FORCE=true` still releases by hand.
@@ -1475,7 +1475,7 @@ and astrology were repeated with 7 loads.
 - Backups stay on the same server until a remote location is chosen
 - CI does not build the images, and nothing deploys to the VPS automatically
 
-## Batch 74 — Client address, crisis phrases, legal dates (DONE, not yet released)
+## Batch 74 — Client address, crisis phrases, legal dates (DONE, released)
 - [x] Express trusts the number of proxies in `TRUST_PROXY` (default 1: the Nginx in
       front), so `req.ip` is the address Nginx saw. Sign-in limits and page-view
       codes use it; entries a client writes at the front of `X-Forwarded-For` are
@@ -1496,7 +1496,7 @@ and astrology were repeated with 7 loads.
   tricks and indirect wording, and refuses some harmless questions on purpose
 - AI replies are not scanned for crisis wording
 
-## Batch 73 — Visitor statistics and shared rate limits (DONE, not yet released)
+## Batch 73 — Visitor statistics and shared rate limits (DONE, released)
 - [x] Rate limit counters live in `rate_limit_buckets` (PostgreSQL), updated by one
       upsert, so concurrent requests are counted exactly, a restart keeps a
       blocked client blocked, and every process shares the counts. If the table
@@ -1516,7 +1516,7 @@ and astrology were repeated with 7 loads.
       process; two processes would only repeat harmless idempotent work
 - The sign-in limiter keys on `req.ip`. Batch 74 sets `trust proxy`; see its limitations.
 
-## Batch 72 — Review priorities and free detailed reports (DONE, not yet released)
+## Batch 72 — Review priorities and free detailed reports (DONE, released)
 - [x] Each of the 56 minor arcana and 52 playing cards has its own meaning
       (checked against Waite's Pictorial Key and a public-domain cartomancy
       book). Playing cards are named in full. Stored readings keep their text.
@@ -1638,7 +1638,7 @@ and astrology were repeated with 7 loads.
 - Charts saved before planets were calculated have no wheel in their PDF.
 - The wheel has no hover text or tables; the report text carries the positions.
 
-## Batch 104 — Memberships and product prices (DONE, on UAT, not yet released)
+## Batch 104 — Memberships and product prices (DONE, released to production 2026-12-21)
 
 - Three levels: Normal, Advanced and VIP. An admin sets, under Admin > Membership, the yearly and
   monthly price of each paid level, the free-trial length and level, the list price of a consultation
@@ -1676,7 +1676,7 @@ and astrology were repeated with 7 loads.
 - Existing consultations (answered before this batch) stay readable and are not priced.
 - Payments are still verified by hand; nothing here was tried against a real payment.
 
-## Batch 105 — Stripe card payments, and paid detailed reports (DONE, on UAT, not yet released)
+## Batch 105 — Stripe card payments, and paid detailed reports (DONE, released to production 2026-12-21)
 
 - **Detailed reports are paid after the free days.** A visitor sees the first section
   (`POST /api/readings/:id/detail-preview`, cut on the server). A signed-in account opens them free
@@ -1719,8 +1719,27 @@ and astrology were repeated with 7 loads.
   `localhost`, the return link is wrong.
 - Detailed reports the visitor read in the free period stay free; there is no refund or re-lock.
 
-## Release status (2026-12-20)
-- Production (tarawing.com) runs main `28c8bc2`: Batches 95 to 103, including the outage monitor container (released 2026-12-18).
-- UAT runs Batches 104 and 105 (memberships, paid consultations, paid detailed reports, Stripe card payments; main `5e97ca3`). They are not on production. Before releasing them: try Stripe in Test mode (subscription, renewal, refund, cancel) and one small real payment and refund; check the default prices and discounts; write the new detailed-report rule on the membership and report pages. Checked read-only on the VPS: server, client, nginx and monitor containers up.
-- Not yet done before taking money: payment methods, SMTP (also needed for outage mails) and an AI provider in Admin; a real AI trial; one full paid order on production. `JWT_SECRET` and admin passwords are deliberately left until the site is opened to users.
-- Batch H (Chinese interface and content) is not planned. Future ideas, not scheduled: gift readings, monthly subscription (needs a payment gateway).
+## Batch 106 — Members see their own membership (DONE, not yet released)
+- The membership page lists the account's periods (bought, trial, given) with the running one marked,
+  and says whether a card subscription renews it. `GET /api/membership` adds `periods` and `autoRenews`.
+
+## Batch 107 — Reminder emails corrected (DONE, not yet released)
+- Reminders 7 days before the end and at the end existed since Batch 104. A card subscriber is no
+  longer told the membership is ending, and trial and bought periods are worded differently.
+
+### Known limitations added by Batch 107
+- Reminder wording is in code, not in the admin email templates; nothing is emailed while SMTP is off.
+
+## Batch 108 — Membership numbers for admins (DONE, not yet released)
+- Admin > Membership shows members by level, trials running and started, buyers after a trial, and
+  paid orders of the last 30 days by kind (`GET /api/admin/membership/overview`, permission `settings`).
+
+## Release status (2026-12-21)
+- Production (tarawing.com) runs main `31d7dc2`: Batches 95 to 105.
+- Batches 106 to 108 are not on production.
+- Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
+  one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
+  default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until
+  the site is opened to users.
+- Batch H (Chinese interface and content) is not planned. Future ideas, not scheduled: gift readings,
+  monthly subscription (needs a payment gateway).

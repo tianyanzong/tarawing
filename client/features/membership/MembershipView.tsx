@@ -2,6 +2,7 @@
 import { useUserAuth } from '@/lib/auth';
 import { LEVEL_NAME, orderReference } from '@/lib/labels';
 import PaymentDialog from '@/features/report/PaymentDialog';
+import MembershipHistory from './MembershipHistory';
 import MembershipPlans from './MembershipPlans';
 import { useMembership } from './useMembership';
 import { usePricingOffer } from './usePricingOffer';
@@ -54,6 +55,7 @@ export default function MembershipView() {
           Thank you. Your card payment is being confirmed; this page updates in a moment.
         </p>
       )}
+      {membership.status && <MembershipHistory status={membership.status} />}
       {payment.session && membership.bought && (
         <PaymentDialog
           product={`${LEVEL_NAME[membership.bought.level]} membership`}

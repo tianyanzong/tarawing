@@ -109,6 +109,7 @@ const ROUTES = [
   ['POST', '/api/admin/settings/smtp/test', 'perm:settings'],
   ['GET', '/api/admin/membership', 'perm:settings'],
   ['PUT', '/api/admin/membership', 'perm:settings'],
+  ['GET', '/api/admin/membership/overview', 'perm:settings'],
   ['POST', '/api/stripe/webhook', 'public'],
   ['POST', '/api/orders/:id/checkout', 'active'],
   ['POST', '/api/membership/portal', 'active'],

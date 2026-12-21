@@ -201,6 +201,8 @@ screenshots included.
   `memberships` row in the same transaction (`grantPurchase`); a refund ends only that order's
   period (`endByOrder`). A consultation waits as `awaiting_payment` until its order is verified,
   and stays out of the admin list and admin email until then.
+- **A card subscription renews itself**, so `dueForReminder` skips periods whose order has a
+  `stripe_subscription_id`; keep it that way, or subscribers are told their membership is ending.
 - **Memberships are customer data:** they are in the export and go with the account
   (`accountDataService`); payment records stay.
 - **Tiers:** the simple report is free and shown automatically. A visitor sees

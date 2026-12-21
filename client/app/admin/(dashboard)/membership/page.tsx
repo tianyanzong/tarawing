@@ -1,4 +1,5 @@
 'use client';
+import MembershipOverview from '@/features/admin/MembershipOverview';
 import PriceInput from '@/features/admin/PriceInput';
 import { useMembershipSettings } from '@/features/admin/useMembershipSettings';
 import { LEVEL_NAME, money } from '@/lib/labels';
@@ -35,6 +36,8 @@ export default function AdminMembershipPage() {
         Plan prices, the free trial and what each level saves. Prices of the reports themselves are set under
         Settings, Report pricing. A discount of 100 makes a product free for that level.
       </p>
+
+      <MembershipOverview />
 
       <div className="panel" style={{ marginBottom: 20 }}>
         <h2 style={{ fontSize: 18, marginBottom: 12 }}>Plans</h2>

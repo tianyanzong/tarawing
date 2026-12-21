@@ -23,7 +23,7 @@ const OFFER = {
   ],
 };
 const PRICING = { spreads: { detail: 299, deepInsights: 599 }, membership: OFFER };
-const NORMAL = { level: 'normal', endsAt: null, source: null, trialUsed: false, trialDays: 7, trialLevel: 'advanced', plans: PLANS };
+const NORMAL = { level: 'normal', endsAt: null, source: null, trialUsed: false, trialDays: 7, trialLevel: 'advanced', plans: PLANS, periods: [], autoRenews: false };
 
 async function signedIn(page: Page) {
   await page.addInitScript(() => window.localStorage.setItem('tarawing_token', 'preview-user-token'));
@@ -56,6 +56,24 @@ test('with no free days the top line says detailed reports are bought', async ({
   await page.goto('/membership');
 
   await expect(page.getByText('Simple reports are free for everyone. Detailed reports are bought one by one.')).toBeVisible();
+});
+
+test('a member sees their periods and whether the card renews them', async ({ page }) => {
+  await signedIn(page);
+  await page.route('**/api/pricing', (route) => json(route, PRICING));
+  await page.route('**/api/membership', (route) => json(route, {
+    ...NORMAL, level: 'vip', source: 'purchase', trialUsed: true, autoRenews: true, endsAt: '2027-01-20T10:00:00.000Z',
+    periods: [
+      { level: 'vip', source: 'purchase', startsAt: '2026-12-21T10:00:00.000Z', endsAt: '2027-01-20T10:00:00.000Z', current: true, cardRenewal: true },
+      { level: 'advanced', source: 'trial', startsAt: '2026-12-01T10:00:00.000Z', endsAt: '2026-12-08T10:00:00.000Z', current: false, cardRenewal: false },
+    ],
+  }));
+
+  await page.goto('/membership');
+  await expect(page.getByRole('heading', { name: 'Your membership' })).toBeVisible();
+  await expect(page.getByText('Your card subscription renews this membership automatically.')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Free trial' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Bought' })).toBeVisible();
 });
 
 test('the free trial starts once and shows when it ends', async ({ page }) => {
@@ -210,7 +228,16 @@ const ADMIN_SETTINGS = {
   ],
 };
 
+const NUMBERS = {
+  members: { advanced: 3, vip: 1 }, activeTrials: 2, trialsStarted30Days: 5, trialBuyers: 1,
+  last30Days: {
+    membership: { orders: 2, cents: 1798 }, detail: { orders: 1, cents: 299 },
+    deepInsights: { orders: 0, cents: 0 }, consultation: { orders: 0, cents: 0 },
+  },
+};
+
 async function adminSignedIn(page: Page) {
+  await page.route('**/api/admin/membership/overview', (route) => json(route, NUMBERS));
   await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_token', 'preview-admin-token'));
   await page.route('**/api/admin/me', (route) => json(route, ADMIN));
 }
@@ -228,6 +255,8 @@ test('an admin changes a plan price and a discount, and it is still there after 
   });
 
   await page.goto('/admin/membership');
+  await expect(page.getByText('Trials running')).toBeVisible();
+  await expect(page.getByRole('row', { name: /Memberships 2 \$17\.98/ })).toBeVisible();
   await page.getByLabel('Advanced yearly price').fill('99');
   await page.getByLabel('Consultation (manual answer): VIP discount').fill('100');
   await page.getByRole('button', { name: 'Save membership settings' }).click();

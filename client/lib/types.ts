@@ -204,7 +204,28 @@ export interface MembershipOffer {
   discounts: DiscountRow[];
 }
 
+export interface MembershipPeriodRecord {
+  level: PaidLevel;
+  source: 'purchase' | 'trial' | 'admin';
+  startsAt: string;
+  endsAt: string;
+  current: boolean;
+  cardRenewal: boolean;
+}
+
+interface Sales { orders: number; cents: number }
+
+export interface MembershipNumbers {
+  members: { advanced: number; vip: number };
+  activeTrials: number;
+  trialsStarted30Days: number;
+  trialBuyers: number;
+  last30Days: { membership: Sales; detail: Sales; deepInsights: Sales; consultation: Sales };
+}
+
 export interface MembershipStatus {
+  periods: MembershipPeriodRecord[];
+  autoRenews: boolean;
   level: MembershipLevel;
   endsAt: string | null;
   source: 'purchase' | 'trial' | 'admin' | null;

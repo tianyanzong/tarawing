@@ -1719,24 +1719,23 @@ and astrology were repeated with 7 loads.
   `localhost`, the return link is wrong.
 - Detailed reports the visitor read in the free period stay free; there is no refund or re-lock.
 
-## Batch 106 — Members see their own membership (DONE, not yet released)
+## Batch 106 — Members see their own membership (DONE, released)
 - The membership page lists the account's periods (bought, trial, given) with the running one marked,
   and says whether a card subscription renews it. `GET /api/membership` adds `periods` and `autoRenews`.
 
-## Batch 107 — Reminder emails corrected (DONE, not yet released)
+## Batch 107 — Reminder emails corrected (DONE, released)
 - Reminders 7 days before the end and at the end existed since Batch 104. A card subscriber is no
   longer told the membership is ending, and trial and bought periods are worded differently.
 
 ### Known limitations added by Batch 107
 - Reminder wording is in code, not in the admin email templates; nothing is emailed while SMTP is off.
 
-## Batch 108 — Membership numbers for admins (DONE, not yet released)
+## Batch 108 — Membership numbers for admins (DONE, released)
 - Admin > Membership shows members by level, trials running and started, buyers after a trial, and
   paid orders of the last 30 days by kind (`GET /api/admin/membership/overview`, permission `settings`).
 
 ## Release status (2026-12-21)
-- Production (tarawing.com) runs main `31d7dc2`: Batches 95 to 105.
-- Batches 106 to 108 are not on production.
+- Production (tarawing.com) runs main `e84d764`: Batches 95 to 108.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

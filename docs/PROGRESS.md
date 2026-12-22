@@ -1734,7 +1734,7 @@ and astrology were repeated with 7 loads.
 - Admin > Membership shows members by level, trials running and started, buyers after a trial, and
   paid orders of the last 30 days by kind (`GET /api/admin/membership/overview`, permission `settings`).
 
-## Batch 109 — Trials: reminder timing, countdown, follow-up and list (DONE, not yet released)
+## Batch 109 — Trials: reminder timing, countdown, follow-up and list (DONE, released)
 - A trial is told it is ending about 30% of its length before the end (2 days of 7); before this a
   7-day trial was told on its first day. Paid periods are still told 7 days before.
 - The membership page says how many days of a running trial are left (`trialDaysLeft` in
@@ -1742,12 +1742,12 @@ and astrology were repeated with 7 loads.
 - Admin > Membership lists the latest trials: account, dates, and running / bought / ended, a card list on a phone
   (`recentTrials` in the overview).
 
-## Batch 112 — Membership emails are templates (DONE, not yet released)
+## Batch 112 — Membership emails are templates (DONE, released)
 - The reminder and ended emails (membership and trial) are templates of four new kinds in Admin >
   Settings > Templates; the built-in text is used until one is enabled. Sites saved earlier get the four
   system templates once (`TEMPLATE_SEED_VERSION` 2). The in-app notice wording is still in code.
 
-## Batch 113 — Phone and browser check of the member and admin pages (DONE, not yet released)
+## Batch 113 — Phone and browser check of the member and admin pages (DONE, released)
 - The new membership history and trial list were opened at 375px and checked by eye (no sideways scroll,
   long emails wrap, tables fold into cards); e2e tests now cover the countdown, the trial list and the phone fit.
 
@@ -1755,8 +1755,8 @@ and astrology were repeated with 7 loads.
 - Nothing is emailed while SMTP is off; the follow-up is the changed ended notice, not a separate campaign.
 - Looked at only with mocked data in the test browser, not yet on UAT with real accounts.
 
-## Release status (2026-12-21)
-- Production (tarawing.com) runs main `e84d764`: Batches 95 to 108. Batches 109, 112 and 113 are not on production.
+## Release status (2026-12-22)
+- Production (tarawing.com) runs main `c421668`: Batches 95 to 113 (109, 112 and 113 included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

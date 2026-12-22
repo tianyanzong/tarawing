@@ -30,7 +30,10 @@ const templateTimestamp = z.string().datetime();
 const emailTemplate = z.object({
   id: z.string().min(1).max(80),
   name: z.string().min(1).max(120),
-  kind: z.enum(['email_verification', 'password_reset', 'report_ready']),
+  kind: z.enum([
+    'email_verification', 'password_reset', 'report_ready',
+    'membership_reminder', 'trial_reminder', 'membership_ended', 'trial_ended',
+  ]),
   status: templateStatus,
   subject: z.string().min(1).max(200),
   body: z.string().min(1).max(20_000),

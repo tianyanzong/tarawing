@@ -1,7 +1,7 @@
 'use strict';
 // Who is an advanced or VIP member right now, and how that starts and ends.
 const { db, id, now } = require('../db');
-const { LEVELS, PERIOD_DAYS } = require('../domain/membership');
+const { LEVELS, PAID_LEVELS, PERIOD_DAYS, trialReminderDays } = require('../domain/membership');
 const membershipsRepo = require('../repositories/memberships');
 const notificationsRepo = require('../repositories/notifications');
 const usersRepo = require('../repositories/users');
@@ -9,13 +9,19 @@ const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
 const { getMembershipSettings } = require('./membershipSettingsService');
-const { emailCustomer, inBackground } = require('./paymentNoticeService');
+const { emailCustomerFromTemplate, inBackground } = require('./paymentNoticeService');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REMINDER_DAYS = 7;
 const addDays = (iso, days) => new Date(Date.parse(iso) + days * DAY_MS).toISOString();
 const dayOf = (iso) => iso.slice(0, 10);
 const LEVEL_NAME = { advanced: 'Advanced', vip: 'VIP' };
+const usd = (cents) => `$${(cents / 100).toFixed(2)}`;
+
+/** The prices a lapsing member is shown, from the admin's own plans. */
+const planSummary = (settings) => PAID_LEVELS.map((level) => (
+  `${LEVEL_NAME[level]}: ${usd(settings.plans[level].monthlyCents)} a month or ${usd(settings.plans[level].yearlyCents)} a year`
+)).join('\n');
 
 async function levelOf(userId, database = db, atIso = now()) {
   const active = await membershipsRepo.activeFor(database, userId, atIso);
@@ -38,6 +44,9 @@ async function getStatus(userId, database = db) {
     periods,
     autoRenews: periods.some((period) => period.current && period.cardRenewal),
     level: active ? active.level : 'normal',
+    // Whole days left of a running trial, at least 1; null when no trial is running.
+    trialDaysLeft: active?.source === 'trial'
+      ? Math.max(1, Math.ceil((Date.parse(active.ends_at) - Date.parse(at)) / DAY_MS)) : null,
     endsAt: active ? active.ends_at : null,
     source: active ? active.source : null,
     trialUsed: Boolean(trial),
@@ -109,14 +118,18 @@ async function grantByAdmin({ userId, level, days }, admin) {
   return getStatus(userId);
 }
 
-function notify(userId, type, message, subject, at) {
-  inBackground(emailCustomer(db, userId, { subject, lines: [message], path: '/membership' }));
+/** The in-app notice, and the email worded by the admin's template of this kind. */
+function notify(userId, type, message, emailKind, variables, at) {
+  inBackground(emailCustomerFromTemplate(db, userId, emailKind, variables, '/membership'));
   return notificationsRepo.insertNotification(db, { id: id('ntf'), userId, type, message, at });
 }
 
 /** Tells members whose membership is about to end, and those whose has. Each once. */
 async function maintain(atIso = now()) {
-  for (const row of await membershipsRepo.dueForReminder(db, atIso, addDays(atIso, REMINDER_DAYS))) {
+  const settings = await getMembershipSettings(db);
+  const summary = planSummary(settings);
+  const trialEnd = addDays(atIso, trialReminderDays(settings.trialDays));
+  for (const row of await membershipsRepo.dueForReminder(db, atIso, addDays(atIso, REMINDER_DAYS), trialEnd)) {
     if (!(await membershipsRepo.markReminded(db, row.id, atIso)).rowCount) continue;
     const trial = row.source === 'trial';
     await notify(
@@ -124,17 +137,20 @@ async function maintain(atIso = now()) {
       trial
         ? `Your ${LEVEL_NAME[row.level]} trial ends on ${dayOf(row.ends_at)}. Choose a plan to keep your savings.`
         : `Your ${LEVEL_NAME[row.level]} membership ends on ${dayOf(row.ends_at)}. Renew to keep it.`,
-      trial ? 'Your Tarawing trial ends soon' : 'Your Tarawing membership ends soon', atIso,
+      trial ? 'trial_reminder' : 'membership_reminder',
+      { level: LEVEL_NAME[row.level], ends_on: dayOf(row.ends_at), plan_summary: summary }, atIso,
     );
   }
   for (const row of await membershipsRepo.dueForExpiry(db, atIso)) {
     if (!(await membershipsRepo.markExpired(db, row.id, atIso)).rowCount) continue;
     // Another period may carry on: then nothing has ended for the customer.
     if (await membershipsRepo.activeFor(db, row.user_id, atIso)) continue;
+    const trial = row.source === 'trial';
     await notify(
       row.user_id, 'membership.expired',
-      `Your ${LEVEL_NAME[row.level]} membership has ended. You are back on the Normal level.`,
-      'Your Tarawing membership has ended', atIso,
+      `Your ${LEVEL_NAME[row.level]} ${trial ? 'trial' : 'membership'} has ended. You are back on the Normal level.`,
+      trial ? 'trial_ended' : 'membership_ended',
+      { level: LEVEL_NAME[row.level], ends_on: dayOf(row.ends_at), plan_summary: summary }, atIso,
     );
   }
 }
@@ -150,12 +166,13 @@ async function maintainQuietly() {
 /** What the admin membership page shows: who the members are and what they bring in. */
 async function getOverview(atIso = now()) {
   const since = addDays(atIso, -30);
-  const [byLevel, activeTrials, trialsStarted, trialBuyers, paid] = await Promise.all([
+  const [byLevel, activeTrials, trialsStarted, trialBuyers, paid, trials] = await Promise.all([
     membershipsRepo.countMembersByLevel(db, atIso),
     membershipsRepo.countActiveTrials(db, atIso),
     membershipsRepo.countTrialsStarted(db, since),
     membershipsRepo.countTrialBuyers(db),
     membershipsRepo.paidSince(db, since),
+    membershipsRepo.recentTrials(db),
   ]);
   const count = (level) => byLevel.find((row) => row.level === level)?.c || 0;
   const last30Days = {};
@@ -166,6 +183,10 @@ async function getOverview(atIso = now()) {
   return {
     members: { advanced: count('advanced'), vip: count('vip') },
     activeTrials: activeTrials.c, trialsStarted30Days: trialsStarted.c, trialBuyers: trialBuyers.c, last30Days,
+    recentTrials: trials.map((row) => ({
+      id: row.id, name: row.name, email: row.email, startsAt: row.starts_at, endsAt: row.ends_at,
+      running: row.starts_at <= atIso && row.ends_at > atIso, bought: row.bought,
+    })),
   };
 }
 

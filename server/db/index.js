@@ -15,6 +15,7 @@ const { FAQ_SEED, ARTICLE_SEED } = require('./seed-data');
 const {
   TEMPLATE_SEED_VERSION,
   seededEmailTemplates,
+  withMissingSystemEmails,
   seededPdfTemplates,
 } = require('../data/defaultTemplates');
 const {
@@ -511,9 +512,9 @@ async function seedSettings(database = db) {
     if (value.pricing) value.pricing = { ...NEW_CATEGORY_PRICES, ...value.pricing };
     const seedTimestamp = now();
     if (value.templateSeedVersion !== TEMPLATE_SEED_VERSION) {
-      if (!Array.isArray(value.emailTemplates) || value.emailTemplates.length === 0) {
-        value.emailTemplates = seededEmailTemplates(seedTimestamp);
-      }
+      value.emailTemplates = Array.isArray(value.emailTemplates) && value.emailTemplates.length > 0
+        ? withMissingSystemEmails(value.emailTemplates, seedTimestamp)
+        : seededEmailTemplates(seedTimestamp);
       if (!Array.isArray(value.pdfTemplates) || value.pdfTemplates.length === 0) {
         value.pdfTemplates = seededPdfTemplates(seedTimestamp);
       }

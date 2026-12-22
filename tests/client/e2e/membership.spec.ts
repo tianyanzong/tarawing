@@ -23,7 +23,7 @@ const OFFER = {
   ],
 };
 const PRICING = { spreads: { detail: 299, deepInsights: 599 }, membership: OFFER };
-const NORMAL = { level: 'normal', endsAt: null, source: null, trialUsed: false, trialDays: 7, trialLevel: 'advanced', plans: PLANS, periods: [], autoRenews: false };
+const NORMAL = { level: 'normal', endsAt: null, source: null, trialUsed: false, trialDays: 7, trialLevel: 'advanced', plans: PLANS, periods: [], autoRenews: false, trialDaysLeft: null };
 
 async function signedIn(page: Page) {
   await page.addInitScript(() => window.localStorage.setItem('tarawing_token', 'preview-user-token'));
@@ -92,6 +92,25 @@ test('the free trial starts once and shows when it ends', async ({ page }) => {
   await expect(page.getByText(/Advanced member until/)).toBeVisible();
   await expect(page.getByText('2026', { exact: false }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start the 7-day free trial' })).toHaveCount(0);
+});
+
+test('a member in a trial is told how many days are left', async ({ page }) => {
+  await signedIn(page);
+  await page.route('**/api/pricing', (route) => json(route, PRICING));
+  await page.route('**/api/membership', (route) => json(route, {
+    ...NORMAL, level: 'advanced', source: 'trial', trialUsed: true, trialDaysLeft: 2, endsAt: '2026-12-27T10:00:00.000Z',
+  }));
+  await page.goto('/membership');
+  await expect(page.getByText('Your trial has 2 days left. Choose a plan below to keep your savings.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Buy Advanced, yearly' })).toBeVisible();
+});
+
+test('a member who is not in a trial sees no trial countdown', async ({ page }) => {
+  await signedIn(page);
+  await page.route('**/api/pricing', (route) => json(route, PRICING));
+  await page.route('**/api/membership', (route) => json(route, NORMAL));
+  await page.goto('/membership');
+  await expect(page.getByText(/Your trial has/)).toHaveCount(0);
 });
 
 test('a yearly membership is bought like any manual payment', async ({ page }) => {
@@ -234,6 +253,11 @@ const NUMBERS = {
     membership: { orders: 2, cents: 1798 }, detail: { orders: 1, cents: 299 },
     deepInsights: { orders: 0, cents: 0 }, consultation: { orders: 0, cents: 0 },
   },
+  recentTrials: [
+    { id: 'mem_1', name: 'Tia', email: 'tia@example.com', startsAt: '2026-12-20T10:00:00.000Z', endsAt: '2026-12-27T10:00:00.000Z', running: true, bought: false },
+    { id: 'mem_2', name: 'Cam', email: 'cam.with.a.very.long.address.for.testing@example-long-domain.com', startsAt: '2026-12-01T10:00:00.000Z', endsAt: '2026-12-08T10:00:00.000Z', running: false, bought: true },
+    { id: 'mem_3', name: 'Max', email: 'max@example.com', startsAt: '2026-11-20T10:00:00.000Z', endsAt: '2026-11-27T10:00:00.000Z', running: false, bought: false },
+  ],
 };
 
 async function adminSignedIn(page: Page) {
@@ -241,6 +265,16 @@ async function adminSignedIn(page: Page) {
   await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_token', 'preview-admin-token'));
   await page.route('**/api/admin/me', (route) => json(route, ADMIN));
 }
+
+test('an admin sees who had a trial and who bought afterwards', async ({ page }) => {
+  await adminSignedIn(page);
+  await page.route('**/api/admin/membership', (route) => json(route, { settings: ADMIN_SETTINGS, products: PRODUCTS }));
+  await page.goto('/admin/membership');
+  await expect(page.getByRole('heading', { name: 'Latest trials' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Tia · tia@example.com.*Running/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Cam · .*Bought/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Max · .*Ended, not bought/ })).toBeVisible();
+});
 
 test('an admin changes a plan price and a discount, and it is still there after a reload', async ({ page }) => {
   let stored = structuredClone(ADMIN_SETTINGS);
@@ -369,6 +403,28 @@ test.describe('on a phone', () => {
     await link.click();
     await expect(page.getByRole('heading', { name: 'Membership' })).toBeVisible();
     await expect(page.getByLabel('VIP yearly price')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  test('the member history and the admin trial list fit the screen', async ({ page }) => {
+    await signedIn(page);
+    await page.route('**/api/pricing', (route) => json(route, PRICING));
+    await page.route('**/api/membership', (route) => json(route, {
+      ...NORMAL, level: 'vip', source: 'purchase', trialUsed: true, autoRenews: true, endsAt: '2027-01-20T10:00:00.000Z',
+      periods: [
+        { level: 'vip', source: 'purchase', startsAt: '2026-12-21T10:00:00.000Z', endsAt: '2027-01-20T10:00:00.000Z', current: true, cardRenewal: true },
+        { level: 'advanced', source: 'trial', startsAt: '2026-12-01T10:00:00.000Z', endsAt: '2026-12-08T10:00:00.000Z', current: false, cardRenewal: false },
+      ],
+    }));
+    await page.goto('/membership');
+    await expect(page.getByRole('heading', { name: 'Your membership' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    await page.unroute('**/api/membership');
+    await adminSignedIn(page);
+    await page.route('**/api/admin/membership', (route) => json(route, { settings: ADMIN_SETTINGS, products: PRODUCTS }));
+    await page.goto('/admin/membership');
+    await expect(page.getByRole('heading', { name: 'Latest trials' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 

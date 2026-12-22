@@ -43,6 +43,23 @@ export default function MembershipOverview() {
           </tbody>
         </table>
       </div>
+      <h2 style={{ fontSize: 18, margin: '24px 0 12px' }}>Latest trials</h2>
+      <div className="table-scroll">
+        <table className="data-table data-table--cards">
+          <thead><tr><th>Account</th><th>Started</th><th>Ends</th><th>Status</th></tr></thead>
+          <tbody>
+            {overview.recentTrials.map((trial) => (
+              <tr key={trial.id}>
+                <td data-label="Account">{trial.name} · {trial.email}</td>
+                <td data-label="Started">{new Date(trial.startsAt).toLocaleDateString()}</td>
+                <td data-label="Ends">{new Date(trial.endsAt).toLocaleDateString()}</td>
+                <td data-label="Status">{trial.bought ? 'Bought' : trial.running ? 'Running' : 'Ended, not bought'}</td>
+              </tr>
+            ))}
+            {overview.recentTrials.length === 0 && <tr><td colSpan={4}>No trials yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

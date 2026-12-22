@@ -52,10 +52,16 @@ dbTest('a member sees their periods, card renewals skip the ending notice, and a
   // Reminders: the trial and the manual member are told; the card subscriber is not.
   const trialOnly = await env.addUser('Tia');
   await memberships.startTrial(trialOnly);
-  // A trial is near its end after a day, a monthly period after 25.
+  assert.equal((await memberships.getStatus(trialOnly)).trialDaysLeft, 7);
+  assert.equal((await memberships.getStatus(manual)).trialDaysLeft, null);
+  // A 7-day trial is not near its end after a day (that told people at the start), but is after 5.
   await memberships.maintain(after(now(), 1));
-  await memberships.maintain(after(now(), 25));
+  assert.equal(await notices(trialOnly, 'membership.reminder'), null, 'no reminder on the first days of a trial');
+  assert.equal((await memberships.getStatus(trialOnly)).trialDaysLeft, 7);
+  await memberships.maintain(after(now(), 5));
   assert.match((await notices(trialOnly, 'membership.reminder')).message, /trial ends on .* Choose a plan/);
+  // A monthly period is near its end after 25 days.
+  await memberships.maintain(after(now(), 25));
   assert.match((await notices(manual, 'membership.reminder')).message, /membership ends on .* Renew to keep it/);
   assert.equal(await notices(card, 'membership.reminder'), null, 'a card subscription renews itself');
 
@@ -70,4 +76,14 @@ dbTest('a member sees their periods, card renewals skip the ending notice, and a
   assert.deepEqual(overview.last30Days.membership, { orders: 2, cents: 1798 });
   assert.deepEqual(overview.last30Days.detail, { orders: 1, cents: 299 }, 'free orders are not counted');
   assert.deepEqual(overview.last30Days.deepInsights, { orders: 0, cents: 0 });
+  const trials = Object.fromEntries(overview.recentTrials.map((trial) => [trial.name, trial]));
+  assert.equal(overview.recentTrials.length, 2);
+  assert.equal(trials.Cam.bought, true);
+  assert.equal(trials.Tia.bought, false);
+  assert.equal(trials.Tia.running, true);
+  assert.ok(trials.Tia.email, 'the admin sees which account it was');
+
+  // When a trial ends the notice says so and 
+  await memberships.maintain(after(now(), 8));
+  assert.match((await notices(trialOnly, 'membership.expired')).message, /trial has ended\. You are back on the Normal level/);
 });

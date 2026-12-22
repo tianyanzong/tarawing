@@ -17,6 +17,10 @@ const EMAIL_KIND_LABEL: Record<EmailTemplateKind, string> = {
   email_verification: 'Email verification',
   password_reset: 'Password recovery',
   report_ready: 'Report ready',
+  membership_reminder: 'Membership ending soon',
+  trial_reminder: 'Trial ending soon',
+  membership_ended: 'Membership ended',
+  trial_ended: 'Trial ended',
 };
 
 const PDF_KIND_LABEL: Record<PdfTemplateKind, string> = {
@@ -196,7 +200,8 @@ export default function SettingsTemplatesPanel({
           </div>
           <p className="form-note template-help">
             Placeholders: {'{{site_name}}'}, {'{{email}}'}, {'{{action_url}}'}, {'{{expires_minutes}}'},
-            {' '}{'{{reading_type}}'}, {'{{question}}'}, {'{{report_label}}'}, {'{{workspace_url}}'}
+            {' '}{'{{reading_type}}'}, {'{{question}}'}, {'{{report_label}}'}, {'{{workspace_url}}'},
+            {' '}{'{{name}}'}, {'{{level}}'}, {'{{ends_on}}'}, {'{{plan_summary}}'}, {'{{membership_url}}'}
           </p>
           {enabledEmailKinds.length === 0 && <p className="form-note">Using built-in defaults for all system emails.</p>}
 

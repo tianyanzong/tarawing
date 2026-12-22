@@ -4,7 +4,7 @@
 const usersRepo = require('../repositories/users');
 const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
-const { sendContactEmail } = require('./mailService');
+const { selectEmailTemplate, sendContactEmail, sendNoticeEmail } = require('./mailService');
 const { getSiteSettings } = require('./settingsService');
 
 const canSend = (smtp) => !!(smtp?.enabled && smtp.host && smtp.fromEmail);
@@ -57,9 +57,26 @@ async function emailCustomer(database, userId, { subject, lines, path }) {
   }
 }
 
+/** An email worded by the template of this kind in Admin > Settings, else by the built-in text. */
+async function emailCustomerFromTemplate(database, userId, kind, variables, path) {
+  try {
+    const settings = await getSiteSettings(database);
+    if (!canSend(settings.smtp)) return;
+    const user = await usersRepo.findContactById(database, userId);
+    if (!user?.email) return;
+    await sendNoticeEmail(
+      settings.smtp, user.email, kind,
+      { name: user.name || '', membership_url: link(settings.smtp, path), ...variables },
+      selectEmailTemplate(settings.emailTemplates, kind),
+    );
+  } catch (error) {
+    await reportFailure(database, 'email.payment_notice.error', userId, error);
+  }
+}
+
 /** Starts a notice without making the caller wait for the mail server. */
 function inBackground(send) {
   send.catch((err) => logger.error('Notice email failed', { err }));
 }
 
-module.exports = { emailAdmin, emailCustomer, inBackground };
+module.exports = { emailAdmin, emailCustomer, emailCustomerFromTemplate, inBackground };

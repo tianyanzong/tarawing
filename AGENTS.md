@@ -203,6 +203,12 @@ screenshots included.
   and stays out of the admin list and admin email until then.
 - **A card subscription renews itself**, so `dueForReminder` skips periods whose order has a
   `stripe_subscription_id`; keep it that way, or subscribers are told their membership is ending.
+- **A trial is told it is ending late** (`trialReminderDays`, about 30% of its length, never under 1
+  day): with the 7-day window of a paid period a 7-day trial would be told on its first day. The
+  four membership notices are email templates of kinds `membership_reminder`, `trial_reminder`,
+  `membership_ended` and `trial_ended`; a site saved before them gets them once through
+  `TEMPLATE_SEED_VERSION` (`withMissingSystemEmails`). A new notice kind needs its built-in text in
+  `data/defaultTemplates.js`, the schema enum and the client label.
 - **Memberships are customer data:** they are in the export and go with the account
   (`accountDataService`); payment records stay.
 - **Tiers:** the simple report is free and shown automatically. A visitor sees

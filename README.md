@@ -254,9 +254,11 @@ Report pricing, and the detailed report (see below).
 A membership is bought with an order and verified by an admin like any QR payment; an admin can also
 give one (Admin > Users). The membership page lists an account's own periods and says whether a card
 subscription renews the current one. Every six hours, members are told in the app (and by email when
-SMTP is set up) that a membership or trial ends within 7 days, or has ended; card subscriptions renew
-themselves and get no ending notice. Admin > Membership also shows members by level, trials, and what
-was paid in the last 30 days. Consultations (when a super admin opens them) are paid before an admin sees them. Prices are
+SMTP is set up) that a membership ends within 7 days, a trial within about a third of its length (2 days
+of 7), or either has ended; card subscriptions renew themselves and get no ending notice. These four
+emails are worded in Admin > Settings > Templates (the built-in text is used until a template is enabled).
+The membership page counts down a running trial. Admin > Membership also shows members by level, trials
+(with who had them and who bought afterwards), and what was paid in the last 30 days. Consultations (when a super admin opens them) are paid before an admin sees them. Prices are
 worked out on the server only; the data export lists a customer's membership periods and removing
 the account deletes them.
 

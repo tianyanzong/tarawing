@@ -114,6 +114,11 @@ function buildReportReadyEmail(smtp, to, context = {}, template) {
   }, template);
 }
 
+/** A notice worded by the admin's template of that kind, or by the built-in text. */
+function buildNoticeEmail(smtp, to, kind, variables, template) {
+  return buildTemplatedEmail(smtp, to, kind, variables, template);
+}
+
 function buildContactEmail(smtp, to, content = {}, variables = {}) {
   const fullVariables = {
     site_name: displayName(smtp) || 'Tarawing',
@@ -174,6 +179,10 @@ function sendReportReadyEmail(smtp, to, context, dependencies, template) {
   return deliver(smtp, buildReportReadyEmail(smtp, to, context, template), dependencies);
 }
 
+function sendNoticeEmail(smtp, to, kind, variables, template, dependencies) {
+  return deliver(smtp, buildNoticeEmail(smtp, to, kind, variables, template), dependencies);
+}
+
 function sendContactEmail(smtp, to, content, variables, dependencies) {
   return deliver(smtp, buildContactEmail(smtp, to, content, variables), dependencies);
 }
@@ -185,6 +194,7 @@ function sendTestEmail(smtp, to, dependencies) {
 module.exports = {
   MailNotConfiguredError,
   buildContactEmail,
+  buildNoticeEmail,
   buildPasswordResetEmail,
   buildReportReadyEmail,
   buildTestEmail,
@@ -198,6 +208,7 @@ module.exports = {
   sendPasswordResetEmail,
   sendReportReadyEmail,
   sendContactEmail,
+  sendNoticeEmail,
   sendTestEmail,
   sendVerificationEmail,
 };

@@ -16,7 +16,7 @@ test('seeds one enabled template for every system email event', () => {
 
   assert.deepEqual(
     templates.map((template) => template.kind).sort(),
-    ['email_verification', 'password_reset', 'report_ready'],
+    ['email_verification', 'membership_ended', 'membership_reminder', 'password_reset', 'report_ready', 'trial_ended', 'trial_reminder'],
   );
   assert.ok(templates.every((template) => template.status === 'enabled'));
   assert.equal(new Set(templates.map((template) => template.id)).size, templates.length);

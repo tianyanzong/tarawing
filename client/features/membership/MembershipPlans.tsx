@@ -45,6 +45,12 @@ export default function MembershipPlans({
         </p>
       )}
 
+      {status?.trialDaysLeft != null && (
+        <p className="form-note" role="status" style={{ marginBottom: 20 }}>
+          {`Your trial has ${status.trialDaysLeft} ${status.trialDaysLeft === 1 ? 'day' : 'days'} left. Choose a plan below to keep your savings.`}
+        </p>
+      )}
+
       <div className="plan-grid">
         <section className={`panel plan-card ${level === 'normal' ? 'plan-card--current' : ''}`}>
           <h2 className="heading-tarot" style={{ fontSize: 22 }}>Normal</h2>

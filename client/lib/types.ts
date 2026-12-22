@@ -215,18 +215,31 @@ export interface MembershipPeriodRecord {
 
 interface Sales { orders: number; cents: number }
 
+export interface TrialRecord {
+  id: string;
+  name: string;
+  email: string;
+  startsAt: string;
+  endsAt: string;
+  running: boolean;
+  bought: boolean;
+}
+
 export interface MembershipNumbers {
   members: { advanced: number; vip: number };
   activeTrials: number;
   trialsStarted30Days: number;
   trialBuyers: number;
   last30Days: { membership: Sales; detail: Sales; deepInsights: Sales; consultation: Sales };
+  recentTrials: TrialRecord[];
 }
 
 export interface MembershipStatus {
   periods: MembershipPeriodRecord[];
   autoRenews: boolean;
   level: MembershipLevel;
+  /** Whole days left of a running trial; null when none is running. */
+  trialDaysLeft: number | null;
   endsAt: string | null;
   source: 'purchase' | 'trial' | 'admin' | null;
   trialUsed: boolean;
@@ -539,7 +552,9 @@ export interface PaymentMethod {
 }
 
 export type TemplateStatus = 'enabled' | 'disabled';
-export type EmailTemplateKind = 'email_verification' | 'password_reset' | 'report_ready';
+export type EmailTemplateKind =
+  | 'email_verification' | 'password_reset' | 'report_ready'
+  | 'membership_reminder' | 'trial_reminder' | 'membership_ended' | 'trial_ended';
 export type PdfTemplateKind = 'detail' | 'deep_insights';
 
 export interface EmailTemplate {

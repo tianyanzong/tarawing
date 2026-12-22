@@ -56,12 +56,13 @@ const endByOrder = (database, orderId, atIso) => database.run(
  * Running periods that end soon, with no later period behind them. A card
  * subscription renews itself, so it is told about payments, not about its end.
  */
-const dueForReminder = (database, fromIso, toIso) => database.all(
+const dueForReminder = (database, fromIso, toIso, trialToIso = toIso) => database.all(
   `SELECT m.* FROM memberships m
-   WHERE m.reminded_at IS NULL AND m.starts_at<=$1 AND m.ends_at>$1 AND m.ends_at<=$2
+   WHERE m.reminded_at IS NULL AND m.starts_at<=$1 AND m.ends_at>$1
+     AND m.ends_at<=CASE WHEN m.source='trial' THEN $3::text ELSE $2::text END
      AND NOT EXISTS (SELECT 1 FROM memberships n WHERE n.user_id=m.user_id AND n.id<>m.id AND n.ends_at>m.ends_at)
      AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.id=m.order_id AND o.stripe_subscription_id IS NOT NULL)`,
-  [fromIso, toIso],
+  [fromIso, toIso, trialToIso],
 );
 const markReminded = (database, membershipId, atIso) => database.run(
   'UPDATE memberships SET reminded_at=$1 WHERE id=$2 AND reminded_at IS NULL', [atIso, membershipId],
@@ -95,6 +96,15 @@ const countTrialBuyers = (database) => database.one(
    JOIN memberships p ON p.user_id=t.user_id AND p.source='purchase' AND p.created_at>=t.created_at
    WHERE t.source='trial'`,
 );
+/** The latest trials with who had them and whether that account bought afterwards. */
+const recentTrials = (database, limit = 20) => database.all(
+  `SELECT m.id, u.name, u.email, m.starts_at, m.ends_at,
+          EXISTS (SELECT 1 FROM memberships p
+                  WHERE p.user_id=m.user_id AND p.source='purchase' AND p.created_at>=m.created_at) AS bought
+   FROM memberships m JOIN users u ON u.id=m.user_id
+   WHERE m.source='trial' ORDER BY m.starts_at DESC, m.id LIMIT $1`,
+  [limit],
+);
 /** Paid orders since a day, by kind of product, free ones left out. */
 const paidSince = (database, sinceIso) => database.all(
   `SELECT CASE WHEN LEFT(product_code,11)='membership_' THEN 'membership'
@@ -109,5 +119,5 @@ const paidSince = (database, sinceIso) => database.all(
 module.exports = {
   activeFor, countActiveTrials, countMembersByLevel, countTrialBuyers, countTrialsStarted, dueForExpiry,
   dueForReminder, endByOrder, hasTrial, insert, latestEnd, listForUser, listWithRenewal, markExpired,
-  markReminded, paidSince,
+  markReminded, paidSince, recentTrials,
 };

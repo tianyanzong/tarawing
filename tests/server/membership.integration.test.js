@@ -83,8 +83,10 @@ dbTest('trial, renewal and expiry of memberships', { timeout: 120000 }, async (t
   // The trial of `user` ends 7 days from now: a reminder once, an expiry later.
   const future = after(now(), 8);
   await memberships.maintain(after(now(), 1));
-  assert.equal(await notices(user, 'membership.reminder'), 1, 'inside the last 7 days');
-  await memberships.maintain(after(now(), 2));
+  assert.equal(await notices(user, 'membership.reminder'), 0, 'a 7-day trial is not told on its first days');
+  await memberships.maintain(after(now(), 5));
+  assert.equal(await notices(user, 'membership.reminder'), 1, 'inside the last 2 days of a trial');
+  await memberships.maintain(after(now(), 6));
   assert.equal(await notices(user, 'membership.reminder'), 1, 'only once');
   assert.equal(await memberships.levelOf(user), 'advanced');
   await memberships.maintain(future);

@@ -34,4 +34,9 @@ const openByOrder = (database, orderId, at) => database.run(
   [at, orderId],
 );
 
-module.exports = { findById, insertConsultation, listForUser, listRecent, openByOrder, saveReply };
+/** Questions an admin has not answered yet, and how long the oldest has waited. */
+const countOpen = (database) => database.one(
+  "SELECT COUNT(*)::int AS c, MIN(created_at) AS oldest FROM consultations WHERE status='open'",
+);
+
+module.exports = { countOpen, findById, insertConsultation, listForUser, listRecent, openByOrder, saveReply };

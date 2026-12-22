@@ -124,12 +124,13 @@ const deleteAnonymousBefore = (database, cutoff) => database.run(
   [cutoff],
 );
 const countAll = (database) => database.one('SELECT COUNT(*)::int AS c FROM readings');
+const countSince = (database, sinceIso) => database.one('SELECT COUNT(*)::int AS c FROM readings WHERE created_at>=$1', [sinceIso]);
 const countByType = (database) => database.all(
   'SELECT type, COUNT(*)::int AS c FROM readings GROUP BY type ORDER BY c DESC',
 );
 
 module.exports = {
-  assignOwner, changeStatus, countAll, countByType, deleteAnonymousBefore, deleteById, findById, findByIdForUpdate,
+  assignOwner, changeStatus, countAll, countByType, countSince, deleteAnonymousBefore, deleteById, findById, findByIdForUpdate,
   findDaily, findOwnedOrAnonymous, findOwnerAndStatusById, findShared, findStatusById,
   findWithOwnerEmail, insertDaily, insertReading, saveAdminNotes, saveDeepInsights, saveDeepInsightsDraft,
   saveDetailedReport, saveDraftIfMissing,

@@ -209,6 +209,9 @@ screenshots included.
   `membership_ended` and `trial_ended`; a site saved before them gets them once through
   `TEMPLATE_SEED_VERSION` (`withMissingSystemEmails`). A new notice kind needs its built-in text in
   `data/defaultTemplates.js`, the schema enum and the client label.
+- **The admin overview shows set-up status, never values.** `GET /api/admin/setup` needs the settings
+  permission and answers only whether payment methods, Stripe, email and an AI provider are set. Its
+  windows (24 hours, 7 and 30 days) count back from now, not from midnight.
 - **Memberships are customer data:** they are in the export and go with the account
   (`accountDataService`); payment records stay.
 - **Tiers:** the simple report is free and shown automatically. A visitor sees

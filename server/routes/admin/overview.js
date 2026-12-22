@@ -13,6 +13,10 @@ router.get('/api/admin/stats', requireAdmin, ah(async (_req, res) => {
   res.json({ data: await overview.getStats() });
 }));
 
+router.get('/api/admin/setup', requirePerm('settings'), ah(async (_req, res) => {
+  res.json({ data: await overview.getSetup() });
+}));
+
 router.get('/api/admin/audit-logs', requirePerm('settings'), ah(async (_req, res) => {
   res.json({ data: await overview.listAuditLogs() });
 }));

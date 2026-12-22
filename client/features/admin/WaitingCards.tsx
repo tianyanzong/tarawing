@@ -5,6 +5,8 @@ export interface Waiting {
   oldestSubmittedAt: string | null;
   awaitingReport: number;
   draftsToReview: number;
+  consultationsToAnswer?: number;
+  oldestConsultationAt?: string | null;
 }
 
 /** What needs an admin now, each linking to where it is done. */
@@ -19,6 +21,12 @@ export default function WaitingCards({ waiting }: { waiting: Waiting }) {
       note: waiting.draftsToReview ? `${waiting.draftsToReview} with a draft to review` : '',
     },
   ];
+  if (waiting.consultationsToAnswer !== undefined) {
+    cards.push({
+      label: 'Consultations to answer', value: waiting.consultationsToAnswer, href: '/admin/consultations',
+      note: waiting.oldestConsultationAt ? `Oldest since ${new Date(waiting.oldestConsultationAt).toLocaleString()}` : '',
+    });
+  }
   return (
     <section aria-label="Waiting for you" className="stat-grid">
       {cards.map((card) => (

@@ -1,7 +1,11 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import DashboardPeriodsTable from '@/features/admin/DashboardPeriods';
+import SetupChecklist from '@/features/admin/SetupChecklist';
 import WaitingCards, { type Waiting } from '@/features/admin/WaitingCards';
 import { api, ApiError } from '@/lib/api';
+import type { DashboardPeriods, DashboardSetup } from '@/lib/types';
 
 interface Stats {
   totalUsers: number;
@@ -10,14 +14,19 @@ interface Stats {
   revenueCents: number;
   readingsByType: { type: string; c: number }[];
   waiting?: Waiting;
+  periods?: DashboardPeriods;
+  members?: { advanced: number; vip: number; activeTrials: number };
 }
 
 export default function AdminOverviewPage() {
   const [stats, setStats] = useState<Stats | null>(null);
+  const [setup, setSetup] = useState<DashboardSetup | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api.get<Stats>('/api/admin/stats', true).then(setStats).catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load stats.'));
+    // Only admins with the settings permission may see the checklist; for the rest it stays out.
+    api.get<DashboardSetup>('/api/admin/setup', true).then(setSetup).catch(() => setSetup(null));
   }, []);
 
   if (error) return <p className="form-error">{error}</p>;
@@ -29,11 +38,17 @@ export default function AdminOverviewPage() {
     { label: 'Paid orders', value: stats.paidOrders },
     { label: 'Revenue', value: `$${(stats.revenueCents / 100).toFixed(2)}` },
   ];
+  const members = stats.members && [
+    { label: 'Advanced members', value: stats.members.advanced },
+    { label: 'VIP members', value: stats.members.vip },
+    { label: 'Trials running', value: stats.members.activeTrials },
+  ];
 
   return (
     <div>
       <h1 style={{ fontSize: 28, marginBottom: 24 }}>Overview</h1>
       {stats.waiting && <WaitingCards waiting={stats.waiting} />}
+      {stats.periods && <DashboardPeriodsTable periods={stats.periods} />}
       <div className="stat-grid">
         {cards.map((c) => (
           <div className="panel" key={c.label}>
@@ -42,7 +57,21 @@ export default function AdminOverviewPage() {
           </div>
         ))}
       </div>
-      <h2 style={{ fontSize: 19, marginBottom: 14 }}>Readings by tool</h2>
+      {members && (
+        <section aria-label="Members">
+          <h2 style={{ fontSize: 19, marginBottom: 14 }}>Members</h2>
+          <div className="stat-grid">
+            {members.map((m) => (
+              <Link key={m.label} href="/admin/membership" className="panel">
+                <div className="form-note">{m.label}</div>
+                <div className="stat-value">{m.value}</div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+      {setup && <SetupChecklist setup={setup} />}
+      <h2 style={{ fontSize: 19, margin: '34px 0 14px' }}>Readings by tool</h2>
       <table className="data-table">
         <thead><tr><th>Type</th><th>Count</th></tr></thead>
         <tbody>

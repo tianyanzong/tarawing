@@ -82,6 +82,7 @@ const ROUTES = [
   ['POST', '/api/admin/admins', 'super'],
   ['DELETE', '/api/admin/admins/:id', 'super'],
   ['GET', '/api/admin/stats', 'admin'],
+  ['GET', '/api/admin/setup', 'perm:settings'],
   ['GET', '/api/admin/users', 'perm:users'],
   ['POST', '/api/admin/users/:id/role', 'perm:users'],
   ['DELETE', '/api/admin/users/:id', 'perm:users'],

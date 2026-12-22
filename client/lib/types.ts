@@ -668,3 +668,26 @@ export interface VisitorRecent {
   devices: { device: string; views: number }[];
   rows: { at: string; path: string; referrer: string | null; device: string; signedIn: boolean; visitor: string }[];
 }
+
+/** One window of the admin dashboard: new accounts, readings and paid orders. */
+export interface DashboardPeriod {
+  users: number;
+  readings: number;
+  paidOrders: number;
+  revenueCents: number;
+}
+
+export interface DashboardPeriods {
+  last24Hours: DashboardPeriod;
+  last7Days: DashboardPeriod;
+  last30Days: DashboardPeriod;
+}
+
+/** Whether each thing needed before taking money is set; never the values. */
+export interface DashboardSetup {
+  paymentMethods: number;
+  email: boolean;
+  aiProviders: number;
+  stripe: { ready: boolean; mode: 'test' | 'live' };
+  consultationsOpen: boolean;
+}

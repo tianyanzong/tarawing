@@ -36,7 +36,7 @@ export default function TermsPage() {
         </section>
         <section>
           <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>6. Refunds</h2>
-          <p>Refund requests are handled case by case: contact support at the address on our FAQ page and give the order number. We may refuse a refund for a report or consultation that has already been delivered, or for a membership period that has been used. Nothing in these terms limits a right you have under consumer law that cannot be excluded.</p>
+          <p>There is no cooling-off period for change of mind. You can ask for a full refund within 7 days of paying, as long as you have not used what you paid for. For a first payment, that means no report has been generated from it. For a renewal, it means you have not used a paid feature during the renewed period. After 7 days, or once the service has been used, we do not refund for change of mind. To ask, contact support at the address on our FAQ page and give the order number. If a report or consultation was not delivered, or the service was faulty, we will put it right or refund it. Nothing in these terms limits a right you have under consumer law that cannot be excluded.</p>
           <p>When an order is refunded, it no longer counts as paid. A refunded membership ends straight away, and a refunded report or consultation no longer counts as paid. A card payment is refunded to the card it was made with and can take several days to show on your statement; other payments are returned by arrangement with support. A renewal that has already been charged is refunded as a separate order, and refunding one period does not end the others you have paid for.</p>
         </section>
         <section>

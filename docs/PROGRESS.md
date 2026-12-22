@@ -1755,14 +1755,15 @@ and astrology were repeated with 7 loads.
 - Nothing is emailed while SMTP is off; the follow-up is the changed ended notice, not a separate campaign.
 - Looked at only with mocked data in the test browser, not yet on UAT with real accounts.
 
-## Batch 114 — Admin overview (DONE, not yet released)
+## Batch 114 — Admin overview (DONE, released)
 - The overview now shows consultations waiting for an answer beside payments and Deep Insights, new accounts, readings, paid orders and revenue for the last 24 hours, 7 days and 30 days, and the number of Advanced members, VIP members and running trials (`GET /api/admin/stats`).
 - A set-up checklist (`GET /api/admin/setup`, settings permission only) says whether payment methods, card payments, email, an AI provider with a key and consultations are set, each linking to where it is set. It returns ready or not, never a key or a value.
 - Windows count back from now, not from midnight, so no time zone is assumed. Revenue counts paid orders by the time they were paid; a refunded order drops out.
 - Not done: charts or trend lines, and alerts for failed AI reports or unsent email.
+- Checked only with mocked data and an integration test; not yet looked at in the production admin with real data.
 
-## Release status (2026-12-22)
-- Production (tarawing.com) runs main `c421668`: Batches 95 to 113 (109, 112 and 113 included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.
+## Release status (2026-12-23)
+- Production (tarawing.com) runs main `f146465`: Batches 95 to 114 (109, 112, 113 and the admin overview included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

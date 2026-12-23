@@ -1,21 +1,25 @@
-'use client';
-import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
-import { api, ApiError } from '@/lib/api';
-import Notice from '@/features/site/Notice';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
+import { serverLoad } from '@/lib/api';
 import type { Article } from '@/lib/types';
 
-export default function ArticleDetailPage() {
-  const { slug } = useParams<{ slug: string }>();
-  const [article, setArticle] = useState<Article | null>(null);
-  const [error, setError] = useState<string | null>(null);
+type Props = { params: Promise<{ slug: string }> };
 
-  useEffect(() => {
-    api.get<Article>(`/api/library/${slug}`).then(setArticle).catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load this article.'));
-  }, [slug]);
+/** Asked for once per visit, although both the title and the page need it. */
+const loadArticle = cache((slug: string) => serverLoad<Article>(`/api/library/${encodeURIComponent(slug)}`));
 
-  if (error) return <Notice title="We could not show this" message={error} />;
-  if (!article) return <div className="container container--narrow" style={{ paddingTop: 60 }}><p className="form-note">Loading…</p></div>;
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  // The page itself reports a failure.
+  const article = await loadArticle(decodeURIComponent(slug)).catch(() => null);
+  return { title: { absolute: `${article?.title ?? 'Library'} — Tarawing` } };
+}
+
+export default async function ArticleDetailPage({ params }: Props) {
+  const { slug } = await params;
+  const article = await loadArticle(decodeURIComponent(slug));
+  if (!article) notFound();
 
   return (
     <div className="container container--narrow" style={{ paddingTop: 50, paddingBottom: 70 }}>

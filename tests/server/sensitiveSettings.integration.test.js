@@ -35,7 +35,7 @@ dbTest('settings that move money or mail', { timeout: 300000 }, async (t) => {
     const saved = await save(root, { paymentMethods: METHODS, smtp: SMTP, currentPassword });
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
     const value = await stored();
-    assert.equal(value.paymentMethods[0].qrImage, QR('ours'));
+    assert.match(value.paymentMethods[0].qrImage, /^\/api\/payment-images\/[0-9a-f]{64}$/);
     assert.equal(value.smtp.publicSiteUrl, 'https://ours.example.test');
     assert.ok(!JSON.stringify(value).includes(currentPassword), 'the password is not stored');
     assert.equal(value.currentPassword, undefined);

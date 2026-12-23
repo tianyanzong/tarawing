@@ -11,6 +11,8 @@ const { Pool } = require('pg');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { logger } = require('../utils/logger');
+const { separateImages } = require('../domain/paymentImage');
+const paymentImagesRepo = require('../repositories/paymentImages');
 const { FAQ_SEED, ARTICLE_SEED } = require('./seed-data');
 const {
   TEMPLATE_SEED_VERSION,
@@ -76,7 +78,7 @@ async function dropAll(database = db) {
   await new Promise((r) => setTimeout(r, 3000));
   await database.run(`DROP TABLE IF EXISTS
     page_views, visit_daily, visit_daily_pages, rate_limit_buckets,
-    audit_logs, faq, articles, notifications, consultations, orders, memberships, stripe_events,
+    audit_logs, faq, articles, notifications, consultations, orders, memberships, stripe_events, payment_images,
     readings, auth_tokens, admins, settings, schema_migrations, users CASCADE`);
   logger.warn('All tables dropped');
 }
@@ -309,6 +311,11 @@ async function initSchema(database = db) {
   // The order that pays for the question; an admin sees it only once that order is paid.
   await database.run('ALTER TABLE consultations ADD COLUMN IF NOT EXISTS order_id TEXT REFERENCES orders(id) ON DELETE SET NULL');
 
+  await database.run('CREATE INDEX IF NOT EXISTS idx_orders_reading ON orders(reading_id) WHERE reading_id IS NOT NULL');
+  await database.run('CREATE INDEX IF NOT EXISTS idx_consultations_user_page ON consultations(user_id,created_at DESC)');
+  await database.run('CREATE INDEX IF NOT EXISTS idx_consultations_order ON consultations(order_id) WHERE order_id IS NOT NULL');
+  await database.run('CREATE INDEX IF NOT EXISTS idx_consultations_status_page ON consultations(status,created_at DESC)');
+
   await database.run(`CREATE TABLE IF NOT EXISTS articles (
     id          TEXT PRIMARY KEY,
     title       TEXT NOT NULL,
@@ -334,6 +341,13 @@ async function initSchema(database = db) {
     key         TEXT PRIMARY KEY,
     value       JSONB NOT NULL,
     updated_at  TEXT NOT NULL
+  )`);
+
+  await database.run(`CREATE TABLE IF NOT EXISTS payment_images (
+    id          TEXT PRIMARY KEY,   -- SHA-256 of the uploaded data URL
+    mime        TEXT NOT NULL,
+    data        BYTEA NOT NULL,
+    created_at  TEXT NOT NULL
   )`);
 
   await database.run(`CREATE TABLE IF NOT EXISTS audit_logs (
@@ -508,7 +522,10 @@ async function seedSettings(database = db) {
       autoGenerateOnPayment: value.aiMechanism?.autoGenerateOnPayment !== false,
       endpoints: Array.isArray(value.aiMechanism?.endpoints) ? value.aiMechanism.endpoints : [],
     };
-    value.paymentMethods = Array.isArray(value.paymentMethods) ? value.paymentMethods : [];
+    // QR images used to be stored inside the settings.
+    const { methods, images } = separateImages(Array.isArray(value.paymentMethods) ? value.paymentMethods : []);
+    for (const image of images) await paymentImagesRepo.insertImage(database, { ...image, at: now() });
+    value.paymentMethods = methods;
     if (value.supportEmail === 'support@tarawing.app') value.supportEmail = 'support@tarawing.com';
     if (value.pricing) value.pricing = { ...NEW_CATEGORY_PRICES, ...value.pricing };
     const seedTimestamp = now();

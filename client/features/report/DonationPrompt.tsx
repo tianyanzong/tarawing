@@ -1,5 +1,6 @@
 'use client';
 
+import { imageUrl } from '@/lib/api';
 import { useDonation } from './useDonation';
 
 /** Shown beside the free detailed report. Giving creates no order. */
@@ -19,8 +20,8 @@ export default function DonationPrompt() {
           {methods.map((method) => (
             <figure key={method.id} className="payment-method-option">
               <figcaption>{method.name}</figcaption>
-              {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded data: image, which the optimizer cannot improve */}
-              <img src={method.qrImage} alt={`${method.name} QR code`} />
+              {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded QR code, which the optimizer cannot improve */}
+              <img src={imageUrl(method.qrImage)} alt={`${method.name} QR code`} />
             </figure>
           ))}
         </div>

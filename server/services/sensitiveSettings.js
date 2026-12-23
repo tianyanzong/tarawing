@@ -4,6 +4,7 @@
 // recorded with what it was before, and reported by email.
 const crypto = require('crypto');
 const { db } = require('../db');
+const { imageId } = require('../domain/paymentImage');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { confirmPassword } = require('./adminAccountService');
@@ -16,7 +17,7 @@ const hash = (text) => (text ? crypto.createHash('sha256').update(text).digest('
 /** What is compared and recorded: a QR image only as its hash, the mail password never. */
 const describe = (settings = {}) => ({
   paymentMethods: (Array.isArray(settings.paymentMethods) ? settings.paymentMethods : []).map((method) => ({
-    id: method.id, name: method.name, enabled: method.enabled === true, qrHash: hash(method.qrImage),
+    id: method.id, name: method.name, enabled: method.enabled === true, qrHash: imageId(method.qrImage) || hash(method.qrImage),
   })),
   smtp: sanitizeSmtpForAdmin(settings.smtp),
 });

@@ -92,7 +92,8 @@ screenshots included.
 
 - **A new public page needs a title** (a `metadata` export in the page or its
   `layout.tsx`) **and a line in `app/sitemap.ts`.** Server-side requests go
-  through `serverGet` in `lib/api.ts`.
+  through `lib/api.ts`: `serverLoad` for what the page is about (null is a 404, a failure throws),
+  `serverGet` for what it can do without. In browser tests `fixtures/siteApi.mjs` answers them.
 - **Every page must fit a 375px screen.** The public nav and the admin menu
   fold behind a button. Put two columns in `.split`, not an inline grid. An
   admin table scrolls inside the page by default; one that is acted on from a
@@ -187,8 +188,14 @@ screenshots included.
   published like the report (`services/followUpService.js`). A crisis question is
   refused unstored; an unanswered follow-up still counts as owed (no reading or
   account deletion). Share links never carry it; the export carries no draft.
+- **Slow calculation goes to a worker thread** (`services/computeService.js`; its code is reached from
+  `workers/compute.js`): anything over about 50 ms, such as a year chart or a PDF. Input and result must
+  survive a structured clone, and a worker never touches the database.
+- **A payment QR image is stored once** in `payment_images` under its hash; settings hold only its address
+  (`domain/paymentImage.js`). Never put image data back into the settings, and never delete a stored image:
+  the audit log names it.
 - **Birthplace search** reads `server/assets/places.tsv.gz` (GeoNames cities5000,
-  CC BY 4.0; rebuild with `scripts/build-places.mjs`) into memory on first use and
+  CC BY 4.0; rebuild with `scripts/build-places.mjs`) into memory when the server starts and
   keeps no searches. Keep GeoNames credited on the form.
 - **Card reports are worded by position name, never by card order.** A new
   position needs a sentence in `data/spreadText.js`; a new layout needs its

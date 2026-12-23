@@ -70,6 +70,7 @@ const ROUTES = [
   ['GET', '/api/places', 'public'],
   ['GET', '/api/settings', 'public'],
   ['GET', '/api/payment-methods', 'public'],
+  ['GET', '/api/payment-images/:id', 'public'],
   ['POST', '/api/admin/login', 'public'],
   ['GET', '/api/admin/me', 'admin'],
   ['POST', '/api/admin/change-password', 'admin'],
@@ -417,6 +418,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'GET', '/api/settings');
     const methods = await expect(200, 'GET', '/api/payment-methods');
     assert.equal(methods.length, 1);
+    await expect(200, 'GET', methods[0].qrImage);
     await expect(200, 'GET', '/api/pricing');
     const library = await expect(200, 'GET', '/api/library');
     await expect(200, 'GET', `/api/library/${library.map((a) => a.slug).sort()[0]}`);

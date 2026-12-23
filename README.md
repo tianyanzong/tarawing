@@ -58,6 +58,7 @@ tarawing/
 │   ├── data/          decks, spread layouts, report wording, templates
 │   ├── assets/        fonts PDF reports use (non-Latin text, chart symbols), small JPEG
 │   │                  copies of the card art, and the GeoNames city list
+│   ├── workers/       code that runs in worker threads (year charts, PDFs)
 │   └── utils/         HTTP helpers, logger, pagination, API DTO serialization
 └── client/            Next.js app
     ├── features/      feature code: draw/ (ritual, cards, card art), astrology/,
@@ -800,8 +801,7 @@ Cloudflare being down.
 ## After going live
 
 - [ ] `JWT_SECRET`, `ADMIN_TOKEN`, database passwords are new random values. The
-      current live site still uses the public example secrets: change them there
-      too, without waiting for the move.
+      same goes for UAT.
 - [ ] `ADMIN_TOKEN` only sets the password when the super-admin is first created.
       On a migrated database, open Admin → Admin accounts, add a new super-admin
       with a strong password, sign in as it and delete the old one.

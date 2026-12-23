@@ -1,5 +1,7 @@
 'use strict';
 const { db, id, now } = require('../db');
+const { imageId, separateImages } = require('../domain/paymentImage');
+const paymentImagesRepo = require('../repositories/paymentImages');
 const settingsRepo = require('../repositories/settings');
 const auditLogsRepo = require('../repositories/auditLogs');
 const { HttpError } = require('../utils/http');
@@ -60,18 +62,32 @@ function nextAiMechanism(current, incoming) {
   return { autoGenerateOnPayment: incoming.autoGenerateOnPayment, endpoints };
 }
 
-function nextPaymentMethods(incoming) {
-  const methods = incoming.map((method, index) => ({ ...method, order: index }));
+/** The methods as they are stored, and the images that are new or sent again. */
+async function nextPaymentMethods(incoming) {
+  const { methods, images } = separateImages(incoming.map((method, index) => ({ ...method, order: index })));
   if (methods.some((method) => method.enabled && !method.qrImage)) {
     throw new HttpError(400, 'Every enabled payment method needs a QR image.');
   }
-  return methods;
+  const sent = new Set(images.map((image) => image.id));
+  const kept = [...new Set(methods.map((method) => imageId(method.qrImage)))].filter((ref) => ref && !sent.has(ref));
+  if (kept.length && (await paymentImagesRepo.countImages(db, kept)) !== kept.length) {
+    throw new HttpError(400, 'A QR image is no longer stored. Choose the image again.');
+  }
+  return { methods, images };
+}
+
+/** A payment QR image by the id in its address. */
+async function getPaymentImage(ref) {
+  const image = /^[0-9a-f]{64}$/.test(ref) ? await paymentImagesRepo.findImage(db, ref) : null;
+  if (!image) throw new HttpError(404, 'Image not found.');
+  return image;
 }
 
 /** Merges a validated partial update into the stored settings and audits it. */
 async function updateSettings(incoming, admin, currentPassword) {
   const current = await getSiteSettings();
   const next = { ...current, ...incoming };
+  let newImages = [];
 
   // A save that omits a price category keeps its current price.
   if (incoming.pricing) next.pricing = { ...current.pricing, ...incoming.pricing };
@@ -79,7 +95,7 @@ async function updateSettings(incoming, admin, currentPassword) {
     next.aiMechanism = nextAiMechanism(current.aiMechanism, incoming.aiMechanism);
   }
   if (incoming.paymentMethods) {
-    next.paymentMethods = nextPaymentMethods(incoming.paymentMethods);
+    ({ methods: next.paymentMethods, images: newImages } = await nextPaymentMethods(incoming.paymentMethods));
   }
   if (incoming.emailTemplates) {
     next.emailTemplates = nextEventTemplates(current.emailTemplates, incoming.emailTemplates, 'Email', 'email');
@@ -106,6 +122,8 @@ async function updateSettings(incoming, admin, currentPassword) {
   const sensitive = changedParts(current, next, incoming);
   if (sensitive.length) await authorize(admin, currentPassword);
 
+  // Images are never removed: the audit log names them by the same hash.
+  for (const image of newImages) await paymentImagesRepo.insertImage(db, { ...image, at: now() });
   await settingsRepo.saveSiteValue(db, next, now());
   await auditLogsRepo.insertAdminAction(db, {
     id: id('log'), admin, action: 'settings.update', target: 'site', meta: auditSettings(next), at: now(),
@@ -135,6 +153,6 @@ async function sendSmtpTest(to, admin) {
 }
 
 module.exports = {
-  getAdminSettings, getPaymentMethods, getPricing, getPublicSettings, getSiteSettings,
+  getAdminSettings, getPaymentImage, getPaymentMethods, getPricing, getPublicSettings, getSiteSettings,
   sendSmtpTest, updateSettings,
 };

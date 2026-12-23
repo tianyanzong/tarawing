@@ -28,13 +28,29 @@ function targetsFor(point, body) {
       .map((offset) => ({ type, point: point.body, target: norm360(point.longitude + offset) })));
 }
 
+// Where a planet stands is the same for every chart, and charts of one year ask for the
+// same moments, so positions are kept and shared. The limit holds about ten years.
+const MAX_POSITIONS = 20000;
+const positions = new Map();
+
+function longitudeAt(body, ms) {
+  const key = `${body} ${ms}`;
+  let longitude = positions.get(key);
+  if (longitude === undefined) {
+    [{ longitude }] = planetLongitudes(new Date(ms), [body]);
+    if (positions.size >= MAX_POSITIONS) positions.clear();
+    positions.set(key, longitude);
+  }
+  return longitude;
+}
+
 /** Narrows the moment `body` reaches `target` between two samples. */
 function crossingTime(body, target, from, to) {
   let [low, high] = [from, to];
-  const startSide = Math.sign(past(planetLongitudes(new Date(low), [body])[0].longitude, target));
+  const startSide = Math.sign(past(longitudeAt(body, low), target));
   while (high - low > DAY / 4) {
     const middle = (low + high) / 2;
-    const side = Math.sign(past(planetLongitudes(new Date(middle), [body])[0].longitude, target));
+    const side = Math.sign(past(longitudeAt(body, middle), target));
     if (side === startSide) low = middle; else high = middle;
   }
   return high;
@@ -42,12 +58,11 @@ function crossingTime(body, target, from, to) {
 
 function bodyEvents(body, targets, cusps, start, end) {
   const events = [];
-  const at = (ms) => planetLongitudes(new Date(ms), [body])[0].longitude;
   let previousTime = start;
-  let previous = at(start);
+  let previous = longitudeAt(body, start);
   while (previousTime < end) {
     const time = Math.min(previousTime + STEP, end);
-    const longitude = at(time);
+    const longitude = longitudeAt(body, time);
     const retrograde = past(longitude, previous) < 0;
     for (const { type, point, target } of targets) {
       const before = past(previous, target);
@@ -70,7 +85,7 @@ function bodyEvents(body, targets, cusps, start, end) {
  * The dated contacts of the year starting at `from`. `timeKnown` is false when
  * the birth time was not given: noon positions would date the Moon wrongly.
  */
-function yearlyEvents(natal, from, { timeKnown }) {
+function yearlyEvents(natal, from, { timeKnown, bodies = ['Mars', ...SLOW] }) {
   const start = from.getTime();
   // One day short of a year on, so the last day listed is the day before the anniversary.
   const end = Date.UTC(from.getUTCFullYear() + 1, from.getUTCMonth(), from.getUTCDate()) - 1;
@@ -78,7 +93,7 @@ function yearlyEvents(natal, from, { timeKnown }) {
     (point) => POINTS.has(point.body) && (timeKnown || point.body !== 'Moon'),
   );
   const cusps = natal.houses?.cusps.map((cusp) => cusp.longitude);
-  return ['Mars', ...SLOW]
+  return bodies
     .flatMap((body) => bodyEvents(body, points.flatMap((point) => targetsFor(point, body)), cusps, start, end))
     .sort((a, b) => a.date.localeCompare(b.date) || a.body.localeCompare(b.body));
 }
@@ -100,8 +115,8 @@ const PAIR_POINTS = new Set(['Sun', 'Moon', 'Venus', 'Mars', 'Ascendant']);
 /** The dated contacts of each of two birth charts over the same year. */
 function pairTiming({ first, second }, from, timeKnown) {
   const start = new Date(`${from}T00:00:00Z`);
-  const events = (chart, known) => yearlyEvents(chart, start, { timeKnown: known }).filter(
-    (event) => SLOW.includes(event.body) && PAIR_POINTS.has(event.point),
+  const events = (chart, known) => yearlyEvents(chart, start, { timeKnown: known, bodies: SLOW }).filter(
+    (event) => PAIR_POINTS.has(event.point),
   );
   return {
     from,

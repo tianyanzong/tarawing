@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Answers what the site's own server asks: tests/client/e2e/fixtures/siteApi.mjs.
+const SITE_API_PORT = '3399';
 const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3300';
 
 export default defineConfig({
@@ -20,11 +22,17 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     channel: 'chrome',
   },
-  webServer: {
+  webServer: [{
+    command: 'node ../tests/client/e2e/fixtures/siteApi.mjs',
+    env: { PORT: SITE_API_PORT },
+    port: Number(SITE_API_PORT),
+    reuseExistingServer: !process.env.CI,
+  }, {
     // CI has already built the client, so it tests what would be deployed.
     command: process.env.CI ? 'npm run start' : 'npm run dev',
+    env: { API_PROXY_TARGET: `http://127.0.0.1:${SITE_API_PORT}` },
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-  },
+  }],
 });

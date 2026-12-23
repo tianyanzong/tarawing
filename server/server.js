@@ -21,6 +21,7 @@ const {
 const { createApp } = require('./app');
 const { maintainQuietly } = require('./services/visitService');
 const { purgeExpired } = require('./services/rateLimitService');
+const { warmPlaces } = require('./services/placeService');
 const { purgeQuietly } = require('./services/retentionService');
 const { maintainQuietly: maintainMembershipsQuietly } = require('./services/membershipService');
 
@@ -57,7 +58,10 @@ const PORT = process.env.PORT || 3301;
   // Memberships that end soon or have ended are noticed at start and every six hours.
   await maintainMembershipsQuietly();
   setInterval(maintainMembershipsQuietly, 6 * 60 * 60 * 1000).unref();
-  app.listen(PORT, () => logger.info(`Tarawing API listening on :${PORT}`));
+  app.listen(PORT, () => {
+    logger.info(`Tarawing API listening on :${PORT}`);
+    warmPlaces();
+  });
 })().catch((err) => {
   if (err.code === '3D000') {
     logger.error(`Database does not exist yet. Create it first, e.g.: createdb ${process.env.PGDATABASE || '<your DB name from DATABASE_URL>'}`);

@@ -27,18 +27,23 @@ async function request<T>(path: string, opts: RequestInit = {}, useAdmin = false
 }
 
 /**
- * For pages built on the server, which reach the API directly and signed out.
- * Null when it cannot answer, so a page never fails for want of a title.
+ * What a page built on the server is about, asked of the API directly and signed
+ * out. Null when it does not exist; throws when the API cannot answer, so the
+ * page is an error and not an empty page that search engines would keep.
  */
-export async function serverGet<T>(path: string): Promise<T | null> {
+export async function serverLoad<T>(path: string): Promise<T | null> {
   const base = process.env.API_PROXY_TARGET || 'http://localhost:3301';
-  try {
-    const res = await fetch(`${base}${path}`, { cache: 'no-store', signal: AbortSignal.timeout(3000) });
-    return res.ok ? ((await res.json()).data as T) : null;
-  } catch {
-    return null;
-  }
+  const res = await fetch(`${base}${path}`, { cache: 'no-store', signal: AbortSignal.timeout(3000) });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`The API answered ${res.status} for ${path}`);
+  return (await res.json()).data as T;
 }
+
+/** For what a page can do without, such as its title: null when the API cannot answer. */
+export const serverGet = <T>(path: string): Promise<T | null> => serverLoad<T>(path).catch(() => null);
+
+/** The address of an image the API names by path; a chosen file's data: address stays as it is. */
+export const imageUrl = (src: string) => (src.startsWith('/api/') ? `${API_BASE}${src}` : src);
 
 export const api = {
   get: <T>(path: string, admin = false) => request<T>(path, { method: 'GET' }, admin),

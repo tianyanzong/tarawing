@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+import { imageUrl } from '@/lib/api';
 import { money } from '@/lib/labels';
 import type { PaymentMethod } from '@/lib/types';
 
@@ -96,8 +97,8 @@ export default function PaymentDialog({
                     onChange={() => onSelect(method.id)}
                   />
                   <span>{method.name}</span>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded data: image, which the optimizer cannot improve */}
-                  <img src={method.qrImage} alt={`${method.name} QR code`} />
+                  {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded QR code, which the optimizer cannot improve */}
+                  <img src={imageUrl(method.qrImage)} alt={`${method.name} QR code`} />
                 </label>
               ))}
             </div>

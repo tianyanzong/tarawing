@@ -1190,8 +1190,8 @@ and astrology were repeated with 7 loads.
   A restart during background generation leaves the order in the queue
 - PDF export covers Latin, Chinese and Japanese (also Greek and Cyrillic).
   Korean, Arabic, emoji and other scripts print as blanks or boxes
-- A PDF with Chinese text takes several times longer to render than a Latin one,
-  and the server does nothing else meanwhile. Not timed on the live server
+- A PDF with Chinese text takes several times longer to render than a Latin one
+  (in a worker thread since Batch 118). Not timed on the live server
 - Lint: 16 `react-hooks/set-state-in-effect` warnings in pages that load data in
   an effect; tests and `scripts/` are not linted; the deploy does not lint.
   The React, import and accessibility plugins in `eslint-config-next` do not
@@ -1296,7 +1296,7 @@ and astrology were repeated with 7 loads.
       address in 10 minutes.
 
 ### Known limitations added by Batch 92
-- A Chinese PDF still blocks the server while it renders
+- A Chinese PDF blocks the server while it renders (no longer since Batch 118)
 - Admin notes and unpublished drafts are not audited
 - The common-password list is short
 
@@ -1622,8 +1622,8 @@ and astrology were repeated with 7 loads.
 ### Known limitations added by Batch 102
 - Places under 5,000 people are missing, and the data is a snapshot (rebuild with
   `scripts/build-places.mjs`); GeoNames must stay credited.
-- The list takes about 60 MB of memory and its first search about a second to load.
-  A search blocks the server for about 15 ms; the route is limited per address.
+- The list takes about 60 MB of memory. Since Batch 118 it is read when the server starts, in
+  small steps, and a search looks only at names with the same first letters.
 
 ## Batch 103 — Chart wheel in PDFs (DONE, released to production 2026-12-18)
 
@@ -1786,8 +1786,18 @@ and astrology were repeated with 7 loads.
 - **Request limits** on reports, previews, share links, orders, the trial and the daily card; 10 per 10 minutes for the year and relationship charts. Counted per address and per account; IPv6 per /64 network.
 - **Confirmed email** before the free trial and the free days of detailed reports, only while SMTP is on. The page can send the link again, and the report can be bought without it.
 - **Secrets:** no built-in values any more. Production refuses a `JWT_SECRET` under 32 characters and an `ADMIN_TOKEN` under 12. Demo data needs `SEED_DEMO_DATA=true` and a local or `_test` database.
-- **Before deploying:** check the length of `JWT_SECRET` on UAT and production, or the API will not start (README, "Replacing a weak JWT_SECRET").
+- **Secrets checked 2026-12-24:** production passes the new start-up checks; UAT has new values.
 - Known limits: a guess spread over many addresses is slowed, not stopped; two-step sign-in is the answer for admins. Existing accounts with an unconfirmed address are asked too.
+
+## Batch 118 — Keeping the server responsive (on a branch, not released)
+- **Worker threads** (`services/computeService.js`, `utils/workerPool.js`, `workers/compute.js`): year-ahead charts, relationship charts and PDFs are made in at most two threads, so other requests are answered meanwhile. Up to 20 wait; beyond that, or after 30 seconds of work, the answer is 503 "busy, try again". An export that fails now answers with an error instead of a broken file.
+- **Year charts** share the planets' positions between charts and people. The events are the same as before; the second chart for a year takes about 20 ms instead of 300-450, a relationship chart no longer works out Mars and throws it away.
+- **Birthplaces** are read at start in small steps, and a search looks only at names with the same first letters. Results are unchanged.
+- **Indexes** on `orders.reading_id` and on `consultations` by user, order and status.
+- **Payment QR images** moved out of the site settings into `payment_images`; settings and the payment page hold an address (`/api/payment-images/<hash>`) that browsers may keep. Saving the settings no longer sends saved images again, which failed at about three full-size ones. Images already in the settings are moved at the first start.
+- **Library, articles and FAQ** are made on the server, so their text is in the first answer. An unknown article is a real 404; if the API is down the page is an error with Try again.
+- Not done on purpose: finished PDFs are not kept (they are customers' reports, and the wait no longer affects others); the site settings are not cached (small once the images are out, and a stale price or switch would be worse); year charts are not sampled more coarsely (it could change dates).
+- Known limits: **going back to an earlier version after the first start hides the QR images** (that version does not know the addresses): upload them again there, or restore the settings from the backup. More than two new full-size QR images in one save are still too large; save them one or two at a time. Each worker holds its own copy of the PDF fonts. Old QR images are kept for the audit log.
 
 ## Release status (2026-12-23)
 - Production (tarawing.com) runs main `3b589fa`: Batches 95 to 115 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.

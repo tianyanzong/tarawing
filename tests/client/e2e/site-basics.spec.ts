@@ -17,7 +17,6 @@ test('an address that does not exist gets a page with a way home', async ({ page
 
 test('a reading or article that cannot be loaded offers a way on', async ({ page }) => {
   await page.route('**/api/readings/rd_gone', (route) => route.fulfill(json('Reading not found.', 404)));
-  await page.route('**/api/library/gone', (route) => route.fulfill(json('Article not found.', 404)));
   for (const [path, message] of [['/readings/rd_gone', 'Reading not found.'], ['/library/gone', 'Article not found.']]) {
     await page.goto(path);
     await expect(page.getByText(message)).toBeVisible();
@@ -26,9 +25,8 @@ test('a reading or article that cannot be loaded offers a way on', async ({ page
 });
 
 test('a page that crashes keeps the navigation and offers to try again', async ({ page }) => {
-  // Not the list the page expects, so rendering it throws.
-  await page.route('**/api/faq', (route) => route.fulfill(json('not a list')));
-  await page.goto('/faq');
+  // The stand-in API fails for this one.
+  await page.goto('/library/broken');
   await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await expect(page.getByRole('navigation').first()).toBeVisible();

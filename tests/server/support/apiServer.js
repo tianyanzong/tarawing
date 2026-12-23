@@ -125,6 +125,7 @@ async function startApiServer(connectionString, { env: extraEnv = {} } = {}) {
       body: {
         contentType: type,
         contentDisposition: response.headers.get('content-disposition'),
+        cacheControl: response.headers.get('cache-control'),
         magic: bytes.subarray(0, 4).toString('latin1'),
       },
     };

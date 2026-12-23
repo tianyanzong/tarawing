@@ -74,10 +74,10 @@ router.post('/api/readings/:id/follow-up', requireActive, reportLimit, validate(
 
 // Paid reports can be exported independently of their text rendering.
 router.get('/api/readings/:id/export-pdf', requireActive, exportLimit, validate(S.exportPdfQuery, 'query'), ah(async (req, res) => {
-  const pdf = await readings.preparePdfExport(req.params.id, req.user.id, req.query.tier);
+  const { filename, pdf } = await readings.exportPdf(req.params.id, req.user.id, req.query.tier);
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="${pdf.filename}"`);
-  pdf.render().pipe(res);
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send(pdf);
 }));
 
 router.post('/api/readings/:id/share', requireActive, reportLimit, ah(async (req, res) => {

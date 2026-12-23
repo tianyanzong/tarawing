@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, imageUrl } from '@/lib/api';
 import { useAdminAuth } from '@/lib/auth';
 import type { AiAdapter, AiEndpoint, PaymentMethod, SiteSettings, SmtpSettings } from '@/lib/types';
 import PriceInput from '@/features/admin/PriceInput';
@@ -431,8 +431,8 @@ export default function AdminSettingsPage() {
                   </div>
                 </div>
                 {method.qrImage
-                  // eslint-disable-next-line @next/next/no-img-element -- an uploaded data: image, which the optimizer cannot improve
-                  ? <img className="qr-preview" src={method.qrImage} alt={`${method.name} QR code`} />
+                  // eslint-disable-next-line @next/next/no-img-element -- an uploaded QR code, which the optimizer cannot improve
+                  ? <img className="qr-preview" src={imageUrl(method.qrImage)} alt={`${method.name} QR code`} />
                   : <div className="qr-preview qr-preview--empty">No QR image</div>}
               </div>
             ))}

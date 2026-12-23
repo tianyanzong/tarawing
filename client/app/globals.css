@@ -645,3 +645,13 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
 @media (max-width: 760px) {
   .plan-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Questions that open in place, without script. */
+.faq-list { display: flex; flex-direction: column; gap: 1px; background: var(--hairline); border: 1px solid var(--hairline); }
+.faq-list details { background: var(--ink); }
+.faq-list summary { display: flex; justify-content: space-between; gap: 16px; padding: 18px 20px; font-size: 15.5px; color: var(--parchment); cursor: pointer; list-style: none; }
+.faq-list summary::-webkit-details-marker { display: none; }
+.faq-list summary::after { content: '+'; color: var(--gold); }
+.faq-list details[open] summary::after { content: '−'; }
+.faq-list summary:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: -2px; }
+.faq-list p { padding: 0 20px 18px; color: var(--parchment-dim); line-height: 1.6; }

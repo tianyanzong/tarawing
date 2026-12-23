@@ -5,7 +5,7 @@ const serverRequire = require('node:module').createRequire(
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { planetLongitudes } = serverRequire('./domain/astrology/ephemeris');
-const { computeYearChart, yearlyEvents } = serverRequire('./domain/astrology/yearAhead');
+const { computeYearChart, pairTiming, yearlyEvents } = serverRequire('./domain/astrology/yearAhead');
 
 const DAY = 86400000;
 const longitude = (body, iso) => planetLongitudes(new Date(`${iso}T12:00:00Z`), [body])[0].longitude;
@@ -56,4 +56,19 @@ test('without a birth time the Moon is left out', () => {
   const year = computeYearChart({ birthDate: '1990-06-15', transitDate: '2027-01-01' });
   assert.ok(year.events.every((e) => !['Moon', 'Ascendant', 'Midheaven'].includes(e.point)));
   assert.ok(year.caveats.some((c) => /birth time/i.test(c)));
+});
+
+test('two people share the sky of their year instead of having it worked out twice', () => {
+  const Astronomy = serverRequire('astronomy-engine');
+  const natal = (birthDate) => computeYearChart({ ...BIRTH, birthDate, transitDate: '2031-01-01' }).natal;
+  const [first, second] = [natal('1990-06-15'), natal('1984-11-02')];
+  const real = Astronomy.GeoVector;
+  const asked = [];
+  Astronomy.GeoVector = (body, date, aberration) => { asked.push(`${body} ${+date}`); return real(body, date, aberration); };
+  try {
+    pairTiming({ first: { chart: first }, second: { chart: second } }, '2033-01-01', { first: true, second: true });
+  } finally { Astronomy.GeoVector = real; }
+  assert.ok(asked.length > 500);
+  assert.equal(new Set(asked).size, asked.length, 'a position was calculated twice');
+  assert.ok(!asked.some((entry) => entry.startsWith('Mars')), 'Mars is not part of a pair\'s timing');
 });

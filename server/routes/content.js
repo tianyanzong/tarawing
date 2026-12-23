@@ -38,4 +38,10 @@ router.get('/api/payment-methods', ah(async (_req, res) => {
   res.json({ data: await settings.getPaymentMethods() });
 }));
 
+// An address always shows the same image, so browsers may keep it.
+router.get('/api/payment-images/:id', ah(async (req, res) => {
+  const { mime, data } = await settings.getPaymentImage(req.params.id);
+  res.set({ 'Content-Type': mime, 'Cache-Control': 'public, max-age=31536000, immutable' }).send(data);
+}));
+
 module.exports = router;

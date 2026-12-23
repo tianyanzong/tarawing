@@ -1,6 +1,7 @@
 'use strict';
 const { z } = require('zod');
 const { isValidTimeZone } = require('../domain/astrology/timezone');
+const { imageId, parseUpload } = require('../domain/paymentImage');
 const { PAID_LEVELS, PERIODS, productKeys } = require('../domain/membership');
 
 const READING_TYPES = [
@@ -17,8 +18,8 @@ const httpsUrl = z.string().url().refine((value) => value.startsWith('https://')
 const qrImage = z.string()
   .max(1_500_000)
   .refine(
-    (value) => value === '' || /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value),
-    { message: 'QR image must be a PNG, JPEG, or WebP data URL.' },
+    (value) => value === '' || !!imageId(value) || !!parseUpload(value),
+    { message: 'QR image must be a PNG, JPEG, or WebP data URL, or one already saved.' },
   );
 const publicSiteUrl = z.string().url().refine(
   (value) => ['http:', 'https:'].includes(new URL(value).protocol),

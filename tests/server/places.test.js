@@ -67,3 +67,33 @@ test('the bundled list holds the cities people are born in', async () => {
   assert.equal(place.label, 'Chengdu, Sichuan, China');
   assert.equal(searchPlaces(places, '悉尼')[0].countryCode, 'AU');
 });
+
+test('the list is prepared in small steps, so other requests are served meanwhile', async () => {
+  // A fresh copy of the service: the one above has its list already.
+  const file = serverRequire.resolve('./services/placeService');
+  delete serverRequire.cache[file];
+  let longest = 0;
+  let last = performance.now();
+  const timer = setInterval(() => { const at = performance.now(); longest = Math.max(longest, at - last); last = at; }, 1);
+  await serverRequire(file).loadPlaces();
+  clearInterval(timer);
+  longest = Math.max(longest, performance.now() - last);
+  // Preparing it in one go took seconds.
+  assert.ok(longest < 500, `held the server for ${Math.round(longest)} ms`);
+});
+
+test('a search finds what reading the whole list would find', async () => {
+  const places = await loadPlaces();
+  const fold = (text) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  for (const query of ['s', 'san', 'new y', 'saint-d', "o'f", '北', '圣保', 'york']) {
+    const expected = places.rows
+      .map((row, position) => {
+        if (row.names.includes(query)) return [0, position, row.place];
+        if (row.names.some((name) => name.startsWith(query))) return [1, position, row.place];
+        return row.words.some((word) => word.startsWith(query)) ? [2, position, row.place] : null;
+      })
+      .filter(Boolean).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 8).map((entry) => entry[2].label);
+    assert.ok(expected.length, query);
+    assert.deepEqual(searchPlaces(places, fold(query)).map((place) => place.label), expected, query);
+  }
+});

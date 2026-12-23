@@ -10,13 +10,14 @@ const { createShuffler } = require('../domain/shuffle');
 const { parseReport, renderReport } = require('../domain/reportDoc');
 const { HttpError } = require('../utils/http');
 const {
-  computeNatalChart, computeRelationshipChart, computeSynastryChart, computeTransitChart, computeYearChart,
+  computeNatalChart, computeSynastryChart, computeTransitChart,
 } = require('./astrologyService');
+const { relationshipChart, renderPdf, yearChart } = require('./computeService');
 const { drawCards, drawSpread } = require('./cardService');
 const { hasPaidDeepInsightsOrder } = require('./deepInsightsService');
 const { detailTerms } = require('./detailAccessService');
 const { emailNotVerified } = require('./verifiedEmailService');
-const { loadCardPictures, renderReportPdf, selectPdfTemplate } = require('./pdfService');
+const { selectPdfTemplate } = require('./pdfService');
 const { DETAIL_UNPAID, detailAccessFromStatus } = require('./reportFlowService');
 const { detailedReportBundleFor, simpleReportBundle } = require('./reportService');
 const { buildReadingView } = require('./readingViewService');
@@ -34,11 +35,11 @@ const ASTROLOGY = {
   astrology_natal: computeNatalChart,
   astrology_transit: computeTransitChart,
   astrology_synastry: computeSynastryChart,
-  astrology_yearly: computeYearChart,
-  astrology_relationship: computeRelationshipChart,
+  astrology_yearly: yearChart,
+  astrology_relationship: relationshipChart,
 };
 
-function computeResult(input, entropy) {
+async function computeResult(input, entropy) {
   if (isWrittenByPerson(input.type)) {
     if (!input.question?.trim()) throw new HttpError(400, 'Write the question you want answered.');
     return { kind: 'personal' };
@@ -66,7 +67,7 @@ async function createReading({ entropy, ...input }, userId) {
   // Nothing is drawn or stored for a question that asks for help.
   refuseCrisis(input.question);
   // The gesture digest seeds this draw only; it is deliberately not stored.
-  const resultBasic = computeResult(input, entropy);
+  const resultBasic = await computeResult(input, entropy);
   const readingId = id('rd');
   const at = now();
   const question = input.question || null;
@@ -209,8 +210,8 @@ async function openDetail(readingId, userId) {
   return buildReadingView(await readingsRepo.findById(db, reading.id), userId);
 }
 
-/** Checks access and resolves the template; `render()` produces the PDF stream. */
-async function preparePdfExport(readingId, userId, tier) {
+/** Checks access, then draws the PDF: `{ filename, pdf }`. */
+async function exportPdf(readingId, userId, tier) {
   const reading = await claimReading(readingId, userId);
   if (tier === 'deep_insights') {
     if (!(await hasPaidDeepInsightsOrder(db, reading)) || !reading.deep_insights_report) {
@@ -224,11 +225,7 @@ async function preparePdfExport(readingId, userId, tier) {
   const filename = tier === 'deep_insights'
     ? `tarawing-deep-insights-${reading.type}-${reading.id}.pdf`
     : `tarawing-detailed-report-${reading.type}-${reading.id}.pdf`;
-  const pictures = await loadCardPictures(reading);
-  return {
-    filename,
-    render: () => renderReportPdf(reading, categoryOf(reading.type), tier, template, pictures),
-  };
+  return { filename, pdf: await renderPdf({ reading, category: categoryOf(reading.type), tier, template }) };
 }
 
 async function shareReading(readingId, userId) {
@@ -264,5 +261,5 @@ async function getSharedReading(shareKey) {
 
 module.exports = {
   claimReading, createReading, deleteReading, getReadingView, getSharedReading,
-  getDetailPreview, getSimpleReport, listReadings, openDetail, preparePdfExport, saveOutcome, shareReading, unshareReading,
+  getDetailPreview, getSimpleReport, listReadings, openDetail, exportPdf, saveOutcome, shareReading, unshareReading,
 };

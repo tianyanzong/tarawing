@@ -13,7 +13,8 @@ router.get('/api/admin/settings', requirePerm('settings'), ah(async (_req, res) 
 }));
 
 router.put('/api/admin/settings', requirePerm('settings'), validate(S.siteSettings), ah(async (req, res) => {
-  res.json({ data: { settings: await settings.updateSettings(req.body || {}, req.admin) } });
+  const { currentPassword, ...incoming } = req.body || {};
+  res.json({ data: { settings: await settings.updateSettings(incoming, req.admin, currentPassword) } });
 }));
 
 router.post('/api/admin/settings/smtp/test', requirePerm('settings'), validate(S.smtpTest), ah(async (req, res) => {

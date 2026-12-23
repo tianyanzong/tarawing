@@ -441,6 +441,7 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
 /* ── Admin settings ── */
 .settings-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
 .settings-panel { max-width: 920px; margin-bottom: 24px; }
+.settings-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .settings-save-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .settings-section-heading {
   display: flex; align-items: flex-start; justify-content: space-between;

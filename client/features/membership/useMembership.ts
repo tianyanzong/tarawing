@@ -69,6 +69,6 @@ export function useMembership(signedIn: boolean) {
 
   return {
     status: signedIn ? status : null, error, trialBusy, startTrial, buy, payment, bought, submittedFor,
-    managePortal, portalBusy, paidReturn,
+    managePortal, portalBusy, paidReturn, refresh: load,
   };
 }

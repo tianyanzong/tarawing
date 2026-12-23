@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
+import { useAdminAuth } from '@/lib/auth';
 import type { AiAdapter, AiEndpoint, PaymentMethod, SiteSettings, SmtpSettings } from '@/lib/types';
 import PriceInput from '@/features/admin/PriceInput';
 import SettingsTemplatesPanel from '@/features/admin/SettingsTemplatesPanel';
@@ -77,6 +78,10 @@ export default function AdminSettingsPage() {
   const [testMessage, setTestMessage] = useState<string | null>(null);
   const [testError, setTestError] = useState<string | null>(null);
   const [testingSmtp, setTestingSmtp] = useState(false);
+  // Asked for only when the server says this change needs it.
+  const [passwordNeeded, setPasswordNeeded] = useState(false);
+  const [password, setPassword] = useState('');
+  const isSuper = !!useAdminAuth().session?.isSuper;
 
   useEffect(() => {
     api.get<SiteSettings>('/api/admin/settings', true)
@@ -88,12 +93,17 @@ export default function AdminSettingsPage() {
     if (!settings) return false;
     setError(null);
     try {
-      const result = await api.put<{ settings: SiteSettings }>('/api/admin/settings', settings, true);
+      const result = await api.put<{ settings: SiteSettings }>(
+        '/api/admin/settings', password ? { ...settings, currentPassword: password } : settings, true,
+      );
       setSettings(result.settings);
+      setPasswordNeeded(false);
+      setPassword('');
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
       return true;
     } catch (e) {
+      if (e instanceof ApiError && (e.details as { code?: string } | undefined)?.code === 'PASSWORD_REQUIRED') setPasswordNeeded(true);
       setError(e instanceof ApiError ? e.message : 'Could not save settings.');
       return false;
     }
@@ -385,11 +395,12 @@ export default function AdminSettingsPage() {
             <div>
               <h2 style={{ fontSize: 18, marginBottom: 6 }}>Payment methods</h2>
               <p className="form-note">Only enabled methods with a QR image appear in the customer payment dialog.</p>
+              {!isSuper && <p className="form-note">Only a super admin can change payment methods.</p>}
             </div>
-            <button className="btn btn-ghost" onClick={addPaymentMethod}>Add payment method</button>
+            {isSuper && <button className="btn btn-ghost" onClick={addPaymentMethod}>Add payment method</button>}
           </div>
 
-          <div className="settings-list">
+          <fieldset className="settings-fieldset settings-list" disabled={!isSuper}>
             {settings.paymentMethods.map((method, index) => (
               <div className="settings-list-item payment-method-item" key={method.id}>
                 <div className="payment-method-editor">
@@ -428,7 +439,7 @@ export default function AdminSettingsPage() {
             {settings.paymentMethods.length === 0 && (
               <p className="form-note">No payment methods configured.</p>
             )}
-          </div>
+          </fieldset>
         </div>
       )}
 
@@ -438,9 +449,11 @@ export default function AdminSettingsPage() {
             <div>
               <h2 style={{ fontSize: 18, marginBottom: 6 }}>SMTP email</h2>
               <p className="form-note">Used for password recovery, verification links, and system notifications.</p>
+              {!isSuper && <p className="form-note">Only a super admin can change the email server settings.</p>}
             </div>
           </div>
 
+          <fieldset className="settings-fieldset" disabled={!isSuper}>
           <div className="form-field">
             <label>
               <input
@@ -499,6 +512,7 @@ export default function AdminSettingsPage() {
             <input type="checkbox" checked={settings.smtp.secure} onChange={(e) => setSmtp({ secure: e.target.checked })} />
             Use implicit TLS (usually port 465)
           </label>
+          </fieldset>
 
           <div className="smtp-test-block">
             <h3 style={{ fontSize: 16, marginBottom: 10 }}>Send a test email</h3>
@@ -537,6 +551,13 @@ export default function AdminSettingsPage() {
         <SettingsTemplatesPanel settings={settings} onChange={setSettings} />
       )}
 
+      {passwordNeeded && (
+        <div className="form-field settings-panel">
+          <label htmlFor="settings-password">Your password</label>
+          <input id="settings-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <p className="form-note">Changes to payment methods or the email server are saved only with your password.</p>
+        </div>
+      )}
       <div className="settings-save-row">
         <button className="btn btn-primary" onClick={save}>Save settings</button>
         {saved && <span className="form-note">Saved.</span>}

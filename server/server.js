@@ -12,6 +12,7 @@
 'use strict';
 require('dotenv').config();
 
+const { environmentProblems, environmentWarnings } = require('./utils/environment');
 const { logger } = require('./utils/logger');
 const {
   initSchema, ensureSuperAdmin, seedDemoData, seedFaq, seedArticles,
@@ -23,14 +24,13 @@ const { purgeExpired } = require('./services/rateLimitService');
 const { purgeQuietly } = require('./services/retentionService');
 const { maintainQuietly: maintainMembershipsQuietly } = require('./services/membershipService');
 
-// ── Production startup guard ─────────────────────────────────────
-if (process.env.NODE_ENV === 'production') {
-  const placeholderJwt = !process.env.JWT_SECRET || process.env.JWT_SECRET.includes('CHANGE');
-  const placeholderAdmin = !process.env.ADMIN_TOKEN || process.env.ADMIN_TOKEN.includes('CHANGE');
-  if (placeholderJwt) { logger.error('Production requires a real JWT_SECRET'); process.exit(1); }
-  if (placeholderAdmin) { logger.error('Production requires a real ADMIN_TOKEN'); process.exit(1); }
-  if (process.env.DB_REINIT === 'true') { logger.error('DB_REINIT=true is not allowed in production'); process.exit(1); }
+// ── Startup guard ────────────────────────────────────────────────
+const problems = environmentProblems(process.env);
+if (problems.length) {
+  for (const problem of problems) logger.error(problem);
+  process.exit(1);
 }
+for (const warning of environmentWarnings(process.env)) logger.warn(warning);
 
 const app = createApp();
 
@@ -42,7 +42,7 @@ const PORT = process.env.PORT || 3301;
   await seedSettings();
   await seedFaq();
   await seedArticles();
-  if (process.env.NODE_ENV !== 'production') await seedDemoData();
+  if (process.env.SEED_DEMO_DATA === 'true') await seedDemoData();
   await normalizeBrandText();
   await updateLegacyFaq();
   // Visitor totals are folded and old raw rows dropped at start and every six hours.

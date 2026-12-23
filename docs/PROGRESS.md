@@ -1780,6 +1780,15 @@ and astrology were repeated with 7 loads.
 - Webhook events: add `checkout.session.async_payment_failed` to the endpoint in Stripe.
 - Known limits: still only tried against the local stand-in, not real Stripe. A second payment is not refunded automatically. Two membership pages opened side by side can both be paid; that raises an alert, and a person cancels one. Submitting a QR payment does not close an open card page; if both are paid, the second raises an alert. Keyword matching still misses things.
 
+## Batch 117 — Access and abuse guards (on a branch, not released)
+- **Payment methods and email server settings** (site address included) are changed only by a super admin who enters the password again; other admins with the settings permission see them read-only. Each change is in the audit log as `settings.sensitive_change`, with before and after (a QR image as its hash), and is emailed to the notify address that was set before the change. Admin accounts have no email address, so there is no separate mail to each super admin.
+- **Sign-in limits** count an account's attempts per address (8 in 15 minutes, 10 for an admin), so nobody can lock another person out. From the 11th attempt on one account from anywhere, each waits a little longer, 3 seconds at most. Signing in clears the account's count; the 20 per address stay. Password-reset and verification links are limited to 8 per mailbox.
+- **Request limits** on reports, previews, share links, orders, the trial and the daily card; 10 per 10 minutes for the year and relationship charts. Counted per address and per account; IPv6 per /64 network.
+- **Confirmed email** before the free trial and the free days of detailed reports, only while SMTP is on. The page can send the link again, and the report can be bought without it.
+- **Secrets:** no built-in values any more. Production refuses a `JWT_SECRET` under 32 characters and an `ADMIN_TOKEN` under 12. Demo data needs `SEED_DEMO_DATA=true` and a local or `_test` database.
+- **Before deploying:** check the length of `JWT_SECRET` on UAT and production, or the API will not start (README, "Replacing a weak JWT_SECRET").
+- Known limits: a guess spread over many addresses is slowed, not stopped; two-step sign-in is the answer for admins. Existing accounts with an unconfirmed address are asked too.
+
 ## Release status (2026-12-23)
 - Production (tarawing.com) runs main `3b589fa`: Batches 95 to 115 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

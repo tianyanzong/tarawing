@@ -390,7 +390,8 @@ async function ensureSuperAdmin(database = db) {
   const username = process.env.ADMIN_USERNAME || 'admin';
   const existing = await database.one('SELECT id FROM admins WHERE username=$1', [username]);
   if (existing) return;
-  const password = process.env.ADMIN_TOKEN || 'tarawing-admin-2026';
+  const password = process.env.ADMIN_TOKEN;
+  if (!password) throw new Error('ADMIN_TOKEN is not set. It becomes the password of the first super admin; set it in server/.env.');
   const hash = await bcrypt.hash(password, 10);
   await database.run(
     `INSERT INTO admins (id, username, password, role, permissions, status, created_at, updated_at)

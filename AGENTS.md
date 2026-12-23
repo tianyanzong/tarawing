@@ -156,6 +156,17 @@ screenshots included.
 - **A password change ends other sign-ins.** User tokens carry
   `users.token_version`: anything that changes a password must raise it, and
   `withoutPassword` keeps it out of responses.
+- **Limits:** every route that computes or writes takes `limitRequests` (`middlewares/limits.js`), placed
+  after the sign-in check so the account is counted as well as the address; key an address with
+  `addressKey` (IPv6 by /64). Sign-in attempts are counted per account *and* address, and only slowed per
+  account (`domain/signInDelay.js`): never add a limit that lets a stranger lock an account.
+- **Payment methods and the mail settings are changed only by a super admin with their password**
+  (`services/sensitiveSettings.js`): the change is audited with before and after and reported by email.
+  Another setting that decides where money or mail goes belongs there. `currentPassword` is taken out
+  before saving.
+- **Free offers wait for a confirmed email** (`services/verifiedEmailService.js`: the trial and the free days
+  of detailed reports), but only while the site can send email. Buying never waits for it.
+- **No secret has a default** (`utils/environment.js`): read `JWT_SECRET` through `jwtSecret()`.
 - **Consultations are closed unless a super admin opens them.** The switch is
   its own `settings` row (`features`), like `admin_security`, never part of the
   site settings. Closing keeps history readable. Crisis questions are answered
@@ -280,8 +291,8 @@ screenshots included.
 ## Project control commands
 
 - **Run backend:** `cd server && npm run dev` (nodemon-style `node --watch`).
-  Starting it creates schema and demo rows in whatever `DATABASE_URL` names, so
-  check that it is not the live database first.
+  Starting it creates the schema in whatever `DATABASE_URL` names (and demo rows with
+  `SEED_DEMO_DATA=true`, local databases only), so check that it is not the live database first.
 - **Run frontend:** `cd client && npm run dev`. It rewrites
   `client/next-env.d.ts`; restore that file before committing.
 - **Run both:** from the repo root, `npm install && npm run dev`

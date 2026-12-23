@@ -27,7 +27,7 @@ dbTest('buying a membership: order, verification, rejection and refund', { timeo
   const root = (await expect(200, 'POST', '/api/admin/login', { body: SUPER_ADMIN })).token;
   await expect(200, 'PUT', '/api/admin/settings', {
     token: root,
-    body: { paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 1 }] },
+    body: { currentPassword: SUPER_ADMIN.password, paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 1 }] },
   });
   const register = async (email) => (await expect(201, 'POST', '/api/auth/register', {
     body: { name: 'Mem', email, password: PASSWORD },

@@ -35,7 +35,7 @@ privacyTest('customer data', { timeout: 600000 }, async (t) => {
   await expect(200, 'PUT', '/api/admin/settings', {
     token: root,
     body: {
-      paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 1 }],
+      currentPassword: SUPER_ADMIN.password, paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 1 }],
       aiMechanism: { autoGenerateOnPayment: false, endpoints: [] },
     },
   });

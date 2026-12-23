@@ -4,10 +4,9 @@
 const usersRepo = require('../repositories/users');
 const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
-const { selectEmailTemplate, sendContactEmail, sendNoticeEmail } = require('./mailService');
+const { canSend, selectEmailTemplate, sendContactEmail, sendNoticeEmail } = require('./mailService');
 const { getSiteSettings } = require('./settingsService');
 
-const canSend = (smtp) => !!(smtp?.enabled && smtp.host && smtp.fromEmail);
 // No link rather than a wrong one: the seeded site URL points at localhost.
 function link(smtp, path) {
   try {

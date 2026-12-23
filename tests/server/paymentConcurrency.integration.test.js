@@ -28,28 +28,36 @@ concurrencyTest('payment actions that arrive together', { timeout: 600000 }, asy
   }
 
   const root = (await expect(200, 'POST', '/api/admin/login', { body: SUPER_ADMIN })).token;
-  const customer = (await expect(201, 'POST', '/api/auth/register', {
-    body: { name: 'Cora', email: 'cora@example.test', password: 'cora-password' },
-  })).token;
+  // Each part has its own customer at an own address: one may order only so often.
+  let customer;
+  let headers;
+  let customers = 0;
+  async function newCustomer() {
+    customers += 1;
+    headers = { 'X-Forwarded-For': `203.0.113.${customers}` };
+    customer = (await expect(201, 'POST', '/api/auth/register', {
+      headers, body: { name: 'Cora', email: `cora${customers}@example.test`, password: 'cora-password' },
+    })).token;
+  }
   await expect(200, 'PUT', '/api/admin/settings', {
     token: root,
     body: {
-      paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 1 }],
+      currentPassword: SUPER_ADMIN.password, paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 1 }],
       aiMechanism: { autoGenerateOnPayment: false, endpoints: [] },
     },
   });
 
   async function pendingOrder() {
-    const reading = await expect(201, 'POST', '/api/readings', { token: customer, body: { type: 'holy_triangle' } });
-    await expect(200, 'POST', `/api/readings/${reading.id}/detail`, { token: customer });
+    const reading = await expect(201, 'POST', '/api/readings', { token: customer, headers, body: { type: 'holy_triangle' } });
+    await expect(200, 'POST', `/api/readings/${reading.id}/detail`, { token: customer, headers });
     const order = await expect(201, 'POST', '/api/orders', {
-      token: customer, body: { readingId: reading.id, tier: 'deep_insights' },
+      token: customer, headers, body: { readingId: reading.id, tier: 'deep_insights' },
     });
     return order.id;
   }
 
   const submit = (orderId) => api.call('POST', `/api/orders/${orderId}/submit-payment`, {
-    token: customer, body: { paymentMethodId: 'qr1' },
+    token: customer, headers, body: { paymentMethodId: 'qr1' },
   });
   const verify = (orderId) => api.call('POST', `/api/admin/orders/${orderId}/verify-payment`, { token: root });
   const reject = (orderId) => api.call('POST', `/api/admin/orders/${orderId}/reject-payment`, {
@@ -81,6 +89,7 @@ concurrencyTest('payment actions that arrive together', { timeout: 600000 }, asy
   }
 
   await t.test('submitting three times at once records one submission', async () => {
+    await newCustomer();
     for (let round = 0; round < ROUNDS; round += 1) {
       const orderId = await pendingOrder();
       const before = await notices('was submitted');
@@ -93,6 +102,7 @@ concurrencyTest('payment actions that arrive together', { timeout: 600000 }, asy
   });
 
   await t.test('verifying three times at once verifies once', async () => {
+    await newCustomer();
     for (let round = 0; round < ROUNDS; round += 1) {
       const orderId = await submittedOrder();
       const before = await notices('was verified');
@@ -107,6 +117,7 @@ concurrencyTest('payment actions that arrive together', { timeout: 600000 }, asy
   });
 
   await t.test('verifying and rejecting at once lets only one of them through', async () => {
+    await newCustomer();
     for (let round = 0; round < ROUNDS; round += 1) {
       const orderId = await submittedOrder();
       const before = await notices('could not be verified');
@@ -124,6 +135,7 @@ concurrencyTest('payment actions that arrive together', { timeout: 600000 }, asy
   });
 
   await t.test('rejecting three times at once tells the customer once', async () => {
+    await newCustomer();
     for (let round = 0; round < ROUNDS; round += 1) {
       const orderId = await submittedOrder();
       const before = await notices('could not be verified');

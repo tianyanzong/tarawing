@@ -35,6 +35,7 @@ export default function MembershipView() {
         trialBusy={membership.trialBusy}
         busy={payment.busy}
         onTrial={membership.startTrial}
+        onRefresh={membership.refresh}
         onBuy={membership.buy}
       />
       {payment.error && !payment.session && <p className="form-error" role="alert">{payment.error}</p>}

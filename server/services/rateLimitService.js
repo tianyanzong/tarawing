@@ -38,18 +38,34 @@ function countLocally(database, key, windowMs, nowMs) {
  * working, guessing stays limited, and the failure is logged for an admin to see.
  */
 async function allow(key, max, windowMs, database = db) {
+  return (await count(key, windowMs, database, max)) <= max;
+}
+
+/** How many attempts `key` has made in the window, this one included. Above `max` it is not exact. */
+async function count(key, windowMs, database = db, max = Infinity) {
   const nowMs = Date.now();
   // Counted before any wait, so a burst cannot get ahead of a slow database, and
   // refused attempts add no queries to it.
-  if (countLocally(database, key, windowMs, nowMs) > max) return false;
+  const local = countLocally(database, key, windowMs, nowMs);
+  if (local > max) return local;
   try {
     const row = await rateLimitsRepo.hit(database, key, windowMs, nowMs);
-    const count = Number(row?.count);
-    if (!Number.isFinite(count)) throw new Error('The rate limit counter returned no count.');
-    return count <= max;
+    const shared = Number(row?.count);
+    if (!row || !Number.isFinite(shared)) throw new Error('The rate limit counter returned no count.');
+    return shared;
   } catch (err) {
     logger.error('Rate limit counters unavailable; counting in this process only', { err, key: key.split(':')[0] });
-    return true;
+    return local;
+  }
+}
+
+/** Starts the count of `key` again, after the right password. Failing is logged, never thrown. */
+async function forget(key, database = db) {
+  localCounts.get(database)?.delete(key);
+  try {
+    await rateLimitsRepo.remove(database, key);
+  } catch (err) {
+    logger.error('Could not clear a rate limit counter', { err });
   }
 }
 
@@ -64,4 +80,4 @@ async function purgeExpired(database = db) {
   }
 }
 
-module.exports = { allow, purgeExpired };
+module.exports = { allow, count, forget, purgeExpired };

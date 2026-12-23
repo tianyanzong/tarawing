@@ -1,6 +1,8 @@
 'use strict';
 const { Router } = require('express');
-const { authRateLimit, requireAdmin, requireSuper } = require('../../middlewares/auth');
+const {
+  authRateLimit, clearAttempts, requireAdmin, requireSuper,
+} = require('../../middlewares/auth');
 const { validate } = require('../../middlewares/validate');
 const { S } = require('../../schemas');
 const adminAccounts = require('../../services/adminAccountService');
@@ -10,7 +12,10 @@ const { ah } = require('../../utils/http');
 const router = Router();
 
 router.post('/api/admin/login', authRateLimit, validate(S.adminLogin), ah(async (req, res) => {
-  res.json({ data: await adminAccounts.login(req.body) });
+  const session = await adminAccounts.login(req.body);
+  // Being asked for a code is not signing in yet: codes can be guessed too.
+  if (session.token) await clearAttempts(req);
+  res.json({ data: session });
 }));
 
 router.get('/api/admin/me', requireAdmin, ah(async (req, res) => res.json({ data: req.admin })));

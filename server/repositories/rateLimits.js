@@ -19,4 +19,6 @@ const purgeExpired = (database, nowMs) => database.run(
   'DELETE FROM rate_limit_buckets WHERE reset_at <= $1', [nowMs],
 );
 
-module.exports = { hit, purgeExpired };
+const remove = (database, key) => database.run('DELETE FROM rate_limit_buckets WHERE key=$1', [key]);
+
+module.exports = { hit, remove, purgeExpired };

@@ -3,11 +3,11 @@ const { db } = require('../db');
 const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
 const { createAuthToken } = require('./authTokenService');
-const { selectEmailTemplate, sendVerificationEmail } = require('./mailService');
+const { canSend, selectEmailTemplate, sendVerificationEmail } = require('./mailService');
 
 /** Resolves false, without sending, when SMTP is not enabled and complete. */
 async function sendUserVerificationEmail(user, settings, database = db) {
-  if (!settings?.smtp?.enabled || !settings.smtp.host || !settings.smtp.fromEmail) return false;
+  if (!canSend(settings?.smtp)) return false;
   const { token } = await createAuthToken(database, user.id, 'email_verification');
   const template = selectEmailTemplate(settings.emailTemplates, 'email_verification');
   await sendVerificationEmail(settings.smtp, user.email, token, undefined, template);

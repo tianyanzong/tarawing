@@ -384,7 +384,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
 
   await t.test('settings and public content', async () => {
     const invalid = [
-      { paymentMethods: [{ id: 'qr1', name: 'QR', enabled: true, order: 0 }] },
+      { currentPassword: SUPER_ADMIN.password, paymentMethods: [{ id: 'qr1', name: 'QR', enabled: true, order: 0 }] },
       { aiMechanism: { autoGenerateOnPayment: true, endpoints: [{ id: 'ai1', name: 'AI', adapter: 'anthropic', model: 'm', enabled: true, order: 0 }] } },
       { requireEmailVerification: true },
       { emailTemplates: [] },
@@ -406,7 +406,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
       token: root,
       body: {
         siteName: 'Tarawing',
-        paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 5 }],
+        currentPassword: SUPER_ADMIN.password, paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 5 }],
         emailTemplates: current.emailTemplates,
         pdfTemplates: current.pdfTemplates,
         freeformTemplates: [freeform],
@@ -698,6 +698,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
       token: root,
       body: {
         requireEmailVerification: true,
+        currentPassword: SUPER_ADMIN.password,
         smtp: {
           enabled: true, host: '127.0.0.1', port: 1, secure: false, username: '', password: 'secret',
           fromName: 'Tarawing', fromEmail: 'from@example.test', replyTo: '', publicSiteUrl: 'http://localhost:3300',

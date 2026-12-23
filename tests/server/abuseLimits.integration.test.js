@@ -36,18 +36,23 @@ limitTest('anonymous writes are limited in number and size', { timeout: 300000 }
     assert.equal((await draw('203.0.113.2')).status, 201, 'another address is not affected');
   });
 
-  await t.test('one address can send 5 questions an hour', async () => {
+  await t.test('one address, and one account, can send 5 questions an hour', async () => {
     const admin = await call('POST', '/api/admin/login', { body: { ...SUPER_ADMIN }, headers: from('203.0.113.9') });
     await call('PUT', '/api/admin/features', { token: admin.body.data.token, body: { consultationsEnabled: true } });
     const account = await call('POST', '/api/auth/register', {
       body: { name: 'Asker', email: 'asker@example.test', password: 'long-enough-password' }, headers: from('203.0.113.9'),
     });
     asker = account.body.data.token;
+    const second = await call('POST', '/api/auth/register', {
+      body: { name: 'Other', email: 'other@example.test', password: 'long-enough-password' }, headers: from('203.0.113.9'),
+    });
     const before = await count('consultations');
     for (let i = 0; i < 5; i += 1) assert.equal((await ask('203.0.113.3')).status, 201, `question ${i + 1}`);
     assert.equal((await ask('203.0.113.3')).status, 429);
     assert.equal(await count('consultations'), before + 5);
-    assert.equal((await ask('203.0.113.4')).status, 201);
+    assert.equal((await ask('203.0.113.4')).status, 429, 'the account is counted at another address too');
+    asker = second.body.data.token;
+    assert.equal((await ask('203.0.113.4')).status, 201, 'another account elsewhere is not affected');
   });
 
   await t.test('a birth place is at most 200 characters', async () => {
@@ -71,7 +76,7 @@ limitTest('anonymous writes are limited in number and size', { timeout: 300000 }
     const qrImage = `data:image/png;base64,${'A'.repeat(400_000)}`;
     const saved = await call('PUT', '/api/admin/settings', {
       token: login.body.data.token,
-      body: { paymentMethods: [{ id: 'qr', name: 'QR', enabled: true, qrImage, order: 0 }] },
+      body: { currentPassword: SUPER_ADMIN.password, paymentMethods: [{ id: 'qr', name: 'QR', enabled: true, qrImage, order: 0 }] },
     });
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
   });

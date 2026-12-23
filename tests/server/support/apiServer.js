@@ -85,6 +85,7 @@ async function startApiServer(connectionString, { env: extraEnv = {} } = {}) {
         PORT: String(port),
         NODE_ENV: 'development',
         DB_REINIT: 'false',
+        SEED_DEMO_DATA: 'true',
         JWT_SECRET,
         SETTINGS_ENCRYPTION_KEY: 'route-test-settings-key',
         ADMIN_USERNAME: SUPER_ADMIN.username,

@@ -15,6 +15,7 @@ const {
 const { drawCards, drawSpread } = require('./cardService');
 const { hasPaidDeepInsightsOrder } = require('./deepInsightsService');
 const { detailTerms } = require('./detailAccessService');
+const { emailNotVerified } = require('./verifiedEmailService');
 const { loadCardPictures, renderReportPdf, selectPdfTemplate } = require('./pdfService');
 const { DETAIL_UNPAID, detailAccessFromStatus } = require('./reportFlowService');
 const { detailedReportBundleFor, simpleReportBundle } = require('./reportService');
@@ -194,7 +195,9 @@ async function openDetail(readingId, userId) {
   refuseCrisis(reading.question);
 
   if (!detailAccessFromStatus(reading.status).accessible || !reading.detailed_report) {
-    if (!detailAccessFromStatus(reading.status).accessible && !(await detailTerms(userId, categoryOf(reading.type))).free) {
+    const terms = detailAccessFromStatus(reading.status).accessible ? { free: true } : await detailTerms(userId, categoryOf(reading.type));
+    if (terms.needsEmail) throw emailNotVerified('Confirm your email address to read detailed reports free.');
+    if (!terms.free) {
       throw new HttpError(402, 'The free days for detailed reports are over. Buy this report to read it.', { code: 'PAYMENT_REQUIRED' });
     }
     await readingsRepo.saveDetailedReport(db, reading.id, {

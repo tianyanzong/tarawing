@@ -1,8 +1,10 @@
 'use strict';
 const { Router } = require('express');
-const { authRateLimit, requireActive, requireUser } = require('../middlewares/auth');
+const {
+  authRateLimit, clearAttempts, mailRateLimit, requireActive, requireUser,
+} = require('../middlewares/auth');
 const { validate } = require('../middlewares/validate');
-const { limitByAddress } = require('../middlewares/limits');
+const { limitRequests } = require('../middlewares/limits');
 const { S } = require('../schemas');
 const accounts = require('../services/accountService');
 const accountData = require('../services/accountDataService');
@@ -10,14 +12,16 @@ const { ah } = require('../utils/http');
 
 const router = Router();
 // Both routes check the current password, so they also limit guessing.
-const accountLimit = limitByAddress('account', 30, 15 * 60 * 1000);
+const accountLimit = limitRequests('account', 30, 15 * 60 * 1000);
 
 router.post('/api/auth/register', authRateLimit, validate(S.register), ah(async (req, res) => {
   res.status(201).json({ data: await accounts.register(req.body) });
 }));
 
 router.post('/api/auth/login', authRateLimit, validate(S.login), ah(async (req, res) => {
-  res.json({ data: await accounts.login(req.body) });
+  const session = await accounts.login(req.body);
+  await clearAttempts(req);
+  res.json({ data: session });
 }));
 
 router.get('/api/auth/me', requireUser, ah(async (req, res) => {
@@ -41,7 +45,7 @@ router.post('/api/auth/delete-account', requireActive, validate(S.deleteAccount)
   res.json({ data: { deleted: true } });
 }));
 
-router.post('/api/auth/forgot-password', authRateLimit, validate(S.forgotPassword), ah(async (req, res) => {
+router.post('/api/auth/forgot-password', mailRateLimit, validate(S.forgotPassword), ah(async (req, res) => {
   await accounts.requestPasswordReset(req.body.email);
   res.json({ data: { ok: true, message: 'If that email is registered, a reset link has been sent.' } });
 }));
@@ -56,7 +60,7 @@ router.post('/api/auth/verify-email', validate(S.verifyEmail), ah(async (req, re
   res.json({ data: { verified: true } });
 }));
 
-router.post('/api/auth/resend-verification', authRateLimit, validate(S.resendVerification), ah(async (req, res) => {
+router.post('/api/auth/resend-verification', mailRateLimit, validate(S.resendVerification), ah(async (req, res) => {
   await accounts.resendVerification(req.body.email);
   res.json({ data: { ok: true, message: 'If verification is still needed, a new email has been sent.' } });
 }));

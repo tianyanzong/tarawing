@@ -84,6 +84,8 @@ async function buildReadingView(r, forUserId) {
   const pricing = price ? {
     detailCents: detail ? detail.price.cents : null,
     detailFree: detail ? detail.free : false,
+    // Free for this account as soon as its email address is confirmed.
+    detailNeedsEmail: detail ? detail.needsEmail : false,
     detailFreeUntil: detail ? detail.freeUntil : null,
     deepInsightsCents: price.cents,
     listCents: price.baseCents,

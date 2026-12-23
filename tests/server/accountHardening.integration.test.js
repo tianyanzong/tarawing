@@ -119,7 +119,7 @@ hardeningTest('accounts and audit', { timeout: 600000 }, async (t) => {
 
     const buyer = await newUser('buyer@example.test');
     await asRoot(200, 'PUT', '/api/admin/settings', {
-      paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 1 }],
+      currentPassword: SUPER_ADMIN.password, paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 1 }],
       aiMechanism: { autoGenerateOnPayment: false, endpoints: [] },
     });
     const reading = await expect(201, 'POST', '/api/readings', { token: buyer.token, body: { type: 'holy_triangle' } });

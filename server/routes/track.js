@@ -6,6 +6,7 @@ const { validate } = require('../middlewares/validate');
 const { S } = require('../schemas');
 const visits = require('../services/visitService');
 const { ah } = require('../utils/http');
+const { addressKey } = require('../utils/proxy');
 const { logger } = require('../utils/logger');
 
 const router = Router();
@@ -13,7 +14,7 @@ const router = Router();
 router.post('/api/track', optAuth, validate(S.track), ah(async (req, res) => {
   const optedOut = req.headers.dnt === '1' || req.headers['sec-gpc'] === '1';
   const ip = req.ip || req.socket?.remoteAddress || 'unknown';
-  if (!optedOut && await rateLimit(`track:${ip}`, 120, 10 * 60 * 1000)) {
+  if (!optedOut && await rateLimit(`track:${addressKey(ip)}`, 120, 10 * 60 * 1000)) {
     try {
       await visits.record({
         path: req.body.path,

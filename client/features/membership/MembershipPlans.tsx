@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import ConfirmEmail from '@/features/account/ConfirmEmail';
 import { LEVEL_NAME, discountProductLabel, money } from '@/lib/labels';
 import type {
   MembershipOffer, MembershipPeriod, MembershipStatus, PaidLevel,
@@ -12,6 +13,7 @@ interface MembershipPlansProps {
   trialBusy: boolean;
   busy: boolean;
   onTrial: () => void;
+  onRefresh: () => void;
   onBuy: (level: PaidLevel, period: MembershipPeriod) => void;
 }
 
@@ -30,7 +32,7 @@ function savings(offer: MembershipOffer, level: PaidLevel) {
 }
 
 export default function MembershipPlans({
-  offer, status, signedIn, trialBusy, busy, onTrial, onBuy,
+  offer, status, signedIn, trialBusy, busy, onTrial, onRefresh, onBuy,
 }: MembershipPlansProps) {
   const level = status?.level ?? 'normal';
   const trialOffered = signedIn && status && !status.trialUsed && level === 'normal';
@@ -96,7 +98,8 @@ export default function MembershipPlans({
           {offer.trialDays} days of {LEVEL_NAME[offer.trialLevel]}, once for each account. No card is needed, and it ends by itself.
         </p>
         {!signedIn && <Link href="/login" className="btn btn-ghost">Sign in to start the free trial</Link>}
-        {trialOffered && (
+        {trialOffered && status.trialNeedsEmail && <ConfirmEmail reason="to start the free trial" onCheck={onRefresh} />}
+        {trialOffered && !status.trialNeedsEmail && (
           <button className="btn btn-primary" onClick={onTrial} disabled={trialBusy}>
             {trialBusy ? 'Starting…' : `Start the ${offer.trialDays}-day free trial`}
           </button>

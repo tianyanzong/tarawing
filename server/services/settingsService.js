@@ -6,6 +6,7 @@ const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
 const { MailNotConfiguredError, sendTestEmail } = require('./mailService');
+const { authorize, changedParts, report } = require('./sensitiveSettings');
 const {
   assertCanDeleteEnabledTemplates,
   auditSettings,
@@ -68,7 +69,7 @@ function nextPaymentMethods(incoming) {
 }
 
 /** Merges a validated partial update into the stored settings and audits it. */
-async function updateSettings(incoming, admin) {
+async function updateSettings(incoming, admin, currentPassword) {
   const current = await getSiteSettings();
   const next = { ...current, ...incoming };
 
@@ -102,10 +103,14 @@ async function updateSettings(incoming, admin) {
     }
   }
 
+  const sensitive = changedParts(current, next, incoming);
+  if (sensitive.length) await authorize(admin, currentPassword);
+
   await settingsRepo.saveSiteValue(db, next, now());
   await auditLogsRepo.insertAdminAction(db, {
     id: id('log'), admin, action: 'settings.update', target: 'site', meta: auditSettings(next), at: now(),
   });
+  if (sensitive.length) await report({ current, next, parts: sensitive, admin });
   return settingsForAdmin(next);
 }
 

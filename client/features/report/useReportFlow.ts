@@ -112,6 +112,11 @@ export function useReportFlow(readingId: string) {
   }, [readingId, paidReturn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openDetail = () => run('detail', 'Could not open the detailed report.', async () => {
+    // Free only after confirming the email address; buying it does not wait for that.
+    if (view?.pricing?.detailNeedsEmail) {
+      await startPayment('detail');
+      return;
+    }
     try {
       setView(await api.post<ReadingView>(`/api/readings/${readingId}/detail`));
     } catch (e) {

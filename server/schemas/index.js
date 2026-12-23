@@ -341,6 +341,8 @@ const S = {
   // db/index.js seedSettings) so new fields don't require a migration —
   // but pricing/aiMechanism are validated here since they gate real money.
   siteSettings: z.object({
+    // Only for a change that needs it; the route takes it out before saving.
+    currentPassword: z.string().max(100).optional(),
     siteName: z.string().min(1).max(100).optional(),
     tagline: z.string().max(200).optional(),
     donationEnabled: z.boolean().optional(),

@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useUserAuth } from '@/lib/auth';
 import { LEVEL_NAME, money } from '@/lib/labels';
+import ConfirmEmail from '@/features/account/ConfirmEmail';
 import DonationPrompt from './DonationPrompt';
 import FollowUp from './FollowUp';
 import PaymentDialog from './PaymentDialog';
@@ -68,6 +69,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
           {!view.pricing.detailFree && view.pricing.detailCents !== null && view.pricing.discountPercent > 0 && (
             <p className="form-note">{LEVEL_NAME[view.pricing.level]} price for members.</p>
           )}
+          {view.pricing.detailNeedsEmail && <ConfirmEmail reason="to read this report free" onCheck={refresh} />}
           {view.pricing.detailFree && view.pricing.detailFreeUntil && view.pricing.detailCents !== 0 && (
             <p className="form-note">Free for you until {new Date(view.pricing.detailFreeUntil).toLocaleDateString()}.</p>
           )}

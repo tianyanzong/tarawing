@@ -2,16 +2,19 @@
  * server/middlewares/auth.js
  * requireUser/requireActive/optAuth  — end-user JWT auth.
  * requireAdmin/requirePerm            — admin JWT + permission-domain RBAC.
- * authRateLimit                       — per-IP + per-email limiter on auth endpoints.
+ * authRateLimit                       — attempts per address, and per account from one address.
+ * mailRateLimit                       — links sent to one mailbox.
  */
 'use strict';
 const jwt = require('jsonwebtoken');
 const { db } = require('../db');
 const settingsRepo = require('../repositories/settings');
 const { ah } = require('../utils/http');
-const { allow: rateLimit } = require('../services/rateLimitService');
+const { addressKey } = require('../utils/proxy');
+const { jwtSecret } = require('../utils/environment');
+const { attemptDelayMs } = require('../domain/signInDelay');
+const { allow: rateLimit, count, forget } = require('../services/rateLimitService');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'tarawing-secret-change-in-production';
 const ADMIN_PERMS = ['users', 'orders', 'readings', 'consults', 'settings', 'content'];
 const now = () => new Date().toISOString();
 
@@ -22,7 +25,7 @@ function parsePerms(raw) {
 
 function signUserToken(user) {
   return jwt.sign(
-    { kind: 'user', id: user.id, ver: user.token_version || 0 }, JWT_SECRET, { expiresIn: '30d' },
+    { kind: 'user', id: user.id, ver: user.token_version || 0 }, jwtSecret(), { expiresIn: '30d' },
   );
 }
 /** False once the password has changed. Tokens without a version count as 0. */
@@ -33,15 +36,16 @@ function signAdminToken(admin, { twoFactor = false } = {}) {
   return jwt.sign({
     kind: 'admin', id: admin.id, username: admin.username, role: admin.role, ver: admin.token_version || 0,
     ...(twoFactor ? { mfa: true } : {}),
-  }, JWT_SECRET, { expiresIn: '12h' });
+  }, jwtSecret(), { expiresIn: '12h' });
 }
 
 const bearerToken = (req) => (req.headers.authorization || '').replace('Bearer ', '');
 
 /** The claims of a valid token of this kind, else null. */
 function readClaims(token, kind) {
+  const secret = jwtSecret();
   try {
-    const claims = jwt.verify(token, JWT_SECRET);
+    const claims = jwt.verify(token, secret);
     return claims?.kind === kind ? claims : null;
   } catch { return null; }
 }
@@ -137,21 +141,57 @@ function requirePerm(domain) {
 }
 
 // The counters are shared and kept in PostgreSQL (see rateLimitService).
+const AUTH_WINDOW_MS = 15 * 60 * 1000;
+const tooManyAttempts = (res) => res.status(429).json({ error: 'Too many attempts. Please try again in 15 minutes.' });
+const visitor = (req) => addressKey(req.ip || req.socket?.remoteAddress);
+const text = (value) => (typeof value === 'string' ? value.trim().toLowerCase().slice(0, 254) : '');
+
+/**
+ * The accounts a sign-in names, and how many attempts at each one address has. Both
+ * fields count: the body is not checked yet, so one could be there to hide the other.
+ */
+function namedAccounts(req) {
+  const [email, username] = [text(req.body?.email), text(req.body?.username)];
+  return [
+    ...(email ? [{ key: `email:${email}`, max: 8 }] : []),
+    ...(username ? [{ key: `admin:${username}`, max: 10 }] : []),
+  ];
+}
+
+/**
+ * Refuses an address that keeps trying. An account's attempts are counted for each
+ * address, so failing on purpose locks nobody else out of it; attempts at it from
+ * everywhere together only make each one wait.
+ */
 const authRateLimit = ah(async (req, res, next) => {
-  const ip = req.ip || req.socket?.remoteAddress || 'unknown';
-  const email = (req.body?.email || '').trim().toLowerCase();
-  // Admins sign in by name, which gets its own count like an email address.
-  const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase().slice(0, 100) : '';
-  const window = 15 * 60 * 1000;
-  if (!(await rateLimit(`ip:${ip}`, 20, window))
-    || (email && !(await rateLimit(`email:${email}`, 8, window)))
-    || (username && !(await rateLimit(`admin:${username}`, 10, window)))) {
-    return res.status(429).json({ error: 'Too many attempts. Please try again in 15 minutes.' });
+  if (!(await rateLimit(`ip:${visitor(req)}`, 20, AUTH_WINDOW_MS))) return tooManyAttempts(res);
+  let delay = 0;
+  for (const account of namedAccounts(req)) {
+    if (!(await rateLimit(`${account.key}|${visitor(req)}`, account.max, AUTH_WINDOW_MS))) return tooManyAttempts(res);
+    delay = Math.max(delay, attemptDelayMs(await count(account.key, AUTH_WINDOW_MS)));
   }
+  if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+  next();
+});
+
+/** After a completed sign-in. The address keeps its own count, or one good account would buy endless guesses. */
+async function clearAttempts(req) {
+  for (const account of namedAccounts(req)) {
+    await forget(`${account.key}|${visitor(req)}`);
+    await forget(account.key);
+  }
+}
+
+/** Links by email: a mailbox gets only a few, whoever asks. Signing in has its own count. */
+const mailRateLimit = ah(async (req, res, next) => {
+  const email = text(req.body?.email);
+  if (!(await rateLimit(`ip:${visitor(req)}`, 20, AUTH_WINDOW_MS))
+    || (email && !(await rateLimit(`mail:${email}`, 8, AUTH_WINDOW_MS)))) return tooManyAttempts(res);
   next();
 });
 
 module.exports = {
   signUserToken, signAdminToken, requireUser, requireActive, optAuth,
-  requireAdmin, requirePerm, requireSuper, resolveAdmin, authRateLimit, rateLimit, parsePerms, ADMIN_PERMS,
+  requireAdmin, requirePerm, requireSuper, resolveAdmin, authRateLimit, clearAttempts,
+  mailRateLimit, rateLimit, parsePerms, ADMIN_PERMS,
 };

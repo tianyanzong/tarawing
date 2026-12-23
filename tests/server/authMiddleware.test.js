@@ -6,6 +6,7 @@ const serverRequire = require('node:module').createRequire(
 // What a signed-in request gets when the token is bad and when the database
 // fails. The database is stubbed, so this runs without PostgreSQL.
 const test = require('node:test');
+process.env.JWT_SECRET ||= 'unit-test-jwt-secret';
 const assert = require('node:assert/strict');
 const jwt = serverRequire('jsonwebtoken');
 
@@ -170,7 +171,7 @@ test('a token issued after a password change signs in, without exposing the vers
 });
 
 test('a token from before tokens carried a version stays valid until a password changes', async (t) => {
-  const legacy = jwt.sign({ kind: 'user', id: USER.id }, process.env.JWT_SECRET || 'tarawing-secret-change-in-production');
+  const legacy = jwt.sign({ kind: 'user', id: USER.id }, process.env.JWT_SECRET);
   const response = await request(t, '/api/auth/me', {
     token: legacy, user: async () => ({ ...USER, token_version: 0 }),
   });

@@ -36,7 +36,7 @@ personalTest('a personal reading is paid for, then answered by a person', { time
   assert.equal((await call('POST', `/api/readings/${id}/detail`, { token: user.token })).status, 400);
   await call('PUT', '/api/admin/settings', {
     token: root,
-    body: { paymentMethods: [{ id: 'qr', name: 'QR', enabled: true, qrImage: 'data:image/png;base64,AAAA', order: 0 }] },
+    body: { currentPassword: SUPER_ADMIN.password, paymentMethods: [{ id: 'qr', name: 'QR', enabled: true, qrImage: 'data:image/png;base64,AAAA', order: 0 }] },
   });
 
   const order = await call('POST', '/api/orders', { token: user.token, body: { readingId: id, tier: 'deep_insights' } });

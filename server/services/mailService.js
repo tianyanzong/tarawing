@@ -191,7 +191,11 @@ function sendTestEmail(smtp, to, dependencies) {
   return deliver(smtp, buildTestEmail(smtp, to), dependencies);
 }
 
+/** True when email is switched on and complete enough to send. */
+const canSend = (smtp) => Boolean(smtp?.enabled && smtp.host && smtp.fromEmail);
+
 module.exports = {
+  canSend,
   MailNotConfiguredError,
   buildContactEmail,
   buildNoticeEmail,

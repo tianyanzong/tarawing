@@ -26,7 +26,7 @@ dbTest('memberships are exported and removed with the account', { timeout: 60000
   const root = (await expect(200, 'POST', '/api/admin/login', { body: SUPER_ADMIN })).token;
   await expect(200, 'PUT', '/api/admin/settings', {
     token: root,
-    body: { paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 1 }] },
+    body: { currentPassword: SUPER_ADMIN.password, paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 1 }] },
   });
   const registered = await expect(201, 'POST', '/api/auth/register', {
     body: { name: 'Dana', email: 'dana@example.test', password: PASSWORD },

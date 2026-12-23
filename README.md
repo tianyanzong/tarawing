@@ -94,7 +94,7 @@ createdb tarawing_test
 cd server
 cp .env.example .env     # set DATABASE_URL, TEST_DATABASE_URL, JWT_SECRET, ADMIN_TOKEN
 npm install
-npm run dev              # http://localhost:3301 — creates schema + seeds demo data
+npm run dev              # http://localhost:3301 — creates the schema
 
 # Frontend, in a second terminal
 cd client
@@ -102,14 +102,15 @@ npm install
 npm run dev               # http://localhost:3300 — proxies /api/* to :3301 in dev
 ```
 
-Demo user: `demo@tarawing.app` / `demo2026`.
+Demo user (with `SEED_DEMO_DATA=true`): `demo@tarawing.app` / `demo2026`.
 Admin: username from `ADMIN_USERNAME` (default `admin`), password from
 `ADMIN_TOKEN` in `server/.env`.
 
 Or from the repo root, `npm install && npm run dev` runs both via `concurrently`.
 
-On every normal startup, the demo user is created if missing, then seeded
-idempotently with six readings across Tarot, Lenormand Pair, playing cards,
+With `SEED_DEMO_DATA=true` in `server/.env`, each start creates the demo user if
+missing. It is refused in production, and for a database that is neither on this
+computer nor named `..._test`. The user is seeded idempotently with six readings across Tarot, Lenormand Pair, playing cards,
 astrology, and spreads; three orders; three notifications; and one answered
 consultation. Stable demo IDs and `ON CONFLICT DO NOTHING` mean restarting the
 server does not duplicate rows.
@@ -129,7 +130,9 @@ The ones that matter most:
 | `DATABASE_URL` | PostgreSQL connection string |
 | `TEST_DATABASE_URL` | Separate database for integration tests; its name must end in `_test` |
 | `PORT` | Express API port; defaults to `3301` |
-| `JWT_SECRET`, `ADMIN_TOKEN` | **Must** be real random values in production — the server refuses to boot with placeholders when `NODE_ENV=production` |
+| `JWT_SECRET` | Required everywhere: no value is built in. In production the server refuses to boot with a placeholder or fewer than 32 characters |
+| `ADMIN_TOKEN` | The first super admin's password. In production the server refuses to boot with a placeholder or fewer than 12 characters |
+| `SEED_DEMO_DATA` | Defaults to `false`; `true` adds the demo user and readings to a local database |
 | `SETTINGS_ENCRYPTION_KEY` | Recommended dedicated key for encrypting AI provider credentials stored in PostgreSQL; falls back to `JWT_SECRET` if unset |
 | `DB_REINIT` | Defaults to `false`; set `true` only when intentionally wiping the development database |
 
@@ -385,9 +388,26 @@ LOG_FORMAT=json
 
 `JWT_SECRET` signs both user and admin sessions. `ADMIN_TOKEN` is the initial
 super-admin password created on first boot, despite its historical name.
-The server refuses to start in production if either value is missing or still
-uses a placeholder. `DB_REINIT=true` is also refused in production and must
+The server refuses to start in production if either value is missing, still a
+placeholder or too short (`JWT_SECRET` 32 characters, `ADMIN_TOKEN` 12); see
+[Replacing a weak JWT_SECRET](#replacing-a-weak-jwt_secret). `DB_REINIT=true` is also refused in production and must
 never be used against a database containing real data.
+
+#### Replacing a weak JWT_SECRET
+
+Do this before deploying a version that checks the length, or the server will not
+start. Keys saved in Admin (AI, SMTP, Stripe, two-step sign-in) are encrypted with
+`SETTINGS_ENCRYPTION_KEY`, or with `JWT_SECRET` while that is empty.
+
+1. If `SETTINGS_ENCRYPTION_KEY` is empty, set it to the **old** `JWT_SECRET`, so the
+   saved keys stay readable. If it has a value, leave it alone.
+2. Set `JWT_SECRET` to the output of `openssl rand -hex 32`.
+3. Restart the API. Everyone, admins included, signs in again.
+
+A short `SETTINGS_ENCRYPTION_KEY` gives only a warning in the log. To replace it,
+turn off required two-step sign-in, change the value, then enter every saved key again.
+A placeholder is refused: if the old `JWT_SECRET` was one, use a new key in step 1 and
+enter the saved keys again.
 
 The normal production boot creates missing tables, columns and indexes, seeds
 admin settings/FAQ/articles, and does **not** seed the demo user. This project does

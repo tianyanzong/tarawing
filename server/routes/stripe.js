@@ -2,7 +2,7 @@
 // Card payments: Stripe's webhook, and sending a customer to Stripe's pages.
 const { Router } = require('express');
 const { requireActive } = require('../middlewares/auth');
-const { limitByAddress } = require('../middlewares/limits');
+const { limitRequests } = require('../middlewares/limits');
 const { verifySignature } = require('../domain/stripe');
 const checkout = require('../services/stripeCheckoutService');
 const { processEvent } = require('../services/stripeEventService');
@@ -10,7 +10,7 @@ const { getStripeConfig } = require('../services/stripeSettingsService');
 const { ah } = require('../utils/http');
 
 const router = Router();
-const checkoutLimit = limitByAddress('stripe-checkout', 30, 10 * 60 * 1000);
+const checkoutLimit = limitRequests('stripe-checkout', 30, 10 * 60 * 1000);
 
 /*
  * Stripe's webhook is the only thing that pays a card order. The body arrives

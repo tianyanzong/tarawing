@@ -169,6 +169,8 @@ export interface ReadingPricing {
   detailCents: number | null;
   /** True while the account's free days last, or the level's price is nothing. */
   detailFree: boolean;
+  /** Free for this account as soon as its email address is confirmed. */
+  detailNeedsEmail?: boolean;
   detailFreeUntil: string | null;
   /** What this viewer pays: their membership price. */
   deepInsightsCents: number;
@@ -243,6 +245,8 @@ export interface MembershipStatus {
   endsAt: string | null;
   source: 'purchase' | 'trial' | 'admin' | null;
   trialUsed: boolean;
+  /** The trial waits for a confirmed email address. */
+  trialNeedsEmail?: boolean;
   trialDays: number;
   trialLevel: PaidLevel;
   plans: MembershipPlans;

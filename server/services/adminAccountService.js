@@ -4,8 +4,12 @@ const { db, id, now } = require('../db');
 const adminsRepo = require('../repositories/admins');
 const twoFactor = require('./adminTwoFactorService');
 const { recordAuditEvent } = require('./auditService');
+const { allow, forget } = require('./rateLimitService');
 const { parsePerms, signAdminToken } = require('../middlewares/auth');
 const { HttpError } = require('../utils/http');
+
+const CONFIRM_ATTEMPTS = 10;
+const CONFIRM_WINDOW_MS = 15 * 60 * 1000;
 
 /**
  * With two-step sign-in required, a correct password alone answers with the next
@@ -38,6 +42,22 @@ async function changePassword(actingAdmin, { currentPassword, newPassword }) {
   return { token: signAdminToken(updated, { twoFactor: actingAdmin.twoFactor }) };
 }
 
+/**
+ * A sign-in left open is not enough for a change that moves money or mail. Only the
+ * password counts as an attempt; leaving it out just asks for it.
+ */
+async function confirmPassword(actingAdmin, currentPassword) {
+  const refuse = (message) => new HttpError(400, message, { code: 'PASSWORD_REQUIRED' });
+  if (!currentPassword) throw refuse('Enter your password to save this change.');
+  const key = `confirm:${actingAdmin.id}`;
+  if (!(await allow(key, CONFIRM_ATTEMPTS, CONFIRM_WINDOW_MS))) {
+    throw new HttpError(429, 'Too many attempts. Please try again in 15 minutes.');
+  }
+  const admin = await adminsRepo.findById(db, actingAdmin.id);
+  if (!(await bcrypt.compare(currentPassword, admin.password))) throw refuse('That password is not correct.');
+  await forget(key);
+}
+
 async function listAdmins() {
   const rows = await adminsRepo.listAll(db);
   return rows.map((row) => ({ ...row, permissions: parsePerms(row.permissions) }));
@@ -66,4 +86,4 @@ async function deleteAdmin(adminId, actingAdmin) {
   });
 }
 
-module.exports = { changePassword, createAdmin, deleteAdmin, listAdmins, login };
+module.exports = { changePassword, confirmPassword, createAdmin, deleteAdmin, listAdmins, login };

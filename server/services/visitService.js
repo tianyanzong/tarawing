@@ -5,9 +5,9 @@ const visitsRepo = require('../repositories/visits');
 const {
   RAW_DAYS, dayOf, deviceOf, isBot, normalizePath, referrerHost, shiftDay, visitorId,
 } = require('../domain/visits');
+const { jwtSecret } = require('../utils/environment');
 const { logger } = require('../utils/logger');
 
-const SECRET = () => process.env.JWT_SECRET || 'tarawing-secret-change-in-production';
 const RECENT_DAYS = 7;
 const RECENT_ROWS = 200;
 const TOP = 15;
@@ -24,7 +24,7 @@ async function record({ path, referrer, ip, userAgent, host, signedIn }) {
     day,
     path: clean,
     referrer: referrerHost(referrer, host),
-    visitor: visitorId(SECRET(), day, ip || 'unknown', userAgent),
+    visitor: visitorId(jwtSecret(), day, ip || 'unknown', userAgent),
     device: deviceOf(userAgent),
     signedIn: !!signedIn,
   });

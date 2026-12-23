@@ -27,7 +27,7 @@ dbTest('a consultation waits for payment before an admin sees it', { timeout: 60
   const root = (await expect(200, 'POST', '/api/admin/login', { body: SUPER_ADMIN })).token;
   await expect(200, 'PUT', '/api/admin/settings', {
     token: root,
-    body: { paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 1 }] },
+    body: { currentPassword: SUPER_ADMIN.password, paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 1 }] },
   });
   const register = async (email) => (await expect(201, 'POST', '/api/auth/register', {
     body: { name: 'Cons', email, password: PASSWORD },

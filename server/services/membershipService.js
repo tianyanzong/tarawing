@@ -9,6 +9,7 @@ const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
 const { getMembershipSettings } = require('./membershipSettingsService');
+const { emailNotVerified, needsVerifiedEmail } = require('./verifiedEmailService');
 const { emailCustomerFromTemplate, inBackground } = require('./paymentNoticeService');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -30,11 +31,12 @@ async function levelOf(userId, database = db, atIso = now()) {
 
 async function getStatus(userId, database = db) {
   const at = now();
-  const [active, settings, trial, rows] = await Promise.all([
+  const [active, settings, trial, rows, user] = await Promise.all([
     membershipsRepo.activeFor(database, userId, at),
     getMembershipSettings(database),
     membershipsRepo.hasTrial(database, userId),
     membershipsRepo.listWithRenewal(database, userId),
+    usersRepo.findById(database, userId),
   ]);
   const periods = rows.map((row) => ({
     level: row.level, source: row.source, startsAt: row.starts_at, endsAt: row.ends_at,
@@ -50,6 +52,7 @@ async function getStatus(userId, database = db) {
     endsAt: active ? active.ends_at : null,
     source: active ? active.source : null,
     trialUsed: Boolean(trial),
+    trialNeedsEmail: !trial && await needsVerifiedEmail(user, database),
     trialDays: settings.trialDays,
     trialLevel: settings.trialLevel,
     plans: settings.plans,
@@ -67,6 +70,7 @@ async function startTrial(userId) {
   const at = now();
   const used = new HttpError(400, 'The free trial has been used.');
   if (await membershipsRepo.hasTrial(db, userId)) throw used;
+  if (await needsVerifiedEmail(await usersRepo.findById(db, userId), db)) throw emailNotVerified('Confirm your email address to start the free trial.');
   try {
     await membershipsRepo.insert(db, {
       id: id('mem'), userId, level: settings.trialLevel, source: 'trial',

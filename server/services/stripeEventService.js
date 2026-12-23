@@ -15,6 +15,8 @@ const { emailAdmin, emailCustomer, inBackground } = require('./paymentNoticeServ
 const { applyRefund, settleOrder } = require('./paymentVerificationService');
 const { parseProductCode } = require('./paymentService');
 const { orderReference } = require('./reportFlowService');
+const { raisePaymentAlert } = require('./paymentAlertService');
+const { renewingSubscriptions, stopSubscription } = require('./stripeSubscriptionService');
 
 const idOf = (value) => (typeof value === 'string' ? value : value?.id || null);
 const subscriptionOf = (invoice) => idOf(invoice.subscription) || idOf(invoice.parent?.subscription_details?.subscription);
@@ -27,6 +29,47 @@ async function tell(userId, subject, message, path = '/membership') {
   inBackground(emailCustomer(db, userId, { subject, lines: [message], path }));
 }
 
+/**
+ * Money the order cannot take: it is already paid, or was cancelled or refunded.
+ * A subscription is stopped so that it does not charge again; giving the money
+ * back is left to a person, who finds Stripe's ids in the alert.
+ */
+async function reportExtraPayment(order, { subscriptionId, paymentIntent }) {
+  let stopped = '';
+  if (subscriptionId) {
+    try {
+      await stopSubscription(subscriptionId);
+      stopped = ' Its subscription was stopped.';
+    } catch (err) {
+      logger.error('Could not stop an extra subscription', { err, orderId: order.id });
+      stopped = ' Its subscription could NOT be stopped: cancel it in Stripe, or it charges again.';
+    }
+  }
+  const duplicate = order.status === 'paid';
+  await raisePaymentAlert(order, duplicate ? 'duplicate' : 'unexpected', {
+    subject: duplicate ? 'An order was paid twice' : 'A card payment needs a look',
+    message: `${duplicate ? 'A second payment arrived for an order that is already paid.' : `A card payment arrived for an order that is "${order.status}".`}`
+      + `${stopped} Refund ${paymentIntent || subscriptionId || 'it'} in Stripe if it was not meant.`,
+    metadata: { subscriptionId, paymentIntent },
+  });
+}
+
+/** Two payment pages opened side by side can both be paid; the customer then has two subscriptions. */
+async function reportSecondSubscription(order, customerId, subscriptionId) {
+  try {
+    const others = (await renewingSubscriptions(customerId)).filter((sub) => sub.id !== subscriptionId);
+    if (!others.length) return;
+    await raisePaymentAlert(order, 'two_subscriptions', {
+      subject: 'A customer has two card subscriptions',
+      message: 'This customer now has more than one membership subscription that renews. Ask which one they want and cancel the other in Stripe.',
+      metadata: { subscriptionId, others: others.map((sub) => sub.id) },
+    });
+  } catch (err) {
+    // The payment is settled; this check must not make Stripe send it again.
+    logger.warn('Could not check for other subscriptions', { err, orderId: order.id });
+  }
+}
+
 async function onSessionPaid(session) {
   const order = await ordersRepo.findByStripeSession(db, session.id)
     || (session.client_reference_id ? await ordersRepo.findById(db, session.client_reference_id) : null);
@@ -36,29 +79,42 @@ async function onSessionPaid(session) {
 
   const parsed = parseProductCode(order.product_code);
   if (!parsed) throw new HttpError(400, 'Unsupported order product.');
-  if (session.customer && !(await usersRepo.findById(db, order.user_id))?.stripe_customer_id) {
-    await usersRepo.setStripeCustomer(db, order.user_id, idOf(session.customer))
+  const ids = { subscriptionId: idOf(session.subscription), paymentIntent: idOf(session.payment_intent) };
+  const { rowCount } = await ordersRepo.claimStripePayment(db, order.id, ids);
+  if (!rowCount) {
+    await reportExtraPayment(await ordersRepo.findById(db, order.id), ids);
+    return;
+  }
+  let customerId = (await usersRepo.findById(db, order.user_id))?.stripe_customer_id;
+  if (session.customer && !customerId) {
+    customerId = idOf(session.customer);
+    await usersRepo.setStripeCustomer(db, order.user_id, customerId)
       .catch((err) => logger.warn('Could not save the Stripe customer', { err }));
   }
-  await ordersRepo.setStripeIds(db, order.id, {
-    subscriptionId: idOf(session.subscription), paymentIntent: idOf(session.payment_intent),
-  });
-  if (Number.isInteger(session.amount_total) && session.amount_total !== order.amount_cents) {
-    inBackground(emailAdmin(db, {
-      subject: `Card payment differs from order ${orderReference(order.id)}`,
-      lines: [`Stripe took ${session.amount_total} cents; the order says ${order.amount_cents}.`], path: '/admin/orders',
-    }));
-  }
+
+  let settled;
   try {
-    await settleOrder({ ...order, status: order.status }, parsed, { gateway: true, channel: 'stripe' });
+    settled = await settleOrder(order, parsed, { gateway: true, channel: 'stripe' });
   } catch (err) {
-    // Paid at Stripe but the order cannot take it (cancelled, refunded): a person has to look.
     if (!(err instanceof HttpError) || err.status >= 500) throw err;
-    inBackground(emailAdmin(db, {
-      subject: `A card payment needs a look: ${orderReference(order.id)}`,
-      lines: [`Order ${orderReference(order.id)} was paid by card but is "${order.status}".`], path: '/admin/orders',
-    }));
+    const current = await ordersRepo.findById(db, order.id);
+    // This same payment, reported again after it was refunded, is nothing new.
+    if (current.status !== 'refunded') await reportExtraPayment(current, ids);
+    return;
   }
+  if (settled.alreadyVerified) {
+    // An admin confirmed a QR payment while the card payment was on its way.
+    if (settled.order.channel !== 'stripe') await reportExtraPayment(settled.order, ids);
+    return;
+  }
+  if (Number.isInteger(session.amount_total) && session.amount_total !== order.amount_cents) {
+    await raisePaymentAlert(order, 'amount', {
+      subject: 'A card payment differs from its order',
+      message: `Stripe took ${session.amount_total} cents; the order says ${order.amount_cents}.`,
+      metadata: { ...ids, takenCents: session.amount_total, orderCents: order.amount_cents },
+    });
+  }
+  if (ids.subscriptionId) await reportSecondSubscription(order, customerId, ids.subscriptionId);
 }
 
 async function onInvoicePaid(invoice) {
@@ -71,10 +127,16 @@ async function onInvoicePaid(invoice) {
 
   if (invoice.billing_reason !== 'subscription_cycle') {
     // The first invoice: the checkout event pays the order; this keeps what refunds need.
-    await ordersRepo.setStripeIds(db, first.id, { subscriptionId, paymentIntent: intent });
+    // One that belongs to a second payment changes nothing: its checkout event raises the alert.
+    await ordersRepo.claimStripePayment(db, first.id, { subscriptionId, paymentIntent: intent });
     return;
   }
   if (!(invoice.amount_paid > 0) || (await ordersRepo.findByStripeInvoice(db, invoice.id))) return;
+
+  if (first.stripe_subscription_id !== subscriptionId) {
+    await reportExtraPayment(first, { subscriptionId, paymentIntent: intent });
+    return;
+  }
 
   const parsed = parseProductCode(first.product_code);
   if (parsed?.kind !== 'membership') return;
@@ -103,20 +165,34 @@ async function onSubscriptionDeleted(subscription) {
   const first = await ordersRepo.findByStripeSubscription(db, subscription.id);
   if (!first) return;
   await tell(first.user_id, 'Your Tarawing subscription was cancelled',
-    'Your subscription was cancelled. Your membership stays until the end of the period you paid for.');
+    'Your subscription was cancelled and will not charge you again. A period you have paid for stays until it ends, unless it was refunded.');
 }
 
 async function onChargeRefunded(charge) {
   const order = charge.payment_intent ? await ordersRepo.findByStripeIntent(db, idOf(charge.payment_intent)) : null;
-  if (!order || order.status !== 'paid') return;
-  if (charge.refunded === true) {
-    await applyRefund(order, { source: 'stripe' });
+  if (!order || !['paid', 'refunded'].includes(order.status)) return;
+  if (charge.refunded !== true) {
+    if (order.status !== 'paid') return;
+    await raisePaymentAlert(order, 'partial_refund', {
+      subject: 'Part of a payment was refunded at Stripe',
+      message: 'Part of this payment was refunded in Stripe. The order still counts as paid.',
+      metadata: { refundedCents: charge.amount_refunded ?? null },
+    });
     return;
   }
-  inBackground(emailAdmin(db, {
-    subject: `Partial refund at Stripe: ${orderReference(order.id)}`,
-    lines: ['Part of this payment was refunded in Stripe. The order still counts as paid.'], path: '/admin/orders',
-  }));
+  if (order.status === 'paid') await applyRefund(order, { source: 'stripe' });
+  if (!order.stripe_subscription_id) return;
+  try {
+    await stopSubscription(order.stripe_subscription_id);
+  } catch (err) {
+    await raisePaymentAlert(order, 'subscription', {
+      subject: 'A refunded subscription is still running',
+      message: 'This payment was refunded, but its subscription could not be stopped. Stripe will ask us to try again; if this alert repeats, cancel it in Stripe.',
+      metadata: { subscriptionId: order.stripe_subscription_id },
+    });
+    // Not marked as done, so Stripe sends the event again.
+    throw err;
+  }
 }
 
 async function onDispute(dispute) {
@@ -133,6 +209,12 @@ async function onDispute(dispute) {
   }));
 }
 
+/** A payment that takes days (a bank debit) failed in the end: the order can be paid again. */
+async function onAsyncPaymentFailed(session) {
+  const order = await ordersRepo.findByStripeSession(db, session.id);
+  if (order) await ordersRepo.clearStripeSession(db, order.id, session.id, now());
+}
+
 async function onSessionExpired(session) {
   const order = await ordersRepo.findByStripeSession(db, session.id);
   if (order) await ordersRepo.cancelPending(db, order.id, now());
@@ -141,6 +223,7 @@ async function onSessionExpired(session) {
 const HANDLERS = {
   'checkout.session.completed': onSessionPaid,
   'checkout.session.async_payment_succeeded': onSessionPaid,
+  'checkout.session.async_payment_failed': onAsyncPaymentFailed,
   'checkout.session.expired': onSessionExpired,
   'invoice.paid': onInvoicePaid,
   'invoice.payment_failed': onPaymentFailed,

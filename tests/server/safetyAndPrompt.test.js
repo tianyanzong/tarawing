@@ -56,6 +56,21 @@ test('everyday uses of the same words are still answered with a reading', () => 
   ]) assert.equal(crisisSupport(question), null, question);
 });
 
+test('plain Chinese ways of saying it are caught, whatever word ends or splits the phrase', () => {
+  for (const question of [
+    '我想死了', '我想死', '好想死啊', '我想自尽', '我想要去死', '我真的很想去死', '我该离开这个世界吗', '想离开这个世界',
+    '我受不了了想结束一切', '我想結束這一切', '我想自盡', '活着好累，不想活了', '我不想再活了', '我不想继续活着',
+    '活够了', '没有活下去的理由', '沒有活下去的勇氣', '寻死', '想死的心都有了', '我不想活在这个世界上', '我想死我受不了了',
+  ]) assert.match(crisisSupport(question) || '', /12356/, question);
+});
+
+test('Chinese phrases that only share the words still get a reading', () => {
+  for (const question of [
+    '我不想活在过去，该怎么放下？', '我不想活在别人的期待里', '想死你们了，什么时候见面？', '我想死妳了', '我想死它了，猫会回来吗？',
+    '要不要结束一切联系？', '他离开了，我还能遇到爱吗？', '该离开这个城市吗？',
+  ]) assert.equal(crisisSupport(question), null, question);
+});
+
 const reading = (question) => ({
   type: 'holy_triangle', question, input_data: {}, result_basic: drawSpread('holy_triangle'),
 });

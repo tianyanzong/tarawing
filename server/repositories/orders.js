@@ -125,14 +125,30 @@ const findByStripeIntent = (database, intentId) => database.one('SELECT * FROM o
 const findByStripeSubscription = (database, subscriptionId) => database.one(
   'SELECT * FROM orders WHERE stripe_subscription_id=$1 ORDER BY created_at ASC LIMIT 1', [subscriptionId],
 );
-const setStripeSession = (database, orderId, { sessionId, livemode, at }) => database.run(
+/** Names the page it replaces, so two requests together cannot leave two pages open. */
+const setStripeSession = (database, orderId, { sessionId, replaces = null, livemode, at }) => database.run(
   `UPDATE orders SET stripe_session_id=$1, livemode=$2, channel='stripe', updated_at=$3
-   WHERE id=$4 AND status IN ('pending','failed')`,
-  [sessionId, livemode, at, orderId],
+   WHERE id=$4 AND status IN ('pending','failed') AND stripe_session_id IS NOT DISTINCT FROM $5::text`,
+  [sessionId, livemode, at, orderId, replaces],
 );
-const setStripeIds = (database, orderId, { subscriptionId = null, paymentIntent = null }) => database.run(
-  `UPDATE orders SET stripe_subscription_id=COALESCE($1, stripe_subscription_id),
-     stripe_payment_intent=COALESCE($2, stripe_payment_intent) WHERE id=$3`,
+/** Lets go of a page, so that Stripe closing it does not cancel the order. */
+const clearStripeSession = (database, orderId, sessionId, at) => database.run(
+  'UPDATE orders SET stripe_session_id=NULL, updated_at=$1 WHERE id=$2 AND stripe_session_id=$3', [at, orderId, sessionId],
+);
+/**
+ * Ties a card payment to its order: an order takes one payment. `rowCount` is 0
+ * when the order was paid another way or can no longer be paid; the ids of the
+ * payment that came first are never replaced, because a refund needs them.
+ */
+const claimStripePayment = (database, orderId, { subscriptionId = null, paymentIntent = null }) => database.run(
+  `UPDATE orders SET stripe_subscription_id=COALESCE(stripe_subscription_id, $1::text),
+     stripe_payment_intent=COALESCE(stripe_payment_intent, $2::text)
+   WHERE id=$3 AND (
+     (stripe_subscription_id=$1::text
+       AND (stripe_payment_intent IS NULL OR $2::text IS NULL OR stripe_payment_intent=$2::text))
+     OR (stripe_payment_intent=$2::text AND (stripe_subscription_id IS NULL OR $1::text IS NULL))
+     OR (stripe_subscription_id IS NULL AND stripe_payment_intent IS NULL
+       AND (status IN ('pending','failed') OR status IN ${SUBMITTED_SQL})))`,
   [subscriptionId, paymentIntent, orderId],
 );
 /** A session that ran out unpaid: only an order nobody has paid. */
@@ -197,7 +213,7 @@ const countWaiting = (database) => database.one(`
 
 module.exports = {
   countFinancial, countPaid, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findOpenForUser, findPaid,
-  cancelPending, findByStripeIntent, findByStripeInvoice, findByStripeSession, findByStripeSubscription,
-  insertFree, insertPending, insertRenewal, setStripeIds, setStripeSession, listAwaitingDeepInsights, listUnfinished, markFailed, markPaid, markRefunded,
+  cancelPending, claimStripePayment, clearStripeSession, findByStripeIntent, findByStripeInvoice, findByStripeSession, findByStripeSubscription,
+  insertFree, insertPending, insertRenewal, setStripeSession, listAwaitingDeepInsights, listUnfinished, markFailed, markPaid, markRefunded,
   markSubmitted, paidByDaySince, paidSince, reprice, restore, settleFree, softDelete, sumPaidCents,
 };

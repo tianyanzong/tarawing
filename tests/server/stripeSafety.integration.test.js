@@ -1,0 +1,274 @@
+'use strict';
+// Tests live outside server/, so modules resolve from the server package.
+const serverRequire = require('node:module').createRequire(
+  require('node:path').join(__dirname, '..', '..', 'server', 'package.json'),
+);
+serverRequire('dotenv').config({ quiet: true });
+
+// Nobody pays twice without us knowing, a refund stops the renewals, and one
+// account does not end up with two subscriptions.
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { signPayload } = serverRequire('./domain/stripe');
+const { SUPER_ADMIN, startApiServer } = require('./support/apiServer');
+const { fakeStripe } = require('./support/fakeStripe');
+
+const connectionString = process.env.TEST_DATABASE_URL;
+const dbTest = connectionString ? test : test.skip;
+const WEBHOOK_SECRET = 'whsec_safety_secret';
+
+/** One server with Stripe on, shared by the subtests; each uses its own customer. */
+dbTest('card payment safety', { timeout: 600000 }, async (t) => {
+  const stripe = await fakeStripe();
+  t.after(() => stripe.stop());
+  const api = await startApiServer(connectionString, { env: { STRIPE_API_BASE: stripe.url } });
+  t.after(() => api.stop());
+  const { database } = api;
+
+  async function expect(status, method, route, options) {
+    const response = await api.call(method, route, options);
+    assert.equal(response.status, status, `${method} ${route}: ${JSON.stringify(response.body)}`);
+    return response.body.data === undefined ? response.body : response.body.data;
+  }
+  const root = (await expect(200, 'POST', '/api/admin/login', { body: SUPER_ADMIN })).token;
+  await expect(200, 'PUT', '/api/admin/stripe', {
+    token: root, body: { enabled: true, mode: 'test', secretKey: 'sk_test_abcdefgh1234', webhookSecret: WEBHOOK_SECRET },
+  });
+
+  let people = 0;
+  async function customer() {
+    people += 1;
+    const made = await expect(201, 'POST', '/api/auth/register', {
+      body: { name: 'Card', email: `safety${people}@example.test`, password: 'quiet-harbour-42' },
+    });
+    return { token: made.token, id: made.user.id };
+  }
+  let events = 0;
+  function send(type, object) {
+    events += 1;
+    const payload = JSON.stringify({ id: `evt_s${events}`, type, data: { object } });
+    return expect(200, 'POST', '/api/stripe/webhook', {
+      rawBody: payload, headers: { 'Stripe-Signature': signPayload(payload, WEBHOOK_SECRET, Math.floor(Date.now() / 1000)) },
+    });
+  }
+  const orderRow = (id) => database.one('SELECT * FROM orders WHERE id=$1', [id]);
+  const alertsFor = async (action, target) => (await database.all(
+    'SELECT meta FROM audit_logs WHERE action=$1 AND target=$2', [action, target],
+  )).map((row) => (typeof row.meta === 'string' ? JSON.parse(row.meta) : row.meta));
+  const sessionOf = (url) => url.split('/').at(-1);
+  const checkout = async (order, who) => sessionOf((await expect(200, 'POST', `/api/orders/${order.id}/checkout`, { token: who.token })).url);
+  const cancels = (id) => stripe.calls.filter((call) => call.method === 'DELETE' && call.path === `/v1/subscriptions/${id}`).length;
+
+  async function reportOrder(who) {
+    const reading = await expect(201, 'POST', '/api/readings', { token: who.token, body: { type: 'holy_triangle' } });
+    return expect(201, 'POST', '/api/orders', { token: who.token, body: { readingId: reading.id, tier: 'deep_insights' } });
+  }
+  const membershipOrder = (who, level = 'vip', period = 'yearly') => expect(201, 'POST', '/api/membership/orders', {
+    token: who.token, body: { level, period },
+  });
+  const paidSession = (order, id, extra) => ({
+    id, client_reference_id: order.id, payment_status: 'paid', amount_total: order.amountCents, ...extra,
+  });
+  async function subscribed(name, level, period) {
+    const who = await customer();
+    const order = await membershipOrder(who, level, period);
+    const session = await checkout(order, who);
+    stripe.sessions.get(session).status = 'complete';
+    stripe.subscribe(`sub_${name}`, `cus_${name}`);
+    await send('checkout.session.completed', paidSession(order, session, { customer: `cus_${name}`, subscription: `sub_${name}` }));
+    await send('invoice.paid', {
+      id: `in_${name}`, subscription: `sub_${name}`, billing_reason: 'subscription_create', payment_intent: `pi_${name}`, amount_paid: order.amountCents,
+    });
+    return { who, order };
+  }
+
+  await t.test('asking for the payment page again gives the same page while it is open', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    const first = await checkout(order, who);
+    // As if a later minute, which used to make a second payable page.
+    const made = stripe.calls.filter((call) => call.method === 'POST' && call.path === '/v1/checkout/sessions').length;
+    assert.equal(await checkout(order, who), first);
+    assert.equal(stripe.calls.filter((call) => call.method === 'POST' && call.path === '/v1/checkout/sessions').length, made);
+  });
+
+  await t.test('a page made for an old price is closed before a new one opens', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    const first = await checkout(order, who);
+    await database.run('UPDATE orders SET amount_cents=777 WHERE id=$1', [order.id]);
+    const second = await checkout(order, who);
+    assert.notEqual(second, first);
+    assert.equal(stripe.sessions.get(first).status, 'expired');
+    assert.equal((await orderRow(order.id)).stripe_session_id, second);
+    // Stripe reports the closed page; the order, now on another page, stays payable.
+    await send('checkout.session.expired', { id: first });
+    assert.equal((await orderRow(order.id)).status, 'pending');
+  });
+
+  await t.test('if the old page cannot be closed no second one is opened', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    const first = await checkout(order, who);
+    await database.run('UPDATE orders SET amount_cents=777 WHERE id=$1', [order.id]);
+    stripe.failing.add(`POST /v1/checkout/sessions/${first}/expire`);
+    await expect(502, 'POST', `/api/orders/${order.id}/checkout`, { token: who.token });
+    assert.equal((await orderRow(order.id)).stripe_session_id, first);
+  });
+
+  await t.test('a page that was just paid is not followed by another', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    const first = await checkout(order, who);
+    Object.assign(stripe.sessions.get(first), { status: 'complete', payment_status: 'paid' });
+    await expect(409, 'POST', `/api/orders/${order.id}/checkout`, { token: who.token });
+  });
+
+  await t.test('a bank payment that failed later lets the order be paid again', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    const first = await checkout(order, who);
+    Object.assign(stripe.sessions.get(first), { status: 'complete' });
+    await expect(409, 'POST', `/api/orders/${order.id}/checkout`, { token: who.token });
+    await send('checkout.session.async_payment_failed', { id: first });
+    // The same minute would repeat the same idempotent request.
+    await database.run('UPDATE orders SET amount_cents=778 WHERE id=$1', [order.id]);
+    assert.notEqual(await checkout(order, who), first);
+  });
+
+  await t.test('two requests together open one page', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    const both = await Promise.all([1, 2].map(() => api.call('POST', `/api/orders/${order.id}/checkout`, { token: who.token })));
+    const urls = both.filter((r) => r.status === 200).map((r) => sessionOf(r.body.data.url));
+    assert.ok(urls.length > 0);
+    assert.deepEqual([...new Set(urls)], [(await orderRow(order.id)).stripe_session_id]);
+  });
+
+  await t.test('a second payment of one order keeps the first ids and raises an alert', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    await send('checkout.session.completed', paidSession(order, 'cs_a', { payment_intent: 'pi_a' }));
+    await send('checkout.session.completed', paidSession(order, 'cs_a', { payment_intent: 'pi_a' }));
+    assert.equal((await alertsFor('payment.duplicate.error', order.id)).length, 0, 'a repeat of the same payment is no alert');
+    await send('checkout.session.completed', paidSession(order, 'cs_b', { payment_intent: 'pi_b' }));
+    const row = await orderRow(order.id);
+    assert.equal(row.status, 'paid');
+    assert.equal(row.stripe_payment_intent, 'pi_a');
+    const alerts = await alertsFor('payment.duplicate.error', order.id);
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0].paymentIntent, 'pi_b');
+  });
+
+  await t.test('a card payment of an order already paid by QR code raises an alert', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    await database.run("UPDATE orders SET status='paid', channel='qr:pm_1' WHERE id=$1", [order.id]);
+    await send('checkout.session.completed', paidSession(order, 'cs_q', { payment_intent: 'pi_q' }));
+    assert.equal((await alertsFor('payment.duplicate.error', order.id)).length, 1);
+    assert.equal((await orderRow(order.id)).stripe_payment_intent, null);
+  });
+
+  await t.test('a second subscription for one order is stopped and grants nothing', async () => {
+    const { who, order } = await subscribed('dup');
+    stripe.subscribe('sub_dup2', 'cus_dup2');
+    const invoice = { id: 'in_dup2', subscription: 'sub_dup2', payment_intent: 'pi_dup2', amount_paid: 14900, subscription_details: { metadata: { order_id: order.id } } };
+    await send('invoice.paid', { ...invoice, billing_reason: 'subscription_create' });
+    await send('checkout.session.completed', paidSession(order, 'cs_dup2', { customer: 'cus_dup2', subscription: 'sub_dup2' }));
+    const row = await orderRow(order.id);
+    assert.equal(row.stripe_subscription_id, 'sub_dup');
+    assert.equal(row.stripe_payment_intent, 'pi_dup');
+    assert.equal(stripe.subscriptions.get('sub_dup2').status, 'canceled');
+    assert.equal(stripe.subscriptions.get('sub_dup').status, 'active');
+    assert.equal((await alertsFor('payment.duplicate.error', order.id)).length, 1);
+    await send('invoice.paid', { ...invoice, id: 'in_dup3', billing_reason: 'subscription_cycle' });
+    assert.equal((await database.one('SELECT COUNT(*)::int AS c FROM memberships WHERE user_id=$1', [who.id])).c, 1);
+  });
+
+  await t.test('money for a cancelled order is recorded, not only emailed', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    await database.run("UPDATE orders SET status='cancelled' WHERE id=$1", [order.id]);
+    await send('checkout.session.completed', paidSession(order, 'cs_c', { payment_intent: 'pi_c' }));
+    const [alert] = await alertsFor('payment.unexpected.error', order.id);
+    assert.equal(alert.paymentIntent, 'pi_c');
+    assert.equal((await orderRow(order.id)).status, 'cancelled');
+  });
+
+  await t.test('a different amount and a part refund are recorded', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    await send('checkout.session.completed', { ...paidSession(order, 'cs_d', { payment_intent: 'pi_d' }), amount_total: 1 });
+    assert.equal((await alertsFor('payment.amount.error', order.id)).length, 1);
+    await send('charge.refunded', { payment_intent: 'pi_d', refunded: false, amount_refunded: 100 });
+    assert.equal((await alertsFor('payment.partial_refund.error', order.id)).length, 1);
+  });
+
+  await t.test('an admin refund of a membership stops its subscription', async () => {
+    const { order } = await subscribed('refund');
+    await expect(200, 'POST', `/api/admin/orders/${order.id}/refund`, { token: root });
+    assert.equal(stripe.subscriptions.get('sub_refund').status, 'canceled');
+    assert.equal((await orderRow(order.id)).status, 'refunded');
+  });
+
+  await t.test('a refund changes nothing while the subscription cannot be stopped, and can be tried again', async () => {
+    const { order } = await subscribed('stuck');
+    const refunds = () => stripe.calls.filter((call) => call.path === '/v1/refunds').length;
+    const before = refunds();
+    stripe.failing.add('DELETE /v1/subscriptions/sub_stuck');
+    await expect(502, 'POST', `/api/admin/orders/${order.id}/refund`, { token: root });
+    assert.equal(refunds(), before, 'no money moved');
+    assert.equal((await orderRow(order.id)).status, 'paid');
+    stripe.failing.clear();
+    await expect(200, 'POST', `/api/admin/orders/${order.id}/refund`, { token: root });
+    assert.equal(stripe.subscriptions.get('sub_stuck').status, 'canceled');
+  });
+
+  await t.test('a refund made at Stripe stops the subscription too, on a retry if need be', async () => {
+    const { order } = await subscribed('away');
+    stripe.failing.add('DELETE /v1/subscriptions/sub_away');
+    const payload = JSON.stringify({ id: 'evt_away', type: 'charge.refunded', data: { object: { payment_intent: 'pi_away', refunded: true } } });
+    const deliver = () => api.call('POST', '/api/stripe/webhook', {
+      rawBody: payload, headers: { 'Stripe-Signature': signPayload(payload, WEBHOOK_SECRET, Math.floor(Date.now() / 1000)) },
+    });
+    assert.equal((await deliver()).status, 502, 'Stripe is asked to send it again');
+    assert.equal((await orderRow(order.id)).status, 'refunded');
+    assert.equal((await alertsFor('payment.subscription.error', order.id)).length, 1);
+    stripe.failing.clear();
+    assert.equal((await deliver()).status, 200);
+    assert.equal(stripe.subscriptions.get('sub_away').status, 'canceled');
+    assert.equal(cancels('sub_away'), 2);
+  });
+
+  await t.test('a renewing subscriber cannot start another subscription until it is cancelled', async () => {
+    const { who } = await subscribed('one', 'advanced', 'monthly');
+    const next = await membershipOrder(who);
+    const refused = await api.call('POST', `/api/orders/${next.id}/checkout`, { token: who.token });
+    assert.equal(refused.status, 409);
+    assert.match(refused.body.error, /already have a card subscription/);
+    // A single report is still paid by card.
+    await checkout(await reportOrder(who), who);
+    stripe.subscriptions.get('sub_one').cancel_at_period_end = true;
+    await checkout(next, who);
+  });
+
+  await t.test('two subscriptions paid from pages opened side by side raise an alert', async () => {
+    const who = await customer();
+    const yearly = await membershipOrder(who);
+    const monthly = await membershipOrder(who, 'advanced', 'monthly');
+    stripe.subscribe('sub_side1', 'cus_side1');
+    stripe.subscribe('sub_side2', 'cus_side2');
+    await send('checkout.session.completed', paidSession(yearly, 'cs_side1', { customer: 'cus_side1', subscription: 'sub_side1' }));
+    assert.equal((await alertsFor('payment.two_subscriptions.error', yearly.id)).length, 0);
+    await send('checkout.session.completed', paidSession(monthly, 'cs_side2', { customer: 'cus_side2', subscription: 'sub_side2' }));
+    assert.equal((await alertsFor('payment.two_subscriptions.error', monthly.id)).length, 1);
+    assert.equal((await orderRow(monthly.id)).status, 'paid', 'what was paid for is still given');
+  });
+
+  await t.test('the overview counts what needs a look', async () => {
+    const { alerts } = await expect(200, 'GET', '/api/admin/stats', { token: root });
+    const { c } = await database.one("SELECT COUNT(*)::int AS c FROM audit_logs WHERE action LIKE 'payment.%.error'");
+    assert.ok(c > 0);
+    assert.equal(alerts.paymentProblems, c);
+  });
+});

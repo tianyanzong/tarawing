@@ -16,6 +16,7 @@ export function useCardCheckout() {
 
   /** Asked when a payment dialog opens, so a switched-off Stripe is not offered. */
   const check = useCallback(async () => {
+    setError(null);
     try {
       setAvailable(Boolean((await api.get<PricingResponse>('/api/pricing')).cardPayments));
     } catch {

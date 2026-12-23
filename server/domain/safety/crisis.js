@@ -37,11 +37,18 @@ const ENGLISH = [
   /\bunalive (my ?self|me)\b/i,
 ];
 
-// "想死你了" means "I miss you terribly", so 想死 must not be followed by 你, 我, 他 or 她.
-// Traditional characters are listed too. "跳楼价" is a price cut, not a jump.
+// "想死你了" means "I miss you terribly", so only 想死 + a person + 了 is let through:
+// "想死了" and "想死我受不了了" are not about missing anyone. Traditional characters
+// are listed too. "跳楼价" is a price cut, not a jump, and wanting not to live in the
+// past is not wanting not to live. Leaving this world or ending it all counts only as
+// something the writer wants, so a question about someone who died still gets a reading.
+const WANT = '(想要?|要|[该該]|不如|打算|[准準][备備])';
 const CHINESE = new RegExp([
-  '自[杀殺]', '[轻輕]生', '自[残殘]', '自我[伤傷]害', '[伤傷]害自己',
-  '不想活', '[结結]束(自己的?|我的)?生命', '活不下去', '想死(?![你我他她了])', '想去死',
+  '自[杀殺]', '自[尽盡]', '[寻尋]死', '[轻輕]生', '自[残殘]', '自我[伤傷]害', '[伤傷]害自己',
+  '不想(再|[继繼][续續])?活(?!在([过過]去|回[忆憶]|[别別]人|他人))', '[结結]束(自己的?|我的)?生命', '活不下去', '活[够夠]了',
+  '[没沒]有?活下去的(理由|勇[气氣]|意[义義]|[动動]力|必要)',
+  '想死(?![你妳您我他她它牠][们們]?[了啦呀啊])', '想要?去死', '想要死',
+  `${WANT}[离離][开開]([这這][个個]?世界|人世)`, `${WANT}[结結]束[这這]?一切(?![联聯关關])`,
   '想[杀殺](了)?(人|他|她)', '[杀殺]了(他|她|自己)', '[弄整]死(他|她|自己)',
   '想不[开開]', '一了百了', '了[结結](自己|生命|此生|我的生命)',
   '活[着著](真的)?[没沒](有)?(意思|意义|意義)', '不如死了|不如去死', '想消失',

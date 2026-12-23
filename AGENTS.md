@@ -212,7 +212,7 @@ screenshots included.
 - **A refund hint is advice, never a rule.** `domain/refundWindow.js` answers the Terms' 7-day unused
   rule for a paid order; `refundPayment` does not read it. Anything it cannot tell is `check`.
 - **Overview alerts read the audit log.** A new kind of failure that should show on the overview must record
-  an `ai.*.error` or `email.*.error` event first (`getAlerts` in `adminOverviewService`).
+  an `ai.*.error`, `email.*.error` or `payment.*.error` event first (`getAlerts` in `adminOverviewService`).
 - **The admin overview shows set-up status, never values.** `GET /api/admin/setup` needs the settings
   permission and answers only whether payment methods, Stripe, email and an AI provider are set. Its
   windows (24 hours, 7 and 30 days) count back from now, not from midnight.
@@ -241,6 +241,12 @@ screenshots included.
   order changes only if that succeeds. Deleting an account deletes its Stripe customer
   first, and is refused if that fails. Tests use a local stand-in for Stripe
   (`STRIPE_API_BASE`, ignored in production), never the real one.
+- **An order takes one card payment and has one open payment page.** `startCheckout` reuses the open page or
+  closes it before making another; `claimStripePayment` ties a payment's ids to the order and never replaces
+  them. Money an order cannot take raises an alert (`services/paymentAlertService.js`) and stops its
+  subscription; giving money back is a person's decision. A refund of any membership payment stops its
+  subscription (`services/stripeSubscriptionService.js`), before the refund when an admin does it. Whether a
+  subscription still renews is asked of Stripe, never kept here.
 - **An order changes status only from the status it expects.** The `UPDATE`
   names it, and only the request that gets a `rowCount` writes the audit row,
   notice or email. Reading the status first does not stop a second request.

@@ -91,6 +91,25 @@ test('after the free days the detailed report is bought, by card or by QR code',
   await expect(page.getByRole('heading', { name: 'Stripe page' })).toBeVisible();
 });
 
+test('a card page that cannot open says why, and the note is gone when the dialog opens again', async ({ page }) => {
+  await signedIn(page);
+  await mockReading(page, () => view({ simpleReport: 'Simple.' }));
+  await page.route('**/api/pricing', (route) => json(route, { membership: {}, cardPayments: true }));
+  await page.route('**/api/orders', (route) => json(route, { id: 'ord_e', amountCents: 599, reference: 'TW-CARDERR1', status: 'pending' }));
+  await page.route('**/api/orders/ord_e/checkout', (route) => json(route, { error: 'A card payment for this order is being confirmed.' }, 409));
+
+  await page.goto('/readings/rd_report');
+  const buy = page.getByRole('button', { name: /\$5\.99/ });
+  await buy.click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Pay by card' }).click();
+  await expect(dialog.getByText('A card payment for this order is being confirmed.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await buy.click();
+  await expect(dialog.getByText('TW-CARDERR1')).toBeVisible();
+  await expect(dialog.getByText('A card payment for this order is being confirmed.')).toHaveCount(0);
+});
+
 test('without Stripe there is no card button', async ({ page }) => {
   await signedIn(page);
   await mockReading(page, () => view({ simpleReport: 'Simple.' }));

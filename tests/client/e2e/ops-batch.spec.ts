@@ -32,12 +32,13 @@ async function adminSignedIn(page: Page) {
 test('the overview shows failures and overdue consultations, and 30 days of bars', async ({ page }) => {
   await adminSignedIn(page);
   await page.route('**/api/admin/stats', (route) => json(route, stats(
-    { aiFailures: 2, emailFailures: 0, consultationsOverdue: 1, overdueHours: 48 },
+    { aiFailures: 2, emailFailures: 0, paymentProblems: 3, consultationsOverdue: 1, overdueHours: 48 },
   )));
   await page.goto('/admin');
   const alerts = page.getByRole('region', { name: 'Alerts' });
   await expect(alerts.getByRole('link', { name: /AI reports failed.*2.*Last 7 days/ })).toHaveAttribute('href', '/admin/monitor');
   await expect(alerts.getByRole('link', { name: /Emails not sent.*0.*All clear/ })).toBeVisible();
+  await expect(alerts.getByRole('link', { name: /Payments to check.*3.*Last 7 days/ })).toHaveAttribute('href', '/admin/monitor');
   await expect(alerts.getByRole('link', { name: /Consultations overdue.*1.*48 hours/ })).toHaveAttribute('href', '/admin/consultations');
   const trend = page.getByRole('region', { name: 'Last 30 days' });
   await expect(trend.getByRole('img', { name: 'Revenue per day, last 30 days' })).toBeVisible();
@@ -49,7 +50,7 @@ test('the overview fits a phone with the alerts and charts', async ({ page }) =>
   await page.setViewportSize({ width: 375, height: 800 });
   await adminSignedIn(page);
   await page.route('**/api/admin/stats', (route) => json(route, stats(
-    { aiFailures: 0, emailFailures: 0, consultationsOverdue: 0, overdueHours: 48 },
+    { aiFailures: 0, emailFailures: 0, paymentProblems: 0, consultationsOverdue: 0, overdueHours: 48 },
   )));
   await page.goto('/admin');
   await expect(page.getByRole('region', { name: 'Last 30 days' })).toBeVisible();

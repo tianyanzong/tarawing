@@ -683,6 +683,8 @@ export interface DashboardPeriod {
 export interface DashboardAlerts {
   aiFailures: number;
   emailFailures: number;
+  /** Card payments a person has to look at, disputes included. */
+  paymentProblems: number;
   consultationsOverdue: number;
   overdueHours: number;
 }

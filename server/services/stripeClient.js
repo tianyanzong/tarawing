@@ -43,19 +43,28 @@ async function call(method, path, params, { idempotencyKey } = {}) {
   if (!response.ok) {
     // Stripe's own message is safe to show an admin, but it never carries a key.
     logger.warn('Stripe refused a request', { path, status: response.status, type: data?.error?.type, code: data?.error?.code });
-    throw new HttpError(502, data?.error?.message || 'The card payment service refused the request.');
+    const refused = new HttpError(502, data?.error?.message || 'The card payment service refused the request.');
+    refused.stripeCode = data?.error?.code;
+    throw refused;
   }
   return data;
 }
 
 const createCheckoutSession = (params, idempotencyKey) => call('POST', '/v1/checkout/sessions', params, { idempotencyKey });
+const getCheckoutSession = (sessionId) => call('GET', `/v1/checkout/sessions/${encodeURIComponent(sessionId)}`);
+/** Closes a payment page that is still open; one already paid or closed is refused. */
+const expireCheckoutSession = (sessionId) => call('POST', `/v1/checkout/sessions/${encodeURIComponent(sessionId)}/expire`);
 const createPortalSession = (params) => call('POST', '/v1/billing_portal/sessions', params);
 const createRefund = (params, idempotencyKey) => call('POST', '/v1/refunds', params, { idempotencyKey });
+const listSubscriptions = (customerId) => call('GET', '/v1/subscriptions', { customer: customerId, limit: 100 });
 const cancelSubscription = (subscriptionId) => call('DELETE', `/v1/subscriptions/${encodeURIComponent(subscriptionId)}`);
 const deleteCustomer = (customerId) => call('DELETE', `/v1/customers/${encodeURIComponent(customerId)}`);
 /** A read-only call that proves the key works. */
 const checkConnection = () => call('GET', '/v1/balance');
+/** Whether Stripe refused because the object is not there (or has already ended). */
+const isMissing = (err) => err?.stripeCode === 'resource_missing';
 
 module.exports = {
   cancelSubscription, checkConnection, createCheckoutSession, createPortalSession, createRefund, deleteCustomer,
+  expireCheckoutSession, getCheckoutSession, isMissing, listSubscriptions,
 };

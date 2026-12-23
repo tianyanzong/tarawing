@@ -177,7 +177,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
           selectedMethodId={payment.selectedMethodId}
           paymentReference={payment.reference}
           busy={busy === 'complete-payment'}
-          error={error}
+          error={error || payment.card.error}
           onSelect={payment.select}
           onPaymentReference={payment.setReference}
           onClose={payment.close}

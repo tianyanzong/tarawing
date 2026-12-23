@@ -11,6 +11,7 @@ const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
 const { withRefundHints } = require('./refundHintService');
 const { createRefund } = require('./stripeClient');
+const { stopSubscription } = require('./stripeSubscriptionService');
 const { finishDeepInsightsPayment } = require('./deepInsightsService');
 const { activateByOrder, noticeToAdmin } = require('./consultationService');
 const { grantPurchase } = require('./membershipService');
@@ -216,11 +217,16 @@ async function applyRefund(order, { admin = null, source = 'admin' } = {}) {
   return { order: await ordersRepo.findById(db, order.id), refunded: true };
 }
 
-/** An admin's refund. A card payment is refunded at Stripe first; if that fails, nothing changes here. */
+/**
+ * An admin's refund. A card payment is refunded at Stripe first; if that fails, the order does not change.
+ * A membership's subscription ends too, whichever of its payments is refunded.
+ */
 async function refundPayment(orderId, admin) {
   const order = await findActiveOrder(orderId);
   if (order.channel === 'stripe' && order.status === 'paid') {
     if (!order.stripe_payment_intent) throw new HttpError(400, 'Stripe has not reported this card payment yet. Try again shortly.');
+    // Before the money goes back: if the renewals cannot be stopped, nothing has changed and it can be tried again.
+    if (order.stripe_subscription_id) await stopSubscription(order.stripe_subscription_id);
     await createRefund({ payment_intent: order.stripe_payment_intent }, `refund:${order.id}`);
   }
   return applyRefund(order, { admin, source: order.channel === 'stripe' ? 'stripe' : 'admin' });

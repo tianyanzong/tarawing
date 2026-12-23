@@ -6,41 +6,16 @@ const serverRequire = require('node:module').createRequire(
 serverRequire('dotenv').config({ quiet: true });
 
 const assert = require('node:assert/strict');
-const http = require('node:http');
 const test = require('node:test');
 const { signPayload } = serverRequire('./domain/stripe');
 const { SUPER_ADMIN, startApiServer } = require('./support/apiServer');
+const { fakeStripe } = require('./support/fakeStripe');
 
 const connectionString = process.env.TEST_DATABASE_URL;
 const dbTest = connectionString ? test : test.skip;
 const PASSWORD = 'quiet-harbour-42';
 const SECRET_KEY = 'sk_test_abcdefgh1234';
 const WEBHOOK_SECRET = 'whsec_integration_secret';
-
-/** A stand-in for api.stripe.com that remembers what it was asked. */
-function fakeStripe() {
-  const calls = [];
-  let sessions = 0;
-  const server = http.createServer((req, res) => {
-    let body = '';
-    req.on('data', (chunk) => { body += chunk; });
-    req.on('end', () => {
-      const params = Object.fromEntries(new URLSearchParams(body));
-      calls.push({ method: req.method, path: req.url, params, auth: req.headers.authorization, key: req.headers['idempotency-key'] });
-      res.setHeader('Content-Type', 'application/json');
-      if (req.url === '/v1/checkout/sessions') {
-        sessions += 1;
-        return res.end(JSON.stringify({ id: `cs_test_${sessions}`, url: `https://checkout.stripe.test/cs_test_${sessions}`, livemode: false }));
-      }
-      if (req.url === '/v1/billing_portal/sessions') return res.end(JSON.stringify({ url: 'https://billing.stripe.test/p/1' }));
-      if (req.url === '/v1/refunds') return res.end(JSON.stringify({ id: 're_1' }));
-      return res.end(JSON.stringify({ object: 'balance', deleted: true }));
-    });
-  });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({
-    calls, url: `http://127.0.0.1:${server.address().port}`, stop: () => new Promise((done) => server.close(done)),
-  })));
-}
 
 dbTest('card payments: settings, checkout, webhook, renewal and refund', { timeout: 600000 }, async (t) => {
   const stripe = await fakeStripe();
@@ -144,7 +119,8 @@ dbTest('card payments: settings, checkout, webhook, renewal and refund', { timeo
   assert.equal((await database.one('SELECT COUNT(*)::int AS c FROM memberships WHERE user_id=$1', [user.id])).c, 1);
   assert.equal((await database.one('SELECT stripe_customer_id AS c FROM users WHERE id=$1', [user.id])).c, 'cus_1');
 
-  // A later checkout for the same customer reuses their Stripe customer.
+  // A later checkout for the same customer reuses their Stripe customer. (Its first
+  // subscription is unknown to this stand-in, so it does not stand in the way.)
   const second = await expect(201, 'POST', '/api/membership/orders', { token, body: { level: 'advanced', period: 'monthly' } });
   await expect(200, 'POST', `/api/orders/${second.id}/checkout`, { token });
   const again = stripe.calls.filter((call) => call.path === '/v1/checkout/sessions').at(-1);
@@ -274,7 +250,7 @@ dbTest('deleting an account removes its Stripe customer first, and keeps the acc
     token: root, body: { enabled: true, mode: 'test', secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET },
   });
   await expect(200, 'POST', '/api/auth/delete-account', { token, body: { currentPassword: PASSWORD } });
-  const removal = stripe.calls.find((call) => call.method === 'DELETE');
+  const removal = stripe.calls.find((call) => call.method === 'DELETE' && call.path.startsWith('/v1/customers/'));
   assert.equal(removal.path, '/v1/customers/cus_gone');
   assert.equal(await api.database.one('SELECT id FROM users WHERE id=$1', [registered.user.id]), null);
 });

@@ -54,7 +54,7 @@ export default function AdminStripePage() {
         <h2 style={{ fontSize: 18, marginBottom: 8 }}>Set up in Stripe</h2>
         <ol className="form-note" style={{ paddingLeft: 20 }}>
           <li>In the Stripe dashboard, add a webhook endpoint pointing at <code>{view.webhookPath}</code> on this site, using API version 2024-06-20.</li>
-          <li>Send it these events: checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.expired, invoice.paid, invoice.payment_failed, customer.subscription.deleted, charge.refunded, charge.dispute.created.</li>
+          <li>Send it these events: checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired, invoice.paid, invoice.payment_failed, customer.subscription.deleted, charge.refunded, charge.dispute.created.</li>
           <li>Copy the endpoint&apos;s signing secret and the account&apos;s secret key into the fields above.</li>
           <li>Try it in Test mode first. Switching Stripe off hides card payment; subscriptions already running keep renewing until they are cancelled in Stripe.</li>
         </ol>

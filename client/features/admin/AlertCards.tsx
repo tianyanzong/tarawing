@@ -6,6 +6,7 @@ export default function AlertCards({ alerts }: { alerts: DashboardAlerts }) {
   const cards = [
     { label: 'AI reports failed', value: alerts.aiFailures, href: '/admin/monitor', note: 'Last 7 days' },
     { label: 'Emails not sent', value: alerts.emailFailures, href: '/admin/monitor', note: 'Last 7 days' },
+    { label: 'Payments to check', value: alerts.paymentProblems, href: '/admin/monitor', note: 'Last 7 days' },
     {
       label: 'Consultations overdue', value: alerts.consultationsOverdue, href: '/admin/consultations',
       note: `Waiting more than ${alerts.overdueHours} hours`,

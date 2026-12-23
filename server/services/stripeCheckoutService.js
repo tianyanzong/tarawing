@@ -7,9 +7,11 @@ const { MIN_CHARGE_CENTS } = require('../domain/stripe');
 const ordersRepo = require('../repositories/orders');
 const usersRepo = require('../repositories/users');
 const { HttpError } = require('../utils/http');
+const { logger } = require('../utils/logger');
 const { parseProductCode, TIER_LABEL } = require('./paymentService');
 const { getSiteSettings } = require('./settingsService');
 const stripe = require('./stripeClient');
+const { renewingSubscriptions } = require('./stripeSubscriptionService');
 const { cardPaymentsAvailable } = require('./stripeSettingsService');
 
 const LEVEL_NAME = { advanced: 'Advanced', vip: 'VIP' };
@@ -32,6 +34,39 @@ function pathFor(order, parsed) {
   return '/dashboard';
 }
 
+/**
+ * The order's earlier payment page, if it can still be used. A page that cannot
+ * is closed first: an order with two open pages can be paid twice.
+ */
+async function openPageFor(order) {
+  const sessionId = order.stripe_session_id;
+  if (!sessionId) return null;
+  let session;
+  try {
+    session = await stripe.getCheckoutSession(sessionId);
+  } catch (err) {
+    if (!stripe.isMissing(err)) throw err;
+    session = {};
+  }
+  if (session.status === 'complete') {
+    throw new HttpError(409, 'A card payment for this order is being confirmed. Look again in a minute.');
+  }
+  if (session.status === 'open' && session.amount_total === order.amount_cents) return session;
+
+  // Let go of it before it closes: Stripe reports a closed page, and that cancels its order.
+  const { rowCount } = await ordersRepo.clearStripeSession(db, order.id, sessionId, now());
+  if (!rowCount) throw new HttpError(409, 'The payment page is already being opened. Try again.');
+  if (session.status === 'open') {
+    try {
+      await stripe.expireCheckoutSession(sessionId);
+    } catch (err) {
+      await ordersRepo.setStripeSession(db, order.id, { sessionId, livemode: Boolean(session.livemode), at: now() });
+      throw err;
+    }
+  }
+  return null;
+}
+
 /** `{ url }` of the Stripe page where this order is paid. */
 async function startCheckout(orderId, userId) {
   if (!(await cardPaymentsAvailable())) throw new HttpError(400, 'Card payments are not available.');
@@ -46,6 +81,12 @@ async function startCheckout(orderId, userId) {
     throw new HttpError(400, 'This amount is below what a card payment can take. Pay another way.');
   }
   const user = await usersRepo.findById(db, userId);
+  if (parsed.kind === 'membership' && (await renewingSubscriptions(user.stripe_customer_id)).length) {
+    throw new HttpError(409, 'You already have a card subscription that renews. Cancel it under "Manage card subscription" first; the period you paid for stays.');
+  }
+  const open = await openPageFor(order);
+  if (open) return { url: open.url };
+
   const base = await siteUrl();
   const path = pathFor(order, parsed);
   const subscription = parsed.kind === 'membership';
@@ -78,7 +119,15 @@ async function startCheckout(orderId, userId) {
   const { rowCount } = await ordersRepo.setStripeSession(db, order.id, {
     sessionId: session.id, livemode: Boolean(session.livemode), at: now(),
   });
-  if (!rowCount) throw new HttpError(409, 'This order changed while the payment page was opening. Try again.');
+  if (!rowCount) {
+    // Another request opened a page for this order, or the order was settled meanwhile.
+    const current = await ordersRepo.findById(db, order.id);
+    if (current?.stripe_session_id !== session.id) {
+      await stripe.expireCheckoutSession(session.id)
+        .catch((err) => logger.warn('Could not close an unused payment page', { err, orderId: order.id }));
+      throw new HttpError(409, 'This order changed while the payment page was opening. Try again.');
+    }
+  }
   return { url: session.url };
 }
 

@@ -34,7 +34,7 @@ async function getAlerts(atIso) {
     auditLogsRepo.countFailuresSince(db, new Date(at - 7 * 24 * HOUR_MS).toISOString()),
     consultationsRepo.countOpenBefore(db, new Date(at - OVERDUE_HOURS * HOUR_MS).toISOString()),
   ]);
-  return { aiFailures: failures.ai, emailFailures: failures.email, consultationsOverdue: overdue.c, overdueHours: OVERDUE_HOURS };
+  return { aiFailures: failures.ai, emailFailures: failures.email, paymentProblems: failures.payment, consultationsOverdue: overdue.c, overdueHours: OVERDUE_HOURS };
 }
 
 /** One point per UTC day for the last 30 days, oldest first; days with nothing count as zero. */

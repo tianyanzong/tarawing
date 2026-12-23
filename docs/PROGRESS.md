@@ -1713,7 +1713,7 @@ and astrology were repeated with 7 loads.
 - Changing a plan price does not change running subscriptions; switching Stripe off hides card payment
   but running subscriptions keep renewing until cancelled in Stripe.
 - A dispute only alerts the admins; the order and the membership are not changed.
-- A part refund made in Stripe leaves the order paid and emails the admins.
+- A part refund made in Stripe leaves the order paid and alerts the admins.
 - Card payments below US$0.50 are refused (Stripe's minimum); the customer is told to pay another way.
 - Stripe sends the customer back to the public site address in Settings > email; if that is still
   `localhost`, the return link is wrong.
@@ -1768,6 +1768,17 @@ and astrology were repeated with 7 loads.
 - Refund hint: each paid order in the admin list carries `refundHint` (`yes`, `no` or `check`, with a reason) from `domain/refundWindow.js`: paid within 7 days and unused. Used means a detailed report written (or a Deep Insights report published) for that reading, a consultation answered, or, for a membership, another paid purchase or a detailed or Deep Insights report written since the payment. It is only a hint: refunding stays a click, and an order the server cannot judge says `check`.
 - Renewal prompt: the account page shows a Renew button in the last 7 days of a paid membership, or a Choose a plan button in the last 30% of a trial (the reminder email's windows). A card subscription is never asked.
 - Known limits: email failures are counted only from the day failures were recorded as audit events (earlier ones are not there); a report in a membership's first week counts as used even if it was written for a free reason, so the hint errs towards "outside the rule"; the refund hint does not look at Stripe.
+
+## Batch 116 — Payment safety and crisis wording (on a branch, not released)
+- **One payment page per order.** Asking again gives the page that is still open. A page made for an old price is closed at Stripe before a new one opens; if it cannot be closed, no new one is made. An order whose page was just paid answers 409 until the webhook arrives.
+- **A second payment is noticed.** The ids of the payment that came first are never replaced. A later card payment for an order that is already paid (by card or QR code), cancelled or refunded is written to the audit log with its Stripe ids, and its subscription is stopped.
+- **A refund stops the renewals.** Refunding any payment of a membership ends its Stripe subscription: before the money moves when an admin refunds here (if that fails nothing changes and it can be tried again), and after a full refund made at Stripe (if that fails an alert is raised and Stripe sends the event again).
+- **One subscription per account.** Card checkout for a membership is refused while another subscription renews; one already cancelled for the end of its period does not count. QR payment is not affected.
+- **Payments to check** on the overview counts `payment.*.error` events and disputes of the last 7 days: second and unexpected payments, a different amount, part refunds, two subscriptions, a subscription that could not be stopped. These used to be emails only.
+- The report page now says why a card page could not open.
+- Crisis wording: more plain Chinese phrases are caught (想死了, 自尽, 要去死, 离开这个世界, 结束一切 and others), and 不想活在过去 gets a reading.
+- Webhook events: add `checkout.session.async_payment_failed` to the endpoint in Stripe.
+- Known limits: still only tried against the local stand-in, not real Stripe. A second payment is not refunded automatically. Two membership pages opened side by side can both be paid; that raises an alert, and a person cancels one. Submitting a QR payment does not close an open card page; if both are paid, the second raises an alert. Keyword matching still misses things.
 
 ## Release status (2026-12-23)
 - Production (tarawing.com) runs main `3b589fa`: Batches 95 to 115 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.

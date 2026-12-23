@@ -37,6 +37,9 @@ dbTest('the overview counts recent failures and overdue consultations, and lays 
   await event('email.verification.error', ago(at, 3));
   await event('email.smtp_test.error', at);
   await event('order.remove', at);
+  await event('payment.duplicate.error', at);
+  await event('stripe.dispute', ago(at, 1));
+  await event('payment.refund', at);
 
   const buyer = await env.addUser('Cy');
   await consultations.insertConsultation(db, { id: id('con'), userId: buyer, name: 'Cy', contact: 'c@x.test', question: 'Old', at: ago(at, 3) });
@@ -50,7 +53,7 @@ dbTest('the overview counts recent failures and overdue consultations, and lays 
   await paid(buyer, 900, ago(at, 45));
 
   const { alerts, trend } = await overview.getStats(now());
-  assert.deepEqual(alerts, { aiFailures: 2, emailFailures: 2, consultationsOverdue: 1, overdueHours: 48 });
+  assert.deepEqual(alerts, { aiFailures: 2, emailFailures: 2, paymentProblems: 2, consultationsOverdue: 1, overdueHours: 48 });
 
   assert.equal(trend.length, 30);
   const today = new Date().toISOString().slice(0, 10);

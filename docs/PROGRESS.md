@@ -1762,7 +1762,7 @@ and astrology were repeated with 7 loads.
 - Charts and failure alerts came in Batch 115.
 - Checked only with mocked data and an integration test; not yet looked at in the production admin with real data.
 
-## Batch 115 — Alerts, trend, refund hint, renewal prompt (DONE, not yet released)
+## Batch 115 — Alerts, trend, refund hint, renewal prompt (DONE, released)
 - Overview alerts (in `GET /api/admin/stats`, `alerts`): AI reports that failed and emails that were not sent in the last 7 days (counted from the audit events `ai.generation.error` and `email.*.error`; the one-off SMTP test is left out), and open consultations that have waited more than 48 hours. Each links to the monitor or the consultations page.
 - Overview trend (`trend`): one point a day for the last 30 days (UTC days, quiet days are zeros) for new accounts, readings, paid orders and revenue, drawn as three small bar charts; no chart library.
 - Refund hint: each paid order in the admin list carries `refundHint` (`yes`, `no` or `check`, with a reason) from `domain/refundWindow.js`: paid within 7 days and unused. Used means a detailed report written (or a Deep Insights report published) for that reading, a consultation answered, or, for a membership, another paid purchase or a detailed or Deep Insights report written since the payment. It is only a hint: refunding stays a click, and an order the server cannot judge says `check`.
@@ -1770,7 +1770,7 @@ and astrology were repeated with 7 loads.
 - Known limits: email failures are counted only from the day failures were recorded as audit events (earlier ones are not there); a report in a membership's first week counts as used even if it was written for a free reason, so the hint errs towards "outside the rule"; the refund hint does not look at Stripe.
 
 ## Release status (2026-12-23)
-- Production (tarawing.com) runs main `f146465`: Batches 95 to 114 (109, 112, 113 and the admin overview included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.
+- Production (tarawing.com) runs main `3b589fa`: Batches 95 to 115 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

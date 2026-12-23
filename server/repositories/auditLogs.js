@@ -39,4 +39,13 @@ function search(database, { from, to, eventType, limit }) {
 
 const listEventTypes = (database) => database.all('SELECT DISTINCT action FROM audit_logs ORDER BY action ASC');
 
-module.exports = { insertAdminAction, listEventTypes, listRecent, search };
+/** Failed AI reports and failed emails since a time (the one-off SMTP test is not an alert). */
+const countFailuresSince = (database, sinceIso) => database.one(
+  `SELECT
+     COUNT(*) FILTER (WHERE action='ai.generation.error')::int AS ai,
+     COUNT(*) FILTER (WHERE action LIKE 'email.%.error' AND action<>'email.smtp_test.error')::int AS email
+   FROM audit_logs WHERE created_at>=$1`,
+  [sinceIso],
+);
+
+module.exports = { countFailuresSince, insertAdminAction, listEventTypes, listRecent, search };

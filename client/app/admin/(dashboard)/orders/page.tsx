@@ -135,6 +135,14 @@ export default function AdminOrdersPage() {
                 <td data-label="Status">
                   <span className={`tag ${o.status === 'paid' ? 'tag--gold' : ''}`}>{orderStatusLabel(o.status)}</span>
                   {o.reviewNote && <div className="form-note">{o.reviewNote}</div>}
+                  {o.refundHint && (
+                    <div className="form-note" data-refund-hint={o.refundHint.status}>
+                      <span className={`tag ${o.refundHint.status === 'yes' ? 'tag--sky' : o.refundHint.status === 'no' ? 'tag--error' : ''}`}>
+                        {o.refundHint.status === 'yes' ? 'Fits refund rule' : o.refundHint.status === 'no' ? 'Outside refund rule' : 'Check by hand'}
+                      </span>
+                      {' '}{o.refundHint.reason}
+                    </div>
+                  )}
                 </td>
                 <td data-label="Submitted">
                   {when(o.submittedAt)}

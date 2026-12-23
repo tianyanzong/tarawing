@@ -9,6 +9,7 @@ const { listAdminOrders } = require('../repositories/lists');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
+const { withRefundHints } = require('./refundHintService');
 const { createRefund } = require('./stripeClient');
 const { finishDeepInsightsPayment } = require('./deepInsightsService');
 const { activateByOrder, noticeToAdmin } = require('./consultationService');
@@ -22,7 +23,7 @@ const { notifyReportReady } = require('./reportNotificationService');
 const { detailedReportBundleFor } = require('./reportService');
 
 const membershipsRepo = require('../repositories/memberships');
-const listOrdersForAdmin = (filters) => listAdminOrders(db, filters);
+const listOrdersForAdmin = async (filters) => withRefundHints(await listAdminOrders(db, filters));
 
 async function deleteOrder(orderId, admin) {
   const { rowCount } = await ordersRepo.softDelete(db, orderId, now());

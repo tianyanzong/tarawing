@@ -177,6 +177,10 @@ const sumPaidCents = (database) => database.one(
 const paidSince = (database, sinceIso) => database.one(
   "SELECT COUNT(*)::int AS c, COALESCE(SUM(amount_cents),0)::int AS s FROM orders WHERE status='paid' AND paid_at>=$1", [sinceIso],
 );
+/** Paid orders and what they came to, per UTC day of payment. */
+const paidByDaySince = (database, sinceIso) => database.all(
+  "SELECT SUBSTR(paid_at,1,10) AS day, COUNT(*)::int AS c, COALESCE(SUM(amount_cents),0)::int AS s FROM orders WHERE status='paid' AND paid_at>=$1 GROUP BY 1", [sinceIso],
+);
 /** What is waiting on an admin right now. */
 const countWaiting = (database) => database.one(`
   SELECT
@@ -195,5 +199,5 @@ module.exports = {
   countFinancial, countPaid, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findOpenForUser, findPaid,
   cancelPending, findByStripeIntent, findByStripeInvoice, findByStripeSession, findByStripeSubscription,
   insertFree, insertPending, insertRenewal, setStripeIds, setStripeSession, listAwaitingDeepInsights, listUnfinished, markFailed, markPaid, markRefunded,
-  markSubmitted, paidSince, reprice, restore, settleFree, softDelete, sumPaidCents,
+  markSubmitted, paidByDaySince, paidSince, reprice, restore, settleFree, softDelete, sumPaidCents,
 };

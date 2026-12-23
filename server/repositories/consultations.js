@@ -39,4 +39,9 @@ const countOpen = (database) => database.one(
   "SELECT COUNT(*)::int AS c, MIN(created_at) AS oldest FROM consultations WHERE status='open'",
 );
 
-module.exports = { countOpen, findById, insertConsultation, listForUser, listRecent, openByOrder, saveReply };
+/** Open questions asked before a time: the ones that have waited too long. */
+const countOpenBefore = (database, beforeIso) => database.one(
+  "SELECT COUNT(*)::int AS c FROM consultations WHERE status='open' AND created_at<$1", [beforeIso],
+);
+
+module.exports = { countOpen, countOpenBefore, findById, insertConsultation, listForUser, listRecent, openByOrder, saveReply };

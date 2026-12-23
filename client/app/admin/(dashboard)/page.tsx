@@ -1,11 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import AlertCards from '@/features/admin/AlertCards';
 import DashboardPeriodsTable from '@/features/admin/DashboardPeriods';
 import SetupChecklist from '@/features/admin/SetupChecklist';
+import TrendChart from '@/features/admin/TrendChart';
 import WaitingCards, { type Waiting } from '@/features/admin/WaitingCards';
 import { api, ApiError } from '@/lib/api';
-import type { DashboardPeriods, DashboardSetup } from '@/lib/types';
+import type { DashboardAlerts, DashboardPeriods, DashboardSetup, DashboardTrendDay } from '@/lib/types';
 
 interface Stats {
   totalUsers: number;
@@ -15,6 +17,8 @@ interface Stats {
   readingsByType: { type: string; c: number }[];
   waiting?: Waiting;
   periods?: DashboardPeriods;
+  alerts?: DashboardAlerts;
+  trend?: DashboardTrendDay[];
   members?: { advanced: number; vip: number; activeTrials: number };
 }
 
@@ -48,7 +52,9 @@ export default function AdminOverviewPage() {
     <div>
       <h1 style={{ fontSize: 28, marginBottom: 24 }}>Overview</h1>
       {stats.waiting && <WaitingCards waiting={stats.waiting} />}
+      {stats.alerts && <AlertCards alerts={stats.alerts} />}
       {stats.periods && <DashboardPeriodsTable periods={stats.periods} />}
+      {stats.trend && <TrendChart trend={stats.trend} />}
       <div className="stat-grid">
         {cards.map((c) => (
           <div className="panel" key={c.label}>

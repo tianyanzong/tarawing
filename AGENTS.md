@@ -209,6 +209,10 @@ screenshots included.
   `membership_ended` and `trial_ended`; a site saved before them gets them once through
   `TEMPLATE_SEED_VERSION` (`withMissingSystemEmails`). A new notice kind needs its built-in text in
   `data/defaultTemplates.js`, the schema enum and the client label.
+- **A refund hint is advice, never a rule.** `domain/refundWindow.js` answers the Terms' 7-day unused
+  rule for a paid order; `refundPayment` does not read it. Anything it cannot tell is `check`.
+- **Overview alerts read the audit log.** A new kind of failure that should show on the overview must record
+  an `ai.*.error` or `email.*.error` event first (`getAlerts` in `adminOverviewService`).
 - **The admin overview shows set-up status, never values.** `GET /api/admin/setup` needs the settings
   permission and answers only whether payment methods, Stripe, email and an AI provider are set. Its
   windows (24 hours, 7 and 30 days) count back from now, not from midnight.

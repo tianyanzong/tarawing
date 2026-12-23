@@ -1759,8 +1759,15 @@ and astrology were repeated with 7 loads.
 - The overview now shows consultations waiting for an answer beside payments and Deep Insights, new accounts, readings, paid orders and revenue for the last 24 hours, 7 days and 30 days, and the number of Advanced members, VIP members and running trials (`GET /api/admin/stats`).
 - A set-up checklist (`GET /api/admin/setup`, settings permission only) says whether payment methods, card payments, email, an AI provider with a key and consultations are set, each linking to where it is set. It returns ready or not, never a key or a value.
 - Windows count back from now, not from midnight, so no time zone is assumed. Revenue counts paid orders by the time they were paid; a refunded order drops out.
-- Not done: charts or trend lines, and alerts for failed AI reports or unsent email.
+- Charts and failure alerts came in Batch 115.
 - Checked only with mocked data and an integration test; not yet looked at in the production admin with real data.
+
+## Batch 115 — Alerts, trend, refund hint, renewal prompt (DONE, not yet released)
+- Overview alerts (in `GET /api/admin/stats`, `alerts`): AI reports that failed and emails that were not sent in the last 7 days (counted from the audit events `ai.generation.error` and `email.*.error`; the one-off SMTP test is left out), and open consultations that have waited more than 48 hours. Each links to the monitor or the consultations page.
+- Overview trend (`trend`): one point a day for the last 30 days (UTC days, quiet days are zeros) for new accounts, readings, paid orders and revenue, drawn as three small bar charts; no chart library.
+- Refund hint: each paid order in the admin list carries `refundHint` (`yes`, `no` or `check`, with a reason) from `domain/refundWindow.js`: paid within 7 days and unused. Used means a detailed report written (or a Deep Insights report published) for that reading, a consultation answered, or, for a membership, another paid purchase or a detailed or Deep Insights report written since the payment. It is only a hint: refunding stays a click, and an order the server cannot judge says `check`.
+- Renewal prompt: the account page shows a Renew button in the last 7 days of a paid membership, or a Choose a plan button in the last 30% of a trial (the reminder email's windows). A card subscription is never asked.
+- Known limits: email failures are counted only from the day failures were recorded as audit events (earlier ones are not there); a report in a membership's first week counts as used even if it was written for a free reason, so the hint errs towards "outside the rule"; the refund hint does not look at Stripe.
 
 ## Release status (2026-12-23)
 - Production (tarawing.com) runs main `f146465`: Batches 95 to 114 (109, 112, 113 and the admin overview included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.

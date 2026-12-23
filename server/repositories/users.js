@@ -68,6 +68,10 @@ const setRole = (database, userId, role, at) => database.run(
 );
 const deleteById = (database, userId) => database.run('DELETE FROM users WHERE id=$1', [userId]);
 const countAll = (database) => database.one('SELECT COUNT(*)::int AS c FROM users');
+/** New accounts per UTC day since a time. */
+const countByDaySince = (database, sinceIso) => database.all(
+  'SELECT SUBSTR(created_at,1,10) AS day, COUNT(*)::int AS c FROM users WHERE created_at>=$1 GROUP BY 1', [sinceIso],
+);
 const countSince = (database, sinceIso) => database.one('SELECT COUNT(*)::int AS c FROM users WHERE created_at>=$1', [sinceIso]);
 
 /** Remembers the customer Stripe made for this account; a number already used elsewhere is left alone. */
@@ -77,7 +81,7 @@ const setStripeCustomer = (database, userId, customerId) => database.run(
 
 module.exports = {
   setStripeCustomer,
-  countAll, countSince, deleteById, findByEmail, findById, findContactById, findIdByEmail,
+  countAll, countByDaySince, countSince, deleteById, findByEmail, findById, findContactById, findIdByEmail,
   findOtherIdByEmail, findProfileByEmail, findProfileById, insertUser,
   markEmailVerified, resetPassword, setRole, touchLastActive, updatePassword, updateProfile,
 };

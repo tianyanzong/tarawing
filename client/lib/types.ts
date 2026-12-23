@@ -420,6 +420,8 @@ export interface Order {
   reviewNote?: string | null;
   paidAt: string | null;
   createdAt: string;
+  /** Paid orders only: whether the 7-day unused refund rule fits. */
+  refundHint?: { status: 'yes' | 'no' | 'check'; reason: string };
 }
 
 export interface AdminReadingSummary {
@@ -671,6 +673,22 @@ export interface VisitorRecent {
 
 /** One window of the admin dashboard: new accounts, readings and paid orders. */
 export interface DashboardPeriod {
+  users: number;
+  readings: number;
+  paidOrders: number;
+  revenueCents: number;
+}
+
+/** Things that went wrong lately, counted on the server. */
+export interface DashboardAlerts {
+  aiFailures: number;
+  emailFailures: number;
+  consultationsOverdue: number;
+  overdueHours: number;
+}
+
+export interface DashboardTrendDay {
+  day: string;
   users: number;
   readings: number;
   paidOrders: number;

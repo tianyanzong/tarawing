@@ -10,6 +10,8 @@ const usersRepo = require('../repositories/users');
 const { getStripeAdminView } = require('./stripeSettingsService');
 
 const HOUR_MS = 3600 * 1000;
+const OVERDUE_HOURS = 48; // an open consultation older than this is overdue
+const TREND_DAYS = 30;
 const PERIODS = [['last24Hours', 24], ['last7Days', 24 * 7], ['last30Days', 24 * 30]];
 
 /** New accounts, readings and paid orders in each window, counted from the same moment. */
@@ -23,6 +25,35 @@ async function getPeriods(atIso) {
     result[key] = { users: users.c, readings: readings.c, paidOrders: orders.c, revenueCents: orders.s };
   }
   return result;
+}
+
+/** Things that went wrong in the last 7 days, and consultations that have waited too long. */
+async function getAlerts(atIso) {
+  const at = new Date(atIso).getTime();
+  const [failures, overdue] = await Promise.all([
+    auditLogsRepo.countFailuresSince(db, new Date(at - 7 * 24 * HOUR_MS).toISOString()),
+    consultationsRepo.countOpenBefore(db, new Date(at - OVERDUE_HOURS * HOUR_MS).toISOString()),
+  ]);
+  return { aiFailures: failures.ai, emailFailures: failures.email, consultationsOverdue: overdue.c, overdueHours: OVERDUE_HOURS };
+}
+
+/** One point per UTC day for the last 30 days, oldest first; days with nothing count as zero. */
+async function getTrend(atIso) {
+  const end = new Date(atIso);
+  const first = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate() - (TREND_DAYS - 1)));
+  const since = first.toISOString();
+  const [users, readings, orders] = await Promise.all([
+    usersRepo.countByDaySince(db, since), readingsRepo.countByDaySince(db, since), ordersRepo.paidByDaySince(db, since),
+  ]);
+  const byDay = (rows) => new Map(rows.map((row) => [row.day, row]));
+  const [u, r, o] = [byDay(users), byDay(readings), byDay(orders)];
+  return Array.from({ length: TREND_DAYS }, (_, i) => {
+    const day = new Date(first.getTime() + i * 24 * HOUR_MS).toISOString().slice(0, 10);
+    return {
+      day, users: u.get(day)?.c || 0, readings: r.get(day)?.c || 0,
+      paidOrders: o.get(day)?.c || 0, revenueCents: o.get(day)?.s || 0,
+    };
+  });
 }
 
 async function getMembers(atIso) {
@@ -50,7 +81,7 @@ async function getSetup() {
 }
 
 async function getStats(atIso = now()) {
-  const [users, readings, paidOrders, revenue, waiting, periods, members, consults] = await Promise.all([
+  const [users, readings, paidOrders, revenue, waiting, periods, members, consults, alerts, trend] = await Promise.all([
     usersRepo.countAll(db),
     readingsRepo.countAll(db),
     ordersRepo.countPaid(db),
@@ -59,6 +90,8 @@ async function getStats(atIso = now()) {
     getPeriods(atIso),
     getMembers(atIso),
     consultationsRepo.countOpen(db),
+    getAlerts(atIso),
+    getTrend(atIso),
   ]);
   const readingsByType = await readingsRepo.countByType(db);
   return {
@@ -69,6 +102,8 @@ async function getStats(atIso = now()) {
     waiting: { ...waiting, consultationsToAnswer: consults.c, oldestConsultationAt: consults.oldest },
     periods,
     members,
+    alerts,
+    trend,
     readingsByType,
   };
 }

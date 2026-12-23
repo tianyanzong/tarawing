@@ -18,6 +18,7 @@
     "state/reducer.ts", "state/persist.ts", "../tests/client/sessionState.test.ts",
     "../tests/client/layering.test.ts",
     "features/draw/art/deckCache.ts", "../tests/client/deckArt.test.ts",
-    "lib/types.ts"
+    "lib/types.ts",
+    "features/membership/renewal.ts", "../tests/client/renewal.test.ts"
   ]
 }

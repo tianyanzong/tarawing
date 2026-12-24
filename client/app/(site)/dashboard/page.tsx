@@ -6,6 +6,7 @@ import { useUserAuth } from '@/lib/auth';
 import type { CursorPage, ReadingSummary } from '@/lib/types';
 import AccountSettings from '@/features/account/AccountSettings';
 import AccountData from '@/features/account/AccountData';
+import SignOutEverywhere from '@/features/account/SignOutEverywhere';
 import Notices from '@/features/account/Notices';
 import DailyCardPanel from '@/features/daily/DailyCardPanel';
 import { useDeleteReading } from '@/features/account/useDeleteReading';
@@ -22,7 +23,7 @@ const STATUS_CLASS: Record<string, string> = {
 };
 
 export default function DashboardPage() {
-  const { status, error: authError, refresh } = useUserAuth();
+  const { status, error: authError, refresh, signOut } = useUserAuth();
   const [tab, setTab] = useState<'readings' | 'questions' | 'account'>('readings');
   const questions = useConsultations(status === 'authenticated');
   const [readings, setReadings] = useState<ReadingSummary[] | null>(null);
@@ -186,7 +187,7 @@ export default function DashboardPage() {
         </>
       )}
 
-      {tab === 'account' && <><AccountSettings /><AccountData /></>}
+      {tab === 'account' && <><AccountSettings /><SignOutEverywhere who="user" onDone={signOut} /><AccountData /></>}
     </div>
   );
 }

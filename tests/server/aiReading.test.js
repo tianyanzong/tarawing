@@ -13,7 +13,7 @@ const {
   buildProviderRequest,
   generateAiReading,
 } = serverRequire('./services/aiReading');
-const { encryptSecret } = serverRequire('./services/settingsSecurity');
+const { encryptSecret } = serverRequire('./services/secretBox');
 
 const silentLogger = { info() {}, warn() {}, debug() {}, error() {} };
 

@@ -85,6 +85,7 @@ screenshots included.
 - **The sign-in is a cookie scripts cannot read** (`server/utils/sessionCookie.js`). Whatever signs somebody in returns a `token` from its
   service, and the route passes it through `setSession`, which moves it into the cookie; never send a token to the browser. The page keeps only
   the end time (`lib/authStorage.ts`, the one file that uses `localStorage`). A change without the `X-Tarawing-Client` header counts as signed out.
+  `lib/auth.tsx` knows who is signed in; what a page does about it (wait, redirect) is in `lib/authGuards.tsx`.
 - **Scripts need the answer's nonce** (`client/proxy.ts`, `lib/contentPolicy.ts`), so pages cannot be made at build time. A new outside image or
   address must be added to the policy; `tests/client/e2e/contentPolicy.spec.ts` visits every page, so add a new one to its list.
 - **Server-made text that may hold an email address goes inside `EmailsAsWritten`** (`features/site/`), or Cloudflare rewrites the address
@@ -120,9 +121,8 @@ screenshots included.
   the SQL, take the database handle as their first argument (so a `tx`
   handle works), and require nothing above them. `server.js` only guards
   the environment, prepares the database and listens; `app.js` assembles
-  Express. `tests/server/layering.test.js` enforces these rules. (`auditService`,
-  `authTokenService` and `paymentService` predate the split and still
-  contain their own SQL, and `middlewares/auth.js` looks accounts up itself.)
+  Express. `tests/server/layering.test.js` enforces these rules. (`auditService` and
+  `authTokenService` predate the split and still contain their own SQL, and `middlewares/auth.js` looks accounts up itself.)
 - **`server/domain/` is pure calculation:** it requires only Node built-ins and
   its own files (plus `astronomy-engine` in `astrology/ephemeris.js` and
   `@photostructure/tz-lookup` in `astrology/zoneLookup.js`), and takes randomness or time as arguments where tests need to
@@ -165,8 +165,9 @@ screenshots included.
   switch lives in its own `settings` row (`admin_security`), never in the site
   settings that any `settings` admin can save; secrets are stored encrypted and
   recovery codes hashed (`services/adminTwoFactorService.js`).
-- **A password change ends other sign-ins.** User tokens carry
-  `users.token_version`: anything that changes a password must raise it, and
+- **A password change ends other sign-ins.** User and admin tokens carry
+  `token_version`: anything that changes a password must raise it. Signing out on every device
+  (`/api/auth/logout-everywhere`, `/api/admin/logout-everywhere`) raises it too, plain signing out only removes the cookie;
   `withoutPassword` keeps it out of responses.
 - **Limits:** every route that computes or writes takes `limitRequests` (`middlewares/limits.js`), placed
   after the sign-in check so the account is counted as well as the address; key an address with
@@ -256,6 +257,8 @@ screenshots included.
   rule for a paid order; `refundPayment` does not read it. Anything it cannot tell is `check`.
 - **Overview alerts read the audit log.** A new kind of failure that should show on the overview must record
   an `ai.*.error`, `email.*.error` or `payment.*.error` event first (`getAlerts` in `adminOverviewService`).
+- **Revenue is for admins who handle orders.** `getStatsFor(admin)` leaves the amounts out for the rest, who still
+  see the counts; the route answers with it, never with `getStats`.
 - **The admin overview shows set-up status, never values.** `GET /api/admin/setup` needs the settings
   permission and answers only whether payment methods, Stripe, email and an AI provider are set. Its
   windows (24 hours, 7 and 30 days) count back from now, not from midnight.
@@ -317,6 +320,9 @@ screenshots included.
   fourteen reading types share the same shape. Don't fragment it back out
   without a real reason — that was a deliberate simplification, documented
   in `server/db/index.js`.
+- **Queries have a time limit** (`db/pool.js`: 30 seconds for a statement, and for a transaction that sits idle;
+  `DB_STATEMENT_TIMEOUT_MS`, `DB_IDLE_TRANSACTION_TIMEOUT_MS`). Only the schema upgrade at boot runs without one
+  (`withoutTimeLimit`).
 - **Schema changes run at boot.** There are no migration files: add idempotent
   statements to the matching file in `server/db/schema/` (such as `ADD COLUMN IF NOT EXISTS`) that
   keep existing rows valid. The next deployment applies them to the live
@@ -365,6 +371,8 @@ screenshots included.
   a database whose name ends in `_test`. Run all of them, and lint, before
   pushing `main`. GitHub Actions (`.github/workflows/ci.yml`) runs them all on
   every push, and the server deploys a commit only after that workflow passed it.
+  `.github/workflows/security.yml` looks for packages with known holes and for secrets; it does not hold back a deployment,
+  so look at it when it fails. Do not add its jobs to `ci.yml`.
   Renaming the workflow file or the repository stops deployments until
   `DEPLOY_CI_WORKFLOW` / `DEPLOY_CI_REPO` match.
 

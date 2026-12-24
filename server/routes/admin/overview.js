@@ -9,8 +9,8 @@ const { ah } = require('../../utils/http');
 
 const router = Router();
 
-router.get('/api/admin/stats', requireAdmin, ah(async (_req, res) => {
-  res.json({ data: await overview.getStats() });
+router.get('/api/admin/stats', requireAdmin, ah(async (req, res) => {
+  res.json({ data: await overview.getStatsFor(req.admin) });
 }));
 
 router.get('/api/admin/setup', requirePerm('settings'), ah(async (_req, res) => {

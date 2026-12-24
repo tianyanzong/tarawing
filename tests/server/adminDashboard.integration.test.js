@@ -56,6 +56,20 @@ dbTest('the dashboard counts each window, lists consultations as waiting and sho
   assert.equal(stats.periods.last30Days.paidOrders, 3);
   assert.equal(stats.periods.last24Hours.users, 1);
   assert.equal(stats.revenueCents, 5799, 'the all-time total is unchanged');
+
+  // Money is for those who handle orders; the counts are for every admin.
+  const cents = (value) => JSON.stringify(value).match(/cents/gi) || [];
+  const helper = (permissions) => ({ id: 'adm_h', isSuper: false, permissions });
+  const seen = await overview.getStatsFor(helper(['content']));
+  assert.deepEqual(cents(seen), []);
+  assert.equal(seen.periods.last30Days.paidOrders, 3);
+  assert.equal(seen.trend.length, 30);
+  assert.equal((await overview.getStatsFor(helper(['orders']))).revenueCents, 5799);
+  assert.equal((await overview.getStatsFor({ isSuper: true, permissions: [] })).trend.at(-1).revenueCents, 299);
+  const [both, without] = await Promise.all([overview.getStatsFor(helper(['orders'])), overview.getStatsFor(helper([]))]);
+  assert.equal(both.revenueCents, 5799, 'asking together changes nothing for the other');
+  assert.deepEqual(cents(without), []);
+
   assert.equal(stats.waiting.consultationsToAnswer, 1, 'an unpaid consultation is not waiting for an answer');
   assert.ok(stats.waiting.oldestConsultationAt);
   assert.deepEqual(stats.members, { advanced: 1, vip: 0, activeTrials: 1 });

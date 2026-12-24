@@ -2,10 +2,11 @@
 import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useAdminAuth } from '@/lib/auth';
+import SignOutEverywhere from '@/features/account/SignOutEverywhere';
 import TwoFactorPanels from '@/features/adminSecurity/TwoFactorPanels';
 
 export default function AdminPasswordPage() {
-  const { session: self, signIn } = useAdminAuth();
+  const { session: self, signIn, signOut } = useAdminAuth();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +51,7 @@ export default function AdminPasswordPage() {
           {busy ? 'Updating…' : 'Change password'}
         </button>
       </form>
+      <SignOutEverywhere who="admin" onDone={signOut} />
       <TwoFactorPanels />
     </div>
   );

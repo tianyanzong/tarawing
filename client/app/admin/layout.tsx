@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { AdminAccessGate, AdminAuthProvider } from '@/lib/auth';
+import { AdminAuthProvider } from '@/lib/auth';
+import { AdminAccessGate } from '@/lib/authGuards';
 
 export const metadata: Metadata = { title: 'Admin', robots: { index: false, follow: false } };
 

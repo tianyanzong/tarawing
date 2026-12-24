@@ -11,9 +11,6 @@ const findOwnedOrAnonymous = (database, readingId, userId) => database.one(
 const findStatusById = (database, readingId) => database.one(
   'SELECT id,status FROM readings WHERE id=$1', [readingId],
 );
-const findOwnerAndStatusById = (database, readingId) => database.one(
-  'SELECT id,user_id,type,status FROM readings WHERE id=$1', [readingId],
-);
 const findWithOwnerEmail = (database, readingId) => database.one(
   `SELECT r.*,u.email AS user_email
    FROM readings r LEFT JOIN users u ON u.id=r.user_id
@@ -152,7 +149,7 @@ const countByType = (database) => database.all(
 
 module.exports = {
   assignOwner, changeStatus, countByDaySince, countByType, countOverPeriods, deleteAnonymousBefore, deleteById, findById, findByIdForUpdate,
-  findByRequest, findDaily, findOwnedOrAnonymous, findOwnerAndStatusById, findShared, findStatusById,
+  findByRequest, findDaily, findOwnedOrAnonymous, findShared, findStatusById,
   findWithOwnerEmail, insertDaily, insertReading, saveAdminNotes, saveDeepInsights, saveDeepInsightsDraft,
   saveDetailedReport, saveDraftIfMissing, saveDraftIfUnchanged,
   saveFollowUpAnswer, saveFollowUpDraft, saveFollowUpDraftIfMissing, saveFollowUpDraftIfUnchanged, saveFollowUpQuestion, saveOutcome, saveSimpleReport, setShareKey,

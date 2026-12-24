@@ -27,6 +27,10 @@ const updatePassword = (database, adminId, passwordHash, at) => database.one(
   [passwordHash, at, adminId],
 );
 
+const endSessions = (database, adminId, at) => database.run(
+  'UPDATE admins SET token_version=token_version+1, updated_at=$1 WHERE id=$2', [at, adminId],
+);
+
 const deleteById = (database, adminId) => database.run('DELETE FROM admins WHERE id=$1', [adminId]);
 
 const savePendingSecret = (database, adminId, secret) => database.run(
@@ -61,6 +65,6 @@ const clearTwoFactor = (database, adminId, at) => database.one(
 );
 
 module.exports = {
-  activateSecret, clearTwoFactor, deleteById, findById, findByUsername, findIdByUsername,
+  activateSecret, clearTwoFactor, deleteById, endSessions, findById, findByUsername, findIdByUsername,
   insertAdmin, listAll, replaceRecovery, savePendingSecret, updatePassword, useStep,
 };

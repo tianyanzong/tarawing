@@ -1,0 +1,59 @@
+# Looks for packages with known holes and for secrets in the repository. Kept apart
+# from ci.yml, which decides what is deployed: a hole published today must not hold
+# back a fix, so a failure here is a thing to look at, not a stop.
+# GitHub's own secret scanning and push protection are on as well; they know the keys
+# of large providers, gitleaks also finds other passwords and keys.
+name: Security
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    name: Known holes in packages (${{ matrix.folder }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [server, client]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      # Reads the lockfile only: nothing is installed or run.
+      - run: npm audit --package-lock-only --audit-level=high
+        working-directory: ${{ matrix.folder }}
+
+  secrets:
+    name: Secrets in the repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Every commit: a secret that was removed again can still be read.
+          fetch-depth: 0
+      - name: Get gitleaks
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS}/gitleaks_${GITLEAKS}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      # --redact: the log of a public repository must not repeat what was found.
+      - run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose .'

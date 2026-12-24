@@ -15,7 +15,7 @@ const {
 } = require('./deepInsightsService');
 const { enqueue } = require('./jobQueue');
 const { FinalJobError } = require('./jobRunner');
-const { getAiMechanismSettings } = require('./paymentService');
+const { getAiMechanismSettings } = require('./aiSettingsService');
 const { emailAdmin, emailCustomer, inBackground } = require('./paymentNoticeService');
 const { buildReadingView } = require('./readingViewService');
 

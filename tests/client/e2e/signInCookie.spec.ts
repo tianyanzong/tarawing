@@ -59,6 +59,36 @@ test('signing out ends the cookie too, and is tried again if the server was away
   expect(ended).toBe(1);
 });
 
+test('a customer can sign out on every device', async ({ page }) => {
+  let ended = 0;
+  await page.addInitScript(() => { if (!sessionStorage.getItem('seen')) { sessionStorage.setItem('seen', '1'); localStorage.setItem('tarawing_user_session', 'preview'); } });
+  await page.route('**/api/auth/me', (route) => json(route, USER));
+  await page.route('**/api/auth/logout-everywhere', (route) => { ended += 1; return json(route, { signedOut: true }); });
+  await page.goto('/dashboard?tab=account');
+  await page.getByRole('button', { name: 'Account settings' }).click();
+  await page.getByRole('button', { name: 'Sign out on every device' }).click();
+  await expect(signedOut(page)).toBeVisible();
+  expect(ended).toBe(1);
+  expect(await localKeys(page)).not.toContain('tarawing_user_session');
+});
+
+test('an admin can sign out on every device, and is told when it fails', async ({ page }) => {
+  let away = true;
+  await page.addInitScript(() => { if (!sessionStorage.getItem('seen')) { sessionStorage.setItem('seen', '1'); localStorage.setItem('tarawing_admin_session', 'preview'); } });
+  await page.route('**/api/admin/**', (route) => {
+    if (route.request().url().endsWith('/me')) return json(route, { id: 'adm_o', username: 'root', role: 'super', permissions: [], isSuper: true });
+    if (route.request().url().endsWith('/logout-everywhere')) return away ? json(route, null, 500) : json(route, { signedOut: true });
+    return json(route, {});
+  });
+  await page.goto('/admin/account');
+  const button = page.getByRole('button', { name: 'Sign out on every device' });
+  await button.click();
+  await expect(page.getByText('No.', { exact: true })).toBeVisible();
+  away = false;
+  await button.click();
+  await expect(page).toHaveURL(/\/admin\/login/);
+});
+
 test('one page asks for the site settings once', async ({ page }) => {
   let asked = 0;
   await page.route('**/api/settings', (route) => { asked += 1; return json(route, { consultationsEnabled: true }); });

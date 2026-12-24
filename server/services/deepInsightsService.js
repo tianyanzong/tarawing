@@ -19,7 +19,7 @@ const { recordAuditEvent } = require('./auditService');
 const { enqueue } = require('./jobQueue');
 const { FinalJobError } = require('./jobRunner');
 const { buildDeepInsightsPrompt, reviewAiReport } = require('./deepInsightsPrompt');
-const { getAiEndpoints, getAiMechanismSettings } = require('./paymentService');
+const { getAiEndpoints, getAiMechanismSettings } = require('./aiSettingsService');
 const { emailAdmin } = require('./paymentNoticeService');
 const { notifyReportReady } = require('./reportNotificationService');
 

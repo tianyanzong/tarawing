@@ -38,7 +38,7 @@ test('services know nothing about Express or routes', () => {
 
 test('services keep SQL in repositories', () => {
   // These predate the split and own their tables' SQL.
-  const existing = new Set(['auditService.js', 'authTokenService.js', 'paymentService.js'].map((f) => path.join('services', f)));
+  const existing = new Set(['auditService.js', 'authTokenService.js'].map((f) => path.join('services', f)));
   for (const file of sources('services').filter((f) => !existing.has(f))) {
     assert.doesNotMatch(read(file), /\b(SELECT .+ FROM|INSERT INTO|UPDATE \w+ SET|DELETE FROM)\b/, file);
   }

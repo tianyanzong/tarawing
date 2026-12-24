@@ -48,6 +48,10 @@ const updatePassword = (database, userId, passwordHash, at) => database.one(
   [passwordHash, at, userId],
 );
 
+const endSessions = (database, userId, at) => database.run(
+  'UPDATE users SET token_version=token_version+1, updated_at=$1 WHERE id=$2', [at, userId],
+);
+
 /** A reset link proves mailbox ownership, so it also verifies the email. */
 function resetPassword(database, userId, passwordHash, at) {
   return database.run(
@@ -85,7 +89,7 @@ const setDeletingAt = (database, userId, at) => database.run('UPDATE users SET d
 
 module.exports = {
   lock, setDeletingAt,
-  countByDaySince, countOverPeriods, deleteById, findByEmail, findById, findContactById, findIdByEmail,
+  countByDaySince, countOverPeriods, deleteById, endSessions, findByEmail, findById, findContactById, findIdByEmail,
   findOtherIdByEmail, findProfileByEmail, findProfileById, insertUser,
   markEmailVerified, resetPassword, setRole, touchLastActive, updatePassword, updateProfile,
 };

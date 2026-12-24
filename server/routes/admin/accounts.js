@@ -3,6 +3,7 @@ const { Router } = require('express');
 const {
   authRateLimit, clearAttempts, requireAdmin, requireSuper,
 } = require('../../middlewares/auth');
+const { limitRequests } = require('../../middlewares/limits');
 const { validate } = require('../../middlewares/validate');
 const { S } = require('../../schemas');
 const adminAccounts = require('../../services/adminAccountService');
@@ -23,6 +24,12 @@ router.post('/api/admin/logout', (_req, res) => {
   clearSession(res, 'admin');
   res.json({ data: { signedOut: true } });
 });
+
+router.post('/api/admin/logout-everywhere', requireAdmin, limitRequests('admin-sign-out', 30, 15 * 60 * 1000), ah(async (req, res) => {
+  await adminAccounts.logoutEverywhere(req.admin);
+  clearSession(res, 'admin');
+  res.json({ data: { signedOut: true } });
+}));
 
 router.get('/api/admin/me', requireAdmin, ah(async (req, res) => res.json({ data: req.admin })));
 

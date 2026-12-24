@@ -43,6 +43,14 @@ async function changePassword(actingAdmin, { currentPassword, newPassword }) {
   return { token: signAdminToken(updated, { twoFactor: actingAdmin.twoFactor }) };
 }
 
+/** Ends every sign-in of this admin, the one asking included. */
+async function logoutEverywhere(actingAdmin) {
+  await adminsRepo.endSessions(db, actingAdmin.id, now());
+  await recordAuditEvent(db, {
+    eventType: 'admin.logout_everywhere', message: 'Signed out on every device.', admin: actingAdmin, target: actingAdmin.id,
+  });
+}
+
 /**
  * A sign-in left open is not enough for a change that moves money or mail. Only the
  * password counts as an attempt; leaving it out just asks for it.
@@ -87,4 +95,4 @@ async function deleteAdmin(adminId, actingAdmin) {
   });
 }
 
-module.exports = { changePassword, confirmPassword, createAdmin, deleteAdmin, listAdmins, login };
+module.exports = { changePassword, confirmPassword, createAdmin, deleteAdmin, listAdmins, login, logoutEverywhere };

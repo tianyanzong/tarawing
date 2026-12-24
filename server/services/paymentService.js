@@ -9,6 +9,7 @@
  */
 'use strict';
 const { CATEGORIES } = require('../domain/readingTypes');
+const settingsRepo = require('../repositories/settings');
 
 const TIERS = ['detail', 'deep_insights'];
 const TIER_LABEL = { detail: 'Detailed Report', deep_insights: 'Deep Insights Report' };
@@ -44,29 +45,14 @@ function parseProductCode(code) {
 async function resolvePriceCents(db, category, tier) {
   if (!CATEGORIES.includes(category)) throw new Error(`Unknown category: ${category}`);
   if (!TIERS.includes(tier)) throw new Error(`Unknown tier: ${tier}`);
-  const row = await db.one("SELECT value FROM settings WHERE key='site'");
-  const pricing = row?.value?.pricing;
+  const { pricing } = await settingsRepo.getSiteValue(db);
   const tierKey = tier === 'deep_insights' ? 'deepInsights' : tier; // settings JSON uses camelCase
   const cents = pricing?.[category]?.[tierKey];
   return Number.isFinite(cents) ? cents : FALLBACK_CENTS[tier];
 }
 
-async function getAiMechanismSettings(db) {
-  const row = await db.one("SELECT value FROM settings WHERE key='site'");
-  return row?.value?.aiMechanism || { autoGenerateOnPayment: true };
-}
-
-async function getAiEndpoints(db) {
-  const mechanism = await getAiMechanismSettings(db);
-  if (!Array.isArray(mechanism.endpoints)) return [];
-  return mechanism.endpoints
-    .filter((endpoint) => endpoint?.enabled && endpoint?.id)
-    .sort((a, b) => (a.order || 0) - (b.order || 0));
-}
-
 async function getPaymentMethodById(db, paymentMethodId) {
-  const row = await db.one("SELECT value FROM settings WHERE key='site'");
-  const methods = row?.value?.paymentMethods;
+  const { paymentMethods: methods } = await settingsRepo.getSiteValue(db);
   if (!Array.isArray(methods)) return null;
   return methods.find((method) => (
     method?.id === paymentMethodId
@@ -78,5 +64,5 @@ async function getPaymentMethodById(db, paymentMethodId) {
 
 module.exports = {
   TIERS, TIER_LABEL, productCode, parseProductCode,
-  resolvePriceCents, getAiEndpoints, getAiMechanismSettings, getPaymentMethodById,
+  resolvePriceCents, getPaymentMethodById,
 };

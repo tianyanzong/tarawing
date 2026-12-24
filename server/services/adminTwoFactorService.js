@@ -11,7 +11,7 @@ const settingsRepo = require('../repositories/settings');
 const { signAdminToken } = require('../middlewares/auth');
 const { HttpError } = require('../utils/http');
 const { recordAuditEvent } = require('./auditService');
-const { decryptSecret, encryptSecret } = require('./settingsSecurity');
+const { decryptSecret, encryptSecret } = require('./secretBox');
 
 const RECOVERY_CODES = 8;
 

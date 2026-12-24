@@ -1,0 +1,13 @@
+# Rules of the secret scan (.github/workflows/security.yml).
+[extend]
+useDefault = true
+
+# Made-up Stripe keys the tests send to a local stand-in. Listed one by one, so a
+# real key pasted into a test is still found.
+[[allowlists]]
+description = "Made-up keys in tests"
+regexTarget = "match"
+regexes = [
+  '''sk_(test|live)_abcdefgh1234''',
+  '''sk_test_1234567890abcdef''',
+]

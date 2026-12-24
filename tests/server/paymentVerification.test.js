@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db } = serverRequire('./db');
 const aiReading = serverRequire('./services/aiReading');
-const paymentSettings = serverRequire('./services/paymentService');
+const aiSettings = serverRequire('./services/aiSettingsService');
 const notifications = serverRequire('./services/reportNotificationService');
 
 const ORDER = {
@@ -48,7 +48,7 @@ for (const alreadyWritten of [false, true]) {
     ? 'automatic Deep Insights never replace a report or draft written meanwhile'
     : 'automatic Deep Insights are kept as a draft and not shown to the customer';
   test(name, async (t) => {
-    t.mock.method(paymentSettings, 'getAiMechanismSettings', async () => ({ autoGenerateOnPayment: true }));
+    t.mock.method(aiSettings, 'getAiMechanismSettings', async () => ({ autoGenerateOnPayment: true }));
     t.mock.method(aiReading, 'generateAiReading', async () => ({ ok: true, text: 'Generated', providerName: 'Stub' }));
     let announced = 0;
     t.mock.method(notifications, 'notifyReportReady', async () => { announced += 1; });

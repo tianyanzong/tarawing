@@ -33,6 +33,21 @@ async function adminSignedIn(page: Page, setup: unknown = SETUP) {
     : json(route, { error: 'Forbidden' }, 403)));
 }
 
+test('an admin who does not handle orders sees the counts and no revenue', async ({ page }) => {
+  const count = (n: number) => ({ users: n, readings: n * 2, paidOrders: n });
+  const { revenueCents: _revenue, ...rest } = STATS;
+  await adminSignedIn(page, null);
+  await page.route('**/api/admin/stats', (route) => json(route, {
+    ...rest, periods: { last24Hours: count(1), last7Days: count(3), last30Days: count(7) },
+    trend: [{ day: '2026-12-23', users: 1, readings: 2, paidOrders: 1 }, { day: '2026-12-24', users: 1, readings: 2, paidOrders: 0 }],
+  }));
+  await page.goto('/admin');
+  await expect(page.getByRole('region', { name: 'Recent activity' }).getByRole('row', { name: /Last 7 days.*3.*6.*3/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Last 30 days' }).getByText('Paid orders')).toBeVisible();
+  await expect(page.getByText('Revenue')).toHaveCount(0);
+  await expect(page.getByText(/\$|NaN|undefined/)).toHaveCount(0);
+});
+
 test('the overview lists consultations as waiting and counts each period', async ({ page }) => {
   await adminSignedIn(page);
   await page.goto('/admin');

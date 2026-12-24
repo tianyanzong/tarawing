@@ -67,12 +67,10 @@ function settingsFromApi(input) {
   return { ...input, discounts };
 }
 
-const levelRank = (level) => LEVELS.indexOf(level);
-
 /** A trial is told it is ending about 30% of its length before the end: 2 days of 7, never under 1. */
 const trialReminderDays = (trialDays) => Math.max(1, Math.round(trialDays * 0.3));
 
 module.exports = {
   CATEGORIES, CONSULTATION, DETAIL, LEVELS, PAID_LEVELS, PERIOD_DAYS, PERIODS,
-  defaultMembershipSettings, discountedCents, levelRank, planPrice, trialReminderDays, productKeys, settingsFromApi, settingsToApi,
+  defaultMembershipSettings, discountedCents, planPrice, trialReminderDays, productKeys, settingsFromApi, settingsToApi,
 };

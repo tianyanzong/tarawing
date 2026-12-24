@@ -17,7 +17,7 @@ const { logger } = require('./utils/logger');
 const {
   initSchema, ensureSuperAdmin, seedDemoData, seedFaq, seedArticles,
   seedSettings, normalizeBrandText, updateLegacyFaq,
-  closeDb,
+  closeDb, withoutTimeLimit,
 } = require('./db');
 const { createApp } = require('./app');
 const { createShutdown } = require('./utils/shutdown');
@@ -45,7 +45,7 @@ const app = createApp();
 const STOP_WITHIN_MS = 8000;
 const PORT = process.env.PORT || 3301;
 (async () => {
-  await initSchema();
+  await withoutTimeLimit(initSchema);
   await ensureSuperAdmin();
   await seedSettings();
   await seedFaq();

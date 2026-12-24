@@ -1,6 +1,7 @@
 'use client';
 
-import { AdminAuthProvider, UserWorkspaceGuard } from '@/lib/auth';
+import { AdminAuthProvider } from '@/lib/auth';
+import { UserWorkspaceGuard } from '@/lib/authGuards';
 
 export default function DashboardGuard({ children }: { children: React.ReactNode }) {
   return (

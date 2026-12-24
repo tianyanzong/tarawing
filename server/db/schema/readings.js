@@ -50,8 +50,8 @@ async function createReadings(database) {
   // One daily card per person per day.
   await database.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_readings_daily
     ON readings (user_id, (input_data->>'dailyDate')) WHERE input_data->>'dailyDate' IS NOT NULL`);
-  await database.run(`CREATE INDEX IF NOT EXISTS idx_readings_user ON readings(user_id)`);
-  await database.run(`CREATE INDEX IF NOT EXISTS idx_readings_type ON readings(type)`);
+  // The two `_page` indexes below cover these: the first column of a longer index serves alone.
+  await database.run(`DROP INDEX IF EXISTS idx_readings_user, idx_readings_type`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_readings_share_key ON readings(share_key)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_readings_user_page ON readings(user_id,created_at DESC,id DESC)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_readings_type_page ON readings(type,created_at DESC,id DESC)`);

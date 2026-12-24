@@ -9,19 +9,12 @@ const test = require('node:test');
 
 process.env.SETTINGS_ENCRYPTION_KEY = 'test-settings-encryption-key';
 
+const { decryptSecret, encryptSecret } = serverRequire('./services/secretBox');
+const { mergeAiEndpoints, mergeSmtpSettings } = serverRequire('./services/settingsMerge');
 const {
-  assertCanDeleteEnabledTemplates,
-  auditSettings,
-  decryptSecret,
-  encryptSecret,
-  mergeAiEndpoints,
-  mergeSmtpSettings,
-  normalizeEnabledTemplates,
-  publicPaymentMethods,
-  publicSettings,
-  sanitizeAiEndpointsForAdmin,
-  sanitizeSmtpForAdmin,
-} = serverRequire('./services/settingsSecurity');
+  auditSettings, publicPaymentMethods, publicSettings, sanitizeAiEndpointsForAdmin, sanitizeSmtpForAdmin,
+} = serverRequire('./services/settingsViews');
+const { assertCanDeleteEnabledTemplates, normalizeEnabledTemplates } = serverRequire('./services/templateRules');
 
 test('allows multiple templates per event but keeps only the newest enabled', () => {
   const normalized = normalizeEnabledTemplates([

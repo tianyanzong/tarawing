@@ -9,18 +9,9 @@ const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
 const { MailNotConfiguredError, sendTestEmail } = require('./mailService');
 const { authorize, changedParts, report } = require('./sensitiveSettings');
-const {
-  assertCanDeleteEnabledTemplates,
-  auditSettings,
-  mergeAiEndpoints,
-  mergeSmtpSettings,
-  movedAiEndpoints,
-  normalizeEnabledTemplates,
-  publicPaymentMethods,
-  publicSettings,
-  settingsForAdmin,
-  smtpServerMoved,
-} = require('./settingsSecurity');
+const { mergeAiEndpoints, mergeSmtpSettings, movedAiEndpoints, smtpServerMoved } = require('./settingsMerge');
+const { auditSettings, publicPaymentMethods, publicSettings, settingsForAdmin } = require('./settingsViews');
+const { assertCanDeleteEnabledTemplates, normalizeEnabledTemplates } = require('./templateRules');
 
 const getSiteSettings = (database = db) => settingsRepo.getSiteValue(database);
 

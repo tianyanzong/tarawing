@@ -17,7 +17,7 @@ const SERIES: Series[] = [
 ];
 
 function Bars({ days, series }: { days: DashboardTrendDay[]; series: Series }) {
-  const values = days.map((day) => day[series.key]);
+  const values = days.map((day) => day[series.key] ?? 0);
   const max = Math.max(...values, 1);
   const slot = W / days.length;
   const total = values.reduce((sum, value) => sum + value, 0);
@@ -28,13 +28,13 @@ function Bars({ days, series }: { days: DashboardTrendDay[]; series: Series }) {
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${series.label} per day, last 30 days`} className="block mt-8">
         <line x1="0" y1={H - 0.5} x2={W} y2={H - 0.5} stroke="var(--hairline)" strokeWidth="1" />
         {days.map((day, i) => {
-          const height = (day[series.key] / max) * (H - 6);
+          const height = (values[i] / max) * (H - 6);
           return (
             <rect
               key={day.day} x={i * slot + 1} y={H - 1 - height} width={Math.max(slot - 2, 1)} height={height}
               rx="1.5" fill="var(--gold)"
             >
-              <title>{`${day.day}: ${series.format(day[series.key])}`}</title>
+              <title>{`${day.day}: ${series.format(values[i])}`}</title>
             </rect>
           );
         })}
@@ -49,11 +49,12 @@ function Bars({ days, series }: { days: DashboardTrendDay[]; series: Series }) {
 /** The last 30 days, one bar a day, with each total above its chart. */
 export default function TrendChart({ trend }: { trend: DashboardTrendDay[] }) {
   if (!trend.length) return null;
+  const shown = SERIES.filter(({ key }) => trend[0][key] !== undefined);
   return (
     <section aria-label="Last 30 days">
       <h2 className="section-title">Last 30 days</h2>
       <div className="stat-grid">
-        {SERIES.map((series) => <Bars key={series.key} days={trend} series={series} />)}
+        {shown.map((series) => <Bars key={series.key} days={trend} series={series} />)}
       </div>
     </section>
   );

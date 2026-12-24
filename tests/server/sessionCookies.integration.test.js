@@ -73,6 +73,28 @@ test('sign-ins are kept in cookies that scripts cannot read', { skip: !connectio
     assert.match(adminOut.cookies[0], /^tarawing_admin=;.*Expires=Thu, 01 Jan 1970/);
   });
 
+  await t.test('signing out everywhere ends every sign-in of a customer, this one too', async () => {
+    const login = () => send('POST', '/api/auth/login', { body: { email: PERSON.email, password: 'cookie-password-2' } });
+    const [here, elsewhere] = [pair(await login()), pair(await login())];
+    assert.equal((await send('POST', '/api/auth/logout-everywhere', { cookie: here })).status, 401, 'not for another site');
+    const out = await send('POST', '/api/auth/logout-everywhere', { cookie: here, headers: OURS });
+    assert.equal(out.status, 200, JSON.stringify(out.body));
+    assert.match(out.cookies[0], /^tarawing_user=;.*Expires=Thu, 01 Jan 1970/);
+    for (const cookie of [here, elsewhere]) assert.equal((await send('GET', '/api/auth/me', { cookie })).status, 401);
+    assert.equal((await send('GET', '/api/auth/me', { cookie: pair(await login()) })).status, 200);
+  });
+
+  await t.test('signing out everywhere ends every sign-in of an admin and is recorded', async () => {
+    const login = () => send('POST', '/api/admin/login', { body: SUPER_ADMIN });
+    const [here, elsewhere] = [pair(await login()), pair(await login())];
+    const out = await send('POST', '/api/admin/logout-everywhere', { cookie: here, headers: OURS });
+    assert.equal(out.status, 200, JSON.stringify(out.body));
+    assert.match(out.cookies[0], /^tarawing_admin=;/);
+    for (const cookie of [here, elsewhere]) assert.equal((await send('GET', '/api/admin/me', { cookie })).status, 401);
+    const { c } = await api.database.one("SELECT COUNT(*)::int AS c FROM audit_logs WHERE action='admin.logout_everywhere'");
+    assert.equal(c, 1);
+  });
+
   await t.test('a draw sent by another site does not land in the account', async () => {
     const cookie = pair(await send('POST', '/api/auth/login', { body: { email: PERSON.email, password: 'cookie-password-2' } }));
     const draw = { type: 'tarot' };

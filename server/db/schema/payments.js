@@ -49,7 +49,8 @@ async function createPayments(database) {
     created_at   TEXT NOT NULL,
     PRIMARY KEY (user_id, livemode)
   )`);
-  await database.run(`CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id)`);
+  // idx_orders_user_page covers it: an index on the first column of a longer one is only written, never needed.
+  await database.run(`DROP INDEX IF EXISTS idx_orders_user`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_orders_user_page ON orders(user_id,created_at DESC,id DESC)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_orders_page ON orders(deleted,created_at DESC,id DESC)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_orders_status_page ON orders(deleted,status,created_at DESC,id DESC)`);

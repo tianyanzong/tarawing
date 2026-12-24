@@ -21,7 +21,7 @@ const {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } = serverRequire('./services/mailService');
-const { encryptSecret } = serverRequire('./services/settingsSecurity');
+const { encryptSecret } = serverRequire('./services/secretBox');
 
 function smtp(overrides = {}) {
   return {

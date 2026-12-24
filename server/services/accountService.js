@@ -84,6 +84,9 @@ async function changePassword(user, { currentPassword, newPassword }) {
   return { token: signUserToken(updated) };
 }
 
+/** Ends every sign-in, the one asking included: a device that was lost cannot carry on. */
+const logoutEverywhere = (user) => usersRepo.endSessions(db, user.id, now());
+
 async function requestPasswordReset(email) {
   const user = await usersRepo.findByEmail(db, email.toLowerCase());
   if (!user) return;
@@ -110,6 +113,6 @@ async function resendVerification(email) {
 }
 
 module.exports = {
-  changePassword, login, register, requestPasswordReset, resendVerification,
+  changePassword, login, logoutEverywhere, register, requestPasswordReset, resendVerification,
   resetPassword, updateProfile, verifyEmail, withoutPassword,
 };

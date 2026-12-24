@@ -134,6 +134,9 @@ const ROUTES = [
   ['GET', '/api/admin/faq', 'perm:content'],
   ['POST', '/api/admin/faq', 'perm:content'],
   ['DELETE', '/api/admin/faq/:id', 'perm:content'],
+  // Last, because they end the sign-ins the guard checks share.
+  ['POST', '/api/auth/logout-everywhere', 'user'],
+  ['POST', '/api/admin/logout-everywhere', 'admin'],
 ];
 
 const matchers = ROUTES.map(([method, route]) => ({

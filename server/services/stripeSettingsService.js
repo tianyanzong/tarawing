@@ -6,7 +6,7 @@ const { keyMatchesMode } = require('../domain/stripe');
 const settingsRepo = require('../repositories/settings');
 const { HttpError } = require('../utils/http');
 const { recordAuditEvent } = require('./auditService');
-const { decryptSecret, encryptSecret } = require('./settingsSecurity');
+const { decryptSecret, encryptSecret } = require('./secretBox');
 
 const WEBHOOK_PATH = '/api/stripe/webhook';
 

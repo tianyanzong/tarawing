@@ -29,7 +29,7 @@ async function useServiceDatabase(t, connectionString) {
     await admin.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
     await admin.end();
   });
-  await mod.initSchema();
+  await mod.withoutTimeLimit(mod.initSchema);
 
   let counter = 0;
   async function addUser(name = 'Test') {

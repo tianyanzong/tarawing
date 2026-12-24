@@ -1,0 +1,19 @@
+# Weekly pull requests for newer versions. Small updates come together in one; a
+# major version comes alone, because it needs reading first.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: [/server, /client]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

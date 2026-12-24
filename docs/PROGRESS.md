@@ -1835,6 +1835,16 @@ and astrology were repeated with 7 loads.
 - **Refusals:** when the AI asks for a person (`[[NEEDS_REVIEW]]`) no other provider is asked and nothing is tried again.
 - Known limits: the subscription of a payment whose order is gone is not stopped by itself, because nothing proves it is this site's; the alert says to cancel it in Stripe. A live payment page left open cannot be closed while Stripe is in test mode, so that deletion is refused. The two limits are fixed in the code. Tried against a stand-in for Stripe, not the real one.
 
+## Batch 123 — Sign out everywhere, revenue by permission, database time limits (DONE, not released)
+- **Signing out everywhere:** customers (Account settings) and admins (Sign-in and security) can end every sign-in at once, the one asking included. An admin doing it is recorded. Plain signing out still ends only that browser's.
+- **Revenue:** the overview gives amounts only to admins with the orders permission and to super admins. The others see the same page without them; the number of paid orders stays.
+- **Database:** a query, or a transaction that does nothing, ends after 30 seconds instead of keeping one of the ten connections. A connection that breaks inside a transaction is logged and thrown away; before, it could end the process. The schema upgrade at boot has no limit.
+- **Checks on GitHub:** `security.yml` runs `npm audit` and gitleaks on every push and weekly, apart from the CI that decides deployments. `dependabot.yml` proposes newer versions weekly. GitHub's own secret scanning, push protection and Dependabot security updates were already on.
+- **Admin users page:** a role that could not be changed now says why; before, nothing was shown.
+- **Split up, same behaviour:** `settingsSecurity` into `secretBox`, `settingsViews`, `settingsMerge` and `templateRules`; the AI settings out of `paymentService` into `aiSettingsService`; the guards out of `lib/auth.tsx`; the users page into a list, a hook and two dialogs (which now start empty each time they open).
+- **Removed as unused:** `levelRank`, `findOwnerAndStatusById`, and the indexes `idx_readings_user`, `idx_readings_type` and `idx_orders_user`, each covered by a longer one.
+- Known limits: UAT now and then takes over 5 seconds to open a database connection (last on 2026-12-24 at 02:00 and 04:39 UTC) and the request fails. The cause is not known, and these time limits do not cure it. The gitleaks scan has not run yet, so its first run may report made-up keys in tests.
+
 ## Release status (2026-12-24)
 - Production (tarawing.com) runs main `f9be762`: Batches 95 to 121 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

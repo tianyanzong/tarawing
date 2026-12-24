@@ -143,6 +143,7 @@ The ones that matter most:
 | `SETTINGS_ENCRYPTION_KEY` | Recommended dedicated key for encrypting AI provider credentials stored in PostgreSQL; falls back to `JWT_SECRET` if unset |
 | `ALLOWED_ORIGIN` | The site's exact address in production |
 | `TRUST_PROXY` | How many reverse proxies stand in front of the API; request limits depend on it |
+| `DB_STATEMENT_TIMEOUT_MS`, `DB_IDLE_TRANSACTION_TIMEOUT_MS` | How long one query, or a transaction doing nothing, may keep a database connection; both default to `30000` |
 | `DB_REINIT` | Defaults to `false`; set `true` only when intentionally wiping the development database |
 
 ### Admin-managed AI and payment configuration

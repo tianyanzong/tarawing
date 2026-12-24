@@ -12,7 +12,7 @@ const REPORT = 'A calm and specific sentence about the cards. '.repeat(20);
 
 dbTest('daily limits and usage of AI drafts', { timeout: 120000 }, async (t) => {
   const { db, id, now, addUser } = await useServiceDatabase(t, connectionString);
-  const { encryptSecret } = serverRequire('./services/settingsSecurity');
+  const { encryptSecret } = serverRequire('./services/secretBox');
   const { FinalJobError } = serverRequire('./services/jobRunner');
   const { ACCOUNT_DAILY_DRAFTS, SITE_DAILY_DRAFTS } = serverRequire('./services/aiUsageService');
   const { deepInsightsHandler } = serverRequire('./services/deepInsightsService');

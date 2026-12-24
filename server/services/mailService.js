@@ -1,6 +1,6 @@
 'use strict';
 const nodemailer = require('nodemailer');
-const { decryptSecret } = require('./settingsSecurity');
+const { decryptSecret } = require('./secretBox');
 const { DEFAULT_EMAIL_TEMPLATES } = require('../data/defaultTemplates');
 
 class MailNotConfiguredError extends Error {

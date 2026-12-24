@@ -6,8 +6,8 @@
  */
 'use strict';
 const { logger } = require('../utils/logger');
-const { decryptSecret } = require('./settingsSecurity');
-const { getAiEndpoints } = require('./paymentService');
+const { decryptSecret } = require('./secretBox');
+const { getAiEndpoints } = require('./aiSettingsService');
 
 const DEFAULT_BASE_URL = {
   anthropic: 'https://api.anthropic.com',

@@ -6,7 +6,7 @@
  * reading type, because they all share one shape: input, basic result, reports.
  */
 'use strict';
-const { closeDb, db, id, now } = require('./pool');
+const { closeDb, db, id, now, withoutTimeLimit } = require('./pool');
 const { dropAll, initSchema } = require('./schema');
 const { ensureSuperAdmin } = require('./seed/admin');
 const { normalizeBrandText, seedArticles, seedFaq, updateLegacyFaq } = require('./seed/content');
@@ -15,5 +15,5 @@ const { seedSettings } = require('./seed/settings');
 
 module.exports = {
   updateLegacyFaq, db, closeDb, dropAll, initSchema, ensureSuperAdmin, seedDemoData, seedFaq,
-  seedArticles, seedSettings, normalizeBrandText, id, now,
+  seedArticles, seedSettings, normalizeBrandText, id, now, withoutTimeLimit,
 };

@@ -103,6 +103,19 @@ function getStats(atIso = now()) {
   return underway;
 }
 
+const withoutCents = ({ revenueCents: _cents, ...rest }) => rest;
+
+/** What this admin may see: how much came in is for those who handle orders. */
+async function getStatsFor(admin) {
+  const stats = await getStats();
+  if (admin.isSuper || admin.permissions.includes('orders')) return stats;
+  return {
+    ...withoutCents(stats),
+    periods: Object.fromEntries(Object.entries(stats.periods).map(([key, period]) => [key, withoutCents(period)])),
+    trend: stats.trend.map(withoutCents),
+  };
+}
+
 const listAuditLogs = () => auditLogsRepo.listRecent(db);
 
 async function getMonitor(filters) {
@@ -111,4 +124,4 @@ async function getMonitor(filters) {
   return { items, eventTypes: eventTypes.map((row) => row.action) };
 }
 
-module.exports = { getMonitor, getSetup, getStats, listAuditLogs };
+module.exports = { getMonitor, getSetup, getStats, getStatsFor, listAuditLogs };

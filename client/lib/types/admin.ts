@@ -152,7 +152,8 @@ export interface DashboardPeriod {
   users: number;
   readings: number;
   paidOrders: number;
-  revenueCents: number;
+  /** Only for admins who handle orders. */
+  revenueCents?: number;
 }
 
 /** Things that went wrong lately, counted on the server. */
@@ -170,7 +171,8 @@ export interface DashboardTrendDay {
   users: number;
   readings: number;
   paidOrders: number;
-  revenueCents: number;
+  /** Only for admins who handle orders. */
+  revenueCents?: number;
 }
 
 export interface DashboardPeriods {

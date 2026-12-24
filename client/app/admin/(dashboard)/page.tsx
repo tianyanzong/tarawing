@@ -13,7 +13,8 @@ interface Stats {
   totalUsers: number;
   totalReadings: number;
   paidOrders: number;
-  revenueCents: number;
+  /** Only for admins who handle orders. */
+  revenueCents?: number;
   readingsByType: { type: string; c: number }[];
   waiting?: Waiting;
   periods?: DashboardPeriods;
@@ -40,7 +41,7 @@ export default function AdminOverviewPage() {
     { label: 'Users', value: stats.totalUsers },
     { label: 'Readings drawn', value: stats.totalReadings },
     { label: 'Paid orders', value: stats.paidOrders },
-    { label: 'Revenue', value: `$${(stats.revenueCents / 100).toFixed(2)}` },
+    ...(stats.revenueCents === undefined ? [] : [{ label: 'Revenue', value: `$${(stats.revenueCents / 100).toFixed(2)}` }]),
   ];
   const members = stats.members && [
     { label: 'Advanced members', value: stats.members.advanced },

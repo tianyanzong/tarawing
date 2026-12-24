@@ -10,7 +10,7 @@ const { logger } = require('../utils/logger');
 const { confirmPassword } = require('./adminAccountService');
 const { recordAuditEvent } = require('./auditService');
 const { canSend, sendContactEmail } = require('./mailService');
-const { sanitizeAiEndpointsForAdmin, sanitizeSmtpForAdmin } = require('./settingsSecurity');
+const { sanitizeAiEndpointsForAdmin, sanitizeSmtpForAdmin } = require('./settingsViews');
 
 const hash = (text) => (text ? crypto.createHash('sha256').update(text).digest('hex') : null);
 

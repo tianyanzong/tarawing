@@ -30,6 +30,13 @@ router.post('/api/auth/logout', (_req, res) => {
   res.json({ data: { signedOut: true } });
 });
 
+// Open to a suspended account too, like signing out.
+router.post('/api/auth/logout-everywhere', requireUser, accountLimit, ah(async (req, res) => {
+  await accounts.logoutEverywhere(req.user);
+  clearSession(res, 'user');
+  res.json({ data: { signedOut: true } });
+}));
+
 router.get('/api/auth/me', requireUser, ah(async (req, res) => {
   res.json({ data: accounts.withoutPassword(req.user) });
 }));

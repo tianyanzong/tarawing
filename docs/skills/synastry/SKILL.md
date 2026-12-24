@@ -59,7 +59,7 @@ Ticking "Relationship report" on the synastry form makes the reading type `astro
 - Same synastry result, plus `timing`: exact contacts of Jupiter to Pluto with each person's Sun, Moon, Venus, Mars and Ascendant over twelve months from `transitDate` (today by default). The Moon and Ascendant need a birth time.
 - The detailed report adds THE NEXT TWELVE MONTHS. Deep Insights is 1300-1700 words about both people.
 - A share link leaves `timing` out.
-- `pairTiming` is in `server/domain/astrology/yearAhead.js`; the wording is `pairTimingLines` in `server/services/yearReport.js`.
+- `pairTiming` is in `server/domain/astrology/yearAhead.js`; the wording is `pairTimingLines` in `server/services/yearReport.js`. The chart is calculated in a worker thread (`relationshipChart` in `server/services/computeService.js`).
 
 ## Developing
 

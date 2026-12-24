@@ -20,7 +20,7 @@ description: "在为 Tarawing 解读未来十二个月，或修改网站对它�
 
 - 火星、木星、土星、天王、海王、冥王对本命太阳、月亮、水星、金星、火星、木星、土星、上升和天顶。
 - 每个主要相位精确的那一天，逆行重复的也列出。火星只列合、刑、冲。
-- 木星和土星换本命宫位（需要出生时间和地点）。
+- 木星和土星越过宫头、换到另一个本命宫位的那一天，顺行和逆行都算（需要出生时间和地点）。
 - 没有出生时间时不算月亮：用中午位置会把日期算错。
 
 ## 解读步骤
@@ -38,6 +38,8 @@ description: "在为 Tarawing 解读未来十二个月，或修改网站对它�
 ## 开发
 
 - 计算：`server/domain/astrology/yearAhead.js` 的 `computeYearChart`。文字：`server/services/yearReport.js`。界面：`YearMode.tsx`、`YearResult.tsx`。
+- 在工作线程里计算（`server/services/computeService.js` 的 `yearChart`）；同一地址或账号十分钟内最多请求十次年运或关系报告。
+- 测试：`tests/server/yearAhead.test.js`、`yearReading.integration.test.js`；浏览器测试 `tests/client/e2e/year.spec.ts`。
 
 ## 通用规则
 

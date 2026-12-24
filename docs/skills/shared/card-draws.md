@@ -18,8 +18,9 @@ Shared by every skill that deals cards.
 
 ### How a draw works
 
-1. The page sends `POST /api/readings` with `type`, an optional `question` and an optional
-   `entropy` (64 hex characters, SHA-256 of the visitor's gesture).
+1. The page sends `POST /api/readings` with `type`, an optional `question`, an optional
+   `entropy` (64 hex characters, SHA-256 of the visitor's gesture) and a `requestId`. A
+   question that reads as a crisis stops here: nothing is drawn or stored.
 2. [readingService.js](../../../server/services/readingService.js) calls
    [cardService.js](../../../server/services/cardService.js).
 3. [domain/shuffle](../../../server/domain/shuffle/index.js) builds the seed as
@@ -35,7 +36,9 @@ Shared by every skill that deals cards.
 - The client never supplies cards or chooses a layout's deck.
 - `entropy` is used once and never stored. Drawing works without it.
 - The gesture adds participation. Do not describe it as making the draw more random.
-- Drawing needs no account.
+- Drawing needs no account. One address or account may ask for 30 readings in ten minutes.
+- Sending the same `requestId` again gives the stored reading, not new cards, and only to the
+  person who drew it. Keep that when changing how a page asks.
 
 ### Client
 
@@ -60,5 +63,6 @@ Shared by every skill that deals cards.
 ### Tests
 
 `tests/server/spreads.test.js`, `shuffle.test.js`, `createReadingSchema.test.js`,
-`reportService.test.js`; `tests/client/entropy.test.ts`, `cardArt.test.ts`,
-`deckArt.test.ts`; browser: `tests/client/e2e/draw.spec.ts`.
+`reportService.test.js`, `cardMeanings.test.js`, `reliability.integration.test.js` (a
+repeated draw); `tests/client/entropy.test.ts`, `cardArt.test.ts`,
+`deckArt.test.ts`, `drawNumber.test.ts`; browser: `tests/client/e2e/draw.spec.ts`.

@@ -17,6 +17,7 @@ One skill for every Tarawing reading type: how to read it, then where it lives i
 | Year ahead | `astrology_yearly` | [English](year-ahead/SKILL.md) · [中文](year-ahead/SKILL.zh-CN.md) |
 | Personal reading | `personal_reading` | [English](personal-reading/SKILL.md) · [中文](personal-reading/SKILL.zh-CN.md) |
 | Synastry | `astrology_synastry` | [English](synastry/SKILL.md) · [中文](synastry/SKILL.zh-CN.md) |
+| Relationship report | `astrology_relationship` | [English](synastry/SKILL.md#relationship-report) · [中文](synastry/SKILL.zh-CN.md) |
 
 ## Shared pages
 

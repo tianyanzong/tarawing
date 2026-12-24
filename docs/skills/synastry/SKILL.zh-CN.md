@@ -59,7 +59,7 @@ description: "在为 Tarawing 解读两人合盘，或修改网站对它的计�
 - 合盘结果不变，另加 `timing`：从 `transitDate`（缺省今天）起十二个月内，木星到冥王与双方太阳、月亮、金星、火星、上升的精确接触。月亮和上升需要出生时间。
 - 详版报告增加 THE NEXT TWELVE MONTHS；深度解读为 1300 到 1700 个英文词，写给两个人。
 - 分享链接不带 `timing`。
-- `pairTiming` 在 `server/domain/astrology/yearAhead.js`，文字是 `server/services/yearReport.js` 的 `pairTimingLines`。
+- `pairTiming` 在 `server/domain/astrology/yearAhead.js`，文字是 `server/services/yearReport.js` 的 `pairTimingLines`。星盘在工作线程里计算（`server/services/computeService.js` 的 `relationshipChart`）。
 
 ## 开发
 

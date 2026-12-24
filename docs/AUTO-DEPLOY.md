@@ -2,7 +2,7 @@
 
 站点：`https://tarawing.loonger.com.au`
 
-做法与同机的其他项目一致：服务器 crontab 每 2 分钟检查 `origin/main`，有新提交就
+做法与同机的其他项目一致：服务器 crontab 每 6 分钟检查 `origin/main`，有新提交就
 拉取、测试、构建、原子切换目录、重启 PM2、健康检查，失败自动回滚。
 
 > 状态：**已在服务器上启用**（2026-11-28 起）。首次发布约 4 分钟（含安装依赖、
@@ -15,7 +15,8 @@ git push origin main
 ```
 
 约几分钟后生效。切换并重启的瞬间站点可能短暂返回 502。
-**推送到 `main` 就是发布到线上。**
+**推送到 `main` 只更新这台 UAT 服务器。** 生产站 tarawing.com 跟的是 `release` 分支，见
+README 的 “Releasing to production”。
 
 ## 服务器布局
 
@@ -51,7 +52,7 @@ git push origin main
 - 紧急情况下跳过检查：下面的 `DEPLOY_FORCE=true` 命令。
 - 长期关闭：在 crontab 那一行加 `DEPLOY_REQUIRE_CI=false`（不建议）。
 - 仓库改名或工作流改名时，设置 `DEPLOY_CI_REPO` / `DEPLOY_CI_WORKFLOW`，否则一直不发布。
-- GitHub 未登录查询每个 IP 每小时 60 次；有未发布的提交时每 2 分钟查一次。超限时只是延后。
+- GitHub 未登录查询每个 IP 每小时 60 次；有未发布的提交时每 6 分钟查一次。超限时只是延后。
 
 ## 手动操作（在服务器上）
 

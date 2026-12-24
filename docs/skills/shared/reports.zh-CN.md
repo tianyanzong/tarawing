@@ -7,8 +7,8 @@
 | 阶段 | 由谁生成 | 访问条件 |
 |---|---|---|
 | 简版报告 | 固定规则，不用 AI | 免费，自动显示；不登录也能看，登录后保存 |
-| 详细报告 | 固定规则，不用 AI | 访客只看第一部分；账号注册后前 30 天免费（可设置），之后每份单独付款；免费期间旁边可能提示捐款 |
-| Deep Insights | AI 服务商或管理员撰写，由管理员发布 | 一次付款并核验 |
+| 详细报告 | 固定规则，不用 AI | 访客只看第一部分；账号注册后前 30 天免费（可设置；网站能发邮件时须先确认邮箱），之后每份单独付款；免费期间旁边可能提示捐款 |
+| Deep Insights | AI 服务商或管理员撰写，由管理员发布 | 一次付款：二维码订单由管理员核验，或刷卡由 Stripe 确认 |
 
 价格按类别在后台设置。真人解读（`personal_reading`）例外：没有详细报告，也没有 AI 草稿，
 由人撰写回答，且不能分享。分享链接只展示牌面或星盘和简版报告。涉及自伤或伤人的提问只返回
@@ -64,9 +64,10 @@
 | 调用服务商与回退顺序 | `aiReading.js` |
 | 起草、排队与发布 | `deepInsightsService.js` |
 | 付款状态与订单号 | `reportFlowService.js` |
+| 排队的草稿与邮件 | `jobQueue.js`、`jobRunner.js`、`jobHandlers.js` |
 | 付款与草稿邮件 | `paymentNoticeService.js` |
 | 危机提问 | `server/domain/safety/crisis.js` |
-| PDF | `pdfService.js`，字体在 `server/assets/fonts/` |
+| PDF | `pdfService.js`，字体在 `server/assets/fonts/`；经 `computeService.js` 在工作线程里生成 |
 
 - 措辞修改后，已经存下的报告不会重写。
 - 抽牌报告按牌位名称措辞，不看牌的顺序：每个牌位有自己的说明句，每种牌阵有自己的
@@ -74,14 +75,17 @@
   的牌位，或牌阵缺少某个牌位时，使用中性措辞。
 - 提示词在生成时现场拼装：系统提示放规则（按提问语言、纯文本、安全边界），本次解读放在
   一个 JSON 数据块里。提示词要求中文约 1300 到 1700 字。
-- AI 请求最多返回 4000 个 token，每个服务商限时 55 秒。拒答、被过滤、被截断或过短的
+- AI 请求最多返回 4000 个 token（OpenAI 格式为 16000），每个服务商限时 55 秒。拒答、被过滤、被截断或过短的
   回复不保存，Markdown 记号会去掉，失败记录在后台 Monitor。
+- 订单付款后，草稿任务在同一个事务里排队。失败会重试，因重启中断的会接着做；管理员已写的
+  草稿不会被覆盖。
 - AI 结果只是草稿，管理员发布后客户才能看到；只有首次发布发通知。
 - PDF 里只要出现内置字体没有的字符，这段文字就改用 Noto Sans SC：只有常规字重，生成
   也更慢。页脚留在报告的最后一页，适用于内置版式和以 `{{footer}}` 结尾的模板。
 - 测试：`tests/server/reportService.test.js`、`reportWording.test.js`、
   `safetyAndPrompt.test.js`、`aiReading.test.js`、`paymentVerification.test.js`、
-  `reportFlowService.test.js`、`pdfService.test.js`。
+  `reportFlowService.test.js`、`reportDoc.test.js`、`followUp.test.js`、
+  `jobs.integration.test.js`、`detail.integration.test.js`、`pdfService.test.js`。
 
 报告按章节存储（`server/domain/reportDoc.js`）：写报告的代码用 `== 标题 ==` 标出标题行，`1.` 或 `-` 开头的行成为列表，详细报告开头是 IN SHORT。
 

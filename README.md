@@ -22,8 +22,10 @@ follows. `docs/PROGRESS.md` has the full batch-by-batch build log.
   password hashing (`bcryptjs`), validation (`zod`).
 - **AI readings**: calls admin-configured Anthropic, OpenAI, DeepSeek, or
   OpenAI-compatible APIs through `server/services/aiReading.js`.
-- **Payments**: admin-managed QR methods with manual admin verification.
-- **Email**: Nodemailer using SMTP credentials managed in Admin settings.
+- **Payments**: admin-managed QR methods with manual admin verification, and optional
+  card payments through Stripe (off until a super admin turns them on).
+- **Email**: Nodemailer using SMTP credentials managed in Admin settings, sent from a
+  queue in the database.
 
 ## Ports
 
@@ -45,25 +47,28 @@ tarawing/
 ├── docs/              PROGRESS.md (build log), AUTO-DEPLOY.md, FONTS.md,
 │                      skills/ (one guide per reading type, English and 中文)
 ├── .github/workflows/ CI: lint, tests and builds on every push
-├── scripts/           server-side automatic deployment
+├── scripts/           UAT's automatic deployment, and the birthplace list builder
+├── deploy/            Docker Compose files, deployment and backups for production
 ├── tests/             every test file: server/ and client/ (client/e2e/)
 ├── server/            Express API (server.js boots it, app.js assembles it)
 │   ├── routes/        HTTP handlers, one file per domain (admin/ for the portal)
-│   ├── services/      business rules, card drawing, astrology, AI, mail, PDF
-│   ├── domain/        pure calculation with no I/O (shuffle/, astrology/)
+│   ├── services/      business rules, card drawing, astrology, AI, mail, PDF, Stripe,
+│   │                  the job queue
+│   ├── domain/        pure calculation with no I/O (shuffle/, astrology/, safety/)
 │   ├── repositories/  PostgreSQL queries
 │   ├── db/            schema + seed data
-│   ├── middlewares/   auth (user JWT + admin JWT/RBAC), zod validation
+│   ├── middlewares/   sign-in and permissions, request limits, zod validation
 │   ├── schemas/       zod request schemas
 │   ├── data/          decks, spread layouts, report wording, templates
 │   ├── assets/        fonts PDF reports use (non-Latin text, chart symbols), small JPEG
 │   │                  copies of the card art, and the GeoNames city list
 │   ├── workers/       code that runs in worker threads (year charts, PDFs)
-│   └── utils/         HTTP helpers, logger, pagination, API DTO serialization
+│   └── utils/         HTTP helpers, sign-in cookie, environment checks, logger, DTOs
 └── client/            Next.js app
     ├── features/      feature code: draw/ (ritual, cards, card art), astrology/,
-    │                  readings/ (requests, tab history), report/, account/, admin/,
-    │                  adminSecurity/ (two-step sign-in), personal/, analytics/
+    │                  readings/ (requests, tab history), report/, payment/, membership/,
+    │                  daily/, consult/, share/, personal/, account/, admin/,
+    │                  adminSecurity/ (two-step sign-in), analytics/, site/ (notices)
     ├── state/         what this tab remembers (reducer, storage, provider)
     ├── app/           pages (App Router)
     │   ├── layout.tsx      root layout — deliberately bare (no Nav/Footer)
@@ -74,7 +79,8 @@ tarawing/
     │                       (dashboard) route group inside is auth-guarded;
     │                       login/ deliberately sits outside that guard.
     ├── components/    shared site chrome only: Nav, Footer, BrandLogo
-    └── lib/           API client, shared types, user/admin auth providers
+    ├── lib/           API client, shared types, user/admin auth providers
+    └── proxy.ts       gives every page its content policy
 ```
 
 ## First run
@@ -135,6 +141,8 @@ The ones that matter most:
 | `ADMIN_TOKEN` | The first super admin's password. In production the server refuses to boot with a placeholder or fewer than 12 characters |
 | `SEED_DEMO_DATA` | Defaults to `false`; `true` adds the demo user and readings to a local database |
 | `SETTINGS_ENCRYPTION_KEY` | Recommended dedicated key for encrypting AI provider credentials stored in PostgreSQL; falls back to `JWT_SECRET` if unset |
+| `ALLOWED_ORIGIN` | The site's exact address in production |
+| `TRUST_PROXY` | How many reverse proxies stand in front of the API; request limits depend on it |
 | `DB_REINIT` | Defaults to `false`; set `true` only when intentionally wiping the development database |
 
 ### Admin-managed AI and payment configuration
@@ -156,6 +164,28 @@ and tried again while the mail server is down); when mandatory
 verification is enabled, unverified users cannot sign in. SMTP and that switch
 are on the **Features** settings tab.
 
+## Sign-in, limits and page security
+
+- **Sign-in:** customers and admins are signed in by a cookie that scripts cannot read
+  (HttpOnly, SameSite=Strict; Secure and tied to the host in production). A request that
+  changes something must also carry the header `X-Tarawing-Client`. The browser keeps only the
+  time the sign-in ends. A program that calls the API needs the cookie and that header.
+- **Content policy:** a script runs only with the nonce of the page it came with
+  (`client/proxy.ts`, `client/lib/contentPolicy.ts`), so every page is made when it is asked
+  for. A new outside image or address must be added to the policy.
+- **Limits:** drawing, reports, exports, orders and sign-in are limited for each account and
+  address. Many failed sign-ins slow an account down; they never lock it.
+- **Admins:** two-step sign-in is available and can be required for all of them. Payment
+  methods and mail settings are changed only by a super admin with their password.
+- **Behind Cloudflare,** email addresses written into a page by the server go inside
+  `EmailsAsWritten`: Cloudflare would replace them and restore them with a script the policy
+  refuses.
+
+How long data is kept: readings nobody claimed 90 days, used email links 7 days after they
+end, read notifications 180 days and all notifications a year, Stripe event numbers 90 days,
+audit entries two years. Audit entries about payments, orders, memberships, Stripe and
+sensitive settings stay.
+
 ## How cards are drawn
 
 Every draw happens on the server (`server/domain/shuffle/`):
@@ -171,7 +201,8 @@ The server bytes stay secret, so a client cannot predict or steer the cards.
 The gesture adds participation, not measurably better randomness. It is
 optional: drawing works without it, by keyboard, and over plain HTTP (where
 Web Crypto is unavailable and the ritual is hidden). The digest is used once
-and not stored. Each spread's deck is fixed on the server.
+and not stored. Each draw carries a number from the browser, so a request sent twice
+gives the same cards. Each spread's deck is fixed on the server.
 
 ## How natal charts are calculated
 
@@ -186,7 +217,7 @@ All calculation is on the server (`server/domain/astrology/`):
   Chinese (`GET /api/places`). The list is GeoNames `cities5000` (about 70,000 places,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credited on the form),
   built by `scripts/build-places.mjs` into `server/assets/places.tsv.gz` and read into
-  memory on first use (about 60 MB). Places under 5,000 people are not listed; the
+  memory when the server starts (about 60 MB). Places under 5,000 people are not listed; the
   latitude and longitude can still be typed.
 - **Planets:** apparent geocentric longitudes (true ecliptic of date) for the Sun
   through Pluto from [astronomy-engine](https://github.com/cosinekitty/astronomy)
@@ -222,6 +253,8 @@ existed keep their three-point shape and are shown without a wheel.
   dated contacts of the slower planets with both people over twelve months.
 - **Year ahead** (`astrology_yearly`, US$29): one chart over twelve months,
   month by month.
+- The last two, and every PDF, are calculated in worker threads, so they do not hold up
+  other visitors.
 - A share link for any birth chart (natal, transit or synastry) omits every
   birth instant and time zone. Planet positions are still shown, and they
   indicate roughly when someone was born.
@@ -272,7 +305,8 @@ the account deletes them.
 
 A visitor sees the first section of a detailed report as a preview. A new account reads detailed
 reports free for its first 30 days (Admin > Membership, "days a new account reads detailed reports
-free"; 0 charges at once). After that each new detailed report costs its category's price under
+free"; 0 charges at once). While the site can send email, that and the free trial wait until
+the account's email address is confirmed. After that each new detailed report costs its category's price under
 Admin > Settings > Report pricing, less the member discount in the discount table (the "Detailed
 report" row; VIP is free by default). Reports opened earlier stay open.
 
@@ -301,7 +335,7 @@ nothing:
   so does a signed-in session ending or another account appearing. Work done
   before signing in is kept.
 - Changes go through one reducer (`state/reducer.ts`); only `state/persist.ts`
-  reads or writes storage.
+  reads or writes storage, at most every 300 ms and when the page is hidden.
 - The server stays authoritative: a reading it no longer has, or that belongs
   to someone else, is dropped from the tab. The dashboard is the lasting history
   of a signed-in user.
@@ -323,7 +357,7 @@ cd server
 npm test
 
 # Client: card-art mapping, draw gesture collector, chart wheel geometry,
-# tab state and layering rules
+# tab state, the API client and layering rules (which also refuse inline styles)
 cd client
 npm test
 
@@ -344,20 +378,22 @@ npm run build
 ```
 
 The PostgreSQL integration tests create random schemas inside
-`TEST_DATABASE_URL`, write only to those schemas, then drop them. One verifies
-demo-seed idempotency and cursor pagination; the other boots the API and
-exercises every route. Both are skipped when `TEST_DATABASE_URL` is unset and
+`TEST_DATABASE_URL`, write only to those schemas, then drop them. Most boot the API;
+one exercises every route. They are skipped when `TEST_DATABASE_URL` is unset and
 refuse to run against a database whose name does not end in `_test`.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs every suite, including the
 PostgreSQL and browser tests, on each push and pull request. It publishes nothing itself;
-the server deploys a `main` commit only after this workflow passed it.
+UAT deploys a `main` commit, and production accepts one, only after this workflow passed it.
 
 ## Production deployment
 
-The live server deploys automatically whenever `main` is pushed; see
-[docs/AUTO-DEPLOY.md](docs/AUTO-DEPLOY.md). The steps below are for a manual
-or new installation. For containers on a VPS, see
+| Site | Follows | How |
+|---|---|---|
+| UAT | `main`, within minutes of a push that passed CI | PM2, see [docs/AUTO-DEPLOY.md](docs/AUTO-DEPLOY.md) |
+| Production, tarawing.com | `release`, moved by hand after checking UAT | Docker Compose, see [below](#the-tarawingcom-vps-traefik-already-on-the-server) |
+
+The steps below are for a manual or new installation without containers. For a new VPS, see
 [Docker Compose deployment](#docker-compose-deployment-vps).
 
 Tarawing deploys as two Node.js services backed by PostgreSQL:
@@ -495,29 +531,25 @@ npm test
 npm run test:e2e
 ```
 
-After deploying a frontend change, purge the CDN/Cloudflare cache for the HTML
-document and confirm in the browser Network panel that the expected new build
-assets are being served:
+Every page is made when it is asked for and sent with `no-store`, because its scripts
+carry a nonce for that one answer. Do not let a CDN cache HTML. Check it with:
 
 ```bash
 curl -fsSI https://app.example.com/ | grep -i cache-control
 ```
 
-Hashed files under `/_next/static/` can be cached for long periods, but HTML
-documents should not be given multi-month shared-cache lifetimes.
+Hashed files under `/_next/static/` can be cached for long periods.
 
-Payments are QR-based and require an admin to verify incoming funds; the app
-does not automatically detect bank transfers. AI providers are configured in
+An admin verifies each QR payment; the app does not detect bank transfers. Card
+payments are confirmed by Stripe once it is set up. AI providers are configured in
 **Admin → Settings → AI mechanism**, not through environment variables. Do not
 advertise automatic payment confirmation or AI output until those settings are
 configured and tested in the production environment.
 
 ## Docker Compose deployment (VPS)
 
-A second way to deploy, planned for a Hostinger VPS. The PM2 deployment above and
-[docs/AUTO-DEPLOY.md](docs/AUTO-DEPLOY.md) are unchanged and stay in use until the
-move. It has been built and run on a local Docker Engine with a throwaway
-database; it has not yet been run on a VPS.
+Production runs this way since 2026-12-10. The next section describes that server; the
+numbered steps after it are for a new VPS that has nothing in front of it yet.
 
 ```
 visitor → (Cloudflare) → Nginx on the VPS ─┬─ /      → client container  127.0.0.1:3300
@@ -535,8 +567,7 @@ visitor → (Cloudflare) → Nginx on the VPS ─┬─ /      → client contai
 
 ### The tarawing.com VPS (Traefik already on the server)
 
-`76.13.177.124` is production; `192.168.0.99` is now the UAT server. On the VPS,
-Traefik (another project's) holds ports 80 and 443 and gets the certificates,
+On the production VPS, Traefik (another project's) holds ports 80 and 443 and gets the certificates,
 and the shared PostgreSQL container `shared-postgres` is managed from that
 project too. So steps 1, 2, 4 and 5 below do **not** apply there: do not start
 `deploy/postgres/`, and do not install Nginx on the host.
@@ -589,7 +620,7 @@ APP_PROJECTS="tarawing"
 CONFIG_FILES="$HOME/tarawing/deploy/app/.env"
 ```
 
-**Off-site copy.** `192.168.0.99` pulls those backups once a day, at 04:30
+**Off-site copy.** The UAT server pulls those backups once a day, at 04:30
 Sydney time, into `~/backups/tarawing-offsite` and keeps them 30 days: the database dump and
 `.env`, not the images or `globals.sql.gz`. It runs a copy of
 `deploy/backup/pull-offsite.sh`, which is not updated automatically:
@@ -701,7 +732,7 @@ Then obtain a certificate, for example `sudo certbot --nginx -d tarawing.example
   [Cloudflare's addresses](https://www.cloudflare.com/ips/), or someone who
   finds the server's address can forge theirs and avoid the per-address limits.
 
-The current home server differs: its `/api/` block does not add the header, so
+The UAT server differs: its `/api/` block does not add the header, so
 `1` is right there even behind Cloudflare.
 
 ### 5. Daily backup
@@ -753,8 +784,7 @@ restore before relying on the backups.
 
 ### 6. Updating and rolling back
 
-There is no automatic deployment here: pushing `main` does not update the VPS.
-Run the tests (or check CI) first, then:
+On tarawing.com `deploy.sh` does this (see "Releasing to production"). By hand, run the tests (or check CI) first, then:
 
 ```bash
 cd /opt/sites/tarawing && git pull --ff-only
@@ -768,7 +798,7 @@ To roll back, set `IMAGE_TAG` to the previous value and run
 `docker compose up -d --no-build --wait`. This restores the code, not the
 database. Remove old images now and then (`docker image ls`, `docker image rm`).
 
-### 7. Moving the data from the current server
+### 7. Moving the data from another server
 
 1. Stop the old API and its auto-deploy cron job so nothing new is written.
 2. On the old server: `pg_dump -Fc -d "<its DATABASE_URL>" -f tarawing.dump`,

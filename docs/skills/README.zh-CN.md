@@ -17,6 +17,7 @@ Tarawing 的每种解读类型一个 skill，先讲怎么解读，再讲代码�
 | 未来一年 | `astrology_yearly` | [English](year-ahead/SKILL.md) · [中文](year-ahead/SKILL.zh-CN.md) |
 | 真人解读 | `personal_reading` | [English](personal-reading/SKILL.md) · [中文](personal-reading/SKILL.zh-CN.md) |
 | 合盘 | `astrology_synastry` | [English](synastry/SKILL.md) · [中文](synastry/SKILL.zh-CN.md) |
+| 关系报告 | `astrology_relationship` | [中文](synastry/SKILL.zh-CN.md) · [English](synastry/SKILL.md#relationship-report) |
 
 ## 共用页面
 

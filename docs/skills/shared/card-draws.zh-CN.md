@@ -15,8 +15,9 @@
 
 ### 一次抽牌的流程
 
-1. 页面发送 `POST /api/readings`，带 `type`、可选的 `question` 和可选的 `entropy`
-   （64 位十六进制，访客手势的 SHA-256）。
+1. 页面发送 `POST /api/readings`，带 `type`、可选的 `question`、可选的 `entropy`
+   （64 位十六进制，访客手势的 SHA-256）和 `requestId`。涉及危机的提问到此为止：不抽牌、
+   不保存。
 2. [readingService.js](../../../server/services/readingService.js) 调用
    [cardService.js](../../../server/services/cardService.js)。
 3. [domain/shuffle](../../../server/domain/shuffle/index.js) 用
@@ -31,7 +32,9 @@
 - 客户端不能提交牌面，也不能选择牌阵使用的牌组。
 - `entropy` 只用一次，不保存。没有它也能抽牌。
 - 手势只增加参与感，不要描述成让抽牌“更随机”。
-- 抽牌不需要账号。
+- 抽牌不需要账号。同一地址或账号十分钟内最多请求 30 次解读。
+- 用同一个 `requestId` 再次发送，得到的是已保存的那次解读，不会重新抽牌，而且只给当初抽牌
+  的人。修改页面的请求方式时要保留这一点。
 
 ### 前端
 
@@ -55,5 +58,6 @@
 ### 测试
 
 `tests/server/spreads.test.js`、`shuffle.test.js`、`createReadingSchema.test.js`、
-`reportService.test.js`；`tests/client/entropy.test.ts`、`cardArt.test.ts`、
-`deckArt.test.ts`；浏览器测试 `tests/client/e2e/draw.spec.ts`。
+`reportService.test.js`、`cardMeanings.test.js`、`reliability.integration.test.js`（重复
+抽牌）；`tests/client/entropy.test.ts`、`cardArt.test.ts`、
+`deckArt.test.ts`、`drawNumber.test.ts`；浏览器测试 `tests/client/e2e/draw.spec.ts`。

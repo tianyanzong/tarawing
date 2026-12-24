@@ -1,6 +1,6 @@
 # Birth data and chart calculation
 
-Shared by the natal chart, transit and synastry skills.
+Shared by the natal chart, transit, year ahead and synastry skills.
 
 ## Inputs for one person
 
@@ -54,8 +54,9 @@ time that was skipped or repeated by a clock change is flagged in `caveats`.
 | Time and zone | `server/domain/astrology/time.js`, `timezone.js`, `zoneLookup.js` |
 | Positions | `ephemeris.js` (only user of `astronomy-engine`), `chiron.js`, `lunarNode.js` |
 | Angles, houses, aspects | `angles.js`, `houses/`, `aspects.js` |
-| Chart assembly | `chart.js`, `transit.js`, `synastry.js`, `composite.js`, `forecast.js` |
-| Report text | `server/services/chartText.js`, `pairedChartReport.js`, `forecastReport.js`, `natalReport.js`, `reportService.js` |
+| Chart assembly | `chart.js`, `transit.js`, `synastry.js`, `composite.js`, `forecast.js`, `yearAhead.js` |
+| Year charts off the main thread | `server/services/computeService.js`, `server/workers/compute.js` |
+| Report text | `server/services/chartText.js`, `pairedChartReport.js`, `forecastReport.js`, `natalReport.js`, `yearReport.js`, `reportService.js` |
 | Sharing | `server/services/shareService.js` |
 | Interface | `client/features/astrology/`, `client/app/(site)/astrology/page.tsx` |
 
@@ -63,6 +64,9 @@ time that was skipped or repeated by a clock change is flagged in `caveats`.
 
 - `server/domain/` is pure calculation with no I/O beyond its own data files.
 - No Ascendant or houses without both birth time and place.
+- Year and relationship charts are calculated in a worker thread, because each takes a large
+  part of a second. What goes in and comes out must survive a structured clone. When the queue
+  is full or a calculation takes over 30 seconds the visitor is asked to try again.
 - Charts saved in older shapes (Sun, Moon and Ascendant only) must stay readable.
 - Anything a share link returns for a chart goes through `shareService.js`: no birth
   instant and no time zone.
@@ -77,10 +81,11 @@ time that was skipped or repeated by a clock change is flagged in `caveats`.
 
 `tests/server/astrologyService.test.js`, `aspects.test.js`, `houses.test.js`,
 `ephemeris.test.js`, `swissReference.test.js`, `timezone.test.js`,
-`pairedCharts.test.js`, `pairedChartReport.test.js`, `forecast.test.js`;
+`pairedCharts.test.js`, `pairedChartReport.test.js`, `forecast.test.js`,
+`yearAhead.test.js`, `wheel.test.js`, `computeService.test.js`, `places.test.js`;
 `tests/client/wheelGeometry.test.ts`; browser: `tests/client/e2e/chart.spec.ts`,
-`paired.spec.ts`.
+`paired.spec.ts`, `year.spec.ts`, `birthplace.spec.ts`.
 
-A birthplace can be searched by city name (`server/domain/places.js`, GeoNames data). It only fills latitude, longitude and time zone; a chart is cast from those, as before.
+A birthplace can be searched by city name (`server/domain/places.js`, GeoNames data, read into memory when the server starts). It only fills latitude, longitude and time zone; a chart is cast from those, as before.
 
 The PDF of a chart reading opens with the chart wheel, drawn by `server/services/pdfWheel.js` from the stored result. It follows the page's wheel (`client/features/astrology/ChartWheel.tsx`); change both together.

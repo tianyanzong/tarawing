@@ -20,7 +20,7 @@ When the slower planets meet a birth chart during one year, and in which months.
 
 - Mars, Jupiter, Saturn, Uranus, Neptune and Pluto against the birth Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Ascendant and Midheaven.
 - The day each major aspect is exact, including retrograde repeats. Mars is listed only for conjunction, square and opposition.
-- Jupiter and Saturn changing birth house (only with birth time and place).
+- The day Jupiter and Saturn cross into another birth house, forward or backward (only with birth time and place).
 - Without a birth time the Moon is left out: noon positions would date it wrongly.
 
 ## How to read it
@@ -38,6 +38,8 @@ When the slower planets meet a birth chart during one year, and in which months.
 ## Developing
 
 - Calculation: `computeYearChart` in `server/domain/astrology/yearAhead.js`. Wording: `server/services/yearReport.js`. Interface: `YearMode.tsx`, `YearResult.tsx`.
+- It runs in a worker thread (`yearChart` in `server/services/computeService.js`), and one address or account may ask for ten year or relationship charts in ten minutes.
+- Tests: `tests/server/yearAhead.test.js`, `yearReading.integration.test.js`; browser: `tests/client/e2e/year.spec.ts`.
 
 ## Shared rules
 

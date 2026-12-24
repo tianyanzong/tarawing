@@ -7,8 +7,8 @@ Shared by every skill.
 | Stage | Written by | Access |
 |---|---|---|
 | Simple report | Fixed rules, no AI | Free and shown at once; no account needed, saved when signed in |
-| Detailed report | Fixed rules, no AI | A visitor sees its first section; free for an account's first 30 days (setting), then one payment per report; a donation may be offered beside it while it is free |
-| Deep Insights | AI provider or an admin, published by an admin | One verified payment |
+| Detailed report | Fixed rules, no AI | A visitor sees its first section; free for an account's first 30 days (setting; the email must be confirmed while the site can send mail), then one payment per report; a donation may be offered beside it while it is free |
+| Deep Insights | AI provider or an admin, published by an admin | One payment: a QR order an admin verifies, or a card payment Stripe confirms |
 
 Prices are per category and set in Admin settings. A personal reading
 (`personal_reading`) is the exception: it has no detailed report and no AI draft, a person
@@ -64,9 +64,10 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
 | Provider calls and fallback order | `aiReading.js` |
 | Drafting, queueing and publishing | `deepInsightsService.js` |
 | Payment states and order references | `reportFlowService.js` |
+| Queued drafts and emails | `jobQueue.js`, `jobRunner.js`, `jobHandlers.js` |
 | Payment and draft emails | `paymentNoticeService.js` |
 | Crisis questions | `server/domain/safety/crisis.js` |
-| PDF | `pdfService.js`, with the font in `server/assets/fonts/` |
+| PDF | `pdfService.js`, with the font in `server/assets/fonts/`; made in a worker thread through `computeService.js` |
 
 - Reports already stored on a reading are not rewritten when the wording changes.
 - Card reports are worded by position name, never by card order: each position has its
@@ -75,9 +76,12 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
   know, or a layout missing one, gets neutral wording.
 - The prompt is built when generation runs: rules in the system prompt (language of the
   question, plain text, safety) and the reading in one JSON data block.
-- The AI request allows 4000 output tokens and 55 seconds per provider. Refused,
+- The AI request allows 4000 output tokens (16000 for the OpenAI format) and 55 seconds per
+  provider. Refused,
   filtered, cut-off or very short replies are not kept, Markdown marks are removed and
   failures are recorded in Admin > Monitor.
+- A paid order queues its draft in the same transaction. A failed draft is tried again and one
+  cut off by a restart is picked up again; a draft an admin has written is never overwritten.
 - AI text is only a draft: the customer sees it when an admin publishes it, and only the
   first publication sends a notice.
 - PDF text with any character the built-in fonts lack is set in Noto Sans SC, which is
@@ -85,7 +89,8 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
   for the built-in layout and for templates that end with `{{footer}}`.
 - Tests: `tests/server/reportService.test.js`, `reportWording.test.js`,
   `safetyAndPrompt.test.js`, `aiReading.test.js`, `paymentVerification.test.js`,
-  `reportFlowService.test.js`, `pdfService.test.js`.
+  `reportFlowService.test.js`, `reportDoc.test.js`, `followUp.test.js`,
+  `jobs.integration.test.js`, `detail.integration.test.js`, `pdfService.test.js`.
 
 Reports are stored as sections (`server/domain/reportDoc.js`): a writer marks a heading line as `== Title ==`, lines starting `1.` or `-` become lists, and the detailed report opens with IN SHORT.
 

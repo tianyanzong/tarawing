@@ -1,6 +1,6 @@
 # 出生数据与星盘计算
 
-本命盘、行运、合盘三个 skill 共用。
+本命盘、行运、未来一年、合盘四个 skill 共用。
 
 ## 一个人的输入
 
@@ -50,8 +50,9 @@
 | 时间与时区 | `server/domain/astrology/time.js`、`timezone.js`、`zoneLookup.js` |
 | 星体位置 | `ephemeris.js`（唯一使用 `astronomy-engine` 处）、`chiron.js`、`lunarNode.js` |
 | 轴点、宫位、相位 | `angles.js`、`houses/`、`aspects.js` |
-| 星盘组装 | `chart.js`、`transit.js`、`synastry.js`、`composite.js`、`forecast.js` |
-| 报告文字 | `server/services/chartText.js`、`pairedChartReport.js`、`forecastReport.js`、`natalReport.js`、`reportService.js` |
+| 星盘组装 | `chart.js`、`transit.js`、`synastry.js`、`composite.js`、`forecast.js`、`yearAhead.js` |
+| 年运在主线程之外计算 | `server/services/computeService.js`、`server/workers/compute.js` |
+| 报告文字 | `server/services/chartText.js`、`pairedChartReport.js`、`forecastReport.js`、`natalReport.js`、`yearReport.js`、`reportService.js` |
 | 分享 | `server/services/shareService.js` |
 | 界面 | `client/features/astrology/`、`client/app/(site)/astrology/page.tsx` |
 
@@ -59,6 +60,8 @@
 
 - `server/domain/` 是纯计算，除自带数据文件外不做 IO。
 - 没有出生时间和地点时，不输出上升点和宫位。
+- 年运和关系报告的星盘在工作线程里计算，因为每次要占用大半秒。输入和结果必须能被结构化
+  克隆。排队已满或计算超过 30 秒时，会请访客稍后再试。
 - 旧结构保存的星盘（只有太阳、月亮、上升）必须仍能打开。
 - 分享链接返回的任何星盘内容都要经过 `shareService.js`：不含出生时刻和时区。
 
@@ -72,10 +75,11 @@
 
 `tests/server/astrologyService.test.js`、`aspects.test.js`、`houses.test.js`、
 `ephemeris.test.js`、`swissReference.test.js`、`timezone.test.js`、
-`pairedCharts.test.js`、`pairedChartReport.test.js`、`forecast.test.js`；
+`pairedCharts.test.js`、`pairedChartReport.test.js`、`forecast.test.js`、
+`yearAhead.test.js`、`wheel.test.js`、`computeService.test.js`、`places.test.js`；
 `tests/client/wheelGeometry.test.ts`；浏览器测试 `tests/client/e2e/chart.spec.ts`、
-`paired.spec.ts`。
+`paired.spec.ts`、`year.spec.ts`、`birthplace.spec.ts`。
 
-出生地可以按城市名搜索（`server/domain/places.js`，GeoNames 数据）。它只填经纬度和时区，星盘仍然由这些数值计算。
+出生地可以按城市名搜索（`server/domain/places.js`，GeoNames 数据，服务启动时读入内存）。它只填经纬度和时区，星盘仍然由这些数值计算。
 
 星盘解读的 PDF 开头有星盘圆图，由 `server/services/pdfWheel.js` 根据保存的结果绘制，样式与网页圆图（`client/features/astrology/ChartWheel.tsx`）一致，改动时两边要一起改。

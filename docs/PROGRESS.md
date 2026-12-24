@@ -1766,7 +1766,7 @@ and astrology were repeated with 7 loads.
 - Renewal prompt: the account page shows a Renew button in the last 7 days of a paid membership, or a Choose a plan button in the last 30% of a trial (the reminder email's windows). A card subscription is never asked.
 - Known limits: email failures are counted only from the day failures were recorded as audit events (earlier ones are not there); a report in a membership's first week counts as used even if it was written for a free reason, so the hint errs towards "outside the rule"; the refund hint does not look at Stripe.
 
-## Batch 116 — Payment safety and crisis wording (on UAT, not on production)
+## Batch 116 — Payment safety and crisis wording (DONE, released to production 2026-12-24)
 - **One payment page per order.** Asking again gives the page that is still open. A page made for an old price is closed at Stripe before a new one opens; if it cannot be closed, no new one is made. An order whose page was just paid answers 409 until the webhook arrives.
 - **A second payment is noticed.** The ids of the payment that came first are never replaced. A later card payment for an order that is already paid (by card or QR code), cancelled or refunded is written to the audit log with its Stripe ids, and its subscription is stopped.
 - **A refund stops the renewals.** Refunding any payment of a membership ends its Stripe subscription: before the money moves when an admin refunds here (if that fails nothing changes and it can be tried again), and after a full refund made at Stripe (if that fails an alert is raised and Stripe sends the event again).
@@ -1777,7 +1777,7 @@ and astrology were repeated with 7 loads.
 - Webhook events: add `checkout.session.async_payment_failed` to the endpoint in Stripe.
 - Known limits: still only tried against the local stand-in, not real Stripe. A second payment is not refunded automatically. Two membership pages opened side by side can both be paid; that raises an alert, and a person cancels one. Submitting a QR payment does not close an open card page; if both are paid, the second raises an alert. Keyword matching still misses things.
 
-## Batch 117 — Access and abuse guards (on UAT, not on production)
+## Batch 117 — Access and abuse guards (DONE, released to production 2026-12-24)
 - **Payment methods and email server settings** (site address included) are changed only by a super admin who enters the password again; other admins with the settings permission see them read-only. Each change is in the audit log as `settings.sensitive_change`, with before and after (a QR image as its hash), and is emailed to the notify address that was set before the change. Admin accounts have no email address, so there is no separate mail to each super admin.
 - **Sign-in limits** count an account's attempts per address (8 in 15 minutes, 10 for an admin), so nobody can lock another person out. From the 11th attempt on one account from anywhere, each waits a little longer, 3 seconds at most. Signing in clears the account's count; the 20 per address stay. Password-reset and verification links are limited to 8 per mailbox.
 - **Request limits** on reports, previews, share links, orders, the trial and the daily card; 10 per 10 minutes for the year and relationship charts. Counted per address and per account; IPv6 per /64 network.
@@ -1786,7 +1786,7 @@ and astrology were repeated with 7 loads.
 - **Secrets checked 2026-12-24:** production passes the new start-up checks; UAT has new values.
 - Known limits: a guess spread over many addresses is slowed, not stopped; two-step sign-in is the answer for admins. Existing accounts with an unconfirmed address are asked too.
 
-## Batch 118 — Keeping the server responsive (on UAT, not on production)
+## Batch 118 — Keeping the server responsive (DONE, released to production 2026-12-24)
 - **Worker threads** (`services/computeService.js`, `utils/workerPool.js`, `workers/compute.js`): year-ahead charts, relationship charts and PDFs are made in at most two threads, so other requests are answered meanwhile. Up to 20 wait; beyond that, or after 30 seconds of work, the answer is 503 "busy, try again". An export that fails now answers with an error instead of a broken file.
 - **Year charts** share the planets' positions between charts and people. The events are the same as before; the second chart for a year takes about 20 ms instead of 300-450, a relationship chart no longer works out Mars and throws it away.
 - **Birthplaces** are read at start in small steps, and a search looks only at names with the same first letters. Results are unchanged.
@@ -1796,7 +1796,7 @@ and astrology were repeated with 7 loads.
 - Not done on purpose: finished PDFs are not kept (they are customers' reports, and the wait no longer affects others); the site settings are not cached (small once the images are out, and a stale price or switch would be worse); year charts are not sampled more coarsely (it could change dates).
 - Known limits: **going back to an earlier version after the first start hides the QR images** (that version does not know the addresses): upload them again there, or restore the settings from the backup. More than two new full-size QR images in one save are still too large; save them one or two at a time. Each worker holds its own copy of the PDF fonts. Old QR images are kept for the audit log.
 
-## Batch 119 — Work that survives failures (on UAT, not on production)
+## Batch 119 — Work that survives failures (DONE, released to production 2026-12-24)
 - **Queued work** (`jobs` table, `services/jobQueue.js`, `services/jobRunner.js`): emails and AI drafts are stored before they are done. A failed one is tried again later; one cut off by a restart is picked up within about a minute. Emails and AI drafts run side by side, two of each.
 - **AI drafts**: a paid Deep Insights order, or a follow-up question, queues its draft in the same transaction, so none is forgotten. Three tries (after 1 and 10 minutes), then the admin is told. Draft with AI on the admin page starts a job and asks how it is getting on, so the 60-second proxy limit no longer matters; text saved by hand meanwhile is kept, not replaced.
 - **Emails** never hold up a registration, an address change or a payment. Five tries over about two and a half hours (three over six minutes for a password reset). The job holds no address, password or sign-in link. A mail server that does not answer is given up on after 10 to 20 seconds. The monitor records the first failure and the final one.
@@ -1808,7 +1808,7 @@ and astrology were repeated with 7 loads.
 - Choosing a birthplace no longer searches for its full name, which could open the list again.
 - Known limits: a job can run twice if the process dies at the wrong moment, so an email may arrive twice or an AI draft be paid for twice. An account with a live Stripe customer cannot be deleted while Stripe is set to test mode. The two emails an admin waits for (the SMTP test and a message to a customer) and the settings-change notice are not queued. Going back to an earlier version leaves queued work undone, and hides Stripe customers added since. Tried against a stand-in mail server and Stripe, not real ones.
 
-## Batch 120 — One of each, smaller files (on UAT, not on production)
+## Batch 120 — One of each, smaller files (DONE, released to production 2026-12-24)
 - No change to what visitors, customers or admins can do; the report texts, table definitions and first settings were compared before and after and are the same.
 - **Payment:** reports, memberships and consultations use one flow (`features/payment/usePaymentFlow.ts`), which hands the dialog everything it shows. An order is made only after the payment methods have loaded.
 - **Drawing:** the single card, the layouts and Seven Planets share `useCardDraw` and `CardDrawPanel`; the four chart forms share `ChartFormShell`; one `QuestionField` and one `useToday`.
@@ -1816,7 +1816,7 @@ and astrology were repeated with 7 loads.
 - **Split files:** `server/db` into `pool`, `schema/` and `seed/`; the birth-chart report and the shared guidance out of `reportService`; the admin settings page and its templates into `features/admin/settings/`; the shared types into `client/lib/types/`.
 - Not done on purpose: the services were not moved into folders (`payments/`, `reports/` and so on). It would touch nearly every file and import without removing any duplication.
 
-## Batch 121 — Sign-in cookies, content policy, small fixes (on UAT, not on production)
+## Batch 121 — Sign-in cookies, content policy, small fixes (DONE, released to production 2026-12-24)
 - **Sign-in:** customers and admins are signed in by a cookie that scripts cannot read (`utils/sessionCookie.js`; HttpOnly, SameSite=Strict, tied to the host in production). Answers no longer contain a token, and a token in an `Authorization` header is not accepted. A change also needs the header `X-Tarawing-Client`. The browser keeps only when the sign-in ends. **Everybody signs in once more after this release.**
 - **Content policy:** scripts run only with the nonce of that answer (`client/proxy.ts`), so every page is now made when it is asked for; none is built in advance. Inline style attributes are still allowed.
 - **Server:** two accounts cannot take the same visitor reading; customers get named order fields only; signing in takes as long for an address without an account; a refund that Stripe reports first counts as done; changes of house in the year chart are dated to the day (they could be two days late).
@@ -1824,11 +1824,11 @@ and astrology were repeated with 7 loads.
 - **Kept for a limited time:** email links 7 days after they end, read notifications 180 days, all notifications a year, Stripe event numbers 90 days, audit entries two years. Audit entries about payments, orders, memberships, Stripe and sensitive settings stay.
 - **Stopping:** on SIGTERM or SIGINT the server answers what it has, finishes queued work and closes the database, within 8 seconds. PM2 waits 1.6 seconds unless its `kill_timeout` is raised; what it cuts off is taken up again from the queue.
 - **Site:** the tab state is written at most every 300 ms and when the page is hidden; the settings are asked for once per page; the home picture is 266 KB instead of 455 KB; the home page no longer says that readings are not templated; admins with only the orders permission see the Deep Insights queue.
-- **Inline styles:** 78 of 320 moved to classes, checked by comparing the computed look of 53 pages. The other 242 followed later (not released): titles, spaces and a few named looks at the end of `globals.css`. Four places stay inline because their value is only known while the page runs, and a test allows no others.
-- **Email addresses:** Cloudflare replaced the address on the FAQ page and its script to restore it was refused by the content policy. The FAQ and library pages now tell Cloudflare to leave their text alone (`features/site/EmailsAsWritten.tsx`; on UAT, not on production).
+- **Inline styles:** 78 of 320 moved to classes, checked by comparing the computed look of 53 pages. The other 242 followed: titles, spaces and a few named looks at the end of `globals.css`. Four places stay inline because their value is only known while the page runs, and a test allows no others.
+- **Email addresses:** Cloudflare replaced the address on the FAQ page and its script to restore it was refused by the content policy. The FAQ and library pages now tell Cloudflare to leave their text alone (`features/site/EmailsAsWritten.tsx`).
 
-## Release status (2026-12-23)
-- Production (tarawing.com) runs main `3b589fa`: Batches 95 to 115 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.
+## Release status (2026-12-24)
+- Production (tarawing.com) runs main `f9be762`: Batches 95 to 121 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

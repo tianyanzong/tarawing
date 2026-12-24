@@ -1816,7 +1816,7 @@ and astrology were repeated with 7 loads.
 - **Split files:** `server/db` into `pool`, `schema/` and `seed/`; the birth-chart report and the shared guidance out of `reportService`; the admin settings page and its templates into `features/admin/settings/`; the shared types into `client/lib/types/`.
 - Not done on purpose: the services were not moved into folders (`payments/`, `reports/` and so on). It would touch nearly every file and import without removing any duplication.
 
-## Batch 121 — Sign-in cookies, content policy, small fixes (on a branch, not released)
+## Batch 121 — Sign-in cookies, content policy, small fixes (on UAT, not on production)
 - **Sign-in:** customers and admins are signed in by a cookie that scripts cannot read (`utils/sessionCookie.js`; HttpOnly, SameSite=Strict, tied to the host in production). Answers no longer contain a token, and a token in an `Authorization` header is not accepted. A change also needs the header `X-Tarawing-Client`. The browser keeps only when the sign-in ends. **Everybody signs in once more after this release.**
 - **Content policy:** scripts run only with the nonce of that answer (`client/proxy.ts`), so every page is now made when it is asked for; none is built in advance. Inline style attributes are still allowed.
 - **Server:** two accounts cannot take the same visitor reading; customers get named order fields only; signing in takes as long for an address without an account; a refund that Stripe reports first counts as done; changes of house in the year chart are dated to the day (they could be two days late).
@@ -1825,6 +1825,7 @@ and astrology were repeated with 7 loads.
 - **Stopping:** on SIGTERM or SIGINT the server answers what it has, finishes queued work and closes the database, within 8 seconds. PM2 waits 1.6 seconds unless its `kill_timeout` is raised; what it cuts off is taken up again from the queue.
 - **Site:** the tab state is written at most every 300 ms and when the page is hidden; the settings are asked for once per page; the home picture is 266 KB instead of 455 KB; the home page no longer says that readings are not templated; admins with only the orders permission see the Deep Insights queue.
 - **Inline styles:** 78 of 320 moved to classes, checked by comparing the computed look of 53 pages. A test keeps the number from growing.
+- **Email addresses:** Cloudflare replaced the address on the FAQ page and its script to restore it was refused by the content policy. The FAQ and library pages now tell Cloudflare to leave their text alone (`features/site/EmailsAsWritten.tsx`; not released).
 
 ## Release status (2026-12-23)
 - Production (tarawing.com) runs main `3b589fa`: Batches 95 to 115 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.

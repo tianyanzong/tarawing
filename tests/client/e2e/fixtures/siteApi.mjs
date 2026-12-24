@@ -3,13 +3,13 @@
 import { createServer } from 'node:http';
 
 const ANSWERS = {
-  '/api/library': [{ id: 'art_1', slug: 'the-fool', title: 'The Fool sets out', category: 'Tarot' }],
+  '/api/library': [{ id: 'art_1', slug: 'the-fool', title: 'The Fool sets out', category: 'Tarot, by tarot@example.test' }],
   '/api/library/the-fool': {
-    id: 'art_1', slug: 'the-fool', title: 'The Fool sets out', category: 'Tarot', body: 'Every journey starts with a step off the edge.',
+    id: 'art_1', slug: 'the-fool', title: 'The Fool sets out', category: 'Tarot', body: 'Every journey starts with a step off the edge. Questions go to library@example.test.',
   },
   '/api/faq': [
     { id: 'faq_1', question: 'Is drawing free?', answer: 'Yes, every draw is free.' },
-    { id: 'faq_2', question: 'Do you keep my question?', answer: 'Only in your own history.' },
+    { id: 'faq_2', question: 'Do you keep my question?', answer: 'Only in your own history. Write to privacy@example.test.' },
   ],
   '/api/settings': { supportEmail: 'help@example.test' },
 };

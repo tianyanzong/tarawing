@@ -87,6 +87,8 @@ screenshots included.
   the end time (`lib/authStorage.ts`, the one file that uses `localStorage`). A change without the `X-Tarawing-Client` header counts as signed out.
 - **Scripts need the answer's nonce** (`client/proxy.ts`, `lib/contentPolicy.ts`), so pages cannot be made at build time. A new outside image or
   address must be added to the policy; `tests/client/e2e/contentPolicy.spec.ts` visits every page, so add a new one to its list.
+- **Server-made text that may hold an email address goes inside `EmailsAsWritten`** (`features/site/`), or Cloudflare rewrites the address
+  and React finds a different page. `tests/client/e2e/emailAddresses.spec.ts` covers the FAQ and library.
 - **No new inline styles:** put looks in `app/globals.css`; `layering.test.ts` counts them and the number may only go down.
 - **All HTTP goes through `lib/api.ts`** (an `ApiError` with status 0 means no answer came). Don't call `fetch()` directly
   from a component — use `api.get/post/put/del`, which handles the sign-in

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
+import { EmailsAsWritten } from '@/features/site/EmailsAsWritten';
 import { serverLoad } from '@/lib/api';
 import type { Article } from '@/lib/types';
 
@@ -22,10 +23,12 @@ export default async function ArticleDetailPage({ params }: Props) {
   if (!article) notFound();
 
   return (
-    <div className="container container--narrow page-body">
-      <span className="tag tag--gold" style={{ marginBottom: 14, display: 'inline-block' }}>{article.category}</span>
-      <h1 style={{ fontSize: 32, marginBottom: 20 }}>{article.title}</h1>
-      <p style={{ lineHeight: 1.75, color: 'var(--parchment-dim)' }}>{article.body}</p>
-    </div>
+    <EmailsAsWritten>
+      <div className="container container--narrow page-body">
+        <span className="tag tag--gold" style={{ marginBottom: 14, display: 'inline-block' }}>{article.category}</span>
+        <h1 style={{ fontSize: 32, marginBottom: 20 }}>{article.title}</h1>
+        <p style={{ lineHeight: 1.75, color: 'var(--parchment-dim)' }}>{article.body}</p>
+      </div>
+    </EmailsAsWritten>
   );
 }

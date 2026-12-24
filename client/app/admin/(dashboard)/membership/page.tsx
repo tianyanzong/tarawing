@@ -31,16 +31,16 @@ export default function AdminMembershipPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 28, marginBottom: 8 }}>Membership</h1>
-      <p className="form-note" style={{ marginBottom: 20 }}>
+      <h1 className="page-title mb-8">Membership</h1>
+      <p className="form-note mb-20">
         Plan prices, the free trial and what each level saves. Prices of the reports themselves are set under
         Settings, Report pricing. A discount of 100 makes a product free for that level.
       </p>
 
       <MembershipOverview />
 
-      <div className="panel" style={{ marginBottom: 20 }}>
-        <h2 style={{ fontSize: 18, marginBottom: 12 }}>Plans</h2>
+      <div className="panel mb-20">
+        <h2 className="panel-title">Plans</h2>
         <div className="table-scroll">
           <table className="data-table data-table--cards">
             <thead><tr><th>Level</th><th>Monthly</th><th>Yearly</th></tr></thead>
@@ -49,12 +49,12 @@ export default function AdminMembershipPage() {
                 <tr key={level}>
                   <td data-label="Level">{LEVEL_NAME[level]}</td>
                   <td data-label="Monthly">
-                    <span style={{ marginRight: 4 }}>$</span>
+                    <span className="currency">$</span>
                     <PriceInput label={`${LEVEL_NAME[level]} monthly price`} cents={draft.plans[level].monthlyCents}
                       onChange={(cents) => change((c) => ({ ...c, plans: { ...c.plans, [level]: { ...c.plans[level], monthlyCents: cents } } }))} />
                   </td>
                   <td data-label="Yearly">
-                    <span style={{ marginRight: 4 }}>$</span>
+                    <span className="currency">$</span>
                     <PriceInput label={`${LEVEL_NAME[level]} yearly price`} cents={draft.plans[level].yearlyCents}
                       onChange={(cents) => change((c) => ({ ...c, plans: { ...c.plans, [level]: { ...c.plans[level], yearlyCents: cents } } }))} />
                   </td>
@@ -65,8 +65,8 @@ export default function AdminMembershipPage() {
         </div>
       </div>
 
-      <div className="panel" style={{ marginBottom: 20 }}>
-        <h2 style={{ fontSize: 18, marginBottom: 12 }}>Free trial and consultation</h2>
+      <div className="panel mb-20">
+        <h2 className="panel-title">Free trial and consultation</h2>
         <div className="split">
           <div className="form-field">
             <label htmlFor="trial-days">Trial length in days</label>
@@ -87,16 +87,16 @@ export default function AdminMembershipPage() {
             onChange={(e) => change((c) => ({ ...c, detailFreeDays: Number(e.target.value) }))} />
           <p className="form-note">Counted from the day the account was made. Reports opened in that time stay open.</p>
         </div>
-        <div className="form-field" style={{ marginBottom: 0 }}>
+        <div className="form-field mb-0">
           <label htmlFor="consultation-price">Consultation list price</label>
-          <span style={{ marginRight: 4 }}>$</span>
+          <span className="currency">$</span>
           <PriceInput label="Consultation list price" cents={draft.consultationCents}
             onChange={(cents) => change((c) => ({ ...c, consultationCents: cents }))} />
         </div>
       </div>
 
-      <div className="panel" style={{ marginBottom: 20 }}>
-        <h2 style={{ fontSize: 18, marginBottom: 12 }}>Discounts (percent off the list price)</h2>
+      <div className="panel mb-20">
+        <h2 className="panel-title">Discounts (percent off the list price)</h2>
         <div className="table-scroll">
           <table className="data-table data-table--cards">
             <thead><tr><th>Product</th><th>List price</th><th>Advanced</th><th>VIP</th></tr></thead>
@@ -112,7 +112,7 @@ export default function AdminMembershipPage() {
                     <td data-label="List price">{priced ? money(listCents) : 'Per category'}</td>
                     {PAID.map((level) => (
                       <td key={level} data-label={LEVEL_NAME[level]}>
-                        <input type="number" inputMode="numeric" style={{ width: 70 }}
+                        <input type="number" inputMode="numeric" className="input-percent"
                           aria-label={`${product.label}: ${LEVEL_NAME[level]} discount`}
                           value={row[level]}
                           onChange={(e) => setDiscount(product.key, level, Number(e.target.value))} />

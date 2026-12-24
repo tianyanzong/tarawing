@@ -56,8 +56,8 @@ export default function MonitorPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 28, marginBottom: 8 }}>Monitor</h1>
-      <p className="form-note" style={{ marginBottom: 20 }}>
+      <h1 className="page-title mb-8">Monitor</h1>
+      <p className="form-note mb-20">
         Recent administrative events and system errors, including email delivery failures.
       </p>
 

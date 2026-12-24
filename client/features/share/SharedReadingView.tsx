@@ -25,12 +25,12 @@ export default function SharedReadingView({ shareKey }: { shareKey: string }) {
 
   return (
     <>
-      <h1 className="heading-tarot" style={{ fontSize: 30, marginBottom: 20 }}>{typeLabel(reading.type)}</h1>
+      <h1 className="heading-tarot page-title page-title--form mb-20">{typeLabel(reading.type)}</h1>
       <ReadingResult result={reading.resultBasic} />
-      <div id="report" className="panel report-anchor" style={{ marginTop: 24 }}>
+      <div id="report" className="panel report-anchor mt-24">
         <ReportText doc={reading.simpleReportDoc} text={reading.simpleReport} />
       </div>
-      <p style={{ marginTop: 24 }}><Link href="/" className="btn btn-primary">Get your own reading</Link></p>
+      <p className="mt-24"><Link href="/" className="btn btn-primary">Get your own reading</Link></p>
     </>
   );
 }

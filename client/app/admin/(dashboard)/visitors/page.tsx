@@ -33,8 +33,8 @@ export default function VisitorsPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 28, marginBottom: 8 }}>Visitors</h1>
-      <p className="form-note" style={{ marginBottom: 20 }}>
+      <h1 className="page-title mb-8">Visitors</h1>
+      <p className="form-note mb-20">
         Page views on the public site. Bots, visitors who ask not to be tracked, and admin pages are left out. No address or
         browser string is kept: a visitor is a one-day code, so a person on three days counts three times.
         Daily totals are kept; individual views are kept for {summary?.rawDays ?? recent?.rawDays ?? 30} days.
@@ -65,8 +65,8 @@ export default function VisitorsPage() {
             ))}
           </div>
 
-          <h2 style={{ fontSize: 19, marginBottom: 14 }}>Day by day</h2>
-          <div className="table-scroll" style={{ marginBottom: 34 }}>
+          <h2 className="section-title">Day by day</h2>
+          <div className="table-scroll mb-34">
             <table className="data-table">
               <thead><tr><th>Day</th><th>Views</th><th>Visitors</th><th>Signed in</th></tr></thead>
               <tbody>
@@ -85,14 +85,14 @@ export default function VisitorsPage() {
             </table>
           </div>
 
-          <h2 style={{ fontSize: 19, marginBottom: 14 }}>Most viewed pages, {summary.days} days</h2>
+          <h2 className="section-title">Most viewed pages, {summary.days} days</h2>
           <PagesTable pages={summary.topPages} />
         </>
       )}
 
       {recent && (
         <>
-          <h2 style={{ fontSize: 19, margin: '34px 0 14px' }}>Last {recent.days} days in detail</h2>
+          <h2 className="section-title mt-34">Last {recent.days} days in detail</h2>
           <div className="visit-detail">
             <div>
               <h3 className="form-note">Pages</h3>
@@ -107,7 +107,7 @@ export default function VisitorsPage() {
                   {recent.referrers.map((row) => <tr key={row.host}><td>{row.host}</td><td>{row.views}</td></tr>)}
                 </tbody>
               </table>
-              <h3 className="form-note" style={{ marginTop: 20 }}>Devices</h3>
+              <h3 className="form-note mt-20">Devices</h3>
               <table className="data-table">
                 <thead><tr><th>Device</th><th>Views</th></tr></thead>
                 <tbody>
@@ -117,7 +117,7 @@ export default function VisitorsPage() {
             </div>
           </div>
 
-          <h3 className="form-note" style={{ margin: '24px 0 10px' }}>Latest views ({recent.rows.length})</h3>
+          <h3 className="form-note mt-24 mb-10">Latest views ({recent.rows.length})</h3>
           <div className="table-scroll">
             <table className="data-table">
               <thead><tr><th>Time</th><th>Page</th><th>From</th><th>Device</th><th>Signed in</th><th>Visitor</th></tr></thead>

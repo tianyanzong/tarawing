@@ -58,8 +58,8 @@ function SpreadsPageContent() {
 
   return (
     <div className="container container--narrow page-body">
-      <h1 className="heading-tarot" style={{ fontSize: 34, marginBottom: 8 }}>The Sacred Layout Engine</h1>
-      <p className="form-note" style={{ marginBottom: 30 }}>
+      <h1 className="heading-tarot page-title page-title--site mb-8">The Sacred Layout Engine</h1>
+      <p className="form-note mb-30">
         Two-card readings and geometry-based spreads, dealt into fixed positions. Pick a layout below.
       </p>
 
@@ -73,9 +73,9 @@ function SpreadsPageContent() {
           </select>
         </div>
 
-        <div className="panel" style={{ marginBottom: 24 }}>
-          <h3 className="heading-tarot" style={{ fontSize: 19, marginBottom: 8 }}>{info.label}</h3>
-          <p style={{ color: 'var(--parchment-dim)', lineHeight: 1.6, marginBottom: 10 }}>{info.blurb}</p>
+        <div className="panel mb-24">
+          <h3 className="heading-tarot section-title mb-8">{info.label}</h3>
+          <p className="blurb mb-10">{info.blurb}</p>
           <span className="tag tag--gold">{info.count} cards</span>{' '}
           <span className="tag">{info.deckLabel}</span>
         </div>

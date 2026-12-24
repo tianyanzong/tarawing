@@ -31,7 +31,7 @@ function VerifyEmailContent() {
   return (
     <>
       <p className="form-success">Your email is verified.</p>
-      <Link href="/login" className="btn btn-primary" style={{ marginTop: 18 }}>Sign in</Link>
+      <Link href="/login" className="btn btn-primary mt-18">Sign in</Link>
     </>
   );
 }

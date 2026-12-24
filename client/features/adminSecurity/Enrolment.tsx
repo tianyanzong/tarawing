@@ -9,7 +9,7 @@ export interface EnrolmentSecret {
 /** How to add this account to an authenticator app. */
 export function AuthenticatorSecret({ secret, otpauthUrl }: EnrolmentSecret) {
   return (
-    <div style={{ marginBottom: 18 }}>
+    <div className="mb-18">
       <p className="form-note">
         In an authenticator app, add an account and enter this setup key, with the type set to time based.
       </p>
@@ -23,12 +23,12 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
   const [copied, setCopied] = useState(false);
   return (
     <div>
-      <h2 style={{ fontSize: 18, marginBottom: 8 }}>Recovery codes</h2>
+      <h2 className="panel-title mb-8">Recovery codes</h2>
       <p className="form-note">
         Keep these somewhere safe. Each one signs you in once without your phone, and they are not shown again.
       </p>
       <ul className="recovery-codes">{codes.map((code) => <li key={code}><code>{code}</code></li>)}</ul>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+      <div className="row row--wrap">
         <button type="button" className="btn btn-ghost" onClick={() => {
           navigator.clipboard?.writeText(codes.join('\n')).then(() => setCopied(true)).catch(() => setCopied(false));
         }}>{copied ? 'Copied' : 'Copy codes'}</button>

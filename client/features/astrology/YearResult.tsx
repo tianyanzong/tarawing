@@ -22,7 +22,7 @@ function byMonth(events: YearEvent[]) {
 
 export default function YearResult({ result }: { result: Year }) {
   return (
-    <div style={{ marginBottom: 20 }}>
+    <div className="mb-20">
       <JumpToReport />
       {result.caveats.map((caveat) => <p key={caveat} className="form-error">{caveat}</p>)}
       <ChartWheel chart={result.natal} />

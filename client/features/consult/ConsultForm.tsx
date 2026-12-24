@@ -69,7 +69,7 @@ export default function ConsultForm() {
       )}
       {open && signedIn && (
         <SessionForm>
-          <p className="form-note" style={{ marginBottom: 20 }}>
+          <p className="form-note mb-20">
             Ask one question; a reader replies here and in your dashboard.
             {price && (price.cents === 0
               ? ' It is free with your membership.'

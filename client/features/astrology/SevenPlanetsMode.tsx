@@ -10,7 +10,7 @@ export default function SevenPlanetsMode() {
 
   return (
     <>
-      <p className="form-note" style={{ marginBottom: 30 }}>
+      <p className="form-note mb-30">
         The bridge between cards and astrology: one Tarot card drawn for each
         of the seven classical planetary domains — Sun, Moon, Mercury, Venus,
         Mars, Jupiter, and Saturn. (7 Tarot cards.)

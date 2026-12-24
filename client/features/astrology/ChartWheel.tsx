@@ -98,7 +98,7 @@ export default function ChartWheel({ chart, outer }: ChartWheelProps) {
   const angleLabelAt = spreadLabels(angles.map((angle) => angle.longitude), ANGLE_GAP);
 
   return (
-    <figure style={{ margin: 0 }}>
+    <figure className="chart-figure">
       <svg
         className={`chart-wheel${outer ? ' chart-wheel--double' : ''}`}
         viewBox={`0 0 ${SIZE} ${SIZE}`}

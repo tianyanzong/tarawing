@@ -12,8 +12,8 @@ const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 export default function DashboardPeriodsTable({ periods }: { periods: DashboardPeriods }) {
   return (
     <section aria-label="Recent activity">
-      <h2 style={{ fontSize: 19, marginBottom: 14 }}>Recent activity</h2>
-      <table className="data-table data-table--cards" style={{ marginBottom: 34 }}>
+      <h2 className="section-title">Recent activity</h2>
+      <table className="data-table data-table--cards mb-34">
         <thead><tr><th>Period</th><th>New accounts</th><th>Readings</th><th>Paid orders</th><th>Revenue</th></tr></thead>
         <tbody>
           {ROWS.map(({ key, label }) => (

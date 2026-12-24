@@ -78,7 +78,7 @@ function TransitView({ result }: { result: TransitResult }) {
   return (
     <>
       <Caveats caveats={result.caveats} />
-      <p className="form-note" style={{ marginBottom: 8 }}>
+      <p className="form-note mb-8">
         Inner ring: birth chart. Outer ring: {transit.date}.
       </p>
       <ChartWheel
@@ -103,7 +103,7 @@ function SynastryView({ result }: { result: SynastryResult }) {
   return (
     <>
       <Caveats caveats={result.caveats} />
-      <p className="form-note" style={{ marginBottom: 8 }}>
+      <p className="form-note mb-8">
         Inner ring: {first.name}. Outer ring: {second.name}.
         {second.chart.ascendant && ` Blue ASC and MC belong to ${second.name}.`}
       </p>
@@ -129,7 +129,7 @@ function SynastryView({ result }: { result: SynastryResult }) {
 
 export default function PairedResult({ result }: { result: TransitResult | SynastryResult }) {
   return (
-    <div style={{ marginBottom: 20 }}>
+    <div className="mb-20">
       {result.kind === 'transit' ? <TransitView result={result} /> : <SynastryView result={result} />}
     </div>
   );

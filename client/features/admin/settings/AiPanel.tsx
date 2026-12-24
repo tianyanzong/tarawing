@@ -48,7 +48,7 @@ export default function AiPanel({ settings, onChange }: SettingsPanelProps) {
     <div className="panel settings-panel">
       <div className="settings-section-heading">
         <div>
-          <h2 style={{ fontSize: 18, marginBottom: 6 }}>AI mechanism</h2>
+          <h2 className="panel-title mb-6">AI mechanism</h2>
           <p className="form-note">Providers are tried in this order until one returns a usable report.</p>
         </div>
         <div className="form-field">
@@ -69,7 +69,7 @@ export default function AiPanel({ settings, onChange }: SettingsPanelProps) {
               ...settings,
               aiMechanism: { ...settings.aiMechanism, autoGenerateOnPayment: e.target.checked },
             })}
-            style={{ marginRight: 8 }}
+            className="check-box"
           />
           Draft with AI after an admin verifies a Deep Insights payment (publishing stays manual)
         </label>

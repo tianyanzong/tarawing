@@ -24,8 +24,8 @@ function Bars({ days, series }: { days: DashboardTrendDay[]; series: Series }) {
   return (
     <div className="panel" data-trend={series.key}>
       <div className="form-note">{series.label}</div>
-      <div className="stat-value" style={{ fontSize: 22 }}>{series.format(total)}</div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${series.label} per day, last 30 days`} style={{ display: 'block', marginTop: 8 }}>
+      <div className="stat-value stat-value--small">{series.format(total)}</div>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${series.label} per day, last 30 days`} className="block mt-8">
         <line x1="0" y1={H - 0.5} x2={W} y2={H - 0.5} stroke="var(--hairline)" strokeWidth="1" />
         {days.map((day, i) => {
           const height = (day[series.key] / max) * (H - 6);
@@ -39,7 +39,7 @@ function Bars({ days, series }: { days: DashboardTrendDay[]; series: Series }) {
           );
         })}
       </svg>
-      <div className="form-note" style={{ display: 'flex', justifyContent: 'space-between' }}>
+      <div className="form-note row-between">
         <span>{days[0].day.slice(5)}</span><span>{days[days.length - 1].day.slice(5)}</span>
       </div>
     </div>
@@ -51,7 +51,7 @@ export default function TrendChart({ trend }: { trend: DashboardTrendDay[] }) {
   if (!trend.length) return null;
   return (
     <section aria-label="Last 30 days">
-      <h2 style={{ fontSize: 19, marginBottom: 14 }}>Last 30 days</h2>
+      <h2 className="section-title">Last 30 days</h2>
       <div className="stat-grid">
         {SERIES.map((series) => <Bars key={series.key} days={trend} series={series} />)}
       </div>

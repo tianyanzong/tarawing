@@ -31,7 +31,7 @@ export default function AdminPasswordPage() {
   }
 
   return (
-    <div style={{ maxWidth: 420 }}>
+    <div className="narrow-form">
       <h1 className="page-title">Sign-in and security</h1>
       <form onSubmit={save} className="panel">
         <div className="form-field">

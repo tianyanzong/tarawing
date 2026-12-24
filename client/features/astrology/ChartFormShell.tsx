@@ -34,10 +34,10 @@ export default function ChartFormShell({
       <button className="btn btn-primary" onClick={onCast} disabled={loading}>
         {loading ? busyButton : button}
       </button>
-      {error && <p className="form-error" style={{ marginTop: 14 }}>{error}</p>}
+      {error && <p className="form-error mt-14">{error}</p>}
 
       {readingId && (
-        <div style={{ marginTop: 30 }}>
+        <div className="mt-30">
           {result}
           <ReportFlow key={readingId} readingId={readingId} />
         </div>

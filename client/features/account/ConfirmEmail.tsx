@@ -24,8 +24,8 @@ export default function ConfirmEmail({ reason, onCheck }: { reason: string; onCh
   }
 
   return (
-    <div style={{ marginBottom: 14 }}>
-      <p className="form-note" style={{ marginBottom: 10 }}>
+    <div className="mb-14">
+      <p className="form-note mb-10">
         Confirm your email address{session ? ` (${session.email})` : ''} {reason}. We sent you a link when you registered.
       </p>
       <div className="settings-item-actions">

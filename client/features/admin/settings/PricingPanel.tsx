@@ -16,8 +16,8 @@ export default function PricingPanel({ settings, onChange }: SettingsPanelProps)
 
   return (
     <div className="panel settings-panel">
-      <h2 style={{ fontSize: 18, marginBottom: 6 }}>Report pricing</h2>
-      <p className="form-note" style={{ marginBottom: 16 }}>Price of each report in USD. The simple report is always free. A detailed report is free during the free days of a new account, which are set under Membership, and always free at a price of 0.</p>
+      <h2 className="panel-title mb-6">Report pricing</h2>
+      <p className="form-note mb-16">Price of each report in USD. The simple report is always free. A detailed report is free during the free days of a new account, which are set under Membership, and always free at a price of 0.</p>
       <table className="data-table">
         <thead><tr><th>Category</th><th>Detailed report</th><th>Deep Insights report</th></tr></thead>
         <tbody>
@@ -28,7 +28,7 @@ export default function PricingPanel({ settings, onChange }: SettingsPanelProps)
                 {/* A personal reading is written by a person and has no detailed report. */}
                 {cat === 'personal' ? '—' : (
                   <>
-                    <span style={{ marginRight: 4 }}>$</span>
+                    <span className="currency">$</span>
                     <PriceInput
                       label={`${categoryLabel(cat)} detailed report price`}
                       cents={settings.pricing[cat]!.detail}
@@ -38,7 +38,7 @@ export default function PricingPanel({ settings, onChange }: SettingsPanelProps)
                 )}
               </td>
               <td>
-                <span style={{ marginRight: 4 }}>$</span>
+                <span className="currency">$</span>
                 <PriceInput
                   label={`${categoryLabel(cat)} Deep Insights price`}
                   cents={settings.pricing[cat]!.deepInsights}

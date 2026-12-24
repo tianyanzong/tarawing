@@ -34,7 +34,7 @@ export default function YearMode() {
       button="Show my year" busyButton="Calculating…" loading={loading} error={error} onCast={cast}
       readingId={reading?.id} result={reading && <YearResult result={reading.resultBasic} />}
     >
-      <p className="form-note" style={{ marginBottom: 30 }}>
+      <p className="form-note mb-30">
         The twelve months ahead: the dates the slower planets meet your birth chart, month by month.
       </p>
       <BirthFields idPrefix="yearly" value={birth} onChange={setBirth} />

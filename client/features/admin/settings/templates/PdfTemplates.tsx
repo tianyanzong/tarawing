@@ -44,7 +44,7 @@ export default function PdfTemplates({ settings, onChange }: SettingsPanelProps)
     <>
       <div className="settings-section-heading template-section-heading">
         <div>
-          <h2 style={{ fontSize: 18, marginBottom: 6 }}>PDF report templates</h2>
+          <h2 className="panel-title mb-6">PDF report templates</h2>
           <p className="form-note">
             Only one template per report tier can be enabled. Otherwise, the code default is used.
           </p>

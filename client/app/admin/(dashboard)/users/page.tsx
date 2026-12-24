@@ -119,14 +119,14 @@ export default function AdminUsersPage() {
   return (
     <div>
       <h1 className="page-title">Users</h1>
-      <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
+      <div className="row mb-20">
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') load(); }}
           placeholder="Search name or email"
           aria-label="Search name or email"
-          style={{ background: 'var(--ink-panel)', border: '1px solid var(--hairline)', color: 'var(--parchment)', padding: '9px 12px', borderRadius: 3, flex: 1 }}
+          className="user-search"
         />
         <button className="btn btn-ghost" onClick={() => load()} disabled={loading}>Search</button>
       </div>
@@ -139,7 +139,7 @@ export default function AdminUsersPage() {
               <td>{u.name}</td>
               <td>{u.email}</td>
               <td>
-                <select aria-label={`Role for ${u.email}`} value={u.role} onChange={(e) => setRole(u.id, e.target.value)} style={{ background: 'var(--ink-panel)', color: 'var(--parchment)', border: '1px solid var(--hairline)', borderRadius: 3, padding: '4px 6px' }}>
+                <select aria-label={`Role for ${u.email}`} value={u.role} onChange={(e) => setRole(u.id, e.target.value)} className="role-select">
                   <option value="normal">normal</option>
                   <option value="banned_temp">banned_temp</option>
                   <option value="banned_perm">banned_perm</option>
@@ -162,7 +162,7 @@ export default function AdminUsersPage() {
         </tbody>
       </table>
       {nextCursor && (
-        <button className="btn btn-ghost" onClick={() => load(nextCursor)} disabled={loading} style={{ marginTop: 16 }}>
+        <button className="btn btn-ghost mt-16" onClick={() => load(nextCursor)} disabled={loading}>
           {loading ? 'Loading…' : 'Load more users'}
         </button>
       )}
@@ -175,7 +175,7 @@ export default function AdminUsersPage() {
             <div className="payment-dialog__heading">
               <div>
                 <p className="workspace-header__eyebrow">Give membership</p>
-                <h2 id="gift-title" style={{ fontSize: 22 }}>{giftTarget.name}</h2>
+                <h2 id="gift-title" className="level-title">{giftTarget.name}</h2>
                 <p className="form-note">{giftTarget.email}</p>
               </div>
               <button className="btn btn-ghost btn-compact" type="button" onClick={() => setGiftTarget(null)}>Close</button>
@@ -210,7 +210,7 @@ export default function AdminUsersPage() {
             <div className="payment-dialog__heading">
               <div>
                 <p className="workspace-header__eyebrow">Contact user</p>
-                <h2 id="contact-user-title" style={{ fontSize: 22 }}>{contactTarget.name}</h2>
+                <h2 id="contact-user-title" className="level-title">{contactTarget.name}</h2>
                 <p className="form-note">{contactTarget.email}</p>
               </div>
               <button className="btn btn-ghost btn-compact" onClick={() => setContactTarget(null)}>Close</button>

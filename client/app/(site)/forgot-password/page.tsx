@@ -25,14 +25,14 @@ export default function ForgotPasswordPage() {
   return (
     <div className="container container--narrow page-body--roomy">
       <div className="auth-form">
-        <h1 style={{ fontSize: 30, marginBottom: 12 }}>Reset your password</h1>
-        <p className="form-note" style={{ marginBottom: 22 }}>
+        <h1 className="page-title page-title--form mb-12">Reset your password</h1>
+        <p className="form-note mb-22">
           Enter your account email and we will send a reset link if an account exists.
         </p>
         {submitted ? (
           <>
             <p className="form-success">If that email is registered, a reset link has been sent.</p>
-            <Link href="/login" className="btn btn-ghost" style={{ marginTop: 18 }}>Back to sign in</Link>
+            <Link href="/login" className="btn btn-ghost mt-18">Back to sign in</Link>
           </>
         ) : (
           <form onSubmit={submit}>

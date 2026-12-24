@@ -50,7 +50,7 @@ export default function AdminOverviewPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 28, marginBottom: 24 }}>Overview</h1>
+      <h1 className="page-title mb-24">Overview</h1>
       {stats.waiting && <WaitingCards waiting={stats.waiting} />}
       {stats.alerts && <AlertCards alerts={stats.alerts} />}
       {stats.periods && <DashboardPeriodsTable periods={stats.periods} />}
@@ -59,13 +59,13 @@ export default function AdminOverviewPage() {
         {cards.map((c) => (
           <div className="panel" key={c.label}>
             <div className="form-note">{c.label}</div>
-            <div style={{ fontFamily: 'var(--serif)', fontSize: 30, color: 'var(--gold-bright)', marginTop: 8 }}>{c.value}</div>
+            <div className="stat-value">{c.value}</div>
           </div>
         ))}
       </div>
       {members && (
         <section aria-label="Members">
-          <h2 style={{ fontSize: 19, marginBottom: 14 }}>Members</h2>
+          <h2 className="section-title">Members</h2>
           <div className="stat-grid">
             {members.map((m) => (
               <Link key={m.label} href="/admin/membership" className="panel">
@@ -77,7 +77,7 @@ export default function AdminOverviewPage() {
         </section>
       )}
       {setup && <SetupChecklist setup={setup} />}
-      <h2 style={{ fontSize: 19, margin: '34px 0 14px' }}>Readings by tool</h2>
+      <h2 className="section-title mt-34">Readings by tool</h2>
       <table className="data-table">
         <thead><tr><th>Type</th><th>Count</th></tr></thead>
         <tbody>

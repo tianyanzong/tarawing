@@ -14,7 +14,7 @@ export default function AccountData() {
 
   return (
     <div className="panel account-data">
-      <h3 style={{ fontSize: 17, marginBottom: 16 }}>Your data</h3>
+      <h3 className="card-title mb-16">Your data</h3>
       <p className="form-note">Download your details, readings, orders and messages as a file.</p>
       <button type="button" className="btn btn-ghost" onClick={download} disabled={busy}>Download my data</button>
 

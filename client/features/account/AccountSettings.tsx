@@ -60,9 +60,9 @@ export default function AccountSettings() {
   if (!user) return null;
 
   return (
-    <div className="split" style={{ marginTop: 12 }}>
+    <div className="split mt-12">
       <form onSubmit={saveProfile} className="panel">
-        <h3 style={{ fontSize: 17, marginBottom: 16 }}>Your details</h3>
+        <h3 className="card-title mb-16">Your details</h3>
         <div className="form-field">
           <label>Name</label>
           <input required value={name} onChange={(e) => setName(e.target.value)} />
@@ -86,7 +86,7 @@ export default function AccountSettings() {
       </form>
 
       <form onSubmit={savePassword} className="panel">
-        <h3 style={{ fontSize: 17, marginBottom: 16 }}>Change password</h3>
+        <h3 className="card-title mb-16">Change password</h3>
         <div className="form-field">
           <label>Current password</label>
           <input type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />

@@ -60,7 +60,7 @@ export default function AdminAccountsPage() {
                 <td data-label="Two-step">{a.twoFactor ? 'Set up' : 'No'}</td>
                 <td>
                   {a.id !== self.id && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    <div className="table-actions">
                       {a.twoFactor && <button className="btn btn-ghost" onClick={() => reset(a)}>Reset 2FA</button>}
                       <button className="btn btn-ghost" onClick={() => remove(a.id)}>Delete</button>
                     </div>
@@ -72,7 +72,7 @@ export default function AdminAccountsPage() {
         </table>
       </div>
       <form onSubmit={create} className="panel">
-        <h2 style={{ fontSize: 18, marginBottom: 16 }}>New admin</h2>
+        <h2 className="panel-title mb-16">New admin</h2>
         <div className="form-field"><label htmlFor="admin-username">Username</label><input id="admin-username" required value={username} onChange={(e) => setUsername(e.target.value)} /></div>
         <div className="form-field"><label htmlFor="admin-password">Password (min. 12 characters)</label><input id="admin-password" type="password" required minLength={12} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
         <div className="form-field">
@@ -86,12 +86,12 @@ export default function AdminAccountsPage() {
           <div className="form-field">
             <label>Permission domains</label>
             {PERMS.map((p) => (
-              <label key={p} style={{ display: 'block', fontSize: 14 }}>
+              <label key={p} className="check-line">
                 <input
                   type="checkbox"
                   checked={perms.includes(p)}
                   onChange={(e) => setPerms(e.target.checked ? [...perms, p] : perms.filter((x) => x !== p))}
-                  style={{ marginRight: 8 }}
+                  className="check-box"
                 />
                 {p}
               </label>

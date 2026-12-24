@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Consult' };
 export default function ConsultPage() {
   return (
     <div className="container container--narrow page-body">
-      <h1 className="heading-tarot" style={{ fontSize: 34, marginBottom: 20 }}>Consult</h1>
+      <h1 className="heading-tarot page-title page-title--site">Consult</h1>
       <ConsultForm />
     </div>
   );

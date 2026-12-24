@@ -20,7 +20,11 @@ function sources(directory: string): string[] {
 const read = (file: string) => readFileSync(path.join(CLIENT, file), 'utf8');
 const ALL = ['app', 'components', 'features', 'lib', 'state'].flatMap(sources);
 const matching = (pattern: RegExp, files = ALL) => files.filter((file) => pattern.test(read(file)));
-const INLINE_STYLES = 242;
+// Values known only while the page runs: a bar's length, a card's turn in the row, a picture's shape.
+const INLINE_STYLES = [
+  'app/admin/(dashboard)/visitors/page.tsx', 'features/draw/components/CardDisplay.tsx',
+  'features/draw/components/CardImage.tsx', 'features/draw/components/ShuffleRitual.tsx',
+];
 
 test('components/ holds only the shared site chrome', () => {
   assert.deepEqual(
@@ -93,10 +97,8 @@ test('the site settings are asked for in one place', () => {
   assert.deepEqual(matching(/api\.get<[^(]*\('\/api\/settings'/), ['lib/siteSettings.ts']);
 });
 
-// Shared looks belong in app/globals.css. Lower the number when a page is changed; never raise it.
-test('inline styles only become fewer', () => {
-  const count = ALL.reduce((sum, file) => sum + (read(file).match(/style=\{\{/g)?.length ?? 0), 0);
-  assert.ok(count <= INLINE_STYLES, `${count} inline styles`);
+test('looks are in app/globals.css, not in the pages', () => {
+  assert.deepEqual(ALL.flatMap((file) => (read(file).match(/\bstyle=/g) ?? []).map(() => file)).sort(), INLINE_STYLES);
 });
 
 test('reading types and categories are listed once', () => {

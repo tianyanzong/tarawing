@@ -41,7 +41,7 @@ export default function AdminContentPage() {
   return (
     <div>
       <h1 className="page-title">Content & FAQ</h1>
-      <div style={{ display: 'flex', gap: 10, marginBottom: 24 }}>
+      <div className="row mb-24">
         <button className={`tab-btn ${tab === 'articles' ? 'is-active' : ''}`} onClick={() => setTab('articles')}>Library articles</button>
         <button className={`tab-btn ${tab === 'faq' ? 'is-active' : ''}`} onClick={() => setTab('faq')}>FAQ</button>
       </div>

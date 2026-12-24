@@ -40,7 +40,7 @@ export default function MembershipPlans({
   return (
     <>
       {signedIn && status && (
-        <p className="form-note" role="status" style={{ marginBottom: 20 }}>
+        <p className="form-note mb-20" role="status">
           {level === 'normal'
             ? 'You are on the Normal level.'
             : `${LEVEL_NAME[level]} member until ${new Date(status.endsAt ?? '').toLocaleDateString()}.`}
@@ -48,14 +48,14 @@ export default function MembershipPlans({
       )}
 
       {status?.trialDaysLeft != null && (
-        <p className="form-note" role="status" style={{ marginBottom: 20 }}>
+        <p className="form-note mb-20" role="status">
           {`Your trial has ${status.trialDaysLeft} ${status.trialDaysLeft === 1 ? 'day' : 'days'} left. Choose a plan below to keep your savings.`}
         </p>
       )}
 
       <div className="plan-grid">
         <section className={`panel plan-card ${level === 'normal' ? 'plan-card--current' : ''}`}>
-          <h2 className="heading-tarot" style={{ fontSize: 22 }}>Normal</h2>
+          <h2 className="heading-tarot level-title">Normal</h2>
           <p className="plan-card__price">Free</p>
           <ul className="plan-card__list">
             <li>Free simple reports</li>
@@ -70,7 +70,7 @@ export default function MembershipPlans({
 
         {PAID.map((paid) => (
           <section key={paid} className={`panel plan-card ${level === paid ? 'plan-card--current' : ''}`}>
-            <h2 className="heading-tarot" style={{ fontSize: 22 }}>{LEVEL_NAME[paid]}</h2>
+            <h2 className="heading-tarot level-title">{LEVEL_NAME[paid]}</h2>
             <p className="plan-card__price">{money(offer.plans[paid].yearlyCents)} a year</p>
             <p className="form-note">or {money(offer.plans[paid].monthlyCents)} a month</p>
             <ul className="plan-card__list">
@@ -92,9 +92,9 @@ export default function MembershipPlans({
         ))}
       </div>
 
-      <div className="panel" style={{ marginTop: 24 }}>
-        <h2 className="heading-tarot" style={{ fontSize: 20, marginBottom: 8 }}>Try {LEVEL_NAME[offer.trialLevel]} free</h2>
-        <p className="form-note" style={{ marginBottom: 14 }}>
+      <div className="panel mt-24">
+        <h2 className="heading-tarot level-title level-title--trial mb-8">Try {LEVEL_NAME[offer.trialLevel]} free</h2>
+        <p className="form-note mb-14">
           {offer.trialDays} days of {LEVEL_NAME[offer.trialLevel]}, once for each account. No card is needed, and it ends by itself.
         </p>
         {!signedIn && <Link href="/login" className="btn btn-ghost">Sign in to start the free trial</Link>}

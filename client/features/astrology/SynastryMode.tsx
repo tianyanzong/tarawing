@@ -59,10 +59,10 @@ export default function SynastryMode() {
       )}
       readingId={reading?.id} result={reading && <PairedResult result={reading.resultBasic} />}
     >
-      <p className="form-note" style={{ marginBottom: 12 }}>
+      <p className="form-note mb-12">
         Compare two birth charts: where they connect, and whose planets fall in whose houses.
       </p>
-      <p className="form-note" style={{ marginBottom: 24 }}>
+      <p className="form-note mb-24">
         Enter another person&apos;s birth details only with their permission. They are saved with the reading.
       </p>
       <PersonFields

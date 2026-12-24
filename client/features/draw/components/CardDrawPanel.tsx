@@ -36,7 +36,7 @@ export default function CardDrawPanel({
 export function CardDrawResult({ error, reading }: Pick<CardDraw, 'error' | 'reading'>) {
   return (
     <>
-      {error && <p className="form-error" style={{ marginTop: 14 }}>{error}</p>}
+      {error && <p className="form-error mt-14">{error}</p>}
       {reading && (
         <>
           <CardDisplay cards={reading.resultBasic.cards} />

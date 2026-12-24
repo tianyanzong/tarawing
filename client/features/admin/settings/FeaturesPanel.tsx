@@ -38,7 +38,7 @@ export default function FeaturesPanel({
     <div className="panel settings-panel">
       <div className="settings-section-heading">
         <div>
-          <h2 style={{ fontSize: 18, marginBottom: 6 }}>SMTP email</h2>
+          <h2 className="panel-title mb-6">SMTP email</h2>
           <p className="form-note">Used for password recovery, verification links, and system notifications.</p>
           {!isSuper && <p className="form-note">Only a super admin can change the email server settings.</p>}
         </div>
@@ -51,7 +51,7 @@ export default function FeaturesPanel({
             type="checkbox"
             checked={settings.smtp.enabled}
             onChange={(e) => setSmtp({ enabled: e.target.checked })}
-            style={{ marginRight: 8 }}
+            className="check-box"
           />
           Enable SMTP email
         </label>
@@ -106,8 +106,8 @@ export default function FeaturesPanel({
       </fieldset>
 
       <div className="smtp-test-block">
-        <h3 style={{ fontSize: 16, marginBottom: 10 }}>Send a test email</h3>
-        <p className="form-note" style={{ marginBottom: 12 }}>Settings are saved before the test is sent.</p>
+        <h3 className="small-title mb-10">Send a test email</h3>
+        <p className="form-note mb-12">Settings are saved before the test is sent.</p>
         <div className="smtp-test-row">
           <div className="form-field">
             <label htmlFor="smtp-test-recipient">Test recipient</label>
@@ -122,7 +122,7 @@ export default function FeaturesPanel({
       </div>
 
       <div className="settings-feature-block">
-        <h3 style={{ fontSize: 16, marginBottom: 8 }}>User sign-in policy</h3>
+        <h3 className="small-title">User sign-in policy</h3>
         <label className="settings-check">
           <input
             type="checkbox"

@@ -60,8 +60,8 @@ export default function LoginPage() {
             <label htmlFor="login-password">Password</label>
             <input id="login-password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
-          <p className="form-note" style={{ marginTop: -8, marginBottom: 16 }}>
-            <Link href="/forgot-password" style={{ color: 'var(--sky-bright)' }}>Forgot password?</Link>
+          <p className="form-note forgot-password">
+            <Link href="/forgot-password" className="link-quiet">Forgot password?</Link>
           </p>
           {error && <p className="form-error">{error}</p>}
           {verificationRequired && (
@@ -76,7 +76,7 @@ export default function LoginPage() {
             {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
-        <p className="form-note" style={{ marginTop: 18 }}>
+        <p className="form-note mt-18">
           No account yet? <Link href="/register" className="accent">Create one</Link>.
         </p>
       </div>

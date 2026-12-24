@@ -78,26 +78,26 @@ function AdminReadingsPageContent() {
           </tbody>
         </table>
         {nextCursor && (
-          <button className="btn btn-ghost" onClick={() => load(nextCursor)} disabled={loadingMore} style={{ marginTop: 16 }}>
+          <button className="btn btn-ghost mt-16" onClick={() => load(nextCursor)} disabled={loadingMore}>
             {loadingMore ? 'Loading…' : 'Load more readings'}
           </button>
         )}
       </div>
       {selected && (
         <div className="panel">
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
-            <h2 style={{ fontSize: 19 }}>{selected.type.replace(/_/g, ' ')}</h2>
+          <div className="row-between mb-14">
+            <h2 className="section-title mb-0">{selected.type.replace(/_/g, ' ')}</h2>
             <button className="btn btn-ghost" onClick={() => setSelected(null)}>Close</button>
           </div>
-          {selected.question && <p className="form-note" style={{ marginBottom: 14 }}>Question: {selected.question}</p>}
-          <p className="form-note" style={{ marginBottom: 14 }}>User: {selected.userEmail || selected.userId || 'Anonymous'}</p>
-          <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12.5, background: 'var(--ink)', padding: 12, borderRadius: 3, maxHeight: 180, overflow: 'auto' }}>
+          {selected.question && <p className="form-note mb-14">Question: {selected.question}</p>}
+          <p className="form-note mb-14">User: {selected.userEmail || selected.userId || 'Anonymous'}</p>
+          <pre className="data-dump">
             {JSON.stringify(
               selected.type === 'personal_reading' ? selected.inputData : selected.resultBasic, null, 2,
             )}
           </pre>
 
-          <div className="form-field" style={{ marginTop: 18 }}>
+          <div className="form-field mt-18">
             <label>Admin notes</label>
             <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={saveNotes} />
           </div>
@@ -127,12 +127,12 @@ function AdminReadingsPageContent() {
                 readOnly
                 rows={8}
                 value={selected.aiPrompt}
-                style={{ fontSize: 12.5 }}
+                className="small-print"
               />
             </div>
           )}
 
-          <hr style={{ border: 'none', borderTop: '1px solid var(--hairline)', margin: '18px 0' }} />
+          <hr className="panel-rule" />
           {selected.followupQuestion && <FollowUpEditor key={`follow-up-${selected.id}`} reading={selected} />}
           <DeepInsightsEditor key={selected.id} reading={selected} />
         </div>

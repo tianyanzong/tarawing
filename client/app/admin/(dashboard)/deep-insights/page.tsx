@@ -20,8 +20,8 @@ export default function DeepInsightsQueuePage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 28, marginBottom: 10 }}>Deep Insights Queue</h1>
-      <p className="form-note" style={{ marginBottom: 20 }}>
+      <h1 className="page-title mb-10">Deep Insights Queue</h1>
+      <p className="form-note mb-20">
         Paid Deep Insights orders still owed something: drafts waiting for review,
         reports to be written and follow-up questions to answer.
       </p>

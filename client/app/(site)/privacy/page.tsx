@@ -7,10 +7,10 @@ export const metadata: Metadata = { title: 'Privacy', description: 'What Tarawin
 export default function PrivacyPage() {
   return (
     <div className="container container--narrow page-body">
-      <h1 style={{ fontSize: 32, marginBottom: 8 }}>Privacy Policy</h1>
-      <p className="form-note" style={{ marginBottom: 30 }}>Last updated: {LAST_UPDATED}</p>
+      <h1 className="page-title page-title--document mb-8">Privacy Policy</h1>
+      <p className="form-note mb-30">Last updated: {LAST_UPDATED}</p>
 
-      <div style={{ lineHeight: 1.75, color: 'var(--parchment-dim)', display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div className="article-text article-text--sections">
         <section>
           <h2 className="text-heading">What we collect</h2>
           <p>Account details (name, email, hashed password), the questions and birth details you submit for a reading, and the readings/orders tied to your account. Birth date, time, and place are used only to compute your chart and are stored against your account, never shared or sold. A note you add to a reading about what happened later is visible only to you: it is not shown to our staff on the site, shared through a link or sent to an AI provider. If you choose to share a reading, anyone with its link sees the draw or chart and a short summary, not your question or birth details, until you stop sharing it.</p>
@@ -30,7 +30,7 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-heading">Your controls</h2>
           <p>From your dashboard you can delete any saved reading, download a copy of your data, or delete your account. Deleting the account removes your readings and messages; records of payments are kept for our accounts without your name or email. While a payment is being checked, or a paid report is still to come, the account cannot be deleted.</p>
-          <p style={{ marginTop: 10 }}>A reading made without signing in, and not saved to an account, is deleted after 90 days.</p>
+          <p className="mt-10">A reading made without signing in, and not saved to an account, is deleted after 90 days.</p>
         </section>
         <section>
           <h2 className="text-heading">Visit statistics</h2>
@@ -39,7 +39,7 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-heading">Cookies & sessions</h2>
           <p>A cookie keeps you signed in; it is needed for that and used for nothing else. We don&apos;t use third-party advertising trackers.</p>
-          <p style={{ marginTop: 10 }}>What you type into the reading forms (including birth details), the readings you make and any free report shown without an account are also kept in this browser tab, so a refresh does not lose them. They are removed when you close the tab or sign out; reopening a closed tab can bring them back.</p>
+          <p className="mt-10">What you type into the reading forms (including birth details), the readings you make and any free report shown without an account are also kept in this browser tab, so a refresh does not lose them. They are removed when you close the tab or sign out; reopening a closed tab can bring them back.</p>
         </section>
         <section>
           <h2 className="text-heading">Changes</h2>

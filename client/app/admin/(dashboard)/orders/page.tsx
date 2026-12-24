@@ -105,7 +105,7 @@ export default function AdminOrdersPage() {
           onChange={(e) => setQ(e.target.value)}
         />
         <button className="btn btn-ghost btn-compact" type="submit" disabled={loading}>Search</button>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <label className="filter-check">
           <input
             type="checkbox"
             checked={removed}
@@ -184,7 +184,7 @@ export default function AdminOrdersPage() {
         </table>
       </div>
       {nextCursor && (
-        <button className="btn btn-ghost" onClick={() => load(nextCursor)} disabled={loading} style={{ marginTop: 16 }}>
+        <button className="btn btn-ghost mt-16" onClick={() => load(nextCursor)} disabled={loading}>
           {loading ? 'Loading…' : 'Load more orders'}
         </button>
       )}

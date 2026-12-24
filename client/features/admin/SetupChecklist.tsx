@@ -35,15 +35,15 @@ export default function SetupChecklist({ setup }: { setup: DashboardSetup }) {
   const missing = items.filter((item) => !item.ok).length;
   return (
     <section aria-label="Set-up checklist">
-      <h2 style={{ fontSize: 19, marginBottom: 6 }}>Set-up checklist</h2>
-      <p className="form-note" style={{ marginBottom: 14 }}>
+      <h2 className="section-title mb-6">Set-up checklist</h2>
+      <p className="form-note mb-14">
         {missing === 0 ? 'Everything listed is set.' : `${missing} still to set before taking money.`}
       </p>
       <div className="stat-grid">
         {items.map((item) => (
           <Link key={item.label} href={item.href} className="panel">
             <div className="form-note">{item.label}</div>
-            <div style={{ marginTop: 8 }}>{item.ok ? 'Ready' : 'Not set'}</div>
+            <div className="mt-8">{item.ok ? 'Ready' : 'Not set'}</div>
             <div className="form-note">{item.detail}</div>
           </Link>
         ))}

@@ -35,15 +35,15 @@ export default function AdminConsultationsPage() {
       <h1 className="page-title">Consultations</h1>
       <ConsultationSwitch />
       {error && <p className="form-error">{error}</p>}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="stack">
         {rows?.map((c) => (
           <div className="panel" key={c.id}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+            <div className="row-between mb-8">
               <span className="form-note">{c.userName || c.name || 'Anonymous'} · {c.userEmail || c.contact || 'no contact given'}</span>
               <span className={`tag ${c.status === 'answered' ? 'tag--gold' : ''}`}>{c.status}</span>
             </div>
-            <p className="pre-line" style={{ marginBottom: 12 }}>{c.question}</p>
-            {c.adminReply && <p className="form-note" style={{ marginBottom: 12 }}>Reply sent: {c.adminReply}</p>}
+            <p className="pre-line mb-12">{c.question}</p>
+            {c.adminReply && <p className="form-note mb-12">Reply sent: {c.adminReply}</p>}
             <textarea
               rows={2}
               maxLength={4000}
@@ -51,7 +51,7 @@ export default function AdminConsultationsPage() {
               placeholder="Write a reply…"
               value={replyDrafts[c.id] ?? c.adminReply ?? ''}
               onChange={(e) => setReplyDrafts({ ...replyDrafts, [c.id]: e.target.value })}
-              style={{ width: '100%', background: 'var(--ink)', border: '1px solid var(--hairline)', color: 'var(--parchment)', padding: 10, borderRadius: 3, marginBottom: 10 }}
+              className="reply-box mb-10"
             />
             <button className="btn btn-ghost" onClick={() => reply(c.id, replyDrafts[c.id] ?? c.adminReply ?? '')}>Send reply</button>
           </div>

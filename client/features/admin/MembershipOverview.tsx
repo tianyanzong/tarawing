@@ -23,16 +23,16 @@ export default function MembershipOverview() {
   ];
 
   return (
-    <section style={{ marginBottom: 24 }}>
+    <section className="mb-24">
       <div className="stat-grid">
         {cards.map((card) => (
           <div className="panel" key={card.label}>
             <div className="form-note">{card.label}</div>
-            <div style={{ fontFamily: 'var(--serif)', fontSize: 30, color: 'var(--gold-bright)', marginTop: 8 }}>{card.value}</div>
+            <div className="stat-value">{card.value}</div>
           </div>
         ))}
       </div>
-      <h2 style={{ fontSize: 18, marginBottom: 12 }}>Paid in the last 30 days</h2>
+      <h2 className="panel-title">Paid in the last 30 days</h2>
       <div className="table-scroll">
         <table className="data-table">
           <thead><tr><th>Product</th><th>Orders</th><th>Amount</th></tr></thead>
@@ -43,7 +43,7 @@ export default function MembershipOverview() {
           </tbody>
         </table>
       </div>
-      <h2 style={{ fontSize: 18, margin: '24px 0 12px' }}>Latest trials</h2>
+      <h2 className="panel-title mt-24">Latest trials</h2>
       <div className="table-scroll">
         <table className="data-table data-table--cards">
           <thead><tr><th>Account</th><th>Started</th><th>Ends</th><th>Status</th></tr></thead>

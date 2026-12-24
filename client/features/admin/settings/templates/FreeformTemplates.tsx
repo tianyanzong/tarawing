@@ -33,7 +33,7 @@ export default function FreeformTemplates({ settings, onChange }: SettingsPanelP
     <>
       <div className="settings-section-heading">
         <div>
-          <h2 style={{ fontSize: 18, marginBottom: 6 }}>Free templates</h2>
+          <h2 className="panel-title mb-6">Free templates</h2>
           <p className="form-note">
             Reusable messages for contacting individual users. Free templates are not tied to a system event.
           </p>

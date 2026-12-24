@@ -41,7 +41,7 @@ export default function EmailTemplates({ settings, onChange }: SettingsPanelProp
     <>
       <div className="settings-section-heading">
         <div>
-          <h2 style={{ fontSize: 18, marginBottom: 6 }}>Email templates</h2>
+          <h2 className="panel-title mb-6">Email templates</h2>
           <p className="form-note">
             Only one template per email event can be enabled. Enabling a template disables the previous active one.
           </p>

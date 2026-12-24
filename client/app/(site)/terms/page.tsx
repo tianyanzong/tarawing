@@ -7,10 +7,10 @@ export const metadata: Metadata = { title: 'Terms', description: 'The terms of u
 export default function TermsPage() {
   return (
     <div className="container container--narrow page-body">
-      <h1 style={{ fontSize: 32, marginBottom: 8 }}>Terms of Service</h1>
-      <p className="form-note" style={{ marginBottom: 30 }}>Last updated: {LAST_UPDATED}</p>
+      <h1 className="page-title page-title--document mb-8">Terms of Service</h1>
+      <p className="form-note mb-30">Last updated: {LAST_UPDATED}</p>
 
-      <div style={{ lineHeight: 1.75, color: 'var(--parchment-dim)', display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div className="article-text article-text--sections">
         <section>
           <h2 className="text-heading">1. What Tarawing is</h2>
           <p>Tarawing provides astrology, tarot, and card-based readings for entertainment, reflection, and self-exploration. Readings are generated from astronomical calculations, traditional card meanings, and AI-written interpretation — they are not professional advice of any kind.</p>

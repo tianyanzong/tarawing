@@ -45,8 +45,8 @@ function TarotPageContent() {
 
   return (
     <div className="container container--narrow page-body">
-      <h1 className="heading-tarot" style={{ fontSize: 34, marginBottom: 12 }}>Draw a card</h1>
-      <p className="form-note" style={{ marginBottom: 30 }}>
+      <h1 className="heading-tarot page-title page-title--site mb-12">Draw a card</h1>
+      <p className="form-note mb-30">
         Choose a deck, optionally ask a question, then draw. This is a single-card free
         draw — for a full layout, visit the <Link href="/spreads?type=holy_triangle" className="accent">Sacred Layout Engine</Link>.
       </p>

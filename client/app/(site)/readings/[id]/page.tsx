@@ -30,8 +30,8 @@ export default function ReadingDetailPage() {
 
   return (
     <div className="container container--narrow page-body">
-      <h1 className="heading-tarot" style={{ fontSize: 30, marginBottom: 8 }}>{typeLabel(view.type)}</h1>
-      {view.question && <p className="form-note" style={{ marginBottom: 20 }}>Question: {view.question}</p>}
+      <h1 className="heading-tarot page-title page-title--form mb-8">{typeLabel(view.type)}</h1>
+      {view.question && <p className="form-note mb-20">Question: {view.question}</p>}
 
       <ReadingResult result={view.resultBasic} />
 
@@ -46,7 +46,7 @@ export default function ReadingDetailPage() {
       )}
 
       {status === 'authenticated' && view.owned && (
-        <div style={{ marginTop: 32 }}>
+        <div className="mt-32">
           {deletion.error && <p className="form-error">{deletion.error}</p>}
           <button className="btn btn-ghost btn-compact" onClick={() => deletion.remove(view.id)} disabled={deletion.deleting === view.id}>
             Delete this reading

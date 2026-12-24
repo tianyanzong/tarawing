@@ -27,7 +27,7 @@ function Authenticator({ twoFactor }: { twoFactor: TwoFactor }) {
       await twoFactor.start(password, status?.enrolled ? current : undefined);
       setPassword(''); setCurrent('');
     }}>
-      <p className="form-note" style={{ marginBottom: 14 }}>
+      <p className="form-note mb-14">
         {status?.enrolled
           ? `Your authenticator is set up. ${status.recoveryCodesLeft} recovery codes left. You can move it to another phone.`
           : 'No authenticator set up yet.'}
@@ -51,10 +51,10 @@ function Requirement({ twoFactor }: { twoFactor: TwoFactor }) {
   const { status, busy } = twoFactor;
   if (!status) return null;
   return (
-    <form className="panel" style={{ marginTop: 20 }}
+    <form className="panel mt-20"
       onSubmit={async (e) => { e.preventDefault(); await twoFactor.setRequired(!status.required, code); setCode(''); }}>
-      <h2 style={{ fontSize: 18, marginBottom: 8 }}>Require it for every admin</h2>
-      <p className="form-note" style={{ marginBottom: 14 }}>
+      <h2 className="panel-title mb-8">Require it for every admin</h2>
+      <p className="form-note mb-14">
         <span className={status.required ? 'tag tag--sky' : 'tag'}>{status.required ? 'On' : 'Off'}</span>{' '}
         {status.required
           ? 'Every admin needs a code to sign in.'
@@ -77,10 +77,10 @@ export default function TwoFactorPanels() {
   const twoFactor = useTwoFactor();
   return (
     <>
-      <div className="panel" style={{ marginTop: 20 }}>
-        <h2 style={{ fontSize: 18, marginBottom: 8 }}>Two-step sign-in</h2>
+      <div className="panel mt-20">
+        <h2 className="panel-title mb-8">Two-step sign-in</h2>
         {twoFactor.status ? <Authenticator twoFactor={twoFactor} /> : <p className="form-note">Loading…</p>}
-        {twoFactor.error && <p className="form-error" style={{ marginTop: 12 }}>{twoFactor.error}</p>}
+        {twoFactor.error && <p className="form-error mt-12">{twoFactor.error}</p>}
       </div>
       {session?.isSuper && <Requirement twoFactor={twoFactor} />}
     </>

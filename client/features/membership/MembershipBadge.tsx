@@ -16,13 +16,13 @@ export default function MembershipBadge() {
   const renewal = renewalPrompt(status);
   return (
     <>
-    <p className="form-note" style={{ marginBottom: renewal ? 8 : 20 }}>
+    <p className={`form-note ${renewal ? 'mb-8' : 'mb-20'}`}>
       Membership: <strong>{LEVEL_NAME[status.level]}</strong>
       {status.endsAt && ` until ${new Date(status.endsAt).toLocaleDateString()}`}
       {' · '}<Link href="/membership" className="text-link">{status.level === 'normal' ? 'See the levels' : 'Manage'}</Link>
     </p>
     {renewal && (
-      <p className="form-note" role="status" data-testid="renewal-prompt" style={{ marginBottom: 20 }}>
+      <p className="form-note mb-20" role="status" data-testid="renewal-prompt">
         {renewal.trial
           ? `Your free trial ends in ${renewal.daysLeft} day${renewal.daysLeft === 1 ? '' : 's'}. `
           : `Your membership ends in ${renewal.daysLeft} day${renewal.daysLeft === 1 ? '' : 's'}. `}

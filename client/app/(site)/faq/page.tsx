@@ -15,7 +15,7 @@ export default async function FaqPage() {
   return (
     <EmailsAsWritten>
       <div className="container container--narrow page-body">
-        <h1 style={{ fontSize: 34, marginBottom: 30 }}>Frequently asked questions</h1>
+        <h1 className="page-title page-title--site mb-30">Frequently asked questions</h1>
         <div className="faq-list">
           {faqs?.map((f) => (
             // One name for all of them, so opening one closes the last.
@@ -26,7 +26,7 @@ export default async function FaqPage() {
           ))}
         </div>
         {supportEmail && (
-          <p className="form-note" style={{ marginTop: 24 }}>
+          <p className="form-note mt-24">
             Contact us: <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
           </p>
         )}

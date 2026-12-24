@@ -89,7 +89,8 @@ screenshots included.
   address must be added to the policy; `tests/client/e2e/contentPolicy.spec.ts` visits every page, so add a new one to its list.
 - **Server-made text that may hold an email address goes inside `EmailsAsWritten`** (`features/site/`), or Cloudflare rewrites the address
   and React finds a different page. `tests/client/e2e/emailAddresses.spec.ts` covers the FAQ and library.
-- **No new inline styles:** put looks in `app/globals.css`; `layering.test.ts` counts them and the number may only go down.
+- **No inline styles:** put looks in `app/globals.css`. Use its titles (`page-title`, `section-title`, `panel-title`, `card-title`, `small-title`) and its
+  spaces (`mt-20`, `mb-20`) before adding a class. Only a value known while the page runs may be inline; `layering.test.ts` lists those files.
 - **All HTTP goes through `lib/api.ts`** (an `ApiError` with status 0 means no answer came). Don't call `fetch()` directly
   from a component — use `api.get/post/put/del`, which handles the sign-in
   cookie and error shape consistently.

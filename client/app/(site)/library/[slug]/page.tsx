@@ -25,9 +25,9 @@ export default async function ArticleDetailPage({ params }: Props) {
   return (
     <EmailsAsWritten>
       <div className="container container--narrow page-body">
-        <span className="tag tag--gold" style={{ marginBottom: 14, display: 'inline-block' }}>{article.category}</span>
-        <h1 style={{ fontSize: 32, marginBottom: 20 }}>{article.title}</h1>
-        <p style={{ lineHeight: 1.75, color: 'var(--parchment-dim)' }}>{article.body}</p>
+        <span className="tag tag--gold mb-14">{article.category}</span>
+        <h1 className="page-title page-title--document">{article.title}</h1>
+        <p className="article-text">{article.body}</p>
       </div>
     </EmailsAsWritten>
   );

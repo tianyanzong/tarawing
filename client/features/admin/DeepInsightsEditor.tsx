@@ -11,8 +11,8 @@ export default function DeepInsightsEditor({ reading }: { reading: AdminReadingD
 
   return (
     <div>
-      <h3 style={{ fontSize: 16, marginBottom: 6 }}>Deep Insights Report</h3>
-      <p className="form-note" style={{ marginBottom: 10 }}>
+      <h3 className="small-title mb-6">Deep Insights Report</h3>
+      <p className="form-note mb-10">
         {published
           ? 'Published: the customer can read it. Publishing again replaces what they see.'
           : 'Not published: the customer cannot see anything here until you publish.'}
@@ -20,9 +20,9 @@ export default function DeepInsightsEditor({ reading }: { reading: AdminReadingD
       {error && <p className="form-error">{error}</p>}
       {message && <p className="form-success">{message}</p>}
       {reading.type === 'personal_reading' ? (
-        <p className="form-note" style={{ marginBottom: 14 }}>A personal reading: write the answer yourself.</p>
+        <p className="form-note mb-14">A personal reading: write the answer yourself.</p>
       ) : (
-        <button className="btn btn-ghost" onClick={generate} disabled={busy} style={{ marginBottom: 14 }}>
+        <button className="btn btn-ghost mb-14" onClick={generate} disabled={busy}>
           {busy ? 'Working…' : 'Draft with AI'}
         </button>
       )}
@@ -42,7 +42,7 @@ export default function DeepInsightsEditor({ reading }: { reading: AdminReadingD
           )}
         </fieldset>
       ))}
-      <button type="button" className="btn btn-ghost btn-compact" onClick={add} style={{ marginBottom: 14 }}>Add section</button>
+      <button type="button" className="btn btn-ghost btn-compact mb-14" onClick={add}>Add section</button>
       <div className="table-actions">
         <button className="btn btn-ghost" onClick={saveDraft} disabled={busy || !length}>Save draft</button>
         <button className="btn btn-primary" onClick={publish} disabled={busy || !length}>Publish to customer</button>

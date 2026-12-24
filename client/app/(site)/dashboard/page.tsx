@@ -101,7 +101,7 @@ export default function DashboardPage() {
 
       <MembershipBadge />
 
-      <div style={{ display: 'flex', gap: 10, marginBottom: 28 }}>
+      <div className="row mb-28">
         <button className={`tab-btn ${tab === 'readings' ? 'is-active' : ''}`} onClick={() => setTab('readings')}>Readings</button>
         {!!questions.rows?.length && (
           <button className={`tab-btn ${tab === 'questions' ? 'is-active' : ''}`} onClick={() => setTab('questions')}>Questions</button>
@@ -118,7 +118,7 @@ export default function DashboardPage() {
 
       {tab === 'readings' && (
         <>
-          <p className="form-note" style={{ marginBottom: 20 }}>
+          <p className="form-note mb-20">
             Open any reading for its free simple and detailed reports and, if you want it, order a Deep Insights report.
           </p>
           <Notices />
@@ -136,8 +136,8 @@ export default function DashboardPage() {
                   <td>{r.question || '—'}</td>
                   <td>
                     <span className={`tag ${STATUS_CLASS[r.status] || ''}`}>{readingStatusLabel(r.status)}</span>
-                    {r.detailedReportReady && <span className="tag tag--sky" style={{ marginLeft: 6 }}>detail ready</span>}
-                    {r.deepInsightsReady && <span className="tag tag--gold" style={{ marginLeft: 6 }}>deep insights ready</span>}
+                    {r.detailedReportReady && <span className="tag tag--sky tag--after">detail ready</span>}
+                    {r.deepInsightsReady && <span className="tag tag--gold tag--after">deep insights ready</span>}
                   </td>
                   <td>{new Date(r.createdAt).toLocaleDateString()}</td>
                   <td>
@@ -179,7 +179,7 @@ export default function DashboardPage() {
           </table>
           </div>
           {nextCursor && (
-            <button className="btn btn-ghost" onClick={() => loadReadings(nextCursor)} disabled={loadingMore} style={{ marginTop: 16 }}>
+            <button className="btn btn-ghost mt-16" onClick={() => loadReadings(nextCursor)} disabled={loadingMore}>
               {loadingMore ? 'Loading…' : 'Load more readings'}
             </button>
           )}

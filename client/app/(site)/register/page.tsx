@@ -64,7 +64,7 @@ export default function RegisterPage() {
             {loading ? 'Creating…' : 'Create account'}
           </button>
         </form>
-        <p className="form-note" style={{ marginTop: 18 }}>
+        <p className="form-note mt-18">
           Already have an account? <Link href="/login" className="accent">Sign in</Link>.
         </p>
       </div>

@@ -29,7 +29,7 @@ export default function ReadingResult({ result }: { result: ReadingView['resultB
       {isYear(result) && <YearResult result={result} />}
       {isChart(result) && result.planets && <ChartResult chart={result} />}
       {isChart(result) && !result.planets && (
-        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 20 }}>
+        <div className="chart-signs mb-20">
           {result.sun && <span className="tag tag--gold">Sun: {result.sun.sign}</span>}
           {result.moon && <span className="tag tag--gold">Moon: {result.moon.sign}</span>}
           {result.ascendant && <span className="tag tag--gold">Ascendant: {result.ascendant.sign}</span>}

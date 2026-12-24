@@ -10,7 +10,7 @@ export default function DailyCardPanel({ onDrawn }: { onDrawn: () => void }) {
 
   return (
     <div className="panel daily-card">
-      <h3 style={{ fontSize: 17, marginBottom: 12 }}>Card of the day</h3>
+      <h3 className="card-title mb-12">Card of the day</h3>
       {card ? (
         <>
           <p><strong>{card.card.name}{card.card.reversed ? ' (reversed)' : ''}</strong></p>

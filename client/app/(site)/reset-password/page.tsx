@@ -39,7 +39,7 @@ function ResetPasswordContent() {
       {submitted ? (
         <>
           <p className="form-success">Your password has been reset.</p>
-          <Link href="/login" className="btn btn-primary" style={{ marginTop: 18 }}>Sign in</Link>
+          <Link href="/login" className="btn btn-primary mt-18">Sign in</Link>
         </>
       ) : (
         <form onSubmit={submit}>

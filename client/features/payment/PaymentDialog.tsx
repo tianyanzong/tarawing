@@ -65,7 +65,7 @@ export default function PaymentDialog({
         <p className="payment-dialog__reference">
           Order reference: <strong>{reference}</strong>
         </p>
-        <p className="form-note" style={{ marginBottom: 18 }}>
+        <p className="form-note mb-18">
           Scan a QR code and pay this amount, writing the order reference in the payment note.
           Then submit it here. {afterwards}
         </p>
@@ -102,7 +102,7 @@ export default function PaymentDialog({
                 </label>
               ))}
             </div>
-            <div className="form-field" style={{ marginTop: 16, marginBottom: 0 }}>
+            <div className="form-field mt-16 mb-0">
               <label htmlFor="payment-reference">Payment or transaction number (optional, helps us find it)</label>
               <input
                 id="payment-reference"

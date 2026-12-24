@@ -16,7 +16,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
   } = useReportFlow(readingId);
 
   if (!view) {
-    return error ? <p className="form-error" style={{ marginTop: 20 }}>{error}</p> : null;
+    return error ? <p className="form-error mt-20">{error}</p> : null;
   }
 
   const signedIn = status === 'authenticated' && !!view.pricing;
@@ -27,7 +27,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
   const paidName = personal ? 'personal reading' : 'Deep Insights Report';
 
   return (
-    <div id="report" className="report-anchor" style={{ marginTop: 28 }}>
+    <div id="report" className="report-anchor mt-28">
       {(error || payment.error) && !payment.dialog && <p className="form-error">{error || payment.error}</p>}
 
       {!simpleReportText && busy === 'simple' && <p className="form-note">Writing your free report…</p>}
@@ -36,8 +36,8 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
       )}
 
       {simpleReportText && (
-        <div className="panel" style={{ marginBottom: 20 }}>
-          <h3 className="heading-tarot" style={{ fontSize: 17, marginBottom: 10 }}>{personal ? 'Your request' : 'Simple Report'}</h3>
+        <div className="panel mb-20">
+          <h3 className="heading-tarot card-title">{personal ? 'Your request' : 'Simple Report'}</h3>
           <ReportText doc={simpleReportDoc} text={simpleReportText} />
         </div>
       )}
@@ -52,11 +52,11 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
       )}
 
       {preview && !personal && (status === 'anonymous' || status === 'error') && (
-        <div className="panel" style={{ marginTop: 20 }}>
-          <h3 className="heading-tarot" style={{ fontSize: 17, marginBottom: 10 }}>Detailed Report: preview</h3>
+        <div className="panel mt-20">
+          <h3 className="heading-tarot card-title">Detailed Report: preview</h3>
           <ReportText doc={preview.previewDoc} text={preview.preview} />
           {preview.hiddenSections > 0 && (
-            <p className="form-note" style={{ marginTop: 12 }}>
+            <p className="form-note mt-12">
               {preview.hiddenSections} more {preview.hiddenSections === 1 ? 'section is' : 'sections are'} in the full report.{' '}
               <Link href="/login" className="accent">Sign in or register</Link> to read it.
             </p>
@@ -65,7 +65,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
       )}
 
       {simpleReportText && signedIn && !personal && !view.detailedUnlocked && view.pricing && (
-        <div style={{ marginTop: 20 }}>
+        <div className="mt-20">
           {!view.pricing.detailFree && view.pricing.detailCents !== null && view.pricing.discountPercent > 0 && (
             <p className="form-note">{LEVEL_NAME[view.pricing.level]} price for members.</p>
           )}
@@ -82,15 +82,15 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
       )}
 
       {paidReturn && !view.detailedUnlocked && !deep.paid && (
-        <p className="form-note" role="status" style={{ marginTop: 16 }}>
+        <p className="form-note mt-16" role="status">
           Thank you. Your card payment is being confirmed; this page updates in a moment.
         </p>
       )}
 
       {view.detailedUnlocked && view.detailedReport && (
-        <div className="panel" style={{ marginTop: 20, marginBottom: 20 }}>
+        <div className="panel mt-20 mb-20">
           <div className="report-section-heading">
-            <h3 className="heading-tarot" style={{ fontSize: 17 }}>Detailed Report</h3>
+            <h3 className="heading-tarot card-title mb-0">Detailed Report</h3>
             <button className="btn btn-ghost btn-compact" onClick={() => exportPdf('detail')} disabled={busy === 'pdf-detail'}>
               {busy === 'pdf-detail' ? 'Exporting...' : 'Export as PDF'}
             </button>
@@ -101,11 +101,11 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
       )}
 
       {signedIn && (simpleReportText || deep.ordered) && (
-        <div className="deep-insights-flow" style={{ marginTop: 20 }}>
+        <div className="deep-insights-flow mt-20">
           {deep.ready && deep.report && (
-            <div className="panel" style={{ borderColor: 'var(--gold)' }}>
-              <div className="report-section-heading" style={{ marginBottom: 10 }}>
-                <h3 className="heading-tarot" style={{ fontSize: 17, color: 'var(--gold-bright)' }}>{personal ? "Your reader's answer" : 'Deep Insights Report'}</h3>
+            <div className="panel panel--gold">
+              <div className="report-section-heading mb-10">
+                <h3 className="heading-tarot card-title accent mb-0">{personal ? "Your reader's answer" : 'Deep Insights Report'}</h3>
                 <button
                   className="btn btn-ghost btn-compact"
                   onClick={() => exportPdf('deep_insights')}
@@ -124,7 +124,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
 
           {deep.pending && (
             <div className="panel">
-              <p className="form-note" style={{ marginBottom: 10 }}>
+              <p className="form-note mb-10">
                 Your payment has been verified. {personal ? 'A reader is writing your answer' : 'Your Deep Insights report is being prepared and checked'}
                 {' '}before it appears here. Order reference: {deep.reference}.
               </p>

@@ -20,7 +20,7 @@ export default function PriceInput({ cents, label, onChange }: {
       type="text"
       inputMode="decimal"
       aria-label={label}
-      style={{ width: 90 }}
+      className="input-price"
       value={typed ?? (cents / 100).toFixed(2)}
       onChange={(event) => {
         const next = event.target.value;

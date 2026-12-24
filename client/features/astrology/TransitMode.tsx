@@ -35,7 +35,7 @@ export default function TransitMode() {
       button="Show transits" busyButton="Calculating…" loading={loading} error={error} onCast={cast}
       readingId={reading?.id} result={reading && <PairedResult result={reading.resultBasic} />}
     >
-      <p className="form-note" style={{ marginBottom: 30 }}>
+      <p className="form-note mb-30">
         See where the planets on a chosen date touch your birth chart.
       </p>
       <BirthFields idPrefix="transit" value={birth} onChange={setBirth} />

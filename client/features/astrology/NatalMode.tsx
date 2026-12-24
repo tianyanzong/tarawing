@@ -27,7 +27,7 @@ export default function NatalMode() {
       button="Cast my chart" busyButton="Casting…" loading={loading} error={error} onCast={cast}
       readingId={reading?.id} result={reading && <ChartResult chart={reading.resultBasic} />}
     >
-      <p className="form-note" style={{ marginBottom: 30 }}>
+      <p className="form-note mb-30">
         Planet positions need your birth date. The Ascendant, Midheaven and houses
         also need your exact birth time and birth location.
       </p>

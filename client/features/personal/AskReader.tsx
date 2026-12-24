@@ -39,7 +39,7 @@ export default function AskReader() {
 
   return (
     <SessionForm>
-      <p className="form-note" style={{ marginBottom: 24 }}>
+      <p className="form-note mb-24">
         Ask one question and a reader writes you a personal answer.
         {price !== null && ` ${money(price)} per question.`} Your question stays private.
       </p>
@@ -48,14 +48,14 @@ export default function AskReader() {
         value={question} onChange={(value) => setDraft({ question: value })}
         placeholder="Describe the situation and what you would like to understand."
       />
-      <p className="form-note" style={{ marginBottom: 12 }}>
+      <p className="form-note mb-12">
         Optional: your birth details, if you would like the reader to use your chart.
       </p>
       <BirthFields idPrefix="personal" value={birth} onChange={setBirth} />
       <button className="btn btn-primary" onClick={send} disabled={loading}>
         {loading ? 'Sending…' : 'Continue'}
       </button>
-      {error && <p className="form-error" style={{ marginTop: 14 }}>{error}</p>}
+      {error && <p className="form-error mt-14">{error}</p>}
       {reading && <ReportFlow key={reading.id} readingId={reading.id} />}
     </SessionForm>
   );

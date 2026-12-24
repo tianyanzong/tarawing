@@ -62,7 +62,7 @@ export default function PaymentPanel({ settings, onChange, isSuper }: SettingsPa
     <div className="panel settings-panel">
       <div className="settings-section-heading">
         <div>
-          <h2 style={{ fontSize: 18, marginBottom: 6 }}>Payment methods</h2>
+          <h2 className="panel-title mb-6">Payment methods</h2>
           <p className="form-note">Only enabled methods with a QR image appear in the customer payment dialog.</p>
           {!isSuper && <p className="form-note">Only a super admin can change payment methods.</p>}
         </div>

@@ -44,10 +44,10 @@ export default function AdminLoginPage() {
   const enrolled = answer && 'expiresAt' in answer ? answer : null;
 
   return (
-    <div className="container container--narrow" style={{ paddingTop: 90, paddingBottom: 80 }}>
+    <div className="container container--narrow page-body--console">
       <div className="auth-form">
-        <h1 style={{ fontSize: 26, marginBottom: 6 }}>Admin sign in</h1>
-        <p className="form-note" style={{ marginBottom: 26 }}>Tarawing internal console.</p>
+        <h1 className="page-title page-title--console">Admin sign in</h1>
+        <p className="form-note mb-26">Tarawing internal console.</p>
         {enrolled?.recoveryCodes ? (
           <RecoveryCodes codes={enrolled.recoveryCodes} onDone={() => void enter(enrolled.expiresAt)} />
         ) : (
@@ -70,7 +70,7 @@ export default function AdminLoginPage() {
               <>
                 {answer.step === 'setup' && (
                   <>
-                    <p style={{ marginBottom: 12 }}>This console now needs a code from your phone at every sign-in.</p>
+                    <p className="mb-12">This console now needs a code from your phone at every sign-in.</p>
                     <AuthenticatorSecret secret={answer.secret} otpauthUrl={answer.otpauthUrl} />
                   </>
                 )}
@@ -83,7 +83,7 @@ export default function AdminLoginPage() {
               {loading ? 'Signing in…' : 'Sign in'}
             </button>
             {answer && (
-              <button type="button" className="btn btn-ghost" style={{ width: '100%', justifyContent: 'center', marginTop: 10 }}
+              <button type="button" className="btn btn-ghost btn-block mt-10"
                 onClick={() => { setAnswer(null); setCode(''); setError(null); }}>Start over</button>
             )}
           </form>

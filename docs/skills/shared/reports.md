@@ -57,7 +57,7 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
 
 | Part | Files in `server/services/` |
 |---|---|
-| Simple and detailed text | `reportService.js` |
+| Simple and detailed text | `reportService.js`, `natalReport.js` (birth charts), `reportGuidance.js` (topic, guidance and section order) |
 | Card wording by position | `cardReport.js`, with `server/data/spreadText.js` |
 | How cards connect, and the card action | `cardConnections.js`, with `server/data/cardTones.js` and `lenormandPhrases.js` |
 | AI prompt and reply checks | `deepInsightsPrompt.js` |

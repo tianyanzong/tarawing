@@ -1808,6 +1808,14 @@ and astrology were repeated with 7 loads.
 - Choosing a birthplace no longer searches for its full name, which could open the list again.
 - Known limits: a job can run twice if the process dies at the wrong moment, so an email may arrive twice or an AI draft be paid for twice. An account with a live Stripe customer cannot be deleted while Stripe is set to test mode. The two emails an admin waits for (the SMTP test and a message to a customer) and the settings-change notice are not queued. Going back to an earlier version leaves queued work undone, and hides Stripe customers added since. Tried against a stand-in mail server and Stripe, not real ones.
 
+## Batch 120 — One of each, smaller files (on a branch, not released)
+- No change to what visitors, customers or admins can do; the report texts, table definitions and first settings were compared before and after and are the same.
+- **Payment:** reports, memberships and consultations use one flow (`features/payment/usePaymentFlow.ts`), which hands the dialog everything it shows. An order is made only after the payment methods have loaded.
+- **Drawing:** the single card, the layouts and Seven Planets share `useCardDraw` and `CardDrawPanel`; the four chart forms share `ChartFormShell`; one `QuestionField` and one `useToday`.
+- **Reading types** are listed once on the server (`domain/readingTypes.js`: name, price category, deck) and once in the site (`client/lib/readingTypes.ts`), and a test keeps the two equal. `data/categories.js` is gone.
+- **Split files:** `server/db` into `pool`, `schema/` and `seed/`; the birth-chart report and the shared guidance out of `reportService`; the admin settings page and its templates into `features/admin/settings/`; the shared types into `client/lib/types/`.
+- Not done on purpose: the services were not moved into folders (`payments/`, `reports/` and so on). It would touch nearly every file and import without removing any duplication.
+
 ## Release status (2026-12-23)
 - Production (tarawing.com) runs main `3b589fa`: Batches 95 to 115 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

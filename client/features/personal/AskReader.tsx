@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import ReportFlow from '@/features/report/ReportFlow';
+import QuestionField from '@/features/readings/QuestionField';
 import SessionForm from '@/features/readings/SessionForm';
 import { useReadingRequest } from '@/features/readings/useReadingRequest';
 import BirthFields from '@/features/astrology/BirthFields';
@@ -42,12 +43,11 @@ export default function AskReader() {
         Ask one question and a reader writes you a personal answer.
         {price !== null && ` ${money(price)} per question.`} Your question stays private.
       </p>
-      <div className="form-field">
-        <label htmlFor="personal-question">Your question</label>
-        <textarea id="personal-question" rows={4} maxLength={500} value={question}
-          onChange={(e) => setDraft({ question: e.target.value })}
-          placeholder="Describe the situation and what you would like to understand." />
-      </div>
+      <QuestionField
+        id="personal-question" label="Your question" rows={4} maxLength={500}
+        value={question} onChange={(value) => setDraft({ question: value })}
+        placeholder="Describe the situation and what you would like to understand."
+      />
       <p className="form-note" style={{ marginBottom: 12 }}>
         Optional: your birth details, if you would like the reader to use your chart.
       </p>

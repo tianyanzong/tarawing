@@ -1,0 +1,32 @@
+'use client';
+
+import { useState } from 'react';
+import type { SettingsPanelProps } from '../shared';
+import EmailTemplates from './EmailTemplates';
+import FreeformTemplates from './FreeformTemplates';
+import PdfTemplates from './PdfTemplates';
+
+/** Texts tied to an event (emails, PDF layouts), and free ones. */
+export default function TemplatesPanel(props: SettingsPanelProps) {
+  const [section, setSection] = useState<'event' | 'freeform'>('event');
+
+  return (
+    <div className="panel settings-panel">
+      <div className="settings-tabs template-subtabs" role="tablist" aria-label="Template sections">
+        <button className={`tab-btn ${section === 'event' ? 'is-active' : ''}`} onClick={() => setSection('event')}>
+          Event templates
+        </button>
+        <button className={`tab-btn ${section === 'freeform' ? 'is-active' : ''}`} onClick={() => setSection('freeform')}>
+          Free templates
+        </button>
+      </div>
+
+      {section === 'event' ? (
+        <>
+          <EmailTemplates {...props} />
+          <PdfTemplates {...props} />
+        </>
+      ) : <FreeformTemplates {...props} />}
+    </div>
+  );
+}

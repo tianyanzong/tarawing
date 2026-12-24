@@ -3,35 +3,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, downloadFile, ApiError } from '@/lib/api';
 import { useUserAuth } from '@/lib/auth';
-import { useCardCheckout } from '@/features/payment/useCardCheckout';
-import type { DetailPreview, PaymentMethod, ReadingView, ReportDoc } from '@/lib/types';
+import { usePaymentFlow } from '@/features/payment/usePaymentFlow';
+import type { DetailPreview, NewOrder, ReadingView, ReportDoc } from '@/lib/types';
 import { useSession } from '@/state/sessionStore';
 
 export type Tier = 'detail' | 'deep_insights';
 
-export interface PaymentSession {
-  orderId: string;
-  amountCents: number;
-  reference: string;
-}
+const PURCHASE = {
+  detail: { product: 'Detailed report', afterwards: 'An admin checks the payment before your detailed report opens.' },
+  deep_insights: { product: 'Deep Insights report', afterwards: 'An admin checks the payment before your report is prepared.' },
+};
 
 /** Loads one reading's reports and runs the actions on them. */
 export function useReportFlow(readingId: string) {
   const { status } = useUserAuth();
   const { state, dispatch } = useSession();
   const [view, setView] = useState<ReadingView | null>(null);
-  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
-  const [selectedMethodId, setSelectedMethodId] = useState('');
-  const [paymentReference, setPaymentReference] = useState('');
-  const [paymentSession, setPaymentSession] = useState<PaymentSession | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [followUpText, setFollowUpText] = useState('');
-  const [paymentTier, setPaymentTier] = useState<Tier>('deep_insights');
   const [preview, setPreview] = useState<DetailPreview | null>(null);
   // Back from Stripe's page with ?paid=1.
   const [paidReturn] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('paid') === '1');
-  const card = useCardCheckout();
+  // A member's price of nothing is not paid: the report goes straight to being written.
+  const payment = usePaymentFlow({ onSubmitted: () => refresh(), onPaid: () => refresh() });
   // The free report is asked for once per reading and account state.
   const asked = useRef('');
 
@@ -129,36 +124,14 @@ export function useReportFlow(readingId: string) {
     }
   });
 
-  async function startPayment(tier: Tier) {
-    const [methods] = await Promise.all([api.get<PaymentMethod[]>('/api/payment-methods'), card.check()]);
-    // Asked every time: the server reuses an unpaid order and gives it today's price.
-    const order = await api.post<{ id: string; amountCents: number; reference: string; status?: string }>(
-      '/api/orders', { readingId, tier },
-    );
-    // A member's price of nothing is not paid: the report goes straight to being written.
-    if (order.status === 'paid') {
-      await refresh();
-      return;
-    }
-    setPaymentMethods(methods);
-    setSelectedMethodId(methods[0]?.id || '');
-    setPaymentReference('');
-    setPaymentTier(tier);
-    setPaymentSession({ orderId: order.id, amountCents: order.amountCents, reference: order.reference });
-  }
+  // Asked every time: the server reuses an unpaid order and gives it today's price.
+  const startPayment = (tier: Tier) => payment.open(
+    PURCHASE[tier], () => api.post<NewOrder>('/api/orders', { readingId, tier }),
+  );
 
-  const openPayment = () => run('open-payment', 'Could not open the payment dialog.', () => startPayment('deep_insights'));
-
-  function completePayment() {
-    if (!paymentSession || !selectedMethodId) return undefined;
-    return run('complete-payment', 'Could not submit the payment.', async () => {
-      await api.post(`/api/orders/${paymentSession.orderId}/submit-payment`, {
-        paymentMethodId: selectedMethodId,
-        paymentReference: paymentReference.trim() || undefined,
-      });
-      setPaymentSession(null);
-      await refresh();
-    });
+  function buyDeepInsights() {
+    setError(null);
+    return startPayment('deep_insights');
   }
 
   const askFollowUp = () => run('follow-up', 'Could not send your question.', async () => {
@@ -181,19 +154,7 @@ export function useReportFlow(readingId: string) {
     simpleReportDoc: view?.simpleReport ? view.simpleReportDoc : state.simpleReportDocs[readingId],
     busy,
     error,
-    payment: {
-      session: paymentSession,
-      methods: paymentMethods,
-      selectedMethodId,
-      select: setSelectedMethodId,
-      reference: paymentReference,
-      setReference: setPaymentReference,
-      open: openPayment,
-      card: { available: card.available, busy: card.busy, error: card.error, pay: () => (paymentSession ? card.pay(paymentSession.orderId) : undefined) },
-      tier: paymentTier,
-      close: () => setPaymentSession(null),
-      complete: completePayment,
-    },
+    payment: { dialog: payment.dialog, opening: payment.opening, error: payment.error, buyDeepInsights },
     preview,
     paidReturn,
     refresh,

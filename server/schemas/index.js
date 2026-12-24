@@ -3,13 +3,7 @@ const { z } = require('zod');
 const { isValidTimeZone } = require('../domain/astrology/timezone');
 const { imageId, parseUpload } = require('../domain/paymentImage');
 const { PAID_LEVELS, PERIODS, productKeys } = require('../domain/membership');
-
-const READING_TYPES = [
-  'astrology_natal', 'tarot', 'playing_cards', 'lenormand_pair',
-  'holy_triangle', 'gypsy_cross', 'hexagram', 'solomon_star', 'seven_planets',
-  'astrology_transit', 'astrology_synastry', 'astrology_yearly',
-  'personal_reading', 'astrology_relationship',
-];
+const { CATEGORIES, LAUNCH_CATEGORIES, REQUESTED_TYPES } = require('../domain/readingTypes');
 
 const AI_ADAPTERS = ['anthropic', 'openai', 'deepseek', 'openai_compatible'];
 const httpsUrl = z.string().url().refine((value) => value.startsWith('https://'), {
@@ -252,7 +246,7 @@ const S = {
   saveOutcome: z.object({ note: z.string().max(1000) }),
 
   createReading: z.object({
-    type: z.enum(READING_TYPES),
+    type: z.enum(REQUESTED_TYPES),
     question: z.string().max(500).optional(),
     // Note: no `deck` field. Single-card draws use `type` itself as the
     // deck name ('tarot'/'playing_cards'); Sacred Layout
@@ -355,17 +349,10 @@ const S = {
     supportEmail: z.string().email().optional(),
     adminNotifyEmail: optionalEmail.optional(),
     requireEmailVerification: z.boolean().optional(),
-    pricing: z.object({
-      tarot: price,
-      astrology: price,
-      spreads: price,
-      // Optional so that saves made before these categories existed stay valid.
-      transit: price.optional(),
-      synastry: price.optional(),
-      forecast: price.optional(),
-      personal: price.optional(),
-      relationship: price.optional(),
-    }).optional(),
+    // Later categories are optional, so that saves made before they existed stay valid.
+    pricing: z.object(Object.fromEntries(CATEGORIES.map(
+      (category) => [category, LAUNCH_CATEGORIES.includes(category) ? price : price.optional()],
+    ))).optional(),
     aiMechanism: z.object({
       autoGenerateOnPayment: z.boolean(),
       endpoints: z.array(aiEndpoint).max(20).optional(),
@@ -378,4 +365,4 @@ const S = {
   }).passthrough(), // allow unknown fields through rather than stripping them silently
 };
 
-module.exports = { S, READING_TYPES, AI_ADAPTERS };
+module.exports = { S, REQUESTED_TYPES, AI_ADAPTERS };

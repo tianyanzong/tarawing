@@ -42,21 +42,20 @@ Shared by every skill that deals cards.
 - Ritual and gesture digest: `client/features/draw/` (`ShuffleRitual`, `useDrawEntropy`,
   `entropy/collector.ts`). The ritual is hidden where Web Crypto is unavailable.
 - Cards: `features/draw/components/CardDisplay.tsx`. Art downloads per deck through
-  `features/draw/art/load.ts`; `art/deckCache.ts` maps each reading type to its deck.
+  `features/draw/art/load.ts`; `client/lib/readingTypes.ts` names each type's deck.
+- Drawing: `features/draw/useCardDraw.ts` and `components/CardDrawPanel.tsx`, used by every page that deals cards.
 - Requests and tab memory: `features/readings/useReadingRequest.ts`, `client/state/`.
 
 ### Adding a new layout
 
 1. `server/data/spreads.js` (label, card count, positions).
-2. `SPREAD_DECK` in `server/services/cardService.js`.
-3. `server/data/categories.js` (price category).
-4. `READING_TYPES` in `server/schemas/index.js`.
-5. `CARD_TYPES` in `server/services/reportService.js`.
-6. Report wording: a sentence for each new position name in `server/data/spreadText.js`,
+2. `server/domain/readingTypes.js` (name, price category, deck) and its copy
+   `client/lib/readingTypes.ts`; `tests/client/readingTypes.test.ts` compares them.
+3. Report wording: a sentence for each new position name in `server/data/spreadText.js`,
    and the layout's central pattern and closing line in `server/services/cardReport.js`.
-7. `client/features/draw/art/deckCache.ts` and `SPREAD_OPTIONS` in
+4. `SPREAD_OPTIONS` in
    `client/app/(site)/spreads/page.tsx`.
-8. Tests, and a skill in `docs/skills/` in both languages.
+5. Tests, and a skill in `docs/skills/` in both languages.
 
 ### Tests
 

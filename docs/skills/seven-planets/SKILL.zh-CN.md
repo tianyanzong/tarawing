@@ -63,7 +63,7 @@ description: "在为 Tarawing 解读七行星塔罗牌阵，或修改网站对�
 
 ## 开发
 
-- 牌位与张数：`server/data/spreads.js` 的 `SPREADS.seven_planets`；牌组：`cardService.js` 的 `SPREAD_DECK.seven_planets = 'tarot'`。
+- 牌位与张数：`server/data/spreads.js` 的 `SPREADS.seven_planets`；牌组：`server/domain/readingTypes.js` 的 `READING_TYPES.seven_planets`（`deck: 'tarot'`）。
 - 界面：`client/app/(site)/astrology/page.tsx` 的 `seven_planets` 标签。
 - 修改牌位、牌组或牌义时先改代码，再同步本页的中英文两版。
 

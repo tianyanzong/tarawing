@@ -1,17 +1,14 @@
 'use client';
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import CardDisplay from '@/features/draw/components/CardDisplay';
-import ReportFlow from '@/features/report/ReportFlow';
-import ShuffleRitual from '@/features/draw/components/ShuffleRitual';
-import { useDrawEntropy } from '@/features/draw/useDrawEntropy';
+import CardDrawPanel, { CardDrawResult } from '@/features/draw/components/CardDrawPanel';
+import { useCardDraw } from '@/features/draw/useCardDraw';
 import SessionForm from '@/features/readings/SessionForm';
 import TabHistory from '@/features/readings/TabHistory';
-import { useReadingRequest } from '@/features/readings/useReadingRequest';
 import { useDraft } from '@/state/sessionStore';
 
 // Lenormand Pair is first, followed by the geometry-based spreads. Deck is
-// fixed per spread (enforced server-side in cardService.SPREAD_DECK).
+// fixed per spread (server/domain/readingTypes.js; the server enforces it).
 const SPREAD_OPTIONS = [
   {
     key: 'lenormand_pair', label: 'Lenormand Pair', count: 2, deckLabel: 'Lenormand cards',
@@ -44,24 +41,19 @@ function SpreadsPageContent() {
   const info = spreadFor(params.get('type')) ?? spreadFor(draft.spread) ?? SPREAD_OPTIONS[0];
   const spreadKey = info.key;
   const { question } = draft;
-  const { loading, error, reading, request, clear } = useReadingRequest('spreads');
+  const cards = useCardDraw('spreads');
   // A result from another layout stays in the history, not under this one.
-  const shown = reading?.type === spreadKey ? reading : undefined;
+  const shown = cards.reading?.type === spreadKey ? cards.reading : undefined;
 
   function changeSpread(key: string) {
     setDraft({ spread: key });
     window.history.replaceState(null, '', `?type=${key}`);
-    clear();
+    cards.clear();
   }
-
-  const { ritual, collectEntropy } = useDrawEntropy();
 
   function draw() {
     setDraft({ spread: spreadKey });
-    request(
-      async () => ({ type: spreadKey, question: question || undefined, entropy: await collectEntropy() }),
-      'The layout could not be dealt. Please try again.',
-    );
+    cards.draw(spreadKey, question);
   }
 
   return (
@@ -88,25 +80,13 @@ function SpreadsPageContent() {
           <span className="tag">{info.deckLabel}</span>
         </div>
 
-        <div className="form-field">
-          <label htmlFor="spread-question">Your question (optional)</label>
-          <textarea id="spread-question" rows={3} value={question} onChange={(e) => setDraft({ question: e.target.value })} placeholder="What do I need to know about this situation?" />
-        </div>
-
-        <ShuffleRitual {...ritual} />
-
-        <button className="btn btn-primary" onClick={draw} disabled={loading}>
-          {loading ? 'Dealing…' : `Deal the ${info.label}`}
-        </button>
+        <CardDrawPanel
+          id="spread" cards={cards} question={question} onQuestion={(value) => setDraft({ question: value })}
+          placeholder="What do I need to know about this situation?"
+          button={`Deal the ${info.label}`} busyButton="Dealing…" onDraw={draw}
+        />
       </SessionForm>
-      {error && <p className="form-error" style={{ marginTop: 14 }}>{error}</p>}
-
-      {shown && (
-        <>
-          <CardDisplay cards={shown.resultBasic.cards} />
-          <ReportFlow key={shown.id} readingId={shown.id} />
-        </>
-      )}
+      <CardDrawResult error={cards.error} reading={shown} />
       <TabHistory current="spreads" />
     </div>
   );

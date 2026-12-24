@@ -51,7 +51,7 @@
 | 星体位置 | `ephemeris.js`（唯一使用 `astronomy-engine` 处）、`chiron.js`、`lunarNode.js` |
 | 轴点、宫位、相位 | `angles.js`、`houses/`、`aspects.js` |
 | 星盘组装 | `chart.js`、`transit.js`、`synastry.js`、`composite.js`、`forecast.js` |
-| 报告文字 | `server/services/chartText.js`、`pairedChartReport.js`、`forecastReport.js`、`reportService.js` |
+| 报告文字 | `server/services/chartText.js`、`pairedChartReport.js`、`forecastReport.js`、`natalReport.js`、`reportService.js` |
 | 分享 | `server/services/shareService.js` |
 | 界面 | `client/features/astrology/`、`client/app/(site)/astrology/page.tsx` |
 

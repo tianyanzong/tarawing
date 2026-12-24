@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
+import { LEVEL_NAME } from '@/lib/labels';
 import { usePaymentFlow } from '@/features/payment/usePaymentFlow';
 import type { MembershipPeriod, MembershipStatus, NewOrder, PaidLevel } from '@/lib/types';
 
@@ -14,7 +15,6 @@ export function useMembership(signedIn: boolean) {
   const [portalBusy, setPortalBusy] = useState(false);
   // Coming back from Stripe: the server hears from Stripe a moment later, so ask again for a little while.
   const [paidReturn] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('paid') === '1');
-  const [bought, setBought] = useState<{ level: PaidLevel; period: MembershipPeriod } | null>(null);
 
   const load = useCallback(() => api.get<MembershipStatus>('/api/membership')
     .then((next) => { setStatus(next); setError(null); })
@@ -47,7 +47,7 @@ export function useMembership(signedIn: boolean) {
     }
   }
 
-  const payment = usePaymentFlow((session) => setSubmittedFor(session.reference));
+  const payment = usePaymentFlow({ onSubmitted: (order) => setSubmittedFor(order.reference) });
 
   async function startTrial() {
     setTrialBusy(true); setError(null);
@@ -62,13 +62,15 @@ export function useMembership(signedIn: boolean) {
   }
 
   const buy = (level: PaidLevel, period: MembershipPeriod) => {
-    setBought({ level, period });
     setSubmittedFor(null);
-    return payment.open(() => api.post<NewOrder>('/api/membership/orders', { level, period }));
+    return payment.open({
+      product: `${LEVEL_NAME[level]} membership`,
+      afterwards: 'An admin checks the payment before your membership starts.',
+    }, () => api.post<NewOrder>('/api/membership/orders', { level, period }));
   };
 
   return {
-    status: signedIn ? status : null, error, trialBusy, startTrial, buy, payment, bought, submittedFor,
+    status: signedIn ? status : null, error, trialBusy, startTrial, buy, payment, submittedFor,
     managePortal, portalBusy, paidReturn, refresh: load,
   };
 }

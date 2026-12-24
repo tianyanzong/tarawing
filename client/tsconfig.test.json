@@ -18,7 +18,8 @@
     "state/reducer.ts", "state/persist.ts", "../tests/client/sessionState.test.ts",
     "../tests/client/layering.test.ts",
     "features/draw/art/deckCache.ts", "../tests/client/deckArt.test.ts",
-    "lib/types.ts",
+    "lib/types/index.ts",
+    "lib/readingTypes.ts", "../tests/client/readingTypes.test.ts",
     "lib/api.ts", "lib/authStorage.ts", "../tests/client/api.test.ts",
     "features/readings/drawNumber.ts", "../tests/client/drawNumber.test.ts",
     "features/membership/renewal.ts", "../tests/client/renewal.test.ts"

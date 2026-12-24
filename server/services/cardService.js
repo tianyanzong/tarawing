@@ -11,20 +11,13 @@ const { FULL_DECK } = require('../data/tarotDeck');
 const { LENORMAND_DECK } = require('../data/lenormandDeck');
 const { PLAYING_CARDS_DECK, PLAYING_CARDS_36_DECK } = require('../data/playingCardsDeck');
 const { SPREADS } = require('../data/spreads');
+const { deckOf } = require('../domain/readingTypes');
 const { createShuffler } = require('../domain/shuffle');
 
 // Each Sacred Layout spread (plus the Seven Planets bridge spread) uses a
 // fixed deck — this isn't a UI default, it's enforced here server-side so
-// a crafted request can't override it. Gypsy Cross traditionally draws
-// from a 36-card shortened pack, not the full 52; the others are Tarot-only.
-const SPREAD_DECK = {
-  lenormand_pair: 'lenormand',
-  holy_triangle: 'tarot',
-  gypsy_cross: 'playing_cards_36',
-  hexagram: 'tarot',
-  solomon_star: 'tarot',
-  seven_planets: 'tarot',
-};
+// a crafted request can't override it. The pack is in domain/readingTypes.
+const SPREAD_DECK = Object.fromEntries(Object.keys(SPREADS).map((spread) => [spread, deckOf(spread)]));
 
 function deckFor(name) {
   if (name === 'tarot') return FULL_DECK;

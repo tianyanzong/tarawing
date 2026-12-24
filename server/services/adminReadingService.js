@@ -1,6 +1,6 @@
 'use strict';
 const { db, now } = require('../db');
-const { isWrittenByPerson } = require('../data/categories');
+const { isWrittenByPerson } = require('../domain/readingTypes');
 const readingsRepo = require('../repositories/readings');
 const { listAdminReadings } = require('../repositories/lists');
 const { HttpError } = require('../utils/http');

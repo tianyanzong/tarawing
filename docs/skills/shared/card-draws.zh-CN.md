@@ -38,21 +38,19 @@
 - 仪式与手势摘要：`client/features/draw/`（`ShuffleRitual`、`useDrawEntropy`、
   `entropy/collector.ts`）。不支持 Web Crypto 的环境不显示仪式。
 - 牌面：`features/draw/components/CardDisplay.tsx`。卡图按牌组经
-  `features/draw/art/load.ts` 下载；`art/deckCache.ts` 记录每种类型用哪个牌组。
+  `features/draw/art/load.ts` 下载；`client/lib/readingTypes.ts` 记录每种类型用哪个牌组。
+- 抽牌：`features/draw/useCardDraw.ts` 和 `components/CardDrawPanel.tsx`，所有发牌的页面共用。
 - 请求与标签页记忆：`features/readings/useReadingRequest.ts`、`client/state/`。
 
 ### 新增牌阵
 
 1. `server/data/spreads.js`（名称、张数、牌位）。
-2. `server/services/cardService.js` 的 `SPREAD_DECK`。
-3. `server/data/categories.js`（价格类别）。
-4. `server/schemas/index.js` 的 `READING_TYPES`。
-5. `server/services/reportService.js` 的 `CARD_TYPES`。
-6. 报告措辞：每个新牌位名称在 `server/data/spreadText.js` 里加一句说明，并在
+2. `server/domain/readingTypes.js`（名称、价格类别、牌组），以及前端的同一份
+   `client/lib/readingTypes.ts`；`tests/client/readingTypes.test.ts` 会比较两者。
+3. 报告措辞：每个新牌位名称在 `server/data/spreadText.js` 里加一句说明，并在
    `server/services/cardReport.js` 里写这个牌阵的核心模式和结尾句。
-7. `client/features/draw/art/deckCache.ts`，以及
-   `client/app/(site)/spreads/page.tsx` 的 `SPREAD_OPTIONS`。
-8. 测试，以及 `docs/skills/` 里中英文两份 skill。
+4. `client/app/(site)/spreads/page.tsx` 的 `SPREAD_OPTIONS`。
+5. 测试，以及 `docs/skills/` 里中英文两份 skill。
 
 ### 测试
 

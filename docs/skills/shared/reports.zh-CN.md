@@ -57,7 +57,7 @@
 
 | 部分 | `server/services/` 下的文件 |
 |---|---|
-| 简版与详细报告文字 | `reportService.js` |
+| 简版与详细报告文字 | `reportService.js`、`natalReport.js`（本命盘）、`reportGuidance.js`（主题、建议和分节顺序） |
 | 按牌位的抽牌措辞 | `cardReport.js`，以及 `server/data/spreadText.js` |
 | 牌间联系和按牌给出的行动 | `cardConnections.js`、`server/data/cardTones.js`、`lenormandPhrases.js` |
 | AI 提示词与结果检查 | `deepInsightsPrompt.js` |

@@ -65,7 +65,7 @@ Only the cards discussed are shown.
 
 ## Developing
 
-- Positions and card count: `SPREADS.solomon_star` in `server/data/spreads.js`; deck: `SPREAD_DECK.solomon_star = 'tarot'` in `cardService.js`.
+- Positions and card count: `SPREADS.solomon_star` in `server/data/spreads.js`; deck: `READING_TYPES.solomon_star` (`deck: 'tarot'`) in `server/domain/readingTypes.js`.
 - Interface: `SPREAD_OPTIONS` in `client/app/(site)/spreads/page.tsx` repeats the label, count and deck name; keep them in step with the server.
 - Change positions, deck or meanings in the code first, then this page in both languages.
 

@@ -56,7 +56,7 @@ Question: "What is happening with my application?"
 
 ## Developing
 
-- Positions and card count: `SPREADS.lenormand_pair` in `server/data/spreads.js`; deck: `SPREAD_DECK.lenormand_pair = 'lenormand'` in `cardService.js`.
+- Positions and card count: `SPREADS.lenormand_pair` in `server/data/spreads.js`; deck: `READING_TYPES.lenormand_pair` (`deck: 'lenormand'`) in `server/domain/readingTypes.js`.
 - Interface: `SPREAD_OPTIONS` in `client/app/(site)/spreads/page.tsx` repeats the label, count and deck name; keep them in step with the server.
 - Change positions, deck or meanings in the code first, then this page in both languages.
 

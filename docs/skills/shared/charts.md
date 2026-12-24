@@ -55,7 +55,7 @@ time that was skipped or repeated by a clock change is flagged in `caveats`.
 | Positions | `ephemeris.js` (only user of `astronomy-engine`), `chiron.js`, `lunarNode.js` |
 | Angles, houses, aspects | `angles.js`, `houses/`, `aspects.js` |
 | Chart assembly | `chart.js`, `transit.js`, `synastry.js`, `composite.js`, `forecast.js` |
-| Report text | `server/services/chartText.js`, `pairedChartReport.js`, `forecastReport.js`, `reportService.js` |
+| Report text | `server/services/chartText.js`, `pairedChartReport.js`, `forecastReport.js`, `natalReport.js`, `reportService.js` |
 | Sharing | `server/services/shareService.js` |
 | Interface | `client/features/astrology/`, `client/app/(site)/astrology/page.tsx` |
 

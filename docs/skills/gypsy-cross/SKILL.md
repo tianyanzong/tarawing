@@ -62,7 +62,7 @@ Only the cards discussed are shown.
 
 ## Developing
 
-- Positions and card count: `SPREADS.gypsy_cross` in `server/data/spreads.js`; deck: `SPREAD_DECK.gypsy_cross = 'playing_cards_36'` in `cardService.js`.
+- Positions and card count: `SPREADS.gypsy_cross` in `server/data/spreads.js`; deck: `READING_TYPES.gypsy_cross` (`deck: 'playing_cards_36'`) in `server/domain/readingTypes.js`.
 - Interface: `SPREAD_OPTIONS` in `client/app/(site)/spreads/page.tsx` repeats the label, count and deck name; keep them in step with the server.
 - Change positions, deck or meanings in the code first, then this page in both languages.
 

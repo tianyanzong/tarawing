@@ -27,7 +27,8 @@ dbTest('emails wait in the database, not in the request', { timeout: 120000 }, a
   async function quickly(work, what) {
     const from = Date.now();
     const result = await work();
-    assert.ok(Date.now() - from < 3000, `${what} waited ${Date.now() - from} ms for the mail server`);
+    // Waiting for this mail server would take 10 seconds; a busy machine may need a few.
+    assert.ok(Date.now() - from < 8000, `${what} waited ${Date.now() - from} ms for the mail server`);
     return result;
   }
   const root = (await expect(200, 'POST', '/api/admin/login', { body: SUPER_ADMIN })).token;

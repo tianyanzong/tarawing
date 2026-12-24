@@ -1,23 +1,8 @@
 // Display names for the codes the server stores.
-const TYPE_LABEL: Record<string, string> = {
-  tarot: 'Tarot card',
-  playing_cards: 'Playing card',
-  lenormand: 'Lenormand card',
-  lenormand_pair: 'Lenormand Pair',
-  holy_triangle: 'Holy Triangle',
-  gypsy_cross: 'Gypsy Cross',
-  hexagram: 'Hexagram Spread',
-  solomon_star: 'Star of Solomon',
-  seven_planets: 'Seven Planets',
-  astrology_natal: 'Natal chart',
-  astrology_transit: 'Transits',
-  astrology_synastry: 'Synastry',
-  astrology_yearly: 'Year ahead',
-  personal_reading: 'Personal reading',
-  astrology_relationship: 'Relationship report',
-};
+import { READING_CATEGORIES, readingType, type ReadingCategory } from './readingTypes';
 
-export const typeLabel = (type: string) => TYPE_LABEL[type] ?? type.replace(/_/g, ' ');
+export const typeLabel = (type: string) => readingType(type)?.name ?? type.replace(/_/g, ' ');
+export const categoryLabel = (category: ReadingCategory) => READING_CATEGORIES[category];
 
 const READING_STATUS: Record<string, string> = {
   new: 'Free report',

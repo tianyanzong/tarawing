@@ -1,9 +1,7 @@
 'use strict';
 // Membership levels, the products they discount, and the price arithmetic.
 // Pure calculation: no database, no clock.
-// The report categories of data/categories.js, repeated here because a domain
-// file takes nothing from outside domain/ (a test keeps the two lists equal).
-const CATEGORIES = ['tarot', 'astrology', 'spreads', 'transit', 'synastry', 'forecast', 'personal', 'relationship'];
+const { CATEGORIES } = require('./readingTypes');
 
 const LEVELS = ['normal', 'advanced', 'vip'];
 const PAID_LEVELS = ['advanced', 'vip'];

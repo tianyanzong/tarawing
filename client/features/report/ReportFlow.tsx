@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { useUserAuth } from '@/lib/auth';
 import { LEVEL_NAME, money } from '@/lib/labels';
 import ConfirmEmail from '@/features/account/ConfirmEmail';
+import PaymentDialog from '@/features/payment/PaymentDialog';
 import DonationPrompt from './DonationPrompt';
 import FollowUp from './FollowUp';
-import PaymentDialog from './PaymentDialog';
 import ReportText from './ReportText';
 import { useReportFlow } from './useReportFlow';
 
@@ -28,7 +28,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
 
   return (
     <div id="report" className="report-anchor" style={{ marginTop: 28 }}>
-      {error && !payment.session && <p className="form-error">{error}</p>}
+      {(error || payment.error) && !payment.dialog && <p className="form-error">{error || payment.error}</p>}
 
       {!simpleReportText && busy === 'simple' && <p className="form-note">Writing your free report…</p>}
       {!simpleReportText && busy !== 'simple' && error && (
@@ -73,8 +73,8 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
           {view.pricing.detailFree && view.pricing.detailFreeUntil && view.pricing.detailCents !== 0 && (
             <p className="form-note">Free for you until {new Date(view.pricing.detailFreeUntil).toLocaleDateString()}.</p>
           )}
-          <button className="btn btn-primary" onClick={openDetail} disabled={busy === 'detail' || busy === 'open-payment'}>
-            {busy === 'detail' || busy === 'open-payment' ? 'Opening...'
+          <button className="btn btn-primary" onClick={openDetail} disabled={busy === 'detail' || payment.opening}>
+            {busy === 'detail' || payment.opening ? 'Opening...'
               : view.pricing.detailFree ? 'View Detailed Report (free)'
                 : `Get the Detailed Report (${money(view.pricing.detailCents ?? 0)})`}
           </button>
@@ -162,31 +162,14 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
           )}
 
           {!deep.paid && !submitted && view.pricing && (
-            <button className="btn btn-primary" onClick={payment.open} disabled={busy === 'open-payment'}>
+            <button className="btn btn-primary" onClick={payment.buyDeepInsights} disabled={payment.opening}>
               {deep.orderStatus === 'failed' ? 'Submit payment again' : personal ? 'Book this reading' : 'Get Deep Insights Report'} ({view.pricing.deepInsightsCents === 0 ? 'free' : money(view.pricing.deepInsightsCents)})
             </button>
           )}
         </div>
       )}
 
-      {payment.session && (
-        <PaymentDialog
-          product={payment.tier === 'detail' ? 'Detailed report' : 'Deep Insights report'}
-          afterwards={payment.tier === 'detail' ? 'An admin checks the payment before your detailed report opens.' : undefined}
-          amountCents={payment.session.amountCents}
-          reference={payment.session.reference}
-          methods={payment.methods}
-          selectedMethodId={payment.selectedMethodId}
-          paymentReference={payment.reference}
-          busy={busy === 'complete-payment'}
-          error={error || payment.card.error}
-          onSelect={payment.select}
-          onPaymentReference={payment.setReference}
-          onClose={payment.close}
-          onComplete={payment.complete}
-          card={{ available: payment.card.available, busy: payment.card.busy, onPay: () => { payment.card.pay(); } }}
-        />
-      )}
+      {payment.dialog && <PaymentDialog {...payment.dialog} />}
     </div>
   );
 }

@@ -23,7 +23,7 @@ test('discounted prices round up to the cent and stay within 0 and the base', ()
 });
 
 test('the domain list of categories matches the data one', () => {
-  assert.deepEqual(serverRequire('./domain/membership').CATEGORIES, serverRequire('./data/categories').CATEGORIES);
+  assert.deepEqual(serverRequire('./domain/membership').CATEGORIES, serverRequire('./domain/readingTypes').CATEGORIES);
 });
 
 test('products and default settings', () => {

@@ -5,8 +5,9 @@ import Link from 'next/link';
 import QuestionList from './QuestionList';
 import { useConsultations } from './useConsultations';
 import { usePricingOffer } from '@/features/membership/usePricingOffer';
+import PaymentDialog from '@/features/payment/PaymentDialog';
 import { usePaymentFlow } from '@/features/payment/usePaymentFlow';
-import PaymentDialog from '@/features/report/PaymentDialog';
+import QuestionField from '@/features/readings/QuestionField';
 import SessionForm from '@/features/readings/SessionForm';
 import { api, ApiError } from '@/lib/api';
 import { useUserAuth } from '@/lib/auth';
@@ -14,6 +15,11 @@ import { money } from '@/lib/labels';
 import type { Consultation, NewConsultation, NewOrder } from '@/lib/types';
 import { useConsultationsOpen } from '@/lib/useSiteFeatures';
 import { useDraft } from '@/state/sessionStore';
+
+const PURCHASE = {
+  product: 'Consultation',
+  afterwards: 'An admin checks the payment before a reader sees your question.',
+};
 
 export default function ConsultForm() {
   const open = useConsultationsOpen();
@@ -27,8 +33,7 @@ export default function ConsultForm() {
   const [sent, setSent] = useState<NewConsultation | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [paying, setPaying] = useState<string | null>(null);
-  const payment = usePaymentFlow(async () => { setSubmitted(true); await reload(); });
+  const payment = usePaymentFlow({ onSubmitted: async () => { setSubmitted(true); await reload(); } });
 
   async function send() {
     if (!question.trim()) { setError('Write the question you want to ask.'); return; }
@@ -48,9 +53,8 @@ export default function ConsultForm() {
   const pay = (row: Consultation) => {
     if (!row.orderId) return;
     const orderId = row.orderId;
-    setPaying(orderId);
     setSubmitted(false);
-    return payment.open(async (): Promise<NewOrder> => ({
+    return payment.open(PURCHASE, async (): Promise<NewOrder> => ({
       id: orderId, amountCents: row.amountCents ?? 0, status: row.orderStatus ?? 'pending',
     }));
   };
@@ -71,11 +75,10 @@ export default function ConsultForm() {
               ? ' It is free with your membership.'
               : ` A question costs ${money(price.cents)}${price.discountPercent > 0 ? ` (your member price; ${money(price.baseCents)} for everyone else)` : ''}, paid before a reader sees it.`)}
           </p>
-          <div className="form-field">
-            <label htmlFor="consult-question">Your question</label>
-            <textarea id="consult-question" rows={4} maxLength={1000} value={question}
-              onChange={(e) => setDraft({ question: e.target.value })} />
-          </div>
+          <QuestionField
+            id="consult-question" label="Your question" rows={4} maxLength={1000}
+            value={question} onChange={(value) => setDraft({ question: value })}
+          />
           <button className="btn btn-primary" onClick={send} disabled={sending}>
             {sending ? 'Sending…' : 'Send question'}
           </button>
@@ -90,26 +93,9 @@ export default function ConsultForm() {
         </SessionForm>
       )}
       {listError && <p className="form-error">{listError}</p>}
-      {payment.error && !payment.session && <p className="form-error" role="alert">{payment.error}</p>}
+      {payment.error && !payment.dialog && <p className="form-error" role="alert">{payment.error}</p>}
       {!!rows?.length && <QuestionList rows={rows} onPay={pay} busy={payment.busy} />}
-      {payment.session && paying && (
-        <PaymentDialog
-          product="Consultation"
-          afterwards="An admin checks the payment before a reader sees your question."
-          amountCents={payment.session.amountCents}
-          reference={payment.session.reference}
-          methods={payment.methods}
-          selectedMethodId={payment.selectedMethodId}
-          paymentReference={payment.reference}
-          busy={payment.busy}
-          error={payment.error}
-          onSelect={payment.select}
-          onPaymentReference={payment.setReference}
-          onClose={payment.close}
-          onComplete={payment.complete}
-          card={{ available: payment.card.available, busy: payment.card.busy, onPay: () => { payment.card.pay(); } }}
-        />
-      )}
+      {payment.dialog && <PaymentDialog {...payment.dialog} />}
     </>
   );
 }

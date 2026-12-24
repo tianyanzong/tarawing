@@ -63,7 +63,7 @@ Only the cards discussed are shown.
 
 ## Developing
 
-- Positions and card count: `SPREADS.seven_planets` in `server/data/spreads.js`; deck: `SPREAD_DECK.seven_planets = 'tarot'` in `cardService.js`.
+- Positions and card count: `SPREADS.seven_planets` in `server/data/spreads.js`; deck: `READING_TYPES.seven_planets` (`deck: 'tarot'`) in `server/domain/readingTypes.js`.
 - Interface: the `seven_planets` tab in `client/app/(site)/astrology/page.tsx`.
 - Change positions, deck or meanings in the code first, then this page in both languages.
 

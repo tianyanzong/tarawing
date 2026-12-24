@@ -1,17 +1,13 @@
 'use client';
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import ReportFlow from '@/features/report/ReportFlow';
-import CardDisplay from '@/features/draw/components/CardDisplay';
 import NatalMode from '@/features/astrology/NatalMode';
+import SevenPlanetsMode from '@/features/astrology/SevenPlanetsMode';
 import SynastryMode from '@/features/astrology/SynastryMode';
 import TransitMode from '@/features/astrology/TransitMode';
 import YearMode from '@/features/astrology/YearMode';
-import ShuffleRitual from '@/features/draw/components/ShuffleRitual';
-import { useDrawEntropy } from '@/features/draw/useDrawEntropy';
 import SessionForm from '@/features/readings/SessionForm';
 import TabHistory from '@/features/readings/TabHistory';
-import { useReadingRequest } from '@/features/readings/useReadingRequest';
 import { useDraft } from '@/state/sessionStore';
 
 const MODES = [
@@ -22,45 +18,6 @@ const MODES = [
   { key: 'seven_planets', label: 'Seven Planets', surface: 'planets', View: SevenPlanetsMode },
 ] as const;
 const modeFor = (key: string | null) => MODES.find((mode) => mode.key === key);
-
-function SevenPlanetsMode() {
-  const [{ question }, setDraft] = useDraft('planets');
-  const { loading, error, reading, request } = useReadingRequest('planets');
-
-  const { ritual, collectEntropy } = useDrawEntropy();
-
-  function draw() {
-    request(
-      async () => ({ type: 'seven_planets', question: question || undefined, entropy: await collectEntropy() }),
-      'The layout could not be dealt. Please try again.',
-    );
-  }
-
-  return (
-    <>
-      <p className="form-note" style={{ marginBottom: 30 }}>
-        The bridge between cards and astrology: one Tarot card drawn for each
-        of the seven classical planetary domains — Sun, Moon, Mercury, Venus,
-        Mars, Jupiter, and Saturn. (7 Tarot cards.)
-      </p>
-      <div className="form-field">
-        <label htmlFor="planets-question">Your question (optional)</label>
-        <textarea id="planets-question" rows={3} value={question} onChange={(e) => setDraft({ question: e.target.value })} placeholder="What should I focus on this year?" />
-      </div>
-      <ShuffleRitual {...ritual} />
-      <button className="btn btn-primary" onClick={draw} disabled={loading}>
-        {loading ? 'Dealing…' : 'Deal the Seven Planets'}
-      </button>
-      {error && <p className="form-error" style={{ marginTop: 14 }}>{error}</p>}
-      {reading && (
-        <>
-          <CardDisplay cards={reading.resultBasic.cards} />
-          <ReportFlow key={reading.id} readingId={reading.id} />
-        </>
-      )}
-    </>
-  );
-}
 
 function AstrologyPageContent() {
   const params = useSearchParams();

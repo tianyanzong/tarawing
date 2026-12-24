@@ -1,7 +1,7 @@
 'use strict';
 const { db } = require('../db');
 const ordersRepo = require('../repositories/orders');
-const { categoryOf } = require('../data/categories');
+const { categoryOf } = require('../domain/readingTypes');
 const { priceFor } = require('./pricingService');
 const { detailTerms } = require('./detailAccessService');
 const {

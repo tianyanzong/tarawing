@@ -2,13 +2,10 @@
 import { Suspense, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import CardDisplay from '@/features/draw/components/CardDisplay';
-import ReportFlow from '@/features/report/ReportFlow';
-import ShuffleRitual from '@/features/draw/components/ShuffleRitual';
-import { useDrawEntropy } from '@/features/draw/useDrawEntropy';
+import CardDrawPanel, { CardDrawResult } from '@/features/draw/components/CardDrawPanel';
+import { useCardDraw } from '@/features/draw/useCardDraw';
 import SessionForm from '@/features/readings/SessionForm';
 import TabHistory from '@/features/readings/TabHistory';
-import { useReadingRequest } from '@/features/readings/useReadingRequest';
 import { useDraft } from '@/state/sessionStore';
 
 const DECKS = [
@@ -26,13 +23,11 @@ function TarotPageContent() {
   // A deck named in the address wins over the one used earlier in this tab.
   const deck = (deckFor(requestedDeck) ?? deckFor(draft.deck) ?? DECKS[0]).key;
   const { question } = draft;
-  const { loading, error, reading, request } = useReadingRequest('tarot');
+  const cards = useCardDraw('tarot', 'The cards would not shuffle. Please try again.');
 
   useEffect(() => {
     if (retiredLenormandUrl) router.replace('/spreads?type=lenormand_pair');
   }, [retiredLenormandUrl, router]);
-
-  const { ritual, collectEntropy } = useDrawEntropy();
 
   function chooseDeck(key: string) {
     setDraft({ deck: key });
@@ -41,10 +36,7 @@ function TarotPageContent() {
 
   function draw() {
     setDraft({ deck });
-    request(
-      async () => ({ type: deck, question: question || undefined, entropy: await collectEntropy() }),
-      'The cards would not shuffle. Please try again.',
-    );
+    cards.draw(deck, question);
   }
 
   if (retiredLenormandUrl) {
@@ -68,25 +60,12 @@ function TarotPageContent() {
           <span className="form-note">{deckFor(deck)?.note}</span>
         </div>
 
-        <div className="form-field">
-          <label htmlFor="tarot-question">Your question (optional)</label>
-          <textarea id="tarot-question" rows={3} value={question} onChange={(e) => setDraft({ question: e.target.value })} placeholder="Will I get the job offer next week?" />
-        </div>
-
-        <ShuffleRitual {...ritual} />
-
-        <button className="btn btn-primary" onClick={draw} disabled={loading}>
-          {loading ? 'Shuffling…' : 'Draw'}
-        </button>
+        <CardDrawPanel
+          id="tarot" cards={cards} question={question} onQuestion={(value) => setDraft({ question: value })}
+          placeholder="Will I get the job offer next week?" button="Draw" busyButton="Shuffling…" onDraw={draw}
+        />
       </SessionForm>
-      {error && <p className="form-error" style={{ marginTop: 14 }}>{error}</p>}
-
-      {reading && (
-        <>
-          <CardDisplay cards={reading.resultBasic.cards} />
-          <ReportFlow key={reading.id} readingId={reading.id} />
-        </>
-      )}
+      <CardDrawResult error={cards.error} reading={cards.reading} />
       <TabHistory current="tarot" />
     </div>
   );

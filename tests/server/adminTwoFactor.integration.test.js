@@ -32,6 +32,9 @@ twoFactorTest('two-step sign-in is off until a super admin requires it', { timeo
   // A step is accepted once, so each test code takes the next unused one.
   const used = new Map();
   const code = (secret) => {
+    // The oldest step still accepted stops being so at the next half minute: do not start just before it.
+    const left = 30000 - (Date.now() % 30000);
+    if (left < 4000) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, left + 50);
     const step = Math.max(totp.stepAt(Date.now()) - 1, (used.get(secret) ?? -1) + 1);
     used.set(secret, step);
     return totp.codeAt(secret, step);

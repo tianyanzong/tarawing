@@ -76,14 +76,16 @@ screenshots included.
   `tests/client/layering.test.ts` enforces the folder and storage rules.
 - **Card art downloads per deck.** Add a card image to its manifest in
   `features/draw/art/decks/`; import a manifest only through `art/load.ts`.
-  A new reading type that deals cards also needs its deck in
-  `art/deckCache.ts`.
+- **Reading types are listed once on each side:** `server/domain/readingTypes.js` (name, price category, deck) and its
+  copy `client/lib/readingTypes.ts`. Change both; `tests/client/readingTypes.test.ts` compares them. Never write another list.
+- **One of each:** every payment goes through `features/payment/usePaymentFlow.ts` and `PaymentDialog`, every card draw through
+  `features/draw/useCardDraw.ts` and `CardDrawPanel`, every chart form through `features/astrology/ChartFormShell.tsx`.
 - **Fonts load only through `app/fonts.ts`** (`next/font`); no `@import` or
   third-party stylesheet.
 - **All HTTP goes through `lib/api.ts`** (an `ApiError` with status 0 means no answer came). Don't call `fetch()` directly
   from a component — use `api.get/post/put/del`, which handles the auth
   header and error shape consistently.
-- **Type payloads.** Shared shapes live in `lib/types.ts`. Avoid `any`;
+- **Type payloads.** Shared shapes live in `lib/types/`, one file per subject, imported from `@/lib/types`. Avoid `any`;
   if the server returns something new, add the type.
 - **Client components stay presentation-focused.** Put a feature's requests
   in a hook beside it (`features/readings/useReadingRequest.ts`,
@@ -298,7 +300,7 @@ screenshots included.
   without a real reason — that was a deliberate simplification, documented
   in `server/db/index.js`.
 - **Schema changes run at boot.** There are no migration files: add idempotent
-  statements to `server/db/index.js` (such as `ADD COLUMN IF NOT EXISTS`) that
+  statements to the matching file in `server/db/schema/` (such as `ADD COLUMN IF NOT EXISTS`) that
   keep existing rows valid. The next deployment applies them to the live
   database.
 - **`DB_REINIT=true` is dev-only.** The server refuses to boot with it set

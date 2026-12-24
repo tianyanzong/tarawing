@@ -12,6 +12,7 @@ const PDFDocument = require('pdfkit');
 const { DEFAULT_PDF_TEMPLATE_CONTENT } = require('../data/defaultTemplates');
 const { cardImageKey } = require('../domain/cardImage');
 const { wheelModel } = require('../domain/astrology/wheel');
+const { READING_CATEGORIES } = require('../domain/readingTypes');
 const { readReport } = require('../domain/reportDoc');
 const { LEGEND, drawWheel } = require('./pdfWheel');
 
@@ -34,9 +35,8 @@ const BODY = { size: 11, lineGap: 3, indent: 18, heading: 12.5 };
 /** Stands where a template puts the report, so the report can be laid out. */
 const BODY_MARK = '\u0000report\u0000';
 
-const CATEGORY_LABEL = {
-  tarot: 'Tarot', astrology: 'Astrology', spreads: 'Sacred Layout Spread', transit: 'Transits', synastry: 'Synastry', forecast: 'Year Ahead', personal: 'Personal Reading', relationship: 'Relationship',
-};
+const CATEGORY_LABEL = Object.fromEntries(Object.entries(READING_CATEGORIES)
+  .map(([category, { name, reportName }]) => [category, reportName || name]));
 const GOLD = '#B8434F';
 const INK = '#241D14';
 const MUTED = '#6B5D46';

@@ -8,7 +8,7 @@
  * never by a customer-side payment simulation.
  */
 'use strict';
-const { CATEGORIES } = require('../data/categories');
+const { CATEGORIES } = require('../domain/readingTypes');
 
 const TIERS = ['detail', 'deep_insights'];
 const TIER_LABEL = { detail: 'Detailed Report', deep_insights: 'Deep Insights Report' };

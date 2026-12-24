@@ -1,9 +1,9 @@
 'use client';
 
-import ReportFlow from '@/features/report/ReportFlow';
 import { useReadingRequest } from '@/features/readings/useReadingRequest';
 import { useDraft } from '@/state/sessionStore';
 import BirthFields from './BirthFields';
+import ChartFormShell from './ChartFormShell';
 import PairedResult from './PairedResult';
 import { birthPayload, type BirthDraft } from './birth';
 
@@ -47,7 +47,18 @@ export default function SynastryMode() {
   }
 
   return (
-    <>
+    <ChartFormShell
+      id="synastry" question={question} onQuestion={(value) => setDraft({ question: value })}
+      placeholder="How can we understand each other better?"
+      button="Compare charts" busyButton="Comparing…" loading={loading} error={error} onCast={cast}
+      options={(
+        <label className="form-check">
+          <input type="checkbox" checked={yearAhead} onChange={(e) => setDraft({ yearAhead: e.target.checked })} />
+          <span>Relationship report: add the next twelve months for both of you</span>
+        </label>
+      )}
+      readingId={reading?.id} result={reading && <PairedResult result={reading.resultBasic} />}
+    >
       <p className="form-note" style={{ marginBottom: 12 }}>
         Compare two birth charts: where they connect, and whose planets fall in whose houses.
       </p>
@@ -62,26 +73,6 @@ export default function SynastryMode() {
         idPrefix="second" legend="The other person" name={partnerName}
         onName={(value) => setDraft({ partnerName: value })} birth={second} onBirth={setSecond}
       />
-      <div className="form-field">
-        <label htmlFor="synastry-question">Your question (optional)</label>
-        <textarea id="synastry-question" rows={3} value={question} onChange={(e) => setDraft({ question: e.target.value })} placeholder="How can we understand each other better?" />
-      </div>
-
-      <label className="form-check">
-        <input type="checkbox" checked={yearAhead} onChange={(e) => setDraft({ yearAhead: e.target.checked })} />
-        <span>Relationship report: add the next twelve months for both of you</span>
-      </label>
-      <button className="btn btn-primary" onClick={cast} disabled={loading}>
-        {loading ? 'Comparing…' : 'Compare charts'}
-      </button>
-      {error && <p className="form-error" style={{ marginTop: 14 }}>{error}</p>}
-
-      {reading && (
-        <div style={{ marginTop: 30 }}>
-          <PairedResult result={reading.resultBasic} />
-          <ReportFlow key={reading.id} readingId={reading.id} />
-        </div>
-      )}
-    </>
+    </ChartFormShell>
   );
 }

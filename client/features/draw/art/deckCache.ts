@@ -1,22 +1,11 @@
 // Which deck a reading uses, and a load-once cache for deck manifests.
+import { readingType } from '../../../lib/readingTypes';
 import type { CardArtDescriptor } from './resolver';
 
 export type Deck = CardArtDescriptor['deck'];
 
-// Mirrors SPREAD_DECK in server/services/cardService.js.
-const DECK_OF_TYPE: Record<string, Deck> = {
-  tarot: 'tarot',
-  playing_cards: 'playing',
-  lenormand_pair: 'lenormand',
-  holy_triangle: 'tarot',
-  gypsy_cross: 'playing',
-  hexagram: 'tarot',
-  solomon_star: 'tarot',
-  seven_planets: 'tarot',
-};
-
-export function deckForType(readingType: string): Deck | null {
-  return DECK_OF_TYPE[readingType] ?? null;
+export function deckForType(type: string): Deck | null {
+  return readingType(type)?.deck ?? null;
 }
 
 /** Loads each deck once. A failed load is forgotten, so it can be tried again. */

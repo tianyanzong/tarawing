@@ -4,11 +4,11 @@ import { imageUrl } from '@/lib/api';
 import { money } from '@/lib/labels';
 import type { PaymentMethod } from '@/lib/types';
 
-interface PaymentDialogProps {
+export interface PaymentDialogProps {
   /** What is being bought, named above the title. */
-  product?: string;
+  product: string;
   /** What happens once an admin has checked the payment. */
-  afterwards?: string;
+  afterwards: string;
   amountCents: number;
   reference: string;
   methods: PaymentMethod[];
@@ -21,12 +21,12 @@ interface PaymentDialogProps {
   onClose: () => void;
   onComplete: () => void;
   /** Paying by card on Stripe's page, when the site takes cards. */
-  card?: { available: boolean; busy: boolean; onPay: () => void };
+  card: { available: boolean; busy: boolean; onPay: () => void };
 }
 
 export default function PaymentDialog({
-  product = 'Deep Insights report',
-  afterwards = 'An admin checks the payment before your report is prepared.',
+  product,
+  afterwards,
   amountCents,
   reference,
   methods,
@@ -71,7 +71,7 @@ export default function PaymentDialog({
         </p>
         {error && <p className="form-error">{error}</p>}
 
-        {card?.available && (
+        {card.available && (
           <div className="payment-card-option">
             <button className="btn btn-primary" onClick={card.onPay} disabled={busy || card.busy}>
               {card.busy ? 'Opening…' : 'Pay by card'}
@@ -81,7 +81,7 @@ export default function PaymentDialog({
         )}
 
         {methods.length === 0 ? (
-          card?.available ? null : <div className="payment-empty">No payment methods are currently available. Please try again later.</div>
+          card.available ? null : <div className="payment-empty">No payment methods are currently available. Please try again later.</div>
         ) : (
           <>
             <div className="payment-method-grid">

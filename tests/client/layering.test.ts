@@ -66,3 +66,24 @@ test('the AVIF logo was made from the current WebP logo', () => {
 test('the reducer and persistence do not depend on React', () => {
   assert.deepEqual(matching(/from 'react'/, ['state/reducer.ts', 'state/persist.ts']), []);
 });
+
+test('an order is paid through one payment flow', () => {
+  assert.deepEqual(matching(/\/submit-payment/), ['features/payment/usePaymentFlow.ts']);
+  assert.deepEqual(matching(/\/checkout`/), ['features/payment/useCardCheckout.ts']);
+  assert.deepEqual(matching(/useCardCheckout\(\)/).sort(), ['features/payment/useCardCheckout.ts', 'features/payment/usePaymentFlow.ts']);
+  assert.ok(existsSync(path.join(CLIENT, 'features/payment/PaymentDialog.tsx')));
+});
+
+test('cards are drawn through one hook', () => {
+  assert.deepEqual(matching(/useDrawEntropy\(\)/).sort(), ['features/draw/useCardDraw.ts', 'features/draw/useDrawEntropy.ts']);
+  assert.deepEqual(matching(/<ShuffleRitual/), ['features/draw/components/CardDrawPanel.tsx']);
+});
+
+test('the chart forms share one shell and one idea of today', () => {
+  assert.deepEqual(matching(/function localToday/), ['features/astrology/useToday.ts']);
+  assert.deepEqual(matching(/<ReportFlow/, sources('features/astrology')), ['features/astrology/ChartFormShell.tsx']);
+});
+
+test('reading types and categories are listed once', () => {
+  assert.deepEqual(matching(/holy_triangle: |'tarot', 'astrology', 'spreads'/), ['lib/readingTypes.ts']);
+});

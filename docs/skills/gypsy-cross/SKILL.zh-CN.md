@@ -62,7 +62,7 @@ description: "在为 Tarawing 解读五张扑克牌的吉普赛十字牌阵，�
 
 ## 开发
 
-- 牌位与张数：`server/data/spreads.js` 的 `SPREADS.gypsy_cross`；牌组：`cardService.js` 的 `SPREAD_DECK.gypsy_cross = 'playing_cards_36'`。
+- 牌位与张数：`server/data/spreads.js` 的 `SPREADS.gypsy_cross`；牌组：`server/domain/readingTypes.js` 的 `READING_TYPES.gypsy_cross`（`deck: 'playing_cards_36'`）。
 - 界面：`client/app/(site)/spreads/page.tsx` 的 `SPREAD_OPTIONS` 另写了名称、张数和牌组名，须与服务端保持一致。
 - 修改牌位、牌组或牌义时先改代码，再同步本页的中英文两版。
 

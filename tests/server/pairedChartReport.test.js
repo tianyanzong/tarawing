@@ -5,7 +5,7 @@ const serverRequire = require('node:module').createRequire(
 );
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { categoryOf } = serverRequire('./data/categories');
+const { categoryOf } = serverRequire('./domain/readingTypes');
 const { computeSynastryChart } = serverRequire('./domain/astrology/synastry');
 const { computeTransitChart } = serverRequire('./domain/astrology/transit');
 const { getPdfReportContent } = serverRequire('./services/pdfService');

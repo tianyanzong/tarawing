@@ -4,7 +4,7 @@
 const { db, id, now } = require('../db');
 const notificationsRepo = require('../repositories/notifications');
 const readingsRepo = require('../repositories/readings');
-const { isWrittenByPerson } = require('../data/categories');
+const { isWrittenByPerson } = require('../domain/readingTypes');
 const { crisisSupport } = require('../domain/safety/crisis');
 const { HttpError } = require('../utils/http');
 const { recordAuditEvent } = require('./auditService');

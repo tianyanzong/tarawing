@@ -34,24 +34,13 @@ test('a deck that failed to load is tried again', async () => {
 });
 
 test('each reading type asks for the deck the server deals from', () => {
-  // Mirrors SPREAD_DECK in server/services/cardService.js.
+  // readingTypes.test.ts compares the whole list with the server's.
   const expected = {
     tarot: 'tarot', playing_cards: 'playing', lenormand_pair: 'lenormand', gypsy_cross: 'playing',
     holy_triangle: 'tarot', hexagram: 'tarot', solomon_star: 'tarot', seven_planets: 'tarot',
     astrology_natal: null, astrology_transit: null, astrology_synastry: null,
   };
   for (const [type, deck] of Object.entries(expected)) assert.equal(deckForType(type), deck, type);
-});
-
-const SERVER = path.join(CLIENT, '../server/services/cardService.js');
-
-test('the expected spreads are still the server\'s', () => {
-  const block = readFileSync(SERVER, 'utf8').match(/SPREAD_DECK = \{([^}]*)\}/)![1];
-  const spreads = [...block.matchAll(/(\w+): '(\w+)'/g)].map(([, spread, deck]) => [spread, deck]);
-  assert.equal(spreads.length, 6);
-  for (const [spread, deck] of spreads) {
-    assert.equal(deckForType(spread), deck.startsWith('playing') ? 'playing' : deck, spread);
-  }
 });
 
 for (const [deck, folder] of [['tarot', 'tarot'], ['playing', 'playing'], ['lenormand', 'lenormand']] as const) {

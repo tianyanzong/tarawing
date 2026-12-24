@@ -58,7 +58,7 @@ Question: "Where is this friendship going?"
 
 ## Developing
 
-- Positions and card count: `SPREADS.holy_triangle` in `server/data/spreads.js`; deck: `SPREAD_DECK.holy_triangle = 'tarot'` in `cardService.js`.
+- Positions and card count: `SPREADS.holy_triangle` in `server/data/spreads.js`; deck: `READING_TYPES.holy_triangle` (`deck: 'tarot'`) in `server/domain/readingTypes.js`.
 - Interface: `SPREAD_OPTIONS` in `client/app/(site)/spreads/page.tsx` repeats the label, count and deck name; keep them in step with the server.
 - Change positions, deck or meanings in the code first, then this page in both languages.
 

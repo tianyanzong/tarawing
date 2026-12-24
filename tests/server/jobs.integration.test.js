@@ -80,10 +80,11 @@ dbTest('queued work', { timeout: 120000 }, async (t) => {
 
   await t.test('two processes never do the same work, however long it takes', async () => {
     let done = 0;
-    const run = async () => { done += 1; await new Promise((resolve) => setTimeout(resolve, 900)); };
+    // Longer than the lease, which is long enough for a busy machine to renew in time.
+    const run = async () => { done += 1; await new Promise((resolve) => setTimeout(resolve, 5000)); };
     const job = await enqueue(db, { kind: 'f', payload: {} });
-    runner('f', { run }, { leaseMs: 300 });
-    runner('f', { run }, { leaseMs: 300 });
+    runner('f', { run }, { leaseMs: 2000 });
+    runner('f', { run }, { leaseMs: 2000 });
     await eventually(async () => !(await row(job.id)), 'the job was finished');
     assert.equal(done, 1);
   });

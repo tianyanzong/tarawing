@@ -69,7 +69,7 @@ async function settleOrder(order, parsed, { admin = null, gateway = false, chann
       return null;
     }
     const reading = await readingsRepo.findByIdForUpdate(tx, order.reading_id);
-    if (!reading) throw new Error('Reading not found for verified order.');
+    if (!reading) throw new HttpError(409, 'The reading this order was for has been deleted.');
 
     if (parsed.tier === 'detail') {
       await readingsRepo.saveDetailedReport(tx, reading.id, {

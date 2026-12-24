@@ -40,6 +40,7 @@ dbTest('card payment safety', { timeout: 600000 }, async (t) => {
     people += 1;
     const made = await expect(201, 'POST', '/api/auth/register', {
       body: { name: 'Card', email: `safety${people}@example.test`, password: 'quiet-harbour-42' },
+      headers: { 'X-Forwarded-For': `198.51.100.${people}` }, // registration is limited per address
     });
     return { token: made.token, id: made.user.id };
   }
@@ -275,6 +276,89 @@ dbTest('card payment safety', { timeout: 600000 }, async (t) => {
     await send('checkout.session.completed', paidSession(monthly, 'cs_side2', { customer: 'cus_side2', subscription: 'sub_side2' }));
     assert.equal((await alertsFor('payment.two_subscriptions.error', monthly.id)).length, 1);
     assert.equal((await orderRow(monthly.id)).status, 'paid', 'what was paid for is still given');
+  });
+
+  // Deleting what an open payment page belongs to: the page closes first, or nothing is deleted.
+  const deletions = {
+    'a customer deletes the reading': {
+      make: reportOrder, remove: async (who, order) => api.call('DELETE', `/api/readings/${(await orderRow(order.id)).reading_id}`, { token: who.token }),
+    },
+    'a customer deletes the account': {
+      make: (who) => membershipOrder(who), remove: (who) => api.call('POST', '/api/auth/delete-account', { token: who.token, body: { currentPassword: 'quiet-harbour-42' } }),
+    },
+    'an admin deletes the account': {
+      make: (who) => membershipOrder(who), remove: (who) => api.call('DELETE', `/api/admin/users/${who.id}`, { token: root }),
+    },
+  };
+  for (const [what, { make, remove }] of Object.entries(deletions)) {
+    await t.test(`${what}: the open payment page is closed`, async () => {
+      const who = await customer();
+      const order = await make(who);
+      const page = await checkout(order, who);
+      const removed = await remove(who, order);
+      assert.equal(removed.status, 200, JSON.stringify(removed.body));
+      assert.equal(stripe.sessions.get(page).status, 'expired');
+    });
+    await t.test(`${what}: refused while the page cannot be closed or was just paid`, async () => {
+      const who = await customer();
+      const order = await make(who);
+      const page = await checkout(order, who);
+      stripe.failing.add(`POST /v1/checkout/sessions/${page}/expire`);
+      assert.equal((await remove(who, order)).status, 502);
+      stripe.failing.clear();
+      Object.assign(stripe.sessions.get(page), { status: 'complete', payment_status: 'paid' });
+      const refused = await remove(who, order);
+      assert.equal(refused.status, 409, JSON.stringify(refused.body));
+      assert.match(refused.body.error, /being confirmed/);
+      assert.equal((await orderRow(order.id)).stripe_session_id, page, 'the order still waits for this payment');
+      await send('checkout.session.completed', paidSession(order, page, { payment_intent: `pi_${page}` }));
+      assert.equal((await orderRow(order.id)).status, 'paid');
+    });
+  }
+
+  await t.test('a live payment page that these keys cannot reach stops the deletion', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    await checkout(order, who);
+    await database.run('UPDATE orders SET livemode=true WHERE id=$1', [order.id]);
+    const { reading_id: readingId } = await orderRow(order.id);
+    assert.equal((await api.call('DELETE', `/api/readings/${readingId}`, { token: who.token })).status, 409);
+  });
+
+  await t.test('a payment page opened while the reading is deleted cannot be used', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    const { reading_id: readingId } = await orderRow(order.id);
+    stripe.meanwhile.set('POST /v1/checkout/sessions', () => expect(200, 'DELETE', `/api/readings/${readingId}`, { token: who.token }));
+    await expect(409, 'POST', `/api/orders/${order.id}/checkout`, { token: who.token });
+    stripe.meanwhile.clear();
+    assert.equal([...stripe.sessions.values()].at(-1).status, 'expired');
+  });
+
+  await t.test('a payment for an order that is gone raises an alert', async () => {
+    const session = { id: 'cs_gone', client_reference_id: 'ord_gone', payment_status: 'paid', amount_total: 500, payment_intent: 'pi_gone', subscription: 'sub_gone' };
+    await send('checkout.session.completed', session);
+    const alerts = await alertsFor('payment.orphan.error', 'ord_gone');
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0].paymentIntent, 'pi_gone');
+    assert.equal(alerts[0].subscriptionId, 'sub_gone');
+  });
+
+  await t.test('a renewal for an order that is gone raises an alert, its first invoice does not', async () => {
+    const invoice = { subscription: 'sub_lost', payment_intent: 'pi_lost', amount_paid: 900, subscription_details: { metadata: { order_id: 'ord_lost' } } };
+    await send('invoice.paid', { ...invoice, id: 'in_lost1', billing_reason: 'subscription_create' });
+    assert.equal((await alertsFor('payment.orphan.error', 'ord_lost')).length, 0);
+    await send('invoice.paid', { ...invoice, id: 'in_lost2', billing_reason: 'subscription_cycle' });
+    assert.equal((await alertsFor('payment.orphan.error', 'ord_lost')).length, 1);
+  });
+
+  await t.test('a payment for a report whose reading is gone raises an alert', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    await database.run('UPDATE orders SET reading_id=NULL WHERE id=$1', [order.id]);
+    await send('checkout.session.completed', paidSession(order, 'cs_noread', { payment_intent: 'pi_noread' }));
+    assert.equal((await alertsFor('payment.unexpected.error', order.id)).length, 1);
+    assert.notEqual((await orderRow(order.id)).status, 'paid');
   });
 
   await t.test('the overview counts what needs a look', async () => {

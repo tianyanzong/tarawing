@@ -312,3 +312,51 @@ test('limits OpenAI replies with the field its current models accept', () => {
   assert.equal('max_tokens' in openai, false);
   assert.equal(other.max_tokens, 4000);
 });
+
+test('a reply that asks for a person ends the search and is not tried again', async () => {
+  let calls = 0;
+  const result = await generateAiReading(PROMPT, {
+    fetchImpl: async () => { calls += 1; return reply({ choices: [{ message: { content: '[[NEEDS_REVIEW]] It mentions harm.' } }] }); },
+    logger: silentLogger,
+    review: serverRequire('./services/deepInsightsPrompt').reviewAiReport,
+    loadEndpoints: async () => [endpoint({ id: 'a', order: 0 }), endpoint({ id: 'b', baseUrl: BACKUP, order: 1 })],
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.ok, false);
+  assert.equal(result.final, true);
+  assert.match(result.error, /person/);
+});
+
+test('every call is reported with the tokens the provider counted', async () => {
+  const seen = [];
+  const anthropic = 'https://anthropic.example.com';
+  await generateAiReading(PROMPT, {
+    fetchImpl: async (url) => {
+      if (url.startsWith(anthropic)) return reply({ content: [{ type: 'text', text: 'Cut' }], stop_reason: 'max_tokens', usage: { input_tokens: 10, output_tokens: 20 } });
+      if (url.startsWith(BACKUP)) return reply({ choices: [{ message: { content: 'Good' } }], usage: { prompt_tokens: 30, completion_tokens: 40 } });
+      return new Response('down', { status: 500 });
+    },
+    logger: silentLogger,
+    recordCall: async (call) => { seen.push(call); },
+    loadEndpoints: async () => [
+      endpoint({ id: 'down', order: 0 }),
+      endpoint({ id: 'cut', adapter: 'anthropic', baseUrl: anthropic, order: 1 }),
+      endpoint({ id: 'good', baseUrl: BACKUP, order: 2 }),
+    ],
+  });
+  assert.deepEqual(seen, [
+    { providerId: 'down', model: 'test-model', outcome: 'failed', inputTokens: null, outputTokens: null },
+    { providerId: 'cut', model: 'test-model', outcome: 'unusable', inputTokens: 10, outputTokens: 20 },
+    { providerId: 'good', model: 'test-model', outcome: 'used', inputTokens: 30, outputTokens: 40 },
+  ]);
+});
+
+test('a call that cannot be recorded still gives its text', async () => {
+  const result = await generateAiReading(PROMPT, {
+    fetchImpl: async () => reply({ choices: [{ message: { content: 'Good' } }] }),
+    logger: silentLogger,
+    recordCall: async () => { throw new Error('database away'); },
+    loadEndpoints: async () => [endpoint()],
+  });
+  assert.equal(result.text, 'Good');
+});

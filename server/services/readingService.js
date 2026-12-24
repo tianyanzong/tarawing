@@ -24,6 +24,7 @@ const { detailedReportBundleFor, simpleReportBundle } = require('./reportService
 const { buildReadingView } = require('./readingViewService');
 const { shareableResult } = require('./shareService');
 const { getSiteSettings } = require('./settingsService');
+const { closePaymentPages, refuseOpenPages } = require('./stripeCheckoutService');
 
 const notFound = () => new HttpError(404, 'Reading not found.');
 
@@ -156,6 +157,7 @@ async function saveOutcome(readingId, userId, note) {
 /** Deleting must not lose a payment being checked or a report still owed. */
 async function deleteReading(readingId, userId) {
   await claimReading(readingId, userId);
+  await closePaymentPages(await ordersRepo.listUnpaidOfReading(db, readingId));
   // The row lock keeps a payment submitted meanwhile from slipping past the check.
   await db.tx(async (tx) => {
     if (!(await readingsRepo.findByIdForUpdate(tx, readingId))) throw notFound();
@@ -170,6 +172,7 @@ async function deleteReading(readingId, userId) {
         throw new HttpError(409, 'Your paid Deep Insights report is still being prepared. You can delete the reading once it arrives.');
       }
     }
+    refuseOpenPages(await ordersRepo.cancelUnpaidOfReading(tx, readingId, now()));
     await readingsRepo.deleteById(tx, readingId);
   });
 }

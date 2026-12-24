@@ -82,7 +82,7 @@ safetyTest('accounts, stored secrets and records are protected', { timeout: 3000
         }],
       },
     });
-    const save = (body) => call('PUT', '/api/admin/settings', { token: root, body });
+    const save = (body) => call('PUT', '/api/admin/settings', { token: root, body: { currentPassword: SUPER_ADMIN.password, ...body } });
     const stored = async () => (await database.one("SELECT value FROM settings WHERE key='site'"))
       .value.aiMechanism.endpoints[0];
 

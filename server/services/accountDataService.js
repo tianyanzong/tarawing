@@ -10,6 +10,7 @@ const stripeCustomersRepo = require('../repositories/stripeCustomers');
 const usersRepo = require('../repositories/users');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
+const { closePaymentPages, refuseOpenPages } = require('./stripeCheckoutService');
 const { deleteCustomer, isMissing } = require('./stripeClient');
 const { getStripeConfig } = require('./stripeSettingsService');
 
@@ -91,6 +92,7 @@ async function deleteAccount(user, currentPassword) {
   });
   try {
     // Stripe may take ten seconds: no transaction is open meanwhile.
+    await closePaymentPages(await ordersRepo.listUnpaidOfUser(db, user.id));
     await removeCards(user.id);
     await removeRows(user.id, unusable);
   } catch (err) {
@@ -104,6 +106,7 @@ async function removeRows(userId, unusable) {
   await db.tx(async (tx) => {
     await accountDataRepo.lockReadings(tx, userId);
     refuseWhileOwed(await accountDataRepo.listOrderStates(tx, userId));
+    refuseOpenPages(await ordersRepo.lockUnpaidOfUser(tx, userId));
     // A card payment that finished meanwhile brought a new customer number.
     if ((await stripeCustomersRepo.listForUser(tx, userId)).length) throw cardProblem();
     await accountDataRepo.deleteConsultations(tx, userId);

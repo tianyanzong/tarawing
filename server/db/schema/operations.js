@@ -51,6 +51,18 @@ async function createOperations(database) {
   )`);
   await database.run('CREATE INDEX IF NOT EXISTS idx_rate_limit_reset ON rate_limit_buckets(reset_at)');
 
+  // Calls to AI providers and their tokens, without the customer or the reading.
+  await database.run(`CREATE TABLE IF NOT EXISTS ai_calls (
+    id             TEXT PRIMARY KEY,
+    at             TEXT NOT NULL,
+    provider_id    TEXT NOT NULL,
+    model          TEXT NOT NULL,
+    outcome        TEXT NOT NULL,   -- used|unusable|failed
+    input_tokens   INTEGER,
+    output_tokens  INTEGER
+  )`);
+  await database.run('CREATE INDEX IF NOT EXISTS idx_ai_calls_at ON ai_calls(at)');
+
   // Visitor statistics: raw rows are pruned after 30 days, daily totals stay.
   await database.run(`CREATE TABLE IF NOT EXISTS page_views (
     id         TEXT PRIMARY KEY,

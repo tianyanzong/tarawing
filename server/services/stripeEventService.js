@@ -54,6 +54,18 @@ async function reportExtraPayment(order, { subscriptionId, paymentIntent }) {
   });
 }
 
+/**
+ * Money for an order that no longer exists. An order is always stored before its
+ * payment page, so asking Stripe to send the event again would not bring it back.
+ * Its subscription is left to a person: nothing here proves that it is ours.
+ */
+const reportOrphanPayment = (orderId, { subscriptionId, paymentIntent }) => raisePaymentAlert({ id: orderId }, 'orphan', {
+  subject: 'A card payment has no order',
+  message: 'A card payment arrived for an order that no longer exists. '
+    + `Refund ${paymentIntent || subscriptionId || 'it'} in Stripe${subscriptionId ? ` and cancel subscription ${subscriptionId}, or it charges again` : ''}.`,
+  metadata: { subscriptionId, paymentIntent },
+});
+
 /** Two payment pages opened side by side can both be paid; the customer then has two subscriptions. */
 async function reportSecondSubscription(order, customerId, subscriptionId) {
   try {
@@ -73,16 +85,22 @@ async function reportSecondSubscription(order, customerId, subscriptionId) {
 async function onSessionPaid(session) {
   const order = await ordersRepo.findByStripeSession(db, session.id)
     || (session.client_reference_id ? await ordersRepo.findById(db, session.client_reference_id) : null);
-  // The order may not be saved yet: say so, and Stripe sends the event again.
-  if (!order) throw new HttpError(404, 'No order for this payment yet.');
+  // Without a number to look for: say so, and Stripe sends the event again.
+  if (!order && !session.client_reference_id) throw new HttpError(404, 'No order for this payment yet.');
   if (!['paid', 'no_payment_required'].includes(session.payment_status)) return;
+  const ids = { subscriptionId: idOf(session.subscription), paymentIntent: idOf(session.payment_intent) };
+  if (!order) {
+    await reportOrphanPayment(session.client_reference_id, ids);
+    return;
+  }
 
   const parsed = parseProductCode(order.product_code);
   if (!parsed) throw new HttpError(400, 'Unsupported order product.');
-  const ids = { subscriptionId: idOf(session.subscription), paymentIntent: idOf(session.payment_intent) };
   const { rowCount } = await ordersRepo.claimStripePayment(db, order.id, ids);
   if (!rowCount) {
-    await reportExtraPayment(await ordersRepo.findById(db, order.id), ids);
+    const current = await ordersRepo.findById(db, order.id);
+    if (current) await reportExtraPayment(current, ids);
+    else await reportOrphanPayment(order.id, ids);
     return;
   }
   const livemode = Boolean(session.livemode);
@@ -123,8 +141,15 @@ async function onInvoicePaid(invoice) {
   if (!subscriptionId) return;
   const first = (await ordersRepo.findByStripeSubscription(db, subscriptionId))
     || (metadataOrderOf(invoice) ? await ordersRepo.findById(db, metadataOrderOf(invoice)) : null);
-  if (!first) throw new HttpError(404, 'No order for this subscription yet.');
   const intent = idOf(invoice.payment_intent);
+  if (!first) {
+    if (!metadataOrderOf(invoice)) throw new HttpError(404, 'No order for this subscription yet.');
+    // The checkout event raises the alert for the first payment.
+    if (invoice.billing_reason === 'subscription_cycle' && invoice.amount_paid > 0) {
+      await reportOrphanPayment(metadataOrderOf(invoice), { subscriptionId, paymentIntent: intent });
+    }
+    return;
+  }
 
   if (invoice.billing_reason !== 'subscription_cycle') {
     // The first invoice: the checkout event pays the order; this keeps what refunds need.

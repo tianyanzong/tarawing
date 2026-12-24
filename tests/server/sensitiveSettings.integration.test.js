@@ -14,6 +14,10 @@ const SMTP = {
   enabled: false, host: 'mail.example.test', port: 587, secure: false, username: 'u',
   fromName: 'Tarawing', fromEmail: 'hi@example.test', replyTo: '', publicSiteUrl: 'https://ours.example.test',
 };
+const AI = {
+  id: 'ai1', name: 'AI', adapter: 'openai_compatible', model: 'm', baseUrl: 'https://ai.example.test/v1', enabled: true, order: 0, apiKey: 'first-key',
+};
+const ai = (...endpoints) => ({ aiMechanism: { autoGenerateOnPayment: false, endpoints } });
 
 dbTest('settings that move money or mail', { timeout: 300000 }, async (t) => {
   const api = await startApiServer(connectionString);
@@ -32,7 +36,9 @@ dbTest('settings that move money or mail', { timeout: 300000 }, async (t) => {
   const currentPassword = SUPER_ADMIN.password;
 
   await t.test('a super admin sets them by entering the password', async () => {
-    const saved = await save(root, { paymentMethods: METHODS, smtp: SMTP, currentPassword });
+    const saved = await save(root, {
+      paymentMethods: METHODS, smtp: SMTP, adminNotifyEmail: 'owner@example.test', ...ai(AI), currentPassword,
+    });
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
     const value = await stored();
     assert.match(value.paymentMethods[0].qrImage, /^\/api\/payment-images\/[0-9a-f]{64}$/);
@@ -46,6 +52,10 @@ dbTest('settings that move money or mail', { timeout: 300000 }, async (t) => {
     'another payment method': { paymentMethods: [...METHODS, { ...METHODS[0], id: 'qr2', name: 'Other' }] },
     'the site address in emails': { smtp: { ...SMTP, publicSiteUrl: 'https://theirs.example.test' } },
     'the mail server': { smtp: { ...SMTP, host: 'theirs.example.test' } },
+    'where AI requests go': ai({ ...AI, baseUrl: 'https://theirs.example.test/v1', apiKey: 'theirs' }),
+    'the AI key': ai({ ...AI, apiKey: 'replacement' }),
+    'the AI providers by adding one': ai({ ...AI, apiKey: '' }, { ...AI, id: 'ai2' }),
+    'the address that is warned': { adminNotifyEmail: 'theirs@example.test' },
     'the mail password': { smtp: { ...SMTP, password: 'replacement' } },
   };
   for (const [what, body] of Object.entries(changes)) {
@@ -72,6 +82,22 @@ dbTest('settings that move money or mail', { timeout: 300000 }, async (t) => {
     const saved = await save(editor, { ...shown, tagline: 'A new line' });
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
     assert.equal((await stored()).tagline, 'A new line');
+  });
+
+  await t.test('drafting on payment is still switched without the password', async () => {
+    const saved = await save(editor, { aiMechanism: { autoGenerateOnPayment: true, endpoints: [{ ...AI, apiKey: '' }] } });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    assert.equal((await stored()).aiMechanism.autoGenerateOnPayment, true);
+  });
+
+  await t.test('the record names the AI address and the warned address, never the key', async () => {
+    const body = { adminNotifyEmail: 'second@example.test', ...ai({ ...AI, baseUrl: 'https://ai2.example.test/v1', apiKey: 'very-secret-key' }) };
+    assert.equal((await save(root, { ...body, currentPassword })).status, 200);
+    const text = JSON.stringify((await audits()).at(-1));
+    for (const part of ['https://ai.example.test/v1', 'https://ai2.example.test/v1', 'owner@example.test', 'second@example.test']) {
+      assert.ok(text.includes(part), part);
+    }
+    assert.ok(!text.includes('very-secret-key') && !text.includes('enc:v1'));
   });
 
   await t.test('the record names old and new address and marks the QR image, without the image itself', async () => {

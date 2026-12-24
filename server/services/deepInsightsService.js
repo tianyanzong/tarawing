@@ -14,6 +14,7 @@ const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 // Called through the module, so a test can stand in for the providers.
 const aiReading = require('./aiReading');
+const { countAutomaticDraft, recordCall } = require('./aiUsageService');
 const { recordAuditEvent } = require('./auditService');
 const { enqueue } = require('./jobQueue');
 const { FinalJobError } = require('./jobRunner');
@@ -30,15 +31,18 @@ async function hasPaidDeepInsightsOrder(database, reading) {
 
 /**
  * Runs the configured AI providers on a prompt built now, so that rule changes
- * reach readings made before them. Throws when there is no usable text.
+ * reach readings made before them. Throws when there is no usable text, or when a
+ * draft nobody asked for by hand (not `manual`) is over the daily limit.
  */
-async function generateWithAi(database, reading, { prompt = buildDeepInsightsPrompt, review = reviewAiReport } = {}) {
+async function generateWithAi(database, reading, { prompt = buildDeepInsightsPrompt, review = reviewAiReport, manual = false } = {}) {
   if (crisisSupport(reading.question)) {
     throw new FinalJobError('This question needs a person, not an automatic report. Write the reply by hand.');
   }
+  if (!manual) await countAutomaticDraft(reading.user_id);
   const generated = await aiReading.generateAiReading(prompt(reading), {
     loadEndpoints: () => getAiEndpoints(database),
     review,
+    recordCall,
   });
   if (!generated.ok) throw generated.final ? new FinalJobError(generated.error) : new Error(generated.error);
   return generated;
@@ -99,7 +103,7 @@ const deepInsightsHandler = {
   async run({ manual, replaces }, job) {
     const reading = await readingsRepo.findById(db, job.reading_id);
     if (!reading || (!manual && (reading.deep_insights_report || reading.deep_insights_draft))) return;
-    const generated = await generateWithAi(db, reading).catch(orFinal(manual));
+    const generated = await generateWithAi(db, reading, { manual }).catch(orFinal(manual));
     const draft = readReport(generated.text);
     if (manual) {
       const { rowCount } = await readingsRepo.saveDraftIfUnchanged(db, reading.id, draft, replaces, now());

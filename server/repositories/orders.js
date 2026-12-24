@@ -102,6 +102,21 @@ const reprice = (database, orderId, { amountCents, listPriceCents, discountPerce
    WHERE id=$5 AND status IN ('pending','failed')`,
   [amountCents, listPriceCents, discountPercent, at, orderId],
 );
+/** Orders nobody has paid yet, of a reading or of an account. */
+const listUnpaidOfReading = (database, readingId) => database.all(
+  "SELECT * FROM orders WHERE reading_id=$1 AND status IN ('pending','failed')", [readingId],
+);
+const listUnpaidOfUser = (database, userId) => database.all(
+  "SELECT * FROM orders WHERE user_id=$1 AND status IN ('pending','failed')", [userId],
+);
+const lockUnpaidOfUser = (database, userId) => database.all(
+  "SELECT * FROM orders WHERE user_id=$1 AND status IN ('pending','failed') FOR UPDATE", [userId],
+);
+/** The unpaid orders of a reading that is being deleted can no longer be paid. Gives them as they are now. */
+const cancelUnpaidOfReading = (database, readingId, at) => database.all(
+  `UPDATE orders SET status='cancelled', updated_at=$1
+   WHERE reading_id=$2 AND status IN ('pending','failed') RETURNING *`, [at, readingId],
+);
 /** Orders that a reading still owes something on, or is owed money for. */
 const listUnfinished = (database, readingId) => database.all(
   `SELECT o.status, o.product_code, ${DELIVERED} AS delivered,
@@ -213,7 +228,8 @@ const countWaiting = (database) => database.one(`
 
 module.exports = {
   countFinancial, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findOpenForUser, findPaid,
-  cancelPending, claimStripePayment, clearStripeSession, findByStripeIntent, findByStripeInvoice, findByStripeSession, findByStripeSubscription,
-  insertFree, insertPending, insertRenewal, setStripeSession, listAwaitingDeepInsights, listUnfinished, markFailed, markPaid, markRefunded,
+  cancelPending, cancelUnpaidOfReading, claimStripePayment, clearStripeSession, findByStripeIntent, findByStripeInvoice, findByStripeSession, findByStripeSubscription,
+  insertFree, insertPending, insertRenewal, setStripeSession, listAwaitingDeepInsights, listUnfinished,
+  listUnpaidOfReading, listUnpaidOfUser, lockUnpaidOfUser, markFailed, markPaid, markRefunded,
   markSubmitted, paidByDaySince, paidOverPeriods, reprice, restore, settleFree, softDelete,
 };

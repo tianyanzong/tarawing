@@ -1,6 +1,6 @@
 'use strict';
-// The site settings that decide where payments go and what the site's emails say
-// and link to. Changing them takes a super admin and their password; every change is
+// The site settings that decide where payments go, what the site's emails say and
+// link to, who is warned, and who receives readings to write about (the AI providers). Changing them takes a super admin and their password; every change is
 // recorded with what it was before, and reported by email.
 const crypto = require('crypto');
 const { db } = require('../db');
@@ -10,16 +10,18 @@ const { logger } = require('../utils/logger');
 const { confirmPassword } = require('./adminAccountService');
 const { recordAuditEvent } = require('./auditService');
 const { canSend, sendContactEmail } = require('./mailService');
-const { sanitizeSmtpForAdmin } = require('./settingsSecurity');
+const { sanitizeAiEndpointsForAdmin, sanitizeSmtpForAdmin } = require('./settingsSecurity');
 
 const hash = (text) => (text ? crypto.createHash('sha256').update(text).digest('hex') : null);
 
-/** What is compared and recorded: a QR image only as its hash, the mail password never. */
+/** What is compared and recorded: a QR image only as its hash, the mail password and AI keys never. */
 const describe = (settings = {}) => ({
   paymentMethods: (Array.isArray(settings.paymentMethods) ? settings.paymentMethods : []).map((method) => ({
     id: method.id, name: method.name, enabled: method.enabled === true, qrHash: imageId(method.qrImage) || hash(method.qrImage),
   })),
   smtp: sanitizeSmtpForAdmin(settings.smtp),
+  aiProviders: sanitizeAiEndpointsForAdmin(settings.aiMechanism?.endpoints),
+  adminNotifyEmail: settings.adminNotifyEmail || '',
 });
 
 /** The names of the parts that differ. The page sends everything back, so sending is not changing. */
@@ -27,12 +29,14 @@ function changedParts(current, next, incoming) {
   const [before, after] = [describe(current), describe(next)];
   const parts = Object.keys(after).filter((part) => JSON.stringify(before[part]) !== JSON.stringify(after[part]));
   if (incoming.smtp?.password?.trim() && !parts.includes('smtp')) parts.push('smtp');
+  // Whoever holds the account behind a key can read what is sent with it.
+  if (incoming.aiMechanism?.endpoints?.some((endpoint) => endpoint.apiKey?.trim()) && !parts.includes('aiProviders')) parts.push('aiProviders');
   return parts;
 }
 
 async function authorize(admin, currentPassword) {
   if (!admin?.isSuper) {
-    throw new HttpError(403, 'Only a super admin can change payment methods or the email server settings.');
+    throw new HttpError(403, 'Only a super admin can change payment methods, AI providers, the email server settings or the address that is notified.');
   }
   await confirmPassword(admin, currentPassword);
 }
@@ -46,7 +50,7 @@ async function notify(settings, admin, names) {
   });
 }
 
-const PART_NAME = { paymentMethods: 'payment methods', smtp: 'email server settings' };
+const PART_NAME = { paymentMethods: 'payment methods', smtp: 'email server settings', aiProviders: 'AI providers', adminNotifyEmail: 'notification address' };
 
 async function report({ current, next, parts, admin }) {
   const names = parts.map((part) => PART_NAME[part]).join(' and ');

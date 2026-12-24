@@ -8,7 +8,11 @@ const json = (route: Route, data: unknown, status = 200) => route.fulfill({
 const SETTINGS = {
   siteName: 'Tarawing', tagline: '', donationEnabled: false, donationMessage: '', supportEmail: 'a@example.test',
   requireEmailVerification: false, pricing: {},
-  aiMechanism: { autoGenerateOnPayment: true, endpoints: [] },
+  adminNotifyEmail: 'owner@example.test',
+  aiMechanism: {
+    autoGenerateOnPayment: true,
+    endpoints: [{ id: 'ai1', name: 'Main AI', adapter: 'openai', model: 'm', baseUrl: '', enabled: true, order: 0, hasApiKey: true }],
+  },
   paymentMethods: [{ id: 'pm_1', name: 'PayID', enabled: true, qrImage: QR, order: 0 }],
   smtp: { enabled: false, host: '', port: 587, secure: false, username: '', fromName: 'T', fromEmail: '', replyTo: '', publicSiteUrl: 'http://localhost:3300' },
   emailTemplates: [], pdfTemplates: [], freeformTemplates: [],
@@ -50,13 +54,21 @@ test('a super admin is asked for the password when payments change', async ({ pa
   expect(sent[0].currentPassword).toBeUndefined();
 });
 
-test('an admin who is not a super admin sees payments and email settings but cannot edit them', async ({ page }) => {
+test('an admin who is not a super admin sees payments, AI and email settings but cannot edit them', async ({ page }) => {
   await admin(page, false);
   await page.route('**/api/admin/settings', (route) => json(route, SETTINGS));
   await page.goto('/admin/settings');
   await page.getByRole('button', { name: 'Payment methods', exact: true }).click();
   await expect(page.getByText('Only a super admin can change payment methods.')).toBeVisible();
   await expect(page.getByLabel('Payment method name')).toBeDisabled();
+  await page.getByRole('button', { name: 'AI mechanism', exact: true }).click();
+  await expect(page.getByText('Only a super admin can change the AI providers.')).toBeVisible();
+  await expect(page.getByLabel('Base URL')).toBeDisabled();
+  await expect(page.getByLabel('Add provider')).toBeDisabled();
+  await expect(page.getByLabel(/^Draft with AI/)).toBeEnabled();
+  await page.getByRole('button', { name: 'General', exact: true }).click();
+  await expect(page.getByLabel(/^Notify this address/)).toBeDisabled();
+  await expect(page.getByLabel('Site name')).toBeEnabled();
   await page.getByRole('button', { name: 'Features', exact: true }).click();
   await expect(page.getByText('Only a super admin can change the email server settings.')).toBeVisible();
   await expect(page.getByLabel('SMTP host')).toBeDisabled();

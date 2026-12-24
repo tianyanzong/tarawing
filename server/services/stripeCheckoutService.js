@@ -35,16 +35,11 @@ function pathFor(order, parsed) {
   return '/dashboard';
 }
 
-/**
- * The order's earlier payment page, if it can still be used. A page that cannot
- * is closed first: an order with two open pages can be paid twice.
- */
-async function openPageFor(order) {
-  const sessionId = order.stripe_session_id;
-  if (!sessionId) return null;
+/** The order's payment page as Stripe has it now; one that was just paid is refused. */
+async function readPage(order) {
   let session;
   try {
-    session = await stripe.getCheckoutSession(sessionId);
+    session = await stripe.getCheckoutSession(order.stripe_session_id);
   } catch (err) {
     if (!stripe.isMissing(err)) throw err;
     session = {};
@@ -52,9 +47,12 @@ async function openPageFor(order) {
   if (session.status === 'complete') {
     throw new HttpError(409, 'A card payment for this order is being confirmed. Look again in a minute.');
   }
-  if (session.status === 'open' && session.amount_total === order.amount_cents) return session;
+  return session;
+}
 
-  // Let go of it before it closes: Stripe reports a closed page, and that cancels its order.
+/** Lets go of the page before it closes: Stripe reports a closed page, and that cancels its order. */
+async function closePage(order, session) {
+  const sessionId = order.stripe_session_id;
   const { rowCount } = await ordersRepo.clearStripeSession(db, order.id, sessionId, now());
   if (!rowCount) throw new HttpError(409, 'The payment page is already being opened. Try again.');
   if (session.status === 'open') {
@@ -65,7 +63,45 @@ async function openPageFor(order) {
       throw err;
     }
   }
+}
+
+/**
+ * The order's earlier payment page, if it can still be used. A page that cannot
+ * is closed first: an order with two open pages can be paid twice.
+ */
+async function openPageFor(order) {
+  if (!order.stripe_session_id) return null;
+  const session = await readPage(order);
+  if (session.status === 'open' && session.amount_total === order.amount_cents) return session;
+  await closePage(order, session);
   return null;
+}
+
+/**
+ * Before orders are deleted: closes their payment pages, so nobody pays for what is
+ * gone. Throws, and nothing may be deleted, when a page was just paid or cannot be
+ * closed. Asks Stripe, so never call it inside a transaction.
+ */
+async function closePaymentPages(orders) {
+  const open = orders.filter((order) => order.stripe_session_id);
+  if (!open.length) return;
+  const { mode, secretKey } = await getStripeConfig();
+  for (const order of open) {
+    if (order.livemode && mode !== 'live') {
+      logger.error('A live payment page cannot be closed while Stripe is in test mode', { orderId: order.id });
+      throw new HttpError(409, 'An open card payment page could not be closed just now. Try again later.');
+    }
+    // A test page these keys cannot reach takes no real money: it is only let go of.
+    const outOfReach = !order.livemode && (mode === 'live' || !secretKey);
+    await closePage(order, outOfReach ? {} : await readPage(order));
+  }
+}
+
+/** Inside the deleting transaction, on the locked orders: a page opened since `closePaymentPages` stops it. */
+function refuseOpenPages(orders) {
+  if (orders.some((order) => order.stripe_session_id)) {
+    throw new HttpError(409, 'A payment page was opened meanwhile. Try again.');
+  }
 }
 
 /** The account's customer in the mode the keys belong to. */
@@ -148,4 +184,4 @@ async function openPortal(userId) {
   return { url: session.url };
 }
 
-module.exports = { openPortal, startCheckout };
+module.exports = { closePaymentPages, openPortal, refuseOpenPages, startCheckout };

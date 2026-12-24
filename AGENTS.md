@@ -172,7 +172,7 @@ screenshots included.
   after the sign-in check so the account is counted as well as the address; key an address with
   `addressKey` (IPv6 by /64). Sign-in attempts are counted per account *and* address, and only slowed per
   account (`domain/signInDelay.js`): never add a limit that lets a stranger lock an account.
-- **Payment methods and the mail settings are changed only by a super admin with their password**
+- **Payment methods, the AI providers, the mail settings and the notified address are changed only by a super admin with their password**
   (`services/sensitiveSettings.js`): the change is audited with before and after and reported by email.
   Another setting that decides where money or mail goes belongs there. `currentPassword` is taken out
   before saving.
@@ -229,6 +229,10 @@ screenshots included.
   (`reviewAiReport`), and a question that `domain/safety/crisis.js` flags gets
   no automatic report. The prompt is always rebuilt from
   `services/deepInsightsPrompt.js`, never read from a stored copy.
+- **An automatic AI draft counts against a daily limit** (`services/aiUsageService.js`: 20 attempts an account, 200 the
+  site); over it, or when the AI answers `[[NEEDS_REVIEW]]`, the job ends for good and the admin is told. A draft an
+  admin asks for is not counted (`manual`). Every provider call leaves a row in `ai_calls` with its tokens; never put
+  the customer or the reading in it.
 - **Prices are worked out on the server only** (`services/pricingService.js` over
   `domain/membership.js`); no route takes an amount or a discount. Membership prices and
   discounts live in their own `membership` settings row, never in the site settings. Over HTTP the
@@ -287,6 +291,9 @@ screenshots included.
   subscription; giving money back is a person's decision. A refund of any membership payment stops its
   subscription (`services/stripeSubscriptionService.js`), before the refund when an admin does it. Whether a
   subscription still renews is asked of Stripe, never kept here.
+- **Before unpaid orders are deleted their payment pages are closed** (`closePaymentPages`, outside the transaction), and
+  `refuseOpenPages` checks again inside it, on locked orders. Anything new that deletes a reading, an order or an
+  account must do both. A payment whose order is gone raises `payment.orphan.error`.
 - **An order changes status only from the status it expects.** The `UPDATE`
   names it, and only the request that gets a `rowCount` writes the audit row,
   notice or email. Reading the status first does not stop a second request.

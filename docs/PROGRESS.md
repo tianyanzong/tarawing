@@ -1827,6 +1827,14 @@ and astrology were repeated with 7 loads.
 - **Inline styles:** 78 of 320 moved to classes, checked by comparing the computed look of 53 pages. The other 242 followed: titles, spaces and a few named looks at the end of `globals.css`. Four places stay inline because their value is only known while the page runs, and a test allows no others.
 - **Email addresses:** Cloudflare replaced the address on the FAQ page and its script to restore it was refused by the content policy. The FAQ and library pages now tell Cloudflare to leave their text alone (`features/site/EmailsAsWritten.tsx`).
 
+## Batch 122 — Payment pages of deleted orders, AI limits, protected settings (DONE, not released)
+- **Payment pages:** deleting a reading or an account (by the customer or an admin) first closes the open Stripe page of its unpaid orders. It is refused while a page was just paid or cannot be closed. The unpaid orders of a deleted reading become cancelled. Money that still arrives for an order or a reading that is gone raises an alert (`payment.orphan.error`, `payment.unexpected.error`) instead of an unseen error.
+- **Settings:** the AI providers and the address that is notified now need a super admin and their password, like payment methods and the mail server. Other settings admins can see them and still switch automatic drafting.
+- **AI limits:** automatic drafts stop at 20 attempts a day for one account and 200 for the site (`services/aiUsageService.js`; a day runs from the first attempt). The draft is then left to a person, with an alert and an email. Drafts an admin asks for are not counted.
+- **AI usage:** each call to a provider is kept for a year in `ai_calls` with its model, result and tokens, without the customer or the reading. Nothing in Admin shows it yet.
+- **Refusals:** when the AI asks for a person (`[[NEEDS_REVIEW]]`) no other provider is asked and nothing is tried again.
+- Known limits: the subscription of a payment whose order is gone is not stopped by itself, because nothing proves it is this site's; the alert says to cancel it in Stripe. A live payment page left open cannot be closed while Stripe is in test mode, so that deletion is refused. The two limits are fixed in the code. Tried against a stand-in for Stripe, not the real one.
+
 ## Release status (2026-12-24)
 - Production (tarawing.com) runs main `f9be762`: Batches 95 to 121 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

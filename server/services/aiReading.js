@@ -115,13 +115,27 @@ function didNotFinish(adapter, responseBody) {
   return UNFINISHED.openai.includes(responseBody.choices?.[0]?.finish_reason);
 }
 
-/** `review` may refuse a reply, which sends the request to the next provider. */
+/** The tokens a provider says it counted; each kind of API names them differently. */
+function tokensOf(responseBody) {
+  const usage = responseBody?.usage || {};
+  const whole = (value) => (Number.isInteger(value) ? value : null);
+  return {
+    inputTokens: whole(usage.input_tokens ?? usage.prompt_tokens),
+    outputTokens: whole(usage.output_tokens ?? usage.completion_tokens),
+  };
+}
+
+/**
+ * `review` may refuse a reply, which sends the request to the next provider, or say
+ * that it `needsPerson`, which ends the search. `recordCall` hears of every call made.
+ */
 async function generateAiReading(prompt, dependencies = {}) {
   const loadEndpoints = dependencies.loadEndpoints || getAiEndpoints;
   const fetchImpl = dependencies.fetchImpl || global.fetch;
   const log = dependencies.logger || logger;
   const timeoutMs = dependencies.timeoutMs || REQUEST_TIMEOUT_MS;
   const review = dependencies.review || ((text) => ({ ok: true, text }));
+  const recordCall = dependencies.recordCall || (async () => {});
 
   let endpoints;
   try {
@@ -151,6 +165,8 @@ async function generateAiReading(prompt, dependencies = {}) {
     }
 
     attempts += 1;
+    let outcome = 'failed';
+    let responseBody;
     try {
       const apiKey = decryptSecret(endpoint.apiKeyEncrypted);
       const request = buildProviderRequest(endpoint, prompt, apiKey);
@@ -172,7 +188,6 @@ async function generateAiReading(prompt, dependencies = {}) {
       }
 
       const raw = await response.text();
-      let responseBody;
       try {
         responseBody = JSON.parse(raw);
       } catch {
@@ -183,6 +198,7 @@ async function generateAiReading(prompt, dependencies = {}) {
         continue;
       }
 
+      outcome = 'unusable';
       // Half a report must never be saved or sent to the customer.
       if (didNotFinish(endpoint.adapter, responseBody)) {
         log.error('AI provider reply was cut off or refused', {
@@ -209,9 +225,12 @@ async function generateAiReading(prompt, dependencies = {}) {
           providerName: endpoint.name,
           reason: checked.reason,
         });
+        // Another provider, or another try, would only be asked to ignore the warning.
+        if (checked.needsPerson) return { ok: false, final: true, error: checked.reason };
         continue;
       }
 
+      outcome = 'used';
       return {
         ok: true,
         text: checked.text,
@@ -224,6 +243,9 @@ async function generateAiReading(prompt, dependencies = {}) {
         providerId: endpoint.id,
         providerName: endpoint.name,
       });
+    } finally {
+      await recordCall({ providerId: endpoint.id, model: endpoint.model, outcome, ...tokensOf(responseBody) })
+        .catch((err) => log.error('Could not record an AI call', { err, providerId: endpoint.id }));
     }
   }
 

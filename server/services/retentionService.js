@@ -1,6 +1,7 @@
 'use strict';
 // How long data nobody needs any more is kept.
 const { db } = require('../db');
+const aiCallsRepo = require('../repositories/aiCalls');
 const auditLogsRepo = require('../repositories/auditLogs');
 const jobsRepo = require('../repositories/jobs');
 const notificationsRepo = require('../repositories/notifications');
@@ -16,6 +17,7 @@ const RECORD_DAYS = {
   readNotifications: 180,
   notifications: 365,
   stripeEvents: 90, // Stripe repeats an event for a few days at most
+  aiCalls: 365,
   auditLogs: 730, // records about money are kept
 };
 
@@ -33,11 +35,12 @@ async function purgeEndedJobs(database = db) {
   await jobsRepo.deleteEndedBefore(database, daysAgo(ENDED_JOB_DAYS));
 }
 
-/** Removes old email links, notifications, Stripe event numbers and audit entries. */
+/** Removes old email links, notifications, Stripe event numbers, AI call records and audit entries. */
 async function purgeRecords(database = db) {
   await deleteExpiredBefore(database, daysAgo(RECORD_DAYS.emailLinks));
   await notificationsRepo.deleteBefore(database, { read: daysAgo(RECORD_DAYS.readNotifications), any: daysAgo(RECORD_DAYS.notifications) });
   await stripeEventsRepo.deleteBefore(database, daysAgo(RECORD_DAYS.stripeEvents));
+  await aiCallsRepo.deleteBefore(database, daysAgo(RECORD_DAYS.aiCalls));
   await auditLogsRepo.deleteBefore(database, daysAgo(RECORD_DAYS.auditLogs));
 }
 

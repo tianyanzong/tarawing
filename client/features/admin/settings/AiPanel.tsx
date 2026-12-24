@@ -4,8 +4,8 @@ import type { AiAdapter, AiEndpoint } from '@/lib/types';
 import { ADAPTER_LABEL, DEFAULT_BASE_URL, PROVIDER_PRESETS } from './aiProviders';
 import { moveItem, newId, type SettingsPanelProps } from './shared';
 
-/** The AI providers, in the order they are tried. */
-export default function AiPanel({ settings, onChange }: SettingsPanelProps) {
+/** The AI providers, in the order they are tried; only a super admin changes them. */
+export default function AiPanel({ settings, onChange, isSuper }: SettingsPanelProps & { isSuper: boolean }) {
   function setEndpoint(index: number, patch: Partial<AiEndpoint>) {
     const endpoints = settings.aiMechanism.endpoints.map((endpoint, i) => (
       i === index ? { ...endpoint, ...patch } : endpoint
@@ -50,10 +50,11 @@ export default function AiPanel({ settings, onChange }: SettingsPanelProps) {
         <div>
           <h2 className="panel-title mb-6">AI mechanism</h2>
           <p className="form-note">Providers are tried in this order until one returns a usable report.</p>
+          {!isSuper && <p className="form-note">Only a super admin can change the AI providers.</p>}
         </div>
         <div className="form-field">
           <label htmlFor="ai-add-provider">Add provider</label>
-          <select id="ai-add-provider" value="" onChange={(e) => addEndpoint(e.target.value)}>
+          <select id="ai-add-provider" value="" disabled={!isSuper} onChange={(e) => addEndpoint(e.target.value)}>
             <option value="" disabled>Choose a service</option>
             {PROVIDER_PRESETS.map((preset) => <option key={preset.name} value={preset.name}>{preset.name}</option>)}
           </select>
@@ -75,7 +76,7 @@ export default function AiPanel({ settings, onChange }: SettingsPanelProps) {
         </label>
       </div>
 
-      <div className="settings-list">
+      <fieldset className="settings-fieldset settings-list" disabled={!isSuper}>
         {settings.aiMechanism.endpoints.map((endpoint, index) => (
           <div className="settings-list-item" key={endpoint.id}>
             <div className="settings-item-heading">
@@ -156,7 +157,7 @@ export default function AiPanel({ settings, onChange }: SettingsPanelProps) {
         {settings.aiMechanism.endpoints.length === 0 && (
           <p className="form-note">No AI providers configured. Deep Insights will wait for manual admin work.</p>
         )}
-      </div>
+      </fieldset>
     </div>
   );
 }

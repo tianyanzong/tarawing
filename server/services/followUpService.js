@@ -41,7 +41,7 @@ const followUpHandler = {
   async run({ manual, replaces }, job) {
     const reading = await readingsRepo.findById(db, job.reading_id);
     if (!reading || (!manual && (reading.followup_answer || reading.followup_draft))) return;
-    const { text } = await generateWithAi(db, reading, AI).catch(orFinal(manual));
+    const { text } = await generateWithAi(db, reading, { ...AI, manual }).catch(orFinal(manual));
     if (manual) {
       const { rowCount } = await readingsRepo.saveFollowUpDraftIfUnchanged(db, reading.id, text, replaces, now());
       if (!rowCount) throw new FinalJobError(DRAFT_CHANGED);

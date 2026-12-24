@@ -124,7 +124,7 @@ const MIN_ANSWER_CHARS = 100;
 /** The report as plain text, or why it must not be kept. */
 function reviewAiReport(raw, minChars = MIN_REPORT_CHARS) {
   const source = String(raw || '');
-  if (source.includes('[[NEEDS_REVIEW]]')) return { ok: false, reason: 'The AI asked for a person to review this question.' };
+  if (source.includes('[[NEEDS_REVIEW]]')) return { ok: false, needsPerson: true, reason: 'The AI asked for a person to review this question.' };
   const text = source
     .replace(/\r\n/g, '\n')
     .replace(/^\s*\|?[\s:|-]*-{3,}[\s:|-]*\|?\s*\n/gm, '')

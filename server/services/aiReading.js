@@ -22,8 +22,7 @@ const OPENAI_OUTPUT_TOKENS = 16_000;
 // A base URL ending in its own version, such as /v1, /api/paas/v4 or Gemini's
 // /v1beta/openai, needs only the method added.
 const VERSIONED_PATH = /\/v\d+(beta)?(\/openai)?$/;
-// Per provider. Below the 60 seconds nginx gives an `/api/` request, so an admin
-// generating by hand normally still receives the answer.
+// Per provider. Reports are written by a queued job, so no request waits for this.
 const REQUEST_TIMEOUT_MS = 55_000;
 
 function providerUrl(endpoint) {
@@ -137,7 +136,7 @@ async function generateAiReading(prompt, dependencies = {}) {
     .sort((a, b) => (a.order || 0) - (b.order || 0));
 
   if (candidates.length === 0) {
-    return { ok: false, error: 'No enabled AI providers are configured.' };
+    return { ok: false, final: true, error: 'No enabled AI providers are configured.' };
   }
 
   let attempts = 0;
@@ -229,7 +228,7 @@ async function generateAiReading(prompt, dependencies = {}) {
   }
 
   if (attempts === 0) {
-    return { ok: false, error: 'Enabled AI providers do not have API keys configured.' };
+    return { ok: false, final: true, error: 'Enabled AI providers do not have API keys configured.' };
   }
   return {
     ok: false,

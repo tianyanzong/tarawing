@@ -7,29 +7,55 @@ const readingsRepo = require('../repositories/readings');
 const { isWrittenByPerson } = require('../data/categories');
 const { crisisSupport } = require('../domain/safety/crisis');
 const { HttpError } = require('../utils/http');
-const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
 const { buildFollowUpPrompt, reviewAiAnswer } = require('./deepInsightsPrompt');
-const { generateWithAi, hasPaidDeepInsightsOrder, paidReading } = require('./deepInsightsService');
+const {
+  AUTOMATIC_ATTEMPTS, DRAFT_CHANGED, RETRY_AFTER_MS, generateWithAi, hasPaidDeepInsightsOrder, orFinal, paidReading,
+  recordAiFailure, startManual,
+} = require('./deepInsightsService');
+const { enqueue } = require('./jobQueue');
+const { FinalJobError } = require('./jobRunner');
 const { getAiMechanismSettings } = require('./paymentService');
 const { emailAdmin, emailCustomer, inBackground } = require('./paymentNoticeService');
 const { buildReadingView } = require('./readingViewService');
 
 const AI = { prompt: buildFollowUpPrompt, review: reviewAiAnswer };
 
-/** Drafts when automatic drafting is on, then tells the admin it is waiting. */
-async function prepareAnswer(database, reading) {
-  let line = `Reading ${reading.id} (${reading.type}).`;
-  const ai = await getAiMechanismSettings(database);
+const adminNotice = (database, line) => emailAdmin(database, {
+  subject: 'A follow-up question is waiting for your answer', lines: [line], path: '/admin/deep-insights',
+});
+
+/** Queues a draft when automatic drafting is on; the admin is told when it is there, or at once without one. */
+async function prepareAnswer(tx, reading) {
+  const ai = await getAiMechanismSettings(tx);
   if (ai.autoGenerateOnPayment && !isWrittenByPerson(reading.type)) {
-    const generated = await generateWithAi(database, reading, AI);
-    if (generated.ok) await readingsRepo.saveFollowUpDraftIfMissing(database, reading.id, generated.text, now());
-    else line += ` No draft: ${generated.error}`;
-  }
-  await emailAdmin(database, {
-    subject: 'A follow-up question is waiting for your answer', lines: [line], path: '/admin/deep-insights',
-  });
+    await enqueue(tx, {
+      kind: 'follow_up', dedupeKey: `follow_up:auto:${reading.id}`, readingId: reading.id, maxAttempts: AUTOMATIC_ATTEMPTS,
+    });
+  } else await adminNotice(tx, `Reading ${reading.id} (${reading.type}).`);
 }
+
+const followUpHandler = {
+  keep: true,
+  delaysMs: RETRY_AFTER_MS,
+  async run({ manual, replaces }, job) {
+    const reading = await readingsRepo.findById(db, job.reading_id);
+    if (!reading || (!manual && (reading.followup_answer || reading.followup_draft))) return;
+    const { text } = await generateWithAi(db, reading, AI).catch(orFinal(manual));
+    if (manual) {
+      const { rowCount } = await readingsRepo.saveFollowUpDraftIfUnchanged(db, reading.id, text, replaces, now());
+      if (!rowCount) throw new FinalJobError(DRAFT_CHANGED);
+      return;
+    }
+    const { rowCount } = await readingsRepo.saveFollowUpDraftIfMissing(db, reading.id, text, now());
+    if (rowCount) await adminNotice(db, `Reading ${reading.id} (${reading.type}).`);
+  },
+  async giveUp(job, error) {
+    if (error.message === DRAFT_CHANGED) return;
+    await recordAiFailure(job.reading_id, error);
+    if (!job.payload.manual) await adminNotice(db, `Reading ${job.reading_id}. No draft: ${error.message}`);
+  },
+};
 
 async function askFollowUp(readingId, userId, question) {
   const reading = await readingsRepo.findById(db, readingId);
@@ -40,15 +66,18 @@ async function askFollowUp(readingId, userId, question) {
   if (!(await hasPaidDeepInsightsOrder(db, reading))) {
     throw new HttpError(402, 'A verified Deep Insights report comes before a follow-up question.');
   }
-  const saved = await readingsRepo.saveFollowUpQuestion(db, reading.id, question, now());
-  if (!saved.rowCount) {
+  // Together: a question that is stored is always one somebody prepares.
+  const saved = await db.tx(async (tx) => {
+    const { rowCount } = await readingsRepo.saveFollowUpQuestion(tx, reading.id, question, now());
+    if (rowCount) await prepareAnswer(tx, reading);
+    return rowCount > 0;
+  });
+  if (!saved) {
     throw new HttpError(409, reading.deep_insights_report
       ? 'The follow-up question for this reading has already been asked.'
       : 'You can ask once your report has arrived.');
   }
-  const asked = await readingsRepo.findById(db, reading.id);
-  prepareAnswer(db, asked).catch((err) => logger.error('Could not prepare a follow-up answer', { err, readingId }));
-  return buildReadingView(asked, userId);
+  return buildReadingView(await readingsRepo.findById(db, reading.id), userId);
 }
 
 async function askedReading(readingId) {
@@ -57,13 +86,11 @@ async function askedReading(readingId) {
   return reading;
 }
 
+/** Starts a new draft; see `generationStatus`. */
 async function generateAnswer(readingId) {
   const reading = await askedReading(readingId);
   if (isWrittenByPerson(reading.type)) throw new HttpError(400, 'A personal reading is written by a person, not by AI.');
-  const generated = await generateWithAi(db, reading, AI);
-  if (!generated.ok) throw new HttpError(502, generated.error);
-  await readingsRepo.saveFollowUpDraft(db, reading.id, generated.text, now());
-  return generated.text;
+  return startManual(db, 'follow_up', reading, reading.followup_draft);
 }
 
 async function saveAnswerDraft(readingId, text) {
@@ -90,4 +117,4 @@ async function publishAnswer(readingId, text, admin) {
   }));
 }
 
-module.exports = { askFollowUp, generateAnswer, publishAnswer, saveAnswerDraft };
+module.exports = { askFollowUp, followUpHandler, generateAnswer, publishAnswer, saveAnswerDraft };

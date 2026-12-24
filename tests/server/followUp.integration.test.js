@@ -9,6 +9,7 @@ serverRequire('dotenv').config({ quiet: true });
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { SUPER_ADMIN, startApiServer } = require('./support/apiServer');
+const { eventually } = require('./support/fakeSmtp');
 
 const connectionString = process.env.TEST_DATABASE_URL;
 const dbTest = connectionString ? test : test.skip;
@@ -64,7 +65,12 @@ dbTest('a paid report takes one follow-up question, answered by publishing', { t
   const waiting = await expect(200, 'GET', '/api/admin/deep-insights-queue', { token: root });
   assert.deepEqual(waiting.map((row) => [row.readingId, row.followUp, row.hasDraft]), [[reading.id, true, false]]);
 
-  await expect(502, 'POST', `${admin}/follow-up/generate-ai`, { token: root });
+  const asked = await expect(202, 'POST', `${admin}/follow-up/generate-ai`, { token: root });
+  const ended = await eventually(async () => {
+    const status = await expect(200, 'GET', `${admin}/generation/${asked.id}`, { token: root });
+    return status.status === 'failed' && status;
+  }, 'the draft failed');
+  assert.match(ended.error, /No enabled AI providers/);
   await expect(200, 'POST', `${admin}/follow-up/save-draft`, { token: root, body: { text: 'Unfinished thought' } });
   assert.equal((await view()).followUp.answer, null);
   assert.equal((await expect(200, 'GET', admin, { token: root })).followupDraft, 'Unfinished thought');

@@ -25,6 +25,8 @@ export default function PlaceSearch({ idPrefix, value, onChange }: PlaceSearchPr
   const [active, setActive] = useState(-1);
   // Answers that arrive after the next keystroke are dropped.
   const latest = useRef(0);
+  // The name a choice put in the field is not something to search for.
+  const chosen = useRef('');
   const id = `${idPrefix}-place`;
   // Results stay in state until the next answer; a short text shows none.
   const shown = text.trim().length < 2 ? [] : places;
@@ -32,7 +34,7 @@ export default function PlaceSearch({ idPrefix, value, onChange }: PlaceSearchPr
   useEffect(() => {
     const query = text.trim();
     const ask = ++latest.current;
-    if (query.length < 2) return undefined;
+    if (query.length < 2 || query === chosen.current) return undefined;
     const timer = setTimeout(async () => {
       try {
         const found = await api.get<Place[]>(`/api/places?q=${encodeURIComponent(query)}`);
@@ -46,6 +48,7 @@ export default function PlaceSearch({ idPrefix, value, onChange }: PlaceSearchPr
 
   function choose(place: Place) {
     latest.current += 1;
+    chosen.current = place.label.trim();
     setText(place.label);
     setPlaces([]);
     onChange({

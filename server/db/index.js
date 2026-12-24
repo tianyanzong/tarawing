@@ -77,7 +77,7 @@ async function dropAll(database = db) {
   logger.warn('DB_REINIT=true — dropping all tables in 3s (Ctrl+C to cancel)');
   await new Promise((r) => setTimeout(r, 3000));
   await database.run(`DROP TABLE IF EXISTS
-    page_views, visit_daily, visit_daily_pages, rate_limit_buckets,
+    jobs, stripe_customers, page_views, visit_daily, visit_daily_pages, rate_limit_buckets,
     audit_logs, faq, articles, notifications, consultations, orders, memberships, stripe_events, payment_images,
     readings, auth_tokens, admins, settings, schema_migrations, users CASCADE`);
   logger.warn('All tables dropped');
@@ -107,6 +107,8 @@ async function initSchema(database = db) {
     updated_at   TEXT NOT NULL
   )`);
   await database.run('ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TEXT');
+  // Set while an account is being deleted, so nothing is bought meanwhile.
+  await database.run('ALTER TABLE users ADD COLUMN IF NOT EXISTS deleting_at TEXT');
   // Raised by every password change; sign-in tokens carrying an older number are refused.
   await database.run('ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0');
   const verifiedBackfill = await database.one(
@@ -196,6 +198,9 @@ async function initSchema(database = db) {
   // What the owner says came of it; theirs alone.
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS outcome_note TEXT');
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS outcome_at TEXT');
+  // The browser's number for one draw: asking again gives the stored reading, not new cards.
+  await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS request_id TEXT');
+  await database.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_readings_request ON readings(request_id) WHERE request_id IS NOT NULL');
   // One daily card per person per day.
   await database.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_readings_daily
     ON readings (user_id, (input_data->>'dailyDate')) WHERE input_data->>'dailyDate' IS NOT NULL`);
@@ -244,6 +249,14 @@ async function initSchema(database = db) {
   )`);
   await database.run('ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_customer_id TEXT');
   await database.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_stripe_customer ON users(stripe_customer_id) WHERE stripe_customer_id IS NOT NULL');
+  // A customer's number at Stripe belongs to one mode: test and live know nothing of each other.
+  await database.run(`CREATE TABLE IF NOT EXISTS stripe_customers (
+    user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    livemode     BOOLEAN NOT NULL,
+    customer_id  TEXT NOT NULL UNIQUE,
+    created_at   TEXT NOT NULL,
+    PRIMARY KEY (user_id, livemode)
+  )`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_orders_user_page ON orders(user_id,created_at DESC,id DESC)`);
   await database.run(`CREATE INDEX IF NOT EXISTS idx_orders_page ON orders(deleted,created_at DESC,id DESC)`);
@@ -311,6 +324,14 @@ async function initSchema(database = db) {
   // The order that pays for the question; an admin sees it only once that order is paid.
   await database.run('ALTER TABLE consultations ADD COLUMN IF NOT EXISTS order_id TEXT REFERENCES orders(id) ON DELETE SET NULL');
 
+  // One unpaid order for a product. Of older duplicates the newest stays, which is the one the customer sees.
+  await database.run(`UPDATE orders o SET status='failed', review_note='Replaced by a newer order.'
+    WHERE o.status='pending' AND (o.reading_id IS NOT NULL OR (o.product_code LIKE 'membership_%' AND NOT o.deleted))
+      AND EXISTS (SELECT 1 FROM orders n WHERE n.status='pending' AND n.product_code=o.product_code
+        AND (n.reading_id=o.reading_id OR (n.reading_id IS NULL AND o.reading_id IS NULL AND n.user_id=o.user_id AND NOT n.deleted))
+        AND (n.created_at,n.id) > (o.created_at,o.id))`);
+  await database.run("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_one_pending_report ON orders(reading_id,product_code) WHERE status='pending' AND reading_id IS NOT NULL");
+  await database.run("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_one_pending_membership ON orders(user_id,product_code) WHERE status='pending' AND reading_id IS NULL AND NOT deleted AND product_code LIKE 'membership_%'");
   await database.run('CREATE INDEX IF NOT EXISTS idx_orders_reading ON orders(reading_id) WHERE reading_id IS NOT NULL');
   await database.run('CREATE INDEX IF NOT EXISTS idx_consultations_user_page ON consultations(user_id,created_at DESC)');
   await database.run('CREATE INDEX IF NOT EXISTS idx_consultations_order ON consultations(order_id) WHERE order_id IS NOT NULL');
@@ -342,6 +363,37 @@ async function initSchema(database = db) {
     value       JSONB NOT NULL,
     updated_at  TEXT NOT NULL
   )`);
+
+  // Raised by every save, so a save from an older copy is noticed.
+  await database.run('ALTER TABLE settings ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1');
+  // Numbers kept on the account before they were kept by mode: the mode is that of its card orders.
+  await database.run(`INSERT INTO stripe_customers (user_id,livemode,customer_id,created_at)
+    SELECT u.id, COALESCE(
+      (SELECT o.livemode FROM orders o WHERE o.user_id=u.id AND o.livemode IS NOT NULL ORDER BY o.created_at DESC LIMIT 1),
+      (SELECT s.value->>'mode'='live' FROM settings s WHERE s.key='stripe'), false), u.stripe_customer_id, $1
+    FROM users u WHERE u.stripe_customer_id IS NOT NULL ON CONFLICT DO NOTHING`, [now()]);
+
+  // Work done after a request: emails and AI drafts. See services/jobRunner.js.
+  await database.run(`CREATE TABLE IF NOT EXISTS jobs (
+    id            TEXT PRIMARY KEY,
+    kind          TEXT NOT NULL,
+    status        TEXT NOT NULL,   -- queued|running|done|failed
+    payload       JSONB NOT NULL,
+    dedupe_key    TEXT,
+    user_id       TEXT REFERENCES users(id) ON DELETE CASCADE,
+    reading_id    TEXT REFERENCES readings(id) ON DELETE CASCADE,
+    attempts      INTEGER NOT NULL DEFAULT 0,
+    max_attempts  INTEGER NOT NULL,
+    run_at        TEXT NOT NULL,
+    locked_until  TEXT,
+    last_error    TEXT,
+    created_at    TEXT NOT NULL,
+    updated_at    TEXT NOT NULL
+  )`);
+  await database.run("CREATE INDEX IF NOT EXISTS idx_jobs_unfinished ON jobs(run_at) WHERE status IN ('queued','running')");
+  await database.run("CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_dedupe ON jobs(dedupe_key) WHERE dedupe_key IS NOT NULL AND status IN ('queued','running')");
+  await database.run('CREATE INDEX IF NOT EXISTS idx_jobs_user ON jobs(user_id) WHERE user_id IS NOT NULL');
+  await database.run('CREATE INDEX IF NOT EXISTS idx_jobs_reading ON jobs(reading_id) WHERE reading_id IS NOT NULL');
 
   await database.run(`CREATE TABLE IF NOT EXISTS payment_images (
     id          TEXT PRIMARY KEY,   -- SHA-256 of the uploaded data URL

@@ -23,6 +23,8 @@ const { maintainQuietly } = require('./services/visitService');
 const { purgeExpired } = require('./services/rateLimitService');
 const { warmPlaces } = require('./services/placeService');
 const { purgeQuietly } = require('./services/retentionService');
+const { createRunner } = require('./services/jobRunner');
+const { handlers, lanes } = require('./services/jobHandlers');
 const { maintainQuietly: maintainMembershipsQuietly } = require('./services/membershipService');
 
 // ── Startup guard ────────────────────────────────────────────────
@@ -61,6 +63,8 @@ const PORT = process.env.PORT || 3301;
   app.listen(PORT, () => {
     logger.info(`Tarawing API listening on :${PORT}`);
     warmPlaces();
+    // Emails and AI drafts, with whatever the last process left unfinished.
+    createRunner({ lanes, handlers }).start();
   });
 })().catch((err) => {
   if (err.code === '3D000') {

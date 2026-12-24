@@ -593,7 +593,18 @@ export interface FreeformTemplate {
   updatedAt: string;
 }
 
+/** How an AI draft an admin asked for is getting on; the drafts come once it is done. */
+export interface AiDraftProgress {
+  status: 'queued' | 'running' | 'done' | 'failed';
+  error: string | null;
+  deepInsightsDraft?: string | null;
+  deepInsightsDraftDoc?: ReportDoc | null;
+  followupDraft?: string | null;
+}
+
 export interface SiteSettings {
+  /** Goes up with every save; sent back, so that a save from an old copy is refused. */
+  version?: number;
   siteName: string;
   tagline: string;
   donationEnabled: boolean;

@@ -34,7 +34,7 @@ test('a question is sent for a personal answer, on a phone too', async ({ page }
   await page.getByRole('button', { name: 'Continue' }).click();
 
   await expect(page.getByRole('heading', { name: 'Your request' })).toBeVisible();
-  expect(sent).toEqual([{ type: 'personal_reading', question: 'Should I move?' }]);
+  expect(sent).toEqual([{ type: 'personal_reading', question: 'Should I move?', requestId: expect.any(String) }]);
   await expect(page.getByText('to book this reading. It is $49.00.')).toBeVisible();
   await expect(page.getByText(/detailed report/i)).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);

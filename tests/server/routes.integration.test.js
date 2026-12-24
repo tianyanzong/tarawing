@@ -13,6 +13,7 @@ const fs = require('node:fs/promises');
 const test = require('node:test');
 const jwt = serverRequire('jsonwebtoken');
 const { JWT_SECRET, SUPER_ADMIN, startApiServer } = require('./support/apiServer');
+const { eventually } = require('./support/fakeSmtp');
 
 const connectionString = process.env.TEST_DATABASE_URL;
 const routeTest = connectionString ? test : test.skip;
@@ -101,6 +102,7 @@ const ROUTES = [
   ['POST', '/api/admin/readings/:id/deep-insights/save-draft', 'perm:readings,orders'],
   ['POST', '/api/admin/readings/:id/deep-insights/save-manual', 'perm:readings,orders'],
   ['POST', '/api/admin/readings/:id/follow-up/generate-ai', 'perm:readings,orders'],
+  ['GET', '/api/admin/readings/:id/generation/:jobId', 'perm:readings,orders'],
   ['POST', '/api/admin/readings/:id/follow-up/save-draft', 'perm:readings,orders'],
   ['POST', '/api/admin/readings/:id/follow-up/save-manual', 'perm:readings,orders'],
   ['POST', '/api/admin/readings/:id/notes', 'perm:readings'],
@@ -523,7 +525,10 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(409, 'DELETE', `/api/readings/${spreadId}`, { token: aliceToken });
 
     await expect(404, 'POST', '/api/admin/readings/missing/deep-insights/generate-ai', { token: root });
-    await expect(502, 'POST', `/api/admin/readings/${spreadId}/deep-insights/generate-ai`, { token: root });
+    const writing = await expect(202, 'POST', `/api/admin/readings/${spreadId}/deep-insights/generate-ai`, { token: root });
+    const progress = `/api/admin/readings/${spreadId}/generation/${writing.id}`;
+    await eventually(async () => (await expect(200, 'GET', progress, { token: root })).status === 'failed', 'the draft failed');
+    await expect(404, 'GET', `/api/admin/readings/${natalId}/generation/${writing.id}`, { token: root });
     await expect(400, 'POST', `/api/admin/readings/${spreadId}/deep-insights/save-manual`, { token: root, body: { text: '' } });
     await expect(404, 'POST', '/api/admin/readings/missing/deep-insights/save-manual', { token: root, body: { text: 'x' } });
 
@@ -711,7 +716,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
       body: { name: 'Carol', email: 'carol@example.test', password: 'carol-password' },
     });
     assert.equal(carol.verificationRequired, true);
-    assert.equal(carol.verificationEmailSent, false);
+    assert.equal(carol.verificationEmailSent, true, 'on its way: a failure is recorded, and tried again');
     assert.equal(carol.token, undefined);
     await expect(403, 'POST', '/api/auth/login', { body: { email: 'carol@example.test', password: 'carol-password' } });
     await expect(200, 'PUT', '/api/auth/me', { token: aliceToken, body: { email: 'alice3@example.test', currentPassword: 'alice-password-3' } });

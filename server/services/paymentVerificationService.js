@@ -7,12 +7,11 @@ const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const { listAdminOrders } = require('../repositories/lists');
 const { HttpError } = require('../utils/http');
-const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
 const { withRefundHints } = require('./refundHintService');
 const { createRefund } = require('./stripeClient');
 const { stopSubscription } = require('./stripeSubscriptionService');
-const { finishDeepInsightsPayment } = require('./deepInsightsService');
+const { queueAfterPayment } = require('./deepInsightsService');
 const { activateByOrder, noticeToAdmin } = require('./consultationService');
 const { grantPurchase } = require('./membershipService');
 const { parseProductCode } = require('./paymentService');
@@ -76,6 +75,9 @@ async function settleOrder(order, parsed, { admin = null, gateway = false, chann
       await readingsRepo.saveDetailedReport(tx, reading.id, {
         status: DETAIL_PAID, ...detailedReportBundleFor(reading), at,
       });
+    } else {
+      // Queued with the payment, so a paid report is never forgotten by a restart.
+      await queueAfterPayment(tx, reading, order.user_id);
     }
 
     await auditLogsRepo.insertAdminAction(tx, {
@@ -97,16 +99,8 @@ async function settleOrder(order, parsed, { admin = null, gateway = false, chann
     }));
   } else if (opened) {
     noticeToAdmin();
-  } else if (!forReading) {
-    // Nothing more to do for the customer yet.
   } else if (parsed.tier === 'detail') {
     await notifyReportReady(db, order.reading_id, order.user_id, 'detail');
-  } else {
-    // Writing the report can take longer than the request may. Until it is
-    // saved, or if it fails, the order stays in the admin's Deep Insights queue.
-    finishDeepInsightsPayment(order, order.user_id, db).catch((err) => {
-      logger.error('Deep Insights generation failed after verified payment', { err, orderId: order.id });
-    });
   }
 
   return { order: await ordersRepo.findById(db, order.id), verified: true };

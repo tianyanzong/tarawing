@@ -215,7 +215,7 @@ async function adminSession(page: Page) {
 test('a price is saved as it was typed', async ({ page }) => {
   let saved: any;
   const settings = {
-    siteName: 'Tarawing', tagline: '', donationEnabled: false, donationMessage: '', supportEmail: 'a@example.test',
+    version: 7, siteName: 'Tarawing', tagline: '', donationEnabled: false, donationMessage: '', supportEmail: 'a@example.test',
     requireEmailVerification: false,
     pricing: { tarot: { detail: 299, deepInsights: 499 }, astrology: { detail: 599, deepInsights: 999 }, spreads: { detail: 399, deepInsights: 599 } },
     aiMechanism: { autoGenerateOnPayment: true, endpoints: [] }, paymentMethods: [],
@@ -226,7 +226,7 @@ test('a price is saved as it was typed', async ({ page }) => {
   await page.route('**/api/admin/settings', (route) => {
     if (route.request().method() !== 'PUT') return json(route, settings);
     saved = route.request().postDataJSON();
-    return json(route, { settings: saved });
+    return json(route, { settings: { ...settings, ...saved, version: 8 } });
   });
 
   await page.goto('/admin/settings');
@@ -240,10 +240,14 @@ test('a price is saved as it was typed', async ({ page }) => {
   await price.press('Backspace');
   await price.pressSequentially('3.99');
   await expect(price).toHaveValue('3.99');
+  await page.getByLabel('Spreads detailed report price').fill('2.5');
   await page.getByRole('button', { name: 'Save settings' }).click();
 
   await expect(page.getByText('Saved.')).toBeVisible();
   expect(saved.pricing.tarot).toEqual({ detail: 299, deepInsights: 399 });
+  expect(saved.pricing.spreads).toEqual({ detail: 250, deepInsights: 599 });
+  expect(Object.keys(saved).sort(), 'only what changed is sent, with the version it was made to').toEqual(['pricing', 'version']);
+  expect(saved.version).toBe(7);
 });
 
 test('Deep Insights are drafted, then published only after confirming', async ({ page }) => {

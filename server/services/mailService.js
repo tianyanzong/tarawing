@@ -154,6 +154,10 @@ function buildTransportOptions(smtp) {
     requireTLS: smtp.secure !== true && Number(smtp.port) === 587,
     auth: smtp.username ? { user: smtp.username, pass: password } : undefined,
     tls: { minVersion: 'TLSv1.2' },
+    // A mail server that says nothing is given up on, not waited for.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
     disableFileAccess: true,
     disableUrlAccess: true,
   };

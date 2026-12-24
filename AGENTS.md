@@ -80,7 +80,7 @@ screenshots included.
   `art/deckCache.ts`.
 - **Fonts load only through `app/fonts.ts`** (`next/font`); no `@import` or
   third-party stylesheet.
-- **All HTTP goes through `lib/api.ts`.** Don't call `fetch()` directly
+- **All HTTP goes through `lib/api.ts`** (an `ApiError` with status 0 means no answer came). Don't call `fetch()` directly
   from a component — use `api.get/post/put/del`, which handles the auth
   header and error shape consistently.
 - **Type payloads.** Shared shapes live in `lib/types.ts`. Avoid `any`;
@@ -191,6 +191,14 @@ screenshots included.
 - **Slow calculation goes to a worker thread** (`services/computeService.js`; its code is reached from
   `workers/compute.js`): anything over about 50 ms, such as a year chart or a PDF. Input and result must
   survive a structured clone, and a worker never touches the database.
+- **Work that may be slow or fail outside the site is queued** (`services/jobQueue.js`, done by `services/jobRunner.js`,
+  handlers in `services/jobHandlers.js`): enqueue it with the transaction's handle, so it exists only if the change does. A
+  handler can run twice, so it checks what is already there. Keep secrets, links and addresses out of the payload. Never call an outside
+  service inside a database transaction.
+- **An email is queued** through `queueEmail` or `paymentNoticeService`; only the SMTP test, an admin's message to a customer and the
+  settings-change notice (which must use the old mail settings) send directly.
+- **A draw carries the browser's `requestId`**: the same number gives the stored reading. Only its owner gets it, and only for the same input.
+- **A settings save carries the `version` it was made to**; an older one answers 409. Send only the parts that changed.
 - **A payment QR image is stored once** in `payment_images` under its hash; settings hold only its address
   (`domain/paymentImage.js`). Never put image data back into the settings, and never delete a stored image:
   the audit log names it.
@@ -259,6 +267,7 @@ screenshots included.
   order changes only if that succeeds. Deleting an account deletes its Stripe customer
   first, and is refused if that fails. Tests use a local stand-in for Stripe
   (`STRIPE_API_BASE`, ignored in production), never the real one.
+- **A Stripe customer number belongs to one mode** (`stripe_customers`, by `livemode`); `users.stripe_customer_id` is only read to move old numbers.
 - **An order takes one card payment and has one open payment page.** `startCheckout` reuses the open page or
   closes it before making another; `claimStripePayment` ties a payment's ids to the order and never replaces
   them. Money an order cannot take raises an alert (`services/paymentAlertService.js`) and stops its

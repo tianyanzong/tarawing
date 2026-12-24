@@ -1185,9 +1185,6 @@ and astrology were repeated with 7 loads.
 
 ### Known limitations to keep surfacing honestly (do not silently fix by hiding)
 - Admin tables are wider than a phone screen and scroll sideways
-- Admin > Generate waits for the providers. When more than one is tried it can
-  outlast the 60-second proxy limit and show an error although the report is saved.
-  A restart during background generation leaves the order in the queue
 - PDF export covers Latin, Chinese and Japanese (also Greek and Cyrillic).
   Korean, Arabic, emoji and other scripts print as blanks or boxes
 - A PDF with Chinese text takes several times longer to render than a Latin one
@@ -1312,8 +1309,8 @@ and astrology were repeated with 7 loads.
       both verified and rejected.
 
 ### Known limitations added by Batch 90
-- Two requests to create an order for the same report at once can still make
-  two unpaid orders
+- Two requests to create an order for the same report at once could make
+  two unpaid orders (no longer since Batch 119)
 
 ## Batch 89 — Consultations and share pages (DONE, released 2026-12-17)
 - [x] Consultations are closed until a super admin opens them on Admin >
@@ -1769,7 +1766,7 @@ and astrology were repeated with 7 loads.
 - Renewal prompt: the account page shows a Renew button in the last 7 days of a paid membership, or a Choose a plan button in the last 30% of a trial (the reminder email's windows). A card subscription is never asked.
 - Known limits: email failures are counted only from the day failures were recorded as audit events (earlier ones are not there); a report in a membership's first week counts as used even if it was written for a free reason, so the hint errs towards "outside the rule"; the refund hint does not look at Stripe.
 
-## Batch 116 — Payment safety and crisis wording (on a branch, not released)
+## Batch 116 — Payment safety and crisis wording (on UAT, not on production)
 - **One payment page per order.** Asking again gives the page that is still open. A page made for an old price is closed at Stripe before a new one opens; if it cannot be closed, no new one is made. An order whose page was just paid answers 409 until the webhook arrives.
 - **A second payment is noticed.** The ids of the payment that came first are never replaced. A later card payment for an order that is already paid (by card or QR code), cancelled or refunded is written to the audit log with its Stripe ids, and its subscription is stopped.
 - **A refund stops the renewals.** Refunding any payment of a membership ends its Stripe subscription: before the money moves when an admin refunds here (if that fails nothing changes and it can be tried again), and after a full refund made at Stripe (if that fails an alert is raised and Stripe sends the event again).
@@ -1780,7 +1777,7 @@ and astrology were repeated with 7 loads.
 - Webhook events: add `checkout.session.async_payment_failed` to the endpoint in Stripe.
 - Known limits: still only tried against the local stand-in, not real Stripe. A second payment is not refunded automatically. Two membership pages opened side by side can both be paid; that raises an alert, and a person cancels one. Submitting a QR payment does not close an open card page; if both are paid, the second raises an alert. Keyword matching still misses things.
 
-## Batch 117 — Access and abuse guards (on a branch, not released)
+## Batch 117 — Access and abuse guards (on UAT, not on production)
 - **Payment methods and email server settings** (site address included) are changed only by a super admin who enters the password again; other admins with the settings permission see them read-only. Each change is in the audit log as `settings.sensitive_change`, with before and after (a QR image as its hash), and is emailed to the notify address that was set before the change. Admin accounts have no email address, so there is no separate mail to each super admin.
 - **Sign-in limits** count an account's attempts per address (8 in 15 minutes, 10 for an admin), so nobody can lock another person out. From the 11th attempt on one account from anywhere, each waits a little longer, 3 seconds at most. Signing in clears the account's count; the 20 per address stay. Password-reset and verification links are limited to 8 per mailbox.
 - **Request limits** on reports, previews, share links, orders, the trial and the daily card; 10 per 10 minutes for the year and relationship charts. Counted per address and per account; IPv6 per /64 network.
@@ -1789,7 +1786,7 @@ and astrology were repeated with 7 loads.
 - **Secrets checked 2026-12-24:** production passes the new start-up checks; UAT has new values.
 - Known limits: a guess spread over many addresses is slowed, not stopped; two-step sign-in is the answer for admins. Existing accounts with an unconfirmed address are asked too.
 
-## Batch 118 — Keeping the server responsive (on a branch, not released)
+## Batch 118 — Keeping the server responsive (on UAT, not on production)
 - **Worker threads** (`services/computeService.js`, `utils/workerPool.js`, `workers/compute.js`): year-ahead charts, relationship charts and PDFs are made in at most two threads, so other requests are answered meanwhile. Up to 20 wait; beyond that, or after 30 seconds of work, the answer is 503 "busy, try again". An export that fails now answers with an error instead of a broken file.
 - **Year charts** share the planets' positions between charts and people. The events are the same as before; the second chart for a year takes about 20 ms instead of 300-450, a relationship chart no longer works out Mars and throws it away.
 - **Birthplaces** are read at start in small steps, and a search looks only at names with the same first letters. Results are unchanged.
@@ -1798,6 +1795,18 @@ and astrology were repeated with 7 loads.
 - **Library, articles and FAQ** are made on the server, so their text is in the first answer. An unknown article is a real 404; if the API is down the page is an error with Try again.
 - Not done on purpose: finished PDFs are not kept (they are customers' reports, and the wait no longer affects others); the site settings are not cached (small once the images are out, and a stale price or switch would be worse); year charts are not sampled more coarsely (it could change dates).
 - Known limits: **going back to an earlier version after the first start hides the QR images** (that version does not know the addresses): upload them again there, or restore the settings from the backup. More than two new full-size QR images in one save are still too large; save them one or two at a time. Each worker holds its own copy of the PDF fonts. Old QR images are kept for the audit log.
+
+## Batch 119 — Work that survives failures (on a branch, not released)
+- **Queued work** (`jobs` table, `services/jobQueue.js`, `services/jobRunner.js`): emails and AI drafts are stored before they are done. A failed one is tried again later; one cut off by a restart is picked up within about a minute. Emails and AI drafts run side by side, two of each.
+- **AI drafts**: a paid Deep Insights order, or a follow-up question, queues its draft in the same transaction, so none is forgotten. Three tries (after 1 and 10 minutes), then the admin is told. Draft with AI on the admin page starts a job and asks how it is getting on, so the 60-second proxy limit no longer matters; text saved by hand meanwhile is kept, not replaced.
+- **Emails** never hold up a registration, an address change or a payment. Five tries over about two and a half hours (three over six minutes for a password reset). The job holds no address, password or sign-in link. A mail server that does not answer is given up on after 10 to 20 seconds. The monitor records the first failure and the final one.
+- **Account deletion** calls Stripe outside the database transaction. A customer Stripe no longer knows counts as removed, and a try that ended halfway can be repeated. Stripe customer numbers are kept for test and live mode apart (`stripe_customers`); existing ones are moved at the first start.
+- **Drawing again** after a lost answer gives the same cards: the browser numbers each draw and the server stores one reading for a number. The last result stays on the page until the new one arrives. Requests give up after 30 seconds (45 for a draw, 60 for a download), and say whether the visitor is offline.
+- **Settings** carry a version: a save made from an old copy is refused with 409 instead of undoing somebody else's change, and the page sends only the parts that changed.
+- **Prices of detailed reports** can be edited in Admin > Settings > Report pricing; the page no longer calls them free.
+- **One unpaid order** for a report or membership plan, by a lock and a unique index. Older duplicates become `failed` at the first start, with the note "Replaced by a newer order."; an open card page of theirs can still be paid.
+- Choosing a birthplace no longer searches for its full name, which could open the list again.
+- Known limits: a job can run twice if the process dies at the wrong moment, so an email may arrive twice or an AI draft be paid for twice. An account with a live Stripe customer cannot be deleted while Stripe is set to test mode. The two emails an admin waits for (the SMTP test and a message to a customer) and the settings-change notice are not queued. Going back to an earlier version leaves queued work undone, and hides Stripe customers added since. Tried against a stand-in mail server and Stripe, not real ones.
 
 ## Release status (2026-12-23)
 - Production (tarawing.com) runs main `3b589fa`: Batches 95 to 115 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.

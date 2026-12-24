@@ -6,7 +6,7 @@ const { db, id, now } = require('../db');
 const ordersRepo = require('../repositories/orders');
 const notificationsRepo = require('../repositories/notifications');
 const stripeEventsRepo = require('../repositories/stripeEvents');
-const usersRepo = require('../repositories/users');
+const stripeCustomersRepo = require('../repositories/stripeCustomers');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { recordAuditEvent } = require('./auditService');
@@ -85,10 +85,11 @@ async function onSessionPaid(session) {
     await reportExtraPayment(await ordersRepo.findById(db, order.id), ids);
     return;
   }
-  let customerId = (await usersRepo.findById(db, order.user_id))?.stripe_customer_id;
+  const livemode = Boolean(session.livemode);
+  let customerId = await stripeCustomersRepo.find(db, order.user_id, livemode);
   if (session.customer && !customerId) {
     customerId = idOf(session.customer);
-    await usersRepo.setStripeCustomer(db, order.user_id, customerId)
+    await stripeCustomersRepo.add(db, { userId: order.user_id, livemode, customerId, at: now() })
       .catch((err) => logger.warn('Could not save the Stripe customer', { err }));
   }
 

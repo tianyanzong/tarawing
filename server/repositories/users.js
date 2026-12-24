@@ -74,13 +74,13 @@ const countByDaySince = (database, sinceIso) => database.all(
 );
 const countSince = (database, sinceIso) => database.one('SELECT COUNT(*)::int AS c FROM users WHERE created_at>=$1', [sinceIso]);
 
-/** Remembers the customer Stripe made for this account; a number already used elsewhere is left alone. */
-const setStripeCustomer = (database, userId, customerId) => database.run(
-  'UPDATE users SET stripe_customer_id=$1 WHERE id=$2 AND stripe_customer_id IS NULL', [customerId, userId],
-);
+/** Holds the row until the transaction ends. */
+const lock = (database, userId) => database.one('SELECT id FROM users WHERE id=$1 FOR UPDATE', [userId]);
+/** Null when nothing is being deleted. */
+const setDeletingAt = (database, userId, at) => database.run('UPDATE users SET deleting_at=$1 WHERE id=$2', [at, userId]);
 
 module.exports = {
-  setStripeCustomer,
+  lock, setDeletingAt,
   countAll, countByDaySince, countSince, deleteById, findByEmail, findById, findContactById, findIdByEmail,
   findOtherIdByEmail, findProfileByEmail, findProfileById, insertUser,
   markEmailVerified, resetPassword, setRole, touchLastActive, updatePassword, updateProfile,

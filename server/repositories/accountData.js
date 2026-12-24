@@ -50,12 +50,14 @@ async function stripToPayments(database, userId) {
   await database.run('DELETE FROM readings WHERE user_id=$1', [userId]);
   await database.run('DELETE FROM memberships WHERE user_id=$1', [userId]);
   await database.run('DELETE FROM notifications WHERE user_id=$1', [userId]);
+  await database.run('DELETE FROM jobs WHERE user_id=$1', [userId]);
+  await database.run('DELETE FROM stripe_customers WHERE user_id=$1', [userId]);
   await database.run('DELETE FROM auth_tokens WHERE user_id=$1', [userId]);
 }
 
 const anonymise = (database, userId, passwordHash, at) => database.run(
   `UPDATE users SET name='Deleted account', email=$1, password=$2, email_verified_at=NULL,
-     last_active=NULL, stripe_customer_id=NULL, token_version=token_version+1, updated_at=$3
+     last_active=NULL, stripe_customer_id=NULL, deleting_at=NULL, token_version=token_version+1, updated_at=$3
    WHERE id=$4`,
   [`deleted-${userId}@deleted.invalid`, passwordHash, at, userId],
 );

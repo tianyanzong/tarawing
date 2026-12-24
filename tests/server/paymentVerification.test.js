@@ -11,7 +11,6 @@ const { db } = serverRequire('./db');
 const aiReading = serverRequire('./services/aiReading');
 const paymentSettings = serverRequire('./services/paymentService');
 const notifications = serverRequire('./services/reportNotificationService');
-const { logger } = serverRequire('./utils/logger');
 
 const ORDER = {
   id: 'ord_stub', user_id: 'usr_stub', reading_id: 'rd_stub',
@@ -21,50 +20,27 @@ const READING = {
   id: ORDER.reading_id, type: 'tarot', question: 'Q', status: 'detail_paid',
   result_basic: { cards: [] },
 };
-const FAILED = 'Deep Insights generation failed after verified payment';
-
 /** Requires a service again, so it picks up the stubs in place now. */
 function fresh(path) {
   delete serverRequire.cache[serverRequire.resolve(path)];
   return serverRequire(path);
 }
 
-const within = (promise, ms) => Promise.race([
-  promise,
-  new Promise((_resolve, reject) => { setTimeout(() => reject(new Error('still waiting')), ms); }),
-]);
-
-/** Verifies ORDER with `finish` in place of the real generator. */
-function verifyWith(t, finish) {
-  t.mock.method(fresh('./services/deepInsightsService'), 'finishDeepInsightsPayment', finish);
-  const service = fresh('./services/paymentVerificationService');
+test('verifying a payment queues its report in the transaction that pays it', async (t) => {
+  const inside = [];
   t.mock.method(db, 'one', async () => ORDER);
+  t.mock.method(db, 'run', async () => { throw new Error('written outside the transaction'); });
   t.mock.method(db, 'tx', async (work) => work({
-    one: async () => READING,
+    one: async (sql, params) => {
+      if (/INSERT INTO jobs/.test(sql)) { inside.push(params[1]); return { id: 'job_stub' }; }
+      if (/FROM settings/.test(sql)) return { value: { aiMechanism: { autoGenerateOnPayment: true } } };
+      return READING;
+    },
     run: async () => ({ rowCount: 1 }),
   }));
-  return service.verifyPayment(ORDER.id, { id: 'adm_stub', username: 'stub' });
-}
-
-test('verifying a payment does not wait for Deep Insights to be written', async (t) => {
-  let started = false;
-  const result = await within(
-    verifyWith(t, () => { started = true; return new Promise(() => {}); }),
-    500,
-  );
-
+  const result = await serverRequire('./services/paymentVerificationService').verifyPayment(ORDER.id, { id: 'adm_stub', username: 'stub' });
   assert.equal(result.verified, true);
-  assert.equal(started, true);
-});
-
-test('a failure while writing Deep Insights is logged, not thrown', async (t) => {
-  const logged = [];
-  t.mock.method(logger, 'error', (message) => logged.push(message));
-  const result = await verifyWith(t, async () => { throw new Error('database gone'); });
-  await new Promise((resolve) => setImmediate(resolve));
-
-  assert.equal(result.verified, true);
-  assert.deepEqual(logged, [FAILED]);
+  assert.deepEqual(inside, ['deep_insights']);
 });
 
 for (const alreadyWritten of [false, true]) {
@@ -76,20 +52,17 @@ for (const alreadyWritten of [false, true]) {
     t.mock.method(aiReading, 'generateAiReading', async () => ({ ok: true, text: 'Generated', providerName: 'Stub' }));
     let announced = 0;
     t.mock.method(notifications, 'notifyReportReady', async () => { announced += 1; });
-    const service = fresh('./services/deepInsightsService');
+    const { deepInsightsHandler } = fresh('./services/deepInsightsService');
     const writes = [];
-    const database = {
-      one: async () => READING,
-      run: async (sql) => {
-        writes.push(sql);
-        const conditional = sql.includes('deep_insights_report IS NULL');
-        return { rowCount: conditional && alreadyWritten ? 0 : 1 };
-      },
-    };
+    t.mock.method(db, 'one', async (sql) => (/FROM settings/.test(sql) ? { value: {} } : READING));
+    t.mock.method(db, 'run', async (sql) => {
+      writes.push(sql);
+      const conditional = sql.includes('deep_insights_report IS NULL');
+      return { rowCount: conditional && alreadyWritten ? 0 : 1 };
+    });
 
-    const result = await service.finishDeepInsightsPayment(ORDER, ORDER.user_id, database);
+    await deepInsightsHandler.run({}, { reading_id: READING.id });
 
-    assert.equal(result.status, alreadyWritten ? 'superseded' : 'draft');
     const readingWrites = writes.filter((sql) => /UPDATE readings/.test(sql));
     assert.equal(readingWrites.length, 1);
     assert.match(readingWrites[0], /SET deep_insights_draft/);

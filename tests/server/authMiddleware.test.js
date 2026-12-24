@@ -186,7 +186,7 @@ test('optional sign-in treats a token from before a password change as a visitor
     body: { type: 'tarot' },
     token: signUserToken(USER),
     user: async () => CHANGED,
-    write: async (_sql, params) => { readingLookups += 1; [, userId] = params; },
+    write: async (_sql, params) => { readingLookups += 1; [, userId] = params; return { rowCount: 1 }; },
   });
   assert.equal(response.status, 201);
   assert.equal(readingLookups, 1);

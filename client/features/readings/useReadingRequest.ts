@@ -6,9 +6,12 @@ import { api, ApiError } from '@/lib/api';
 import type { ReadingType } from '@/lib/types';
 import type { ResultBySurface, StoredReading, Surface } from '@/state/reducer';
 import { useSession } from '@/state/sessionStore';
+import { drawEnded, drawNumber } from './drawNumber';
 
 type ReadingBody = Record<string, unknown> & { type: ReadingType; question?: string };
 
+// A year chart is the slowest: the server gives it 30 seconds.
+const DRAW_TIMEOUT_MS = 45_000;
 let requests = 0;
 
 function messageFor(e: unknown, fallback: string) {
@@ -33,7 +36,10 @@ export function useReadingRequest<S extends Surface>(surface: S) {
     try {
       const body = await buildBody();
       preloadDeckArt(body.type);
-      const response = await api.post<{ id: string; resultBasic: ResultBySurface[S] }>('/api/readings', body);
+      const response = await api.post<{ id: string; resultBasic: ResultBySurface[S] }>(
+        '/api/readings', { ...body, requestId: drawNumber(surface, epoch, body) }, false, { timeoutMs: DRAW_TIMEOUT_MS },
+      );
+      drawEnded(surface, 201);
       dispatch({
         type: 'received',
         surface,
@@ -44,6 +50,7 @@ export function useReadingRequest<S extends Surface>(surface: S) {
         createdAt: new Date().toISOString(),
       });
     } catch (e) {
+      if (e instanceof ApiError) drawEnded(surface, e.status);
       dispatch({ type: 'failed', surface, requestId });
       setError(messageFor(e, fallback));
     }
@@ -52,7 +59,8 @@ export function useReadingRequest<S extends Surface>(surface: S) {
   return {
     loading: !!state.pending[surface],
     error,
-    reading: state.results[surface] as StoredReading<S> | undefined,
+    // Out of sight while a new one is on its way, and back if that fails.
+    reading: (state.pending[surface] ? undefined : state.results[surface]) as StoredReading<S> | undefined,
     request,
     setError,
     clear() {

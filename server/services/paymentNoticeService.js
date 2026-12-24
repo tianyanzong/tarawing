@@ -1,81 +1,24 @@
 // Emails about payments and drafts. Nothing waits for them: with SMTP off or
 // failing, the admin overview and the reading page still show the same facts.
 'use strict';
-const usersRepo = require('../repositories/users');
 const { logger } = require('../utils/logger');
-const { recordAuditEvent } = require('./auditService');
-const { canSend, selectEmailTemplate, sendContactEmail, sendNoticeEmail } = require('./mailService');
-const { getSiteSettings } = require('./settingsService');
-
-// No link rather than a wrong one: the seeded site URL points at localhost.
-function link(smtp, path) {
-  try {
-    const url = new URL(path, smtp.publicSiteUrl || '');
-    return /^(localhost|127\.|\[::1\])/.test(url.hostname) ? '' : url.toString();
-  } catch {
-    return '';
-  }
-}
-const body = (smtp, lines, path) => [...lines, '', link(smtp, path)].join('\n').trim();
-
-function reportFailure(database, eventType, target, error) {
-  logger.error('Notice email failed', { err: error, eventType, target });
-  return recordAuditEvent(database, {
-    eventType,
-    message: 'Notice email failed',
-    level: 'error',
-    target,
-    metadata: { errorName: error?.name, errorMessage: error?.message },
-  }).catch((logError) => logger.error('Could not persist notice email error log', { err: logError }));
-}
+const { queueEmail } = require('./mailJobs');
 
 /** To the address set in Admin > Settings > General, when there is one. */
-async function emailAdmin(database, { subject, lines, path }) {
-  try {
-    const settings = await getSiteSettings(database);
-    if (!settings.adminNotifyEmail || !canSend(settings.smtp)) return;
-    await sendContactEmail(settings.smtp, settings.adminNotifyEmail, {
-      subject, body: body(settings.smtp, lines, path),
-    });
-  } catch (error) {
-    await reportFailure(database, 'email.admin_notice.error', 'admin', error);
-  }
-}
+const emailAdmin = (database, { subject, lines, path }) => queueEmail(database, { type: 'admin', subject, lines, path });
 
-async function emailCustomer(database, userId, { subject, lines, path }) {
-  try {
-    const settings = await getSiteSettings(database);
-    if (!canSend(settings.smtp)) return;
-    const user = await usersRepo.findContactById(database, userId);
-    if (!user?.email) return;
-    await sendContactEmail(settings.smtp, user.email, {
-      subject, body: body(settings.smtp, lines, path),
-    });
-  } catch (error) {
-    await reportFailure(database, 'email.payment_notice.error', userId, error);
-  }
-}
+const emailCustomer = (database, userId, { subject, lines, path }) => queueEmail(
+  database, { type: 'customer', subject, lines, path }, { userId },
+);
 
 /** An email worded by the template of this kind in Admin > Settings, else by the built-in text. */
-async function emailCustomerFromTemplate(database, userId, kind, variables, path) {
-  try {
-    const settings = await getSiteSettings(database);
-    if (!canSend(settings.smtp)) return;
-    const user = await usersRepo.findContactById(database, userId);
-    if (!user?.email) return;
-    await sendNoticeEmail(
-      settings.smtp, user.email, kind,
-      { name: user.name || '', membership_url: link(settings.smtp, path), ...variables },
-      selectEmailTemplate(settings.emailTemplates, kind),
-    );
-  } catch (error) {
-    await reportFailure(database, 'email.payment_notice.error', userId, error);
-  }
-}
+const emailCustomerFromTemplate = (database, userId, notice, variables, path) => queueEmail(
+  database, { type: 'customer_template', notice, variables, path }, { userId },
+);
 
-/** Starts a notice without making the caller wait for the mail server. */
-function inBackground(send) {
-  send.catch((err) => logger.error('Notice email failed', { err }));
+/** What was done stands even if its email cannot be stored. */
+function inBackground(queued) {
+  queued.catch((err) => logger.error('Notice email could not be queued', { err }));
 }
 
 module.exports = { emailAdmin, emailCustomer, emailCustomerFromTemplate, inBackground };

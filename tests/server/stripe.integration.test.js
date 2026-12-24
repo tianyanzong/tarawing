@@ -117,7 +117,7 @@ dbTest('card payments: settings, checkout, webhook, renewal and refund', { timeo
   assert.equal(paid.channel, 'stripe');
   assert.equal(paid.stripe_subscription_id, 'sub_1');
   assert.equal((await database.one('SELECT COUNT(*)::int AS c FROM memberships WHERE user_id=$1', [user.id])).c, 1);
-  assert.equal((await database.one('SELECT stripe_customer_id AS c FROM users WHERE id=$1', [user.id])).c, 'cus_1');
+  assert.equal((await database.one('SELECT customer_id AS c FROM stripe_customers WHERE user_id=$1 AND NOT livemode', [user.id])).c, 'cus_1');
 
   // A later checkout for the same customer reuses their Stripe customer. (Its first
   // subscription is unknown to this stand-in, so it does not stand in the way.)
@@ -241,7 +241,7 @@ dbTest('deleting an account removes its Stripe customer first, and keeps the acc
     body: { name: 'Gone', email: 'gone@example.test', password: PASSWORD },
   });
   const { token } = registered;
-  await api.database.run("UPDATE users SET stripe_customer_id='cus_gone' WHERE id=$1", [registered.user.id]);
+  await api.database.run("INSERT INTO stripe_customers (user_id,livemode,customer_id,created_at) VALUES ($1,false,'cus_gone','2026-01-01')", [registered.user.id]);
   assert.equal((await expect(200, 'GET', '/api/auth/export', { token })).cardCustomer, 'cus_gone');
 
   // No keys: Stripe cannot be told, so the account stays.

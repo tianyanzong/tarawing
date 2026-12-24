@@ -10,6 +10,7 @@ function fakeStripe() {
   const byKey = new Map();
   /** Paths (`METHOD /path`) that fail until the test takes them out. */
   const failing = new Set();
+  const missingCustomers = new Set();
 
   function answer(method, path, params, key) {
     if (failing.has(`${method} ${path}`)) return [500, { error: { type: 'api_error', message: 'Stripe is unwell.' } }];
@@ -46,6 +47,7 @@ function fakeStripe() {
       return [200, found];
     }
     if (path === '/v1/billing_portal/sessions') return [200, { url: 'https://billing.stripe.test/p/1' }];
+    if (method === 'DELETE' && missingCustomers.has(path.split('/').pop())) return missing;
     if (path === '/v1/refunds') return [200, { id: 're_1' }];
     return [200, { object: 'balance', deleted: true }];
   }
@@ -67,7 +69,7 @@ function fakeStripe() {
     id, customer, status: 'active', cancel_at_period_end: false, cancel_at: null, ...extra,
   });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({
-    calls, failing, sessions, subscribe, subscriptions,
+    calls, failing, missingCustomers, sessions, subscribe, subscriptions,
     url: `http://127.0.0.1:${server.address().port}`, stop: () => new Promise((done) => server.close(done)),
   })));
 }

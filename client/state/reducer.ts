@@ -165,7 +165,7 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
     case 'requested':
       return {
         ...state,
-        results: without(state.results, action.surface),
+        // The last result stays until the new one arrives: a failed draw loses nothing.
         pending: { ...state.pending, [action.surface]: action.requestId },
       };
     case 'received':

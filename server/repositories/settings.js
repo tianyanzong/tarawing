@@ -6,10 +6,18 @@ async function getSiteValue(database) {
   return row?.value || {};
 }
 
-function saveSiteValue(database, value, at) {
+/** `{ value, version }`: the version goes up with every save. */
+async function getSite(database) {
+  const row = await database.one("SELECT value,version FROM settings WHERE key='site'");
+  return { value: row?.value || {}, version: row?.version || 1 };
+}
+
+/** Changes nothing when the settings are no longer the version these changes were made to. */
+function saveSiteValue(database, value, version, at) {
   return database.run(
-    "INSERT INTO settings (key,value,updated_at) VALUES ('site',$1,$2) ON CONFLICT (key) DO UPDATE SET value=$1, updated_at=$2",
-    [JSON.stringify(value), at],
+    `INSERT INTO settings (key,value,updated_at,version) VALUES ('site',$1,$2,$3+1)
+     ON CONFLICT (key) DO UPDATE SET value=$1, updated_at=$2, version=$3+1 WHERE settings.version=$3`,
+    [JSON.stringify(value), at, version],
   );
 }
 
@@ -66,6 +74,6 @@ function saveStripe(database, value, at) {
 }
 
 module.exports = {
-  getAdminSecurity, getFeatures, getMembership, getSiteValue, getStripe, saveAdminSecurity, saveFeatures,
+  getAdminSecurity, getFeatures, getMembership, getSite, getSiteValue, getStripe, saveAdminSecurity, saveFeatures,
   saveMembership, saveSiteValue, saveStripe,
 };

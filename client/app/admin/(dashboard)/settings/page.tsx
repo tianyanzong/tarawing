@@ -69,7 +69,16 @@ function readQrImage(file: File) {
   });
 }
 
+/** The parts of the settings that differ from what was loaded. */
+function changedSections(loaded: SiteSettings, edited: SiteSettings): Partial<SiteSettings> {
+  return Object.fromEntries(Object.entries(edited).filter(
+    ([key, value]) => JSON.stringify(value) !== JSON.stringify(loaded[key as keyof SiteSettings]),
+  ));
+}
+
 export default function AdminSettingsPage() {
+  // As the server last sent them: only what differs is saved.
+  const [loaded, setLoaded] = useState<SiteSettings | null>(null);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [tab, setTab] = useState<SettingsTab>('general');
   const [saved, setSaved] = useState(false);
@@ -85,17 +94,20 @@ export default function AdminSettingsPage() {
 
   useEffect(() => {
     api.get<SiteSettings>('/api/admin/settings', true)
-      .then(setSettings)
+      .then((current) => { setLoaded(current); setSettings(current); })
       .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load settings.'));
   }, []);
 
   async function save() {
-    if (!settings) return false;
+    if (!settings || !loaded) return false;
     setError(null);
     try {
       const result = await api.put<{ settings: SiteSettings }>(
-        '/api/admin/settings', password ? { ...settings, currentPassword: password } : settings, true,
+        '/api/admin/settings',
+        { version: loaded.version, ...changedSections(loaded, settings), ...(password ? { currentPassword: password } : {}) },
+        true,
       );
+      setLoaded(result.settings);
       setSettings(result.settings);
       setPasswordNeeded(false);
       setPassword('');
@@ -109,11 +121,11 @@ export default function AdminSettingsPage() {
     }
   }
 
-  function setDeepInsightsPrice(category: PriceCategory, cents: number) {
+  function setPrice(category: PriceCategory, tier: 'detail' | 'deepInsights', cents: number) {
     if (!settings) return;
     setSettings({
       ...settings,
-      pricing: { ...settings.pricing, [category]: { ...settings.pricing[category]!, deepInsights: cents } },
+      pricing: { ...settings.pricing, [category]: { ...settings.pricing[category]!, [tier]: cents } },
     });
   }
 
@@ -251,19 +263,32 @@ export default function AdminSettingsPage() {
       {tab === 'pricing' && (
         <div className="panel settings-panel">
           <h2 style={{ fontSize: 18, marginBottom: 6 }}>Report pricing</h2>
-          <p className="form-note" style={{ marginBottom: 16 }}>Per-category price (USD) of the Deep Insights report. The simple and detailed reports are free.</p>
+          <p className="form-note" style={{ marginBottom: 16 }}>Price of each report in USD. The simple report is always free. A detailed report is free during the free days of a new account, which are set under Membership, and always free at a price of 0.</p>
           <table className="data-table">
-            <thead><tr><th>Category</th><th>Deep Insights Report</th></tr></thead>
+            <thead><tr><th>Category</th><th>Detailed report</th><th>Deep Insights report</th></tr></thead>
             <tbody>
               {PRICE_CATEGORIES.filter((cat) => settings.pricing[cat]).map((cat) => (
                 <tr key={cat}>
                   <td>{CATEGORY_LABEL[cat]}</td>
                   <td>
+                    {/* A personal reading is written by a person and has no detailed report. */}
+                    {cat === 'personal' ? '—' : (
+                      <>
+                        <span style={{ marginRight: 4 }}>$</span>
+                        <PriceInput
+                          label={`${CATEGORY_LABEL[cat]} detailed report price`}
+                          cents={settings.pricing[cat]!.detail}
+                          onChange={(cents) => setPrice(cat, 'detail', cents)}
+                        />
+                      </>
+                    )}
+                  </td>
+                  <td>
                     <span style={{ marginRight: 4 }}>$</span>
                     <PriceInput
                       label={`${CATEGORY_LABEL[cat]} Deep Insights price`}
                       cents={settings.pricing[cat]!.deepInsights}
-                      onChange={(cents) => setDeepInsightsPrice(cat, cents)}
+                      onChange={(cents) => setPrice(cat, 'deepInsights', cents)}
                     />
                   </td>
                 </tr>

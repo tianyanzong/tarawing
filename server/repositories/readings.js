@@ -25,11 +25,13 @@ const findShared = (database, shareKey) => database.one(
   'SELECT type,result_basic,input_data,created_at FROM readings WHERE share_key=$1', [shareKey],
 );
 
-function insertReading(database, { id, userId, type, question, inputData, resultBasic, at }) {
+const findByRequest = (database, requestId) => database.one('SELECT * FROM readings WHERE request_id=$1', [requestId]);
+/** Writes nothing when this draw is already stored, however many requests race. */
+function insertReading(database, { id, userId, type, question, inputData, resultBasic, requestId = null, at }) {
   return database.run(
-    `INSERT INTO readings (id,user_id,type,question,status,input_data,result_basic,created_at,updated_at)
-     VALUES ($1,$2,$3,$4,'new',$5,$6,$7,$7)`,
-    [id, userId, type, question, JSON.stringify(inputData), JSON.stringify(resultBasic), at],
+    `INSERT INTO readings (id,user_id,type,question,status,input_data,result_basic,request_id,created_at,updated_at)
+     VALUES ($1,$2,$3,$4,'new',$5,$6,$8,$7,$7) ON CONFLICT (request_id) WHERE request_id IS NOT NULL DO NOTHING`,
+    [id, userId, type, question, JSON.stringify(inputData), JSON.stringify(resultBasic), at, requestId],
   );
 }
 
@@ -92,6 +94,12 @@ const saveDraftIfMissing = (database, readingId, { text, doc }, at) => database.
    WHERE id=$4 AND deep_insights_report IS NULL AND deep_insights_draft IS NULL`,
   [text, json(doc), at, readingId],
 );
+/** Writes only while the draft is the one the admin saw: `replaces` is its MD5, or null for none. */
+const saveDraftIfUnchanged = (database, readingId, { text, doc }, replaces, at) => database.run(
+  `UPDATE readings SET deep_insights_draft=$1, deep_insights_draft_doc=$2, updated_at=$3
+   WHERE id=$4 AND md5(NULLIF(deep_insights_draft,'')) IS NOT DISTINCT FROM $5`,
+  [text, json(doc), at, readingId, replaces],
+);
 /** Changes a row only for a published report nobody has asked about yet. */
 const saveFollowUpQuestion = (database, readingId, question, at) => database.run(
   `UPDATE readings SET followup_question=$1, followup_asked_at=$2, updated_at=$2
@@ -106,6 +114,11 @@ const saveFollowUpDraftIfMissing = (database, readingId, text, at) => database.r
   `UPDATE readings SET followup_draft=$1, updated_at=$2
    WHERE id=$3 AND followup_answer IS NULL AND followup_draft IS NULL`,
   [text, at, readingId],
+);
+const saveFollowUpDraftIfUnchanged = (database, readingId, text, replaces, at) => database.run(
+  `UPDATE readings SET followup_draft=$1, updated_at=$2
+   WHERE id=$3 AND md5(NULLIF(followup_draft,'')) IS NOT DISTINCT FROM $4`,
+  [text, at, readingId, replaces],
 );
 const saveFollowUpAnswer = (database, readingId, text, at) => database.run(
   `UPDATE readings SET followup_answer=$1, followup_answered_at=COALESCE(followup_answered_at,$2),
@@ -134,8 +147,8 @@ const countByType = (database) => database.all(
 
 module.exports = {
   assignOwner, changeStatus, countAll, countByDaySince, countByType, countSince, deleteAnonymousBefore, deleteById, findById, findByIdForUpdate,
-  findDaily, findOwnedOrAnonymous, findOwnerAndStatusById, findShared, findStatusById,
+  findByRequest, findDaily, findOwnedOrAnonymous, findOwnerAndStatusById, findShared, findStatusById,
   findWithOwnerEmail, insertDaily, insertReading, saveAdminNotes, saveDeepInsights, saveDeepInsightsDraft,
-  saveDetailedReport, saveDraftIfMissing,
-  saveFollowUpAnswer, saveFollowUpDraft, saveFollowUpDraftIfMissing, saveFollowUpQuestion, saveOutcome, saveSimpleReport, setShareKey,
+  saveDetailedReport, saveDraftIfMissing, saveDraftIfUnchanged,
+  saveFollowUpAnswer, saveFollowUpDraft, saveFollowUpDraftIfMissing, saveFollowUpDraftIfUnchanged, saveFollowUpQuestion, saveOutcome, saveSimpleReport, setShareKey,
 };

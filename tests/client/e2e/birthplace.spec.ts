@@ -27,6 +27,9 @@ test('choosing a city fills in where and when zone, and can still be edited', as
   await expect(page.getByLabel(/Latitude/)).toHaveValue('30.667');
   await expect(page.getByLabel('Longitude')).toHaveValue('104.067');
   await expect(page.getByLabel(/Time zone/)).toHaveValue('Asia/Shanghai');
+  // Longer than the pause before a search: choosing must not search again.
+  await page.waitForTimeout(600);
+  await expect(page.getByRole('option')).toHaveCount(0);
   expect(searched).toEqual(['成都']);
 
   await page.getByLabel('Longitude').fill('104.1');

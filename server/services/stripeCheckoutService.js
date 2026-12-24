@@ -5,6 +5,7 @@
 const { db, now } = require('../db');
 const { MIN_CHARGE_CENTS } = require('../domain/stripe');
 const ordersRepo = require('../repositories/orders');
+const stripeCustomersRepo = require('../repositories/stripeCustomers');
 const usersRepo = require('../repositories/users');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
@@ -12,7 +13,7 @@ const { parseProductCode, TIER_LABEL } = require('./paymentService');
 const { getSiteSettings } = require('./settingsService');
 const stripe = require('./stripeClient');
 const { renewingSubscriptions } = require('./stripeSubscriptionService');
-const { cardPaymentsAvailable } = require('./stripeSettingsService');
+const { cardPaymentsAvailable, getStripeConfig } = require('./stripeSettingsService');
 
 const LEVEL_NAME = { advanced: 'Advanced', vip: 'VIP' };
 const INTERVAL = { monthly: 'month', yearly: 'year' };
@@ -67,6 +68,9 @@ async function openPageFor(order) {
   return null;
 }
 
+/** The account's customer in the mode the keys belong to. */
+const currentCustomer = async (userId) => stripeCustomersRepo.find(db, userId, (await getStripeConfig()).mode === 'live');
+
 /** `{ url }` of the Stripe page where this order is paid. */
 async function startCheckout(orderId, userId) {
   if (!(await cardPaymentsAvailable())) throw new HttpError(400, 'Card payments are not available.');
@@ -81,7 +85,8 @@ async function startCheckout(orderId, userId) {
     throw new HttpError(400, 'This amount is below what a card payment can take. Pay another way.');
   }
   const user = await usersRepo.findById(db, userId);
-  if (parsed.kind === 'membership' && (await renewingSubscriptions(user.stripe_customer_id)).length) {
+  const customerId = await currentCustomer(userId);
+  if (parsed.kind === 'membership' && (await renewingSubscriptions(customerId)).length) {
     throw new HttpError(409, 'You already have a card subscription that renews. Cancel it under "Manage card subscription" first; the period you paid for stays.');
   }
   const open = await openPageFor(order);
@@ -109,7 +114,7 @@ async function startCheckout(orderId, userId) {
   };
   if (subscription) params.subscription_data = { metadata: { order_id: order.id } };
   else params.payment_intent_data = { metadata: { order_id: order.id } };
-  if (user.stripe_customer_id) params.customer = user.stripe_customer_id;
+  if (customerId) params.customer = customerId;
   else params.customer_email = user.email;
 
   // The same order and amount within the minute is the same session, if the page is submitted twice.
@@ -134,10 +139,10 @@ async function startCheckout(orderId, userId) {
 /** A membership's own Stripe page: change the card, or cancel (the period already paid for stays). */
 async function openPortal(userId) {
   if (!(await cardPaymentsAvailable())) throw new HttpError(400, 'Card payments are not available.');
-  const user = await usersRepo.findById(db, userId);
-  if (!user?.stripe_customer_id) throw new HttpError(400, 'You have no card subscription to manage.');
+  const customerId = await currentCustomer(userId);
+  if (!customerId) throw new HttpError(400, 'You have no card subscription to manage.');
   const session = await stripe.createPortalSession({
-    customer: user.stripe_customer_id,
+    customer: customerId,
     return_url: new URL('/membership', await siteUrl()).toString(),
   });
   return { url: session.url };

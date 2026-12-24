@@ -147,10 +147,12 @@ providers in the configured order (admin can add Gemini, Grok, Mistral, Qwen,
 Kimi, GLM or OpenRouter from the same list), falling back after failures. Each provider
 gets 55 seconds and 4000 output tokens (16000 for the OpenAI format, whose
 reasoning counts against it); a reply cut off at that limit counts as
-a failure, so half a report is never saved.
+a failure, so half a report is never saved. Drafts are queued in the database: a
+failed one is tried again, and one cut off by a restart is picked up again.
 
 Password recovery and email verification use single-use tokens. When mail is
-enabled, registration and resend requests send one-time links; when mandatory
+enabled, registration and resend requests queue one-time links (sent within seconds,
+and tried again while the mail server is down); when mandatory
 verification is enabled, unverified users cannot sign in. SMTP and that switch
 are on the **Features** settings tab.
 
@@ -471,8 +473,8 @@ location / {
 ```
 
 Use the equivalent block with `3301` on the API hostname. Keep the API proxy's
-read timeout at 60 seconds (the Nginx default) or more: generating a report by
-hand waits up to 55 seconds for each AI provider. Forward HTTPS headers
+read timeout at 60 seconds (the Nginx default) or more: a busy server may take
+30 seconds over a chart or PDF. Forward HTTPS headers
 through the proxy and test both the frontend and authenticated API requests
 after every deployment.
 

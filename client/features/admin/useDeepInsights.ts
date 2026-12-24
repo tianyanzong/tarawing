@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
-import type { AdminReadingDetail, ReportDoc } from '@/lib/types';
+import type { AdminReadingDetail } from '@/lib/types';
+import { WRITING, writeAiDraft } from './aiDraft';
 import { toMarkedText, toSections, type EditedSection } from './reportSections';
 
 // Keys keep each pair of fields with its section when one is removed.
@@ -40,9 +41,10 @@ export function useDeepInsights(reading: AdminReadingDetail) {
   function generate() {
     if (text.trim() && !confirm('Replace the text in the editor with a new AI draft?')) return;
     run('AI generation failed.', async () => {
-      const res = await api.post<{ deepInsightsDraft: string; deepInsightsDraftDoc?: ReportDoc | null }>(`${base}/generate-ai`, {}, true);
+      setMessage(WRITING);
+      const res = await writeAiDraft(reading.id, 'deep-insights').catch((e) => { setMessage(null); throw e; });
       // Fresh keys, so no field keeps what was typed into the old draft.
-      setSections((list) => keyed(toSections(res.deepInsightsDraftDoc, res.deepInsightsDraft), nextKey(list)));
+      setSections((list) => keyed(toSections(res.deepInsightsDraftDoc, res.deepInsightsDraft || ''), nextKey(list)));
       return 'Draft written. Read it before publishing.';
     });
   }

@@ -268,6 +268,8 @@ const S = {
     // Synastry
     name: personName,
     partner: z.object({ name: personName, birthDate: calendarDate, ...birthPlaceAndTime }).optional(),
+    // Chosen by the browser for one draw; asking again with it gives the same reading.
+    requestId: z.string().uuid().optional(),
     // SHA-256 of the visitor's draw gesture; mixed into the shuffle seed.
     entropy: z.string().regex(/^[0-9a-f]{64}$/, 'Entropy must be 64 lowercase hex characters.').optional(),
   }),
@@ -342,6 +344,8 @@ const S = {
   // db/index.js seedSettings) so new fields don't require a migration —
   // but pricing/aiMechanism are validated here since they gate real money.
   siteSettings: z.object({
+    // The version these changes were made to; an older one than the stored is refused.
+    version: z.number().int().min(1).optional(),
     // Only for a change that needs it; the route takes it out before saving.
     currentPassword: z.string().max(100).optional(),
     siteName: z.string().min(1).max(100).optional(),

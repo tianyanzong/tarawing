@@ -28,8 +28,7 @@ router.get('/api/admin/deep-insights-queue', canWriteReports, ah(async (_req, re
 }));
 
 router.post('/api/admin/readings/:id/deep-insights/generate-ai', canWriteReports, ah(async (req, res) => {
-  const draft = await deepInsights.generateForAdmin(req.params.id);
-  res.json({ data: { deepInsightsDraft: draft.text, deepInsightsDraftDoc: draft.doc } });
+  res.status(202).json({ data: await deepInsights.generateForAdmin(req.params.id) });
 }));
 
 router.post('/api/admin/readings/:id/deep-insights/save-draft', canWriteReports, validate(S.saveAiText), ah(async (req, res) => {
@@ -44,7 +43,12 @@ router.post('/api/admin/readings/:id/deep-insights/save-manual', canWriteReports
 }));
 
 router.post('/api/admin/readings/:id/follow-up/generate-ai', canWriteReports, ah(async (req, res) => {
-  res.json({ data: { followupDraft: await followUps.generateAnswer(req.params.id) } });
+  res.status(202).json({ data: await followUps.generateAnswer(req.params.id) });
+}));
+
+// How an AI draft started above is getting on.
+router.get('/api/admin/readings/:id/generation/:jobId', canWriteReports, ah(async (req, res) => {
+  res.json({ data: await deepInsights.generationStatus(req.params.id, req.params.jobId) });
 }));
 
 router.post('/api/admin/readings/:id/follow-up/save-draft', canWriteReports, validate(S.saveAiText), ah(async (req, res) => {

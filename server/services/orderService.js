@@ -3,17 +3,17 @@ const { db, id, now } = require('../db');
 const notificationsRepo = require('../repositories/notifications');
 const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
+const usersRepo = require('../repositories/users');
 const { listUserOrders } = require('../repositories/lists');
 const { categoryOf } = require('../data/categories');
 const { planPrice } = require('../domain/membership');
 const { crisisSupport } = require('../domain/safety/crisis');
 const { HttpError } = require('../utils/http');
-const { finishDeepInsightsPayment } = require('./deepInsightsService');
+const { queueAfterPayment } = require('./deepInsightsService');
 const { getPaymentMethodById, parseProductCode } = require('./paymentService');
 const { getMembershipSettings } = require('./membershipSettingsService');
 const { priceFor } = require('./pricingService');
 const { detailTerms } = require('./detailAccessService');
-const { logger } = require('../utils/logger');
 const { emailAdmin, inBackground } = require('./paymentNoticeService');
 const { isSubmittedOrderStatus, orderReference, verificationStatusForTier } = require('./reportFlowService');
 const { claimReading } = require('./readingService');
@@ -24,6 +24,22 @@ async function getOrder(orderId, userId) {
   const order = await ordersRepo.findForUser(db, orderId, userId);
   if (!order) throw new HttpError(404, 'Order not found.');
   return order;
+}
+
+/** Reuses the unfinished order found under a lock, or adds one: `{ existing }` or `{ orderId }`. */
+async function openOrder(tx, existing, values) {
+  if (!existing) {
+    const orderId = id('ord');
+    await ordersRepo.insertPending(tx, { id: orderId, ...values, at: now() });
+    return { orderId };
+  }
+  // Until the customer says they paid, the order costs what is asked now.
+  if (!isSubmittedOrderStatus(existing.status)) {
+    const { amountCents, listPriceCents, discountPercent } = values;
+    await ordersRepo.reprice(tx, existing.id, { amountCents, listPriceCents, discountPercent }, now());
+    Object.assign(existing, { amount_cents: amountCents, list_price_cents: listPriceCents, discount_percent: discountPercent });
+  }
+  return { existing };
 }
 
 /** Returns `{ created, order }`; an unfinished order for the same report is reused. */
@@ -47,25 +63,18 @@ async function createOrder({ readingId, tier }, userId) {
   const priced = { amountCents, listPriceCents: price.baseCents, discountPercent: price.discountPercent };
   if (amountCents === 0) return createFreeOrder({ reading, productCode, tier, category, price, userId });
 
-  const existing = await ordersRepo.findOpen(db, reading.id, productCode);
+  const { existing, orderId } = await db.tx(async (tx) => {
+    // Requests that arrive together wait here, so the second finds the first one's order.
+    await readingsRepo.findByIdForUpdate(tx, reading.id);
+    return openOrder(tx, await ordersRepo.findOpen(tx, reading.id, productCode), { userId, readingId, productCode, ...priced });
+  });
   if (existing) {
-    // Until the customer says they paid, the order costs what is asked now.
-    if (!isSubmittedOrderStatus(existing.status)) {
-      await ordersRepo.reprice(db, existing.id, priced, now());
-      Object.assign(existing, {
-        amount_cents: amountCents, list_price_cents: priced.listPriceCents, discount_percent: priced.discountPercent,
-      });
-    }
     return {
       created: false,
       order: { ...existing, tier, category, reference: orderReference(existing.id), reused: true },
     };
   }
 
-  const orderId = id('ord');
-  await ordersRepo.insertPending(db, {
-    id: orderId, userId, readingId, productCode, ...priced, at: now(),
-  });
   return {
     created: true,
     order: {
@@ -80,16 +89,15 @@ async function createMembershipOrder({ level, period }, userId) {
   const amountCents = planPrice(await getMembershipSettings(db), level, period);
   // A plan the admin priced at nothing is not for sale; the trial and gifts are the free ways in.
   if (amountCents <= 0) throw new HttpError(400, 'This plan is not available.');
-  const existing = await ordersRepo.findOpenForUser(db, userId, productCode);
+  const { existing, orderId } = await db.tx(async (tx) => {
+    await usersRepo.lock(tx, userId);
+    return openOrder(tx, await ordersRepo.findOpenForUser(tx, userId, productCode), {
+      userId, productCode, amountCents, listPriceCents: amountCents, discountPercent: 0,
+    });
+  });
   if (existing) {
-    if (!isSubmittedOrderStatus(existing.status)) {
-      await ordersRepo.reprice(db, existing.id, { amountCents, listPriceCents: amountCents, discountPercent: 0 }, now());
-      Object.assign(existing, { amount_cents: amountCents, list_price_cents: amountCents, discount_percent: 0 });
-    }
     return { created: false, order: { ...existing, reference: orderReference(existing.id), reused: true } };
   }
-  const orderId = id('ord');
-  await ordersRepo.insertPending(db, { id: orderId, userId, productCode, amountCents, at: now() });
   return { created: true, order: { ...(await ordersRepo.findById(db, orderId)), reference: orderReference(orderId) } };
 }
 
@@ -102,16 +110,20 @@ async function createFreeOrder({ reading, productCode, tier, category, price, us
   const free = { listPriceCents: price.baseCents, discountPercent: price.discountPercent, at };
   const { orderId, alreadyPaid } = await db.tx(async (tx) => {
     // The lock that deleting the reading takes: two requests together make one order.
-    await readingsRepo.findByIdForUpdate(tx, reading.id);
+    const locked = await readingsRepo.findByIdForUpdate(tx, reading.id);
     if (await ordersRepo.findPaid(tx, reading.id, productCode)) return { alreadyPaid: true };
     const open = await ordersRepo.findOpen(tx, reading.id, productCode);
     if (open && isSubmittedOrderStatus(open.status)) return { orderId: open.id, submitted: true };
     if (open) {
       const { rowCount } = await ordersRepo.settleFree(tx, open.id, free);
-      if (rowCount) return { orderId: open.id };
+      if (rowCount) {
+        await queueAfterPayment(tx, locked, userId);
+        return { orderId: open.id };
+      }
     }
     const newId = id('ord');
     await ordersRepo.insertFree(tx, { id: newId, userId, readingId: reading.id, productCode, ...free });
+    await queueAfterPayment(tx, locked, userId);
     return { orderId: newId };
   });
   if (alreadyPaid) throw new HttpError(400, 'This report is already paid for.');
@@ -119,9 +131,6 @@ async function createFreeOrder({ reading, productCode, tier, category, price, us
   if (order.status !== 'paid') {
     return { created: false, order: { ...order, tier, category, reference: orderReference(order.id), reused: true } };
   }
-  finishDeepInsightsPayment(order, userId, db).catch((err) => {
-    logger.error('Deep Insights generation failed after a free order', { err, orderId });
-  });
   return {
     created: true,
     order: { ...order, tier, category, reference: orderReference(order.id), free: true },

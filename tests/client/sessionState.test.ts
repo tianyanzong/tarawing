@@ -44,10 +44,13 @@ test('a draft edit changes only the fields it names', () => {
   assert.equal(state.drafts.partner.birthDate, '');
 });
 
-test('asking for a draw clears the last result and marks it pending', () => {
-  const state = run(drawn(EMPTY_STATE, 'rd_1'), { type: 'requested', surface: 'tarot', requestId: 'req-2' });
-  assert.equal(state.results.tarot, undefined);
-  assert.equal(state.pending.tarot, 'req-2');
+test('asking for a draw keeps the last result until the new one arrives', () => {
+  const asked = run(drawn(EMPTY_STATE, 'rd_1'), { type: 'requested', surface: 'tarot', requestId: 'req-2' });
+  assert.equal(asked.results.tarot?.id, 'rd_1');
+  assert.equal(asked.pending.tarot, 'req-2');
+  const failed = run(asked, { type: 'failed', surface: 'tarot', requestId: 'req-2' });
+  assert.equal(failed.results.tarot?.id, 'rd_1');
+  assert.equal(drawn(failed, 'rd_2').results.tarot?.id, 'rd_2');
 });
 
 test('an answer stores the result and the history entry, newest first', () => {

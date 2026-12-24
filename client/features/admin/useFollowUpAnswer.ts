@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import type { AdminReadingDetail } from '@/lib/types';
+import { WRITING, writeAiDraft } from './aiDraft';
 
 /** Mount with the reading's id as key, so one reading's answer never reaches another. */
 export function useFollowUpAnswer(reading: AdminReadingDetail) {
@@ -27,7 +28,9 @@ export function useFollowUpAnswer(reading: AdminReadingDetail) {
   function generate() {
     if (text.trim() && !confirm('Replace the answer in the editor with a new AI draft?')) return;
     run('AI generation failed.', async () => {
-      setText((await api.post<{ followupDraft: string }>(`${base}/generate-ai`, {}, true)).followupDraft);
+      setMessage(WRITING);
+      const written = await writeAiDraft(reading.id, 'follow-up').catch((e) => { setMessage(null); throw e; });
+      setText(written.followupDraft || '');
       return 'Draft written. Read it before publishing.';
     });
   }

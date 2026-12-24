@@ -6,9 +6,12 @@ const crypto = require('crypto');
 const { db, now } = require('../db');
 const accountDataRepo = require('../repositories/accountData');
 const ordersRepo = require('../repositories/orders');
+const stripeCustomersRepo = require('../repositories/stripeCustomers');
 const usersRepo = require('../repositories/users');
 const { HttpError } = require('../utils/http');
-const { deleteCustomer } = require('./stripeClient');
+const { logger } = require('../utils/logger');
+const { deleteCustomer, isMissing } = require('./stripeClient');
+const { getStripeConfig } = require('./stripeSettingsService');
 
 async function exportData(user) {
   const [profile, readings, orders, consultations, memberships, notifications] = await Promise.all([
@@ -20,10 +23,10 @@ async function exportData(user) {
     accountDataRepo.listNotifications(db, user.id),
   ]);
   // The Stripe customer number only; card details are never held here.
-  const card = await usersRepo.findById(db, user.id);
+  const [card] = await stripeCustomersRepo.listForUser(db, user.id);
   return {
     exportedAt: now(), profile, readings, orders, consultations, memberships, notifications,
-    cardCustomer: card?.stripe_customer_id || null,
+    cardCustomer: card?.customer_id || null,
   };
 }
 
@@ -44,6 +47,34 @@ function refuseWhileOwed(orders) {
   }
 }
 
+const cardProblem = () => new HttpError(409, 'Your card subscription could not be cancelled just now. Try deleting your account again in a moment.');
+
+/**
+ * Removes the account's Stripe customers, which ends any card subscription. If that
+ * fails the account stays, so nobody is charged for one they cannot see.
+ */
+async function removeCards(userId) {
+  const cards = await stripeCustomersRepo.listForUser(db, userId);
+  if (!cards.length) return;
+  const live = (await getStripeConfig()).mode === 'live';
+  for (const { customer_id: customerId, livemode } of cards) {
+    if (livemode === live) {
+      try {
+        await deleteCustomer(customerId);
+      } catch (err) {
+        // Already gone at Stripe, perhaps by an earlier try that ended halfway.
+        if (!isMissing(err)) throw cardProblem();
+      }
+    } else if (livemode) {
+      // The keys in use cannot end a live subscription.
+      logger.error('An account with a live Stripe customer cannot be deleted while Stripe is in test mode', { userId });
+      throw cardProblem();
+    }
+    // Forgotten at once, so nothing refers to it whatever happens next.
+    await stripeCustomersRepo.remove(db, customerId);
+  }
+}
+
 async function deleteAccount(user, currentPassword) {
   if (!(await bcrypt.compare(currentPassword, user.password))) {
     throw new HttpError(400, 'Current password is incorrect.');
@@ -55,22 +86,33 @@ async function deleteAccount(user, currentPassword) {
     // The lock submitting a payment takes, so neither slips past the other.
     await accountDataRepo.lockReadings(tx, user.id);
     refuseWhileOwed(await accountDataRepo.listOrderStates(tx, user.id));
-    // Removing the Stripe customer ends any card subscription. If that fails the account stays, so nobody is charged for one they cannot see.
-    const card = await usersRepo.findById(tx, user.id);
-    if (card?.stripe_customer_id) {
-      try {
-        await deleteCustomer(card.stripe_customer_id);
-      } catch {
-        throw new HttpError(409, 'Your card subscription could not be cancelled just now. Try deleting your account again in a moment.');
-      }
-    }
-    await accountDataRepo.deleteConsultations(tx, user.id);
-    if (!(await ordersRepo.countFinancial(tx, user.id)).c) {
-      await usersRepo.deleteById(tx, user.id);
+    // From here nothing can be bought (see requireActive), so what was checked stays true.
+    await usersRepo.setDeletingAt(tx, user.id, now());
+  });
+  try {
+    // Stripe may take ten seconds: no transaction is open meanwhile.
+    await removeCards(user.id);
+    await removeRows(user.id, unusable);
+  } catch (err) {
+    await usersRepo.setDeletingAt(db, user.id, null)
+      .catch((undoErr) => logger.error('Could not reopen an account that was not deleted', { err: undoErr, userId: user.id }));
+    throw err;
+  }
+}
+
+async function removeRows(userId, unusable) {
+  await db.tx(async (tx) => {
+    await accountDataRepo.lockReadings(tx, userId);
+    refuseWhileOwed(await accountDataRepo.listOrderStates(tx, userId));
+    // A card payment that finished meanwhile brought a new customer number.
+    if ((await stripeCustomersRepo.listForUser(tx, userId)).length) throw cardProblem();
+    await accountDataRepo.deleteConsultations(tx, userId);
+    if (!(await ordersRepo.countFinancial(tx, userId)).c) {
+      await usersRepo.deleteById(tx, userId);
       return;
     }
-    await accountDataRepo.stripToPayments(tx, user.id);
-    await accountDataRepo.anonymise(tx, user.id, unusable, now());
+    await accountDataRepo.stripToPayments(tx, userId);
+    await accountDataRepo.anonymise(tx, userId, unusable, now());
   });
 }
 

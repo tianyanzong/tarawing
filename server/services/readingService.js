@@ -1,4 +1,5 @@
 'use strict';
+const { isDeepStrictEqual } = require('util');
 const { db, id, now } = require('../db');
 const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
@@ -62,18 +63,37 @@ async function computeResult(input, entropy) {
   throw new HttpError(400, 'Unsupported reading type.');
 }
 
+const created = (reading) => ({
+  id: reading.id, type: reading.type, question: reading.question, resultBasic: reading.result_basic, createdAt: reading.created_at,
+});
+
+/** The reading an earlier request with this number stored: same person, same question, same cards. */
+async function findRepeated(requestId, input, userId) {
+  const reading = requestId ? await readingsRepo.findByRequest(db, requestId) : null;
+  if (!reading) return null;
+  const same = isDeepStrictEqual(reading.input_data, JSON.parse(JSON.stringify(input)));
+  if (!same || (reading.user_id && reading.user_id !== userId)) {
+    throw new HttpError(409, 'This draw was already used for another reading. Start a new one.');
+  }
+  return created(reading);
+}
+
 /** Drawing is free and needs no account; `userId` is null for anonymous visitors. */
-async function createReading({ entropy, ...input }, userId) {
+async function createReading({ entropy, requestId = null, ...input }, userId) {
   // Nothing is drawn or stored for a question that asks for help.
   refuseCrisis(input.question);
+  const repeated = await findRepeated(requestId, input, userId);
+  if (repeated) return repeated;
   // The gesture digest seeds this draw only; it is deliberately not stored.
   const resultBasic = await computeResult(input, entropy);
   const readingId = id('rd');
   const at = now();
   const question = input.question || null;
-  await readingsRepo.insertReading(db, {
-    id: readingId, userId, type: input.type, question, inputData: input, resultBasic, at,
+  const { rowCount } = await readingsRepo.insertReading(db, {
+    id: readingId, userId, type: input.type, question, inputData: input, resultBasic, requestId, at,
   });
+  // The same request, sent twice at once, was stored by the other one.
+  if (!rowCount) return findRepeated(requestId, input, userId);
   return { id: readingId, type: input.type, question, resultBasic, createdAt: at };
 }
 

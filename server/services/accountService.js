@@ -4,11 +4,8 @@ const { db, id, now } = require('../db');
 const usersRepo = require('../repositories/users');
 const { signUserToken } = require('../middlewares/auth');
 const { HttpError } = require('../utils/http');
-const {
-  queueAuthEmail, reportVerificationFailure, sendUserVerificationEmail,
-} = require('./accountMailService');
-const { consumeAuthToken, createAuthToken, invalidateAuthTokens } = require('./authTokenService');
-const { selectEmailTemplate, sendPasswordResetEmail } = require('./mailService');
+const { queueAfterResponse, sendUserVerificationEmail } = require('./accountMailService');
+const { consumeAuthToken, invalidateAuthTokens } = require('./authTokenService');
 const { getSiteSettings } = require('./settingsService');
 
 function withoutPassword(user) {
@@ -26,15 +23,8 @@ async function register({ name, email, password }) {
   await usersRepo.insertUser(db, { id: userId, name, email: normalizedEmail, passwordHash, at: now() });
   const user = await usersRepo.findProfileById(db, userId);
   const settings = await getSiteSettings();
-  let verificationEmailSent = false;
-  try {
-    verificationEmailSent = await sendUserVerificationEmail(user, settings);
-  } catch (err) {
-    await reportVerificationFailure(
-      'Registration verification email failed', 'Could not persist verification email error log',
-      user.id, 'registration', err,
-    );
-  }
+  // On its way: a slow mail server never holds up a registration.
+  const verificationEmailSent = await sendUserVerificationEmail(user);
 
   if (settings.requireEmailVerification === true) {
     return { user, verificationRequired: true, verificationEmailSent };
@@ -78,14 +68,7 @@ async function updateProfile(user, { name, email, currentPassword }) {
     // Links mailed to the old address must not act on the new one.
     await invalidateAuthTokens(db, user.id, 'password_reset');
     await invalidateAuthTokens(db, user.id, 'email_verification');
-    try {
-      await sendUserVerificationEmail(updated, await getSiteSettings());
-    } catch (err) {
-      await reportVerificationFailure(
-        'Email-change verification email failed', 'Could not persist email-change verification error log',
-        updated.id, 'email_change', err,
-      );
-    }
+    await sendUserVerificationEmail(updated);
   }
   return updated;
 }
@@ -102,18 +85,9 @@ async function changePassword(user, { currentPassword, newPassword }) {
 
 async function requestPasswordReset(email) {
   const user = await usersRepo.findByEmail(db, email.toLowerCase());
-  const settings = await getSiteSettings();
-  if (!user || !settings.smtp?.enabled) return;
-  queueAuthEmail(async () => {
-    const { token } = await createAuthToken(db, user.id, 'password_reset');
-    await sendPasswordResetEmail(
-      settings.smtp,
-      user.email,
-      token,
-      undefined,
-      selectEmailTemplate(settings.emailTemplates, 'password_reset'),
-    );
-  }, 'Password-reset email failed', { userId: user.id, eventType: 'email.password_reset.error' });
+  if (!user) return;
+  // Asked for by somebody waiting at the screen: a link that is hours late helps nobody.
+  queueAfterResponse('password_reset', user, { maxAttempts: 3 });
 }
 
 async function resetPassword({ token, newPassword }) {
@@ -131,9 +105,7 @@ async function verifyEmail(token) {
 async function resendVerification(email) {
   const user = await usersRepo.findProfileByEmail(db, email.toLowerCase());
   if (!user || user.email_verified_at) return;
-  queueAuthEmail(async () => {
-    await sendUserVerificationEmail(user, await getSiteSettings());
-  }, 'Resend verification email failed', { userId: user.id, eventType: 'email.verification.error' });
+  queueAfterResponse('verification', user);
 }
 
 module.exports = {

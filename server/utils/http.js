@@ -28,6 +28,8 @@ const TAKEN = {
   users_email_key: 'An account with this email already exists.',
   admins_username_key: 'That username is already taken.',
   articles_slug_key: 'Another article already uses this slug.',
+  idx_orders_one_pending_report: 'There is already an unpaid order for this report.',
+  idx_orders_one_pending_membership: 'There is already an unpaid order for this membership.',
 };
 
 function errorHandler(err, req, res, _next) {

@@ -27,7 +27,10 @@ const getSiteSettings = (database = db) => settingsRepo.getSiteValue(database);
 const getPublicSettings = async () => publicSettings(await getSiteSettings());
 const getPaymentMethods = async () => publicPaymentMethods(await getSiteSettings());
 const getPricing = async () => (await getSiteSettings()).pricing || {};
-const getAdminSettings = async () => settingsForAdmin(await getSiteSettings());
+async function getAdminSettings() {
+  const { value, version } = await settingsRepo.getSite(db);
+  return { ...settingsForAdmin(value), version };
+}
 
 function assertUniqueIds(templates, label) {
   const ids = templates.map((template) => template.id);
@@ -83,9 +86,14 @@ async function getPaymentImage(ref) {
   return image;
 }
 
+const changedMeanwhile = () => new HttpError(
+  409, 'Somebody else saved the settings after you opened them. Reload the page, then make your change again.', { code: 'SETTINGS_CHANGED' },
+);
+
 /** Merges a validated partial update into the stored settings and audits it. */
-async function updateSettings(incoming, admin, currentPassword) {
-  const current = await getSiteSettings();
+async function updateSettings({ version: seen, ...incoming }, admin, currentPassword) {
+  const { value: current, version } = await settingsRepo.getSite(db);
+  if (seen !== undefined && seen !== version) throw changedMeanwhile();
   const next = { ...current, ...incoming };
   let newImages = [];
 
@@ -123,13 +131,16 @@ async function updateSettings(incoming, admin, currentPassword) {
   if (sensitive.length) await authorize(admin, currentPassword);
 
   // Images are never removed: the audit log names them by the same hash.
-  for (const image of newImages) await paymentImagesRepo.insertImage(db, { ...image, at: now() });
-  await settingsRepo.saveSiteValue(db, next, now());
-  await auditLogsRepo.insertAdminAction(db, {
-    id: id('log'), admin, action: 'settings.update', target: 'site', meta: auditSettings(next), at: now(),
+  await db.tx(async (tx) => {
+    for (const image of newImages) await paymentImagesRepo.insertImage(tx, { ...image, at: now() });
+    const { rowCount } = await settingsRepo.saveSiteValue(tx, next, version, now());
+    if (!rowCount) throw changedMeanwhile();
+    await auditLogsRepo.insertAdminAction(tx, {
+      id: id('log'), admin, action: 'settings.update', target: 'site', meta: auditSettings(next), at: now(),
+    });
   });
   if (sensitive.length) await report({ current, next, parts: sensitive, admin });
-  return settingsForAdmin(next);
+  return { ...settingsForAdmin(next), version: version + 1 };
 }
 
 async function sendSmtpTest(to, admin) {

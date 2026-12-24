@@ -1,24 +1,44 @@
 'use strict';
-// How long data nobody owns is kept.
+// How long data nobody needs any more is kept.
 const { db } = require('../db');
+const auditLogsRepo = require('../repositories/auditLogs');
 const jobsRepo = require('../repositories/jobs');
+const notificationsRepo = require('../repositories/notifications');
 const readingsRepo = require('../repositories/readings');
+const stripeEventsRepo = require('../repositories/stripeEvents');
+const { deleteExpiredBefore } = require('./authTokenService');
 const { logger } = require('../utils/logger');
 
 const ANONYMOUS_READING_DAYS = 90;
 const ENDED_JOB_DAYS = 7;
+const RECORD_DAYS = {
+  emailLinks: 7, // after they stopped working
+  readNotifications: 180,
+  notifications: 365,
+  stripeEvents: 90, // Stripe repeats an event for a few days at most
+  auditLogs: 730, // records about money are kept
+};
+
+const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 
 /** Removes readings no account claimed in time. */
 async function purgeAnonymousReadings(database = db) {
-  const cutoff = new Date(Date.now() - ANONYMOUS_READING_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const { rowCount } = await readingsRepo.deleteAnonymousBefore(database, cutoff);
+  const { rowCount } = await readingsRepo.deleteAnonymousBefore(database, daysAgo(ANONYMOUS_READING_DAYS));
   if (rowCount) logger.info('Removed unclaimed readings', { count: rowCount });
   return rowCount;
 }
 
 /** Removes the records of queued work that ended a while ago. */
 async function purgeEndedJobs(database = db) {
-  await jobsRepo.deleteEndedBefore(database, new Date(Date.now() - ENDED_JOB_DAYS * 24 * 60 * 60 * 1000).toISOString());
+  await jobsRepo.deleteEndedBefore(database, daysAgo(ENDED_JOB_DAYS));
+}
+
+/** Removes old email links, notifications, Stripe event numbers and audit entries. */
+async function purgeRecords(database = db) {
+  await deleteExpiredBefore(database, daysAgo(RECORD_DAYS.emailLinks));
+  await notificationsRepo.deleteBefore(database, { read: daysAgo(RECORD_DAYS.readNotifications), any: daysAgo(RECORD_DAYS.notifications) });
+  await stripeEventsRepo.deleteBefore(database, daysAgo(RECORD_DAYS.stripeEvents));
+  await auditLogsRepo.deleteBefore(database, daysAgo(RECORD_DAYS.auditLogs));
 }
 
 /** Failing is logged, never thrown. */
@@ -26,9 +46,10 @@ async function purgeQuietly() {
   try {
     await purgeAnonymousReadings();
     await purgeEndedJobs();
+    await purgeRecords();
   } catch (err) {
-    logger.error('Could not remove old readings and jobs', { err });
+    logger.error('Could not remove old readings and records', { err });
   }
 }
 
-module.exports = { ANONYMOUS_READING_DAYS, purgeAnonymousReadings, purgeEndedJobs, purgeQuietly };
+module.exports = { ANONYMOUS_READING_DAYS, purgeAnonymousReadings, purgeEndedJobs, purgeQuietly, purgeRecords };

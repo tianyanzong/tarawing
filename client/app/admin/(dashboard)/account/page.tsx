@@ -16,11 +16,11 @@ export default function AdminPasswordPage() {
     e.preventDefault();
     setBusy(true); setError(null); setSaved(false);
     try {
-      // The change ends every earlier sign-in, this tab's included: take the new token.
-      const { token } = await api.post<{ token: string }>(
+      // The change ends every earlier sign-in, this tab's included: the answer brings a new cookie.
+      const { expiresAt } = await api.post<{ expiresAt: number }>(
         '/api/admin/change-password', { currentPassword, newPassword }, true,
       );
-      await signIn(token, self ?? undefined);
+      await signIn(expiresAt, self ?? undefined);
       setCurrentPassword(''); setNewPassword('');
       setSaved(true);
     } catch (err) {
@@ -32,7 +32,7 @@ export default function AdminPasswordPage() {
 
   return (
     <div style={{ maxWidth: 420 }}>
-      <h1 style={{ fontSize: 28, marginBottom: 20 }}>Sign-in and security</h1>
+      <h1 className="page-title">Sign-in and security</h1>
       <form onSubmit={save} className="panel">
         <div className="form-field">
           <label htmlFor="current-password">Current password</label>

@@ -56,12 +56,16 @@ async function consumeAuthToken(database, token, purpose, at = now()) {
   return database.one('SELECT * FROM users WHERE id=$1', [consumed.user_id]);
 }
 
+/** Links that stopped working before a time. */
+const deleteExpiredBefore = (database, beforeIso) => database.run('DELETE FROM auth_tokens WHERE expires_at<$1', [beforeIso]);
+
 module.exports = {
   AUTH_TOKEN_PURPOSES,
   AUTH_TOKEN_TTL_MS,
   authTokenExpiry,
   consumeAuthToken,
   createAuthToken,
+  deleteExpiredBefore,
   hashAuthToken,
   invalidateAuthTokens,
   isAuthTokenUsable,

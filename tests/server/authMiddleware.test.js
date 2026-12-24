@@ -32,7 +32,7 @@ async function request(t, route, {
   const response = await fetch(`http://127.0.0.1:${server.address().port}${route}`, {
     method,
     headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(token ? { Cookie: `tarawing_user=${token}; tarawing_admin=${token}`, 'X-Tarawing-Client': 'web' } : {}),
       ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,

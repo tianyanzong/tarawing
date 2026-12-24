@@ -49,7 +49,7 @@ export default function AdminAccountsPage() {
   return (
     <div className="split">
       <div>
-        <h1 style={{ fontSize: 28, marginBottom: 20 }}>Admin accounts</h1>
+        <h1 className="page-title">Admin accounts</h1>
         {error && <p className="form-error">{error}</p>}
         <table className="data-table data-table--cards">
           <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Two-step</th><th></th></tr></thead>

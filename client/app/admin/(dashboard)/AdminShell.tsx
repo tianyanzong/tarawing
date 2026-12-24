@@ -5,12 +5,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { hasPerm, useAdminAuth } from '@/lib/auth';
 import BrandLogo from '@/components/BrandLogo';
 
-const NAV: { href: string; label: string; perm?: string }[] = [
+const NAV: { href: string; label: string; perm?: string | string[] }[] = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/users', label: 'Users', perm: 'users' },
   { href: '/admin/orders', label: 'Orders', perm: 'orders' },
   { href: '/admin/readings', label: 'Readings', perm: 'readings' },
-  { href: '/admin/deep-insights', label: 'Deep Insights Queue', perm: 'readings' },
+  { href: '/admin/deep-insights', label: 'Deep Insights Queue', perm: ['readings', 'orders'] },
   { href: '/admin/consultations', label: 'Consultations', perm: 'consults' },
   { href: '/admin/content', label: 'Content & FAQ', perm: 'content' },
   { href: '/admin/membership', label: 'Membership', perm: 'settings' },

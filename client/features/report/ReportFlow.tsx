@@ -45,7 +45,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
       {simpleReportText && (status === 'anonymous' || status === 'error') && (
         <div className="panel">
           <p className="form-note">
-            <Link href="/login" style={{ color: 'var(--gold-bright)' }}>Sign in</Link>{personal ? ' to book this reading' : ' to save this report and read the whole detailed report (free for your first month)'}
+            <Link href="/login" className="accent">Sign in</Link>{personal ? ' to book this reading' : ' to save this report and read the whole detailed report (free for your first month)'}
             {view.pricing ? `. ${personal ? 'It' : 'A personal Deep Insights report'} is ${money(view.pricing.deepInsightsCents)}` : ''}.
           </p>
         </div>
@@ -58,7 +58,7 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
           {preview.hiddenSections > 0 && (
             <p className="form-note" style={{ marginTop: 12 }}>
               {preview.hiddenSections} more {preview.hiddenSections === 1 ? 'section is' : 'sections are'} in the full report.{' '}
-              <Link href="/login" style={{ color: 'var(--gold-bright)' }}>Sign in or register</Link> to read it.
+              <Link href="/login" className="accent">Sign in or register</Link> to read it.
             </p>
           )}
         </div>

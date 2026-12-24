@@ -222,6 +222,9 @@ async function refundPayment(orderId, admin) {
     // Before the money goes back: if the renewals cannot be stopped, nothing has changed and it can be tried again.
     if (order.stripe_subscription_id) await stopSubscription(order.stripe_subscription_id);
     await createRefund({ payment_intent: order.stripe_payment_intent }, `refund:${order.id}`);
+    // Stripe's own message can get here first and record the refund before this request does.
+    const current = await ordersRepo.findById(db, order.id);
+    if (current.status === 'refunded') return { order: current, refunded: true };
   }
   return applyRefund(order, { admin, source: order.channel === 'stripe' ? 'stripe' : 'admin' });
 }

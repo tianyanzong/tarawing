@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { loadSiteSettings } from '@/lib/siteSettings';
 import type { PaymentMethod } from '@/lib/types';
 
 /** The admin's donation message, when switched on. Failing to load it is silent. */
@@ -10,7 +11,7 @@ export function useDonation() {
   const [methods, setMethods] = useState<PaymentMethod[] | null>(null);
 
   useEffect(() => {
-    api.get<{ donationEnabled?: boolean; donationMessage?: string }>('/api/settings')
+    loadSiteSettings()
       .then((settings) => setMessage(settings?.donationEnabled ? settings.donationMessage ?? '' : ''))
       .catch(() => setMessage(''));
   }, []);

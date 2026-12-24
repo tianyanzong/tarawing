@@ -21,8 +21,8 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true); setError(null); setVerificationRequired(false); setResendMessage(null);
     try {
-      const res = await api.post<{ user: User; token: string }>('/api/auth/login', { email, password });
-      await signIn(res.token, res.user);
+      const res = await api.post<{ user: User; expiresAt: number }>('/api/auth/login', { email, password }, false, { startsSession: true });
+      await signIn(res.expiresAt, res.user);
       router.push('/dashboard');
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Sign-in failed.');
@@ -48,9 +48,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="container container--narrow" style={{ paddingTop: 60, paddingBottom: 80 }}>
+    <div className="container container--narrow page-body--roomy">
       <div className="auth-form">
-        <h1 style={{ fontSize: 30, marginBottom: 24 }}>Sign in</h1>
+        <h1 className="page-title--form">Sign in</h1>
         <form onSubmit={submit}>
           <div className="form-field">
             <label htmlFor="login-email">Email</label>
@@ -72,12 +72,12 @@ export default function LoginPage() {
               {resendMessage && <p className="form-success">{resendMessage}</p>}
             </div>
           )}
-          <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: '100%', justifyContent: 'center' }}>
+          <button className="btn btn-primary btn-block" type="submit" disabled={loading}>
             {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
         <p className="form-note" style={{ marginTop: 18 }}>
-          No account yet? <Link href="/register" style={{ color: 'var(--gold-bright)' }}>Create one</Link>.
+          No account yet? <Link href="/register" className="accent">Create one</Link>.
         </p>
       </div>
     </div>

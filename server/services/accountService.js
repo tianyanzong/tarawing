@@ -4,6 +4,7 @@ const { db, id, now } = require('../db');
 const usersRepo = require('../repositories/users');
 const { signUserToken } = require('../middlewares/auth');
 const { HttpError } = require('../utils/http');
+const { passwordMatches } = require('../utils/passwords');
 const { queueAfterResponse, sendUserVerificationEmail } = require('./accountMailService');
 const { consumeAuthToken, invalidateAuthTokens } = require('./authTokenService');
 const { getSiteSettings } = require('./settingsService');
@@ -34,7 +35,7 @@ async function register({ name, email, password }) {
 
 async function login({ email, password }) {
   const user = await usersRepo.findByEmail(db, email.toLowerCase());
-  if (!user || !(await bcrypt.compare(password, user.password))) {
+  if (!(await passwordMatches(password, user))) {
     throw new HttpError(401, 'Incorrect email or password.');
   }
   if (['banned_temp', 'banned_perm'].includes(user.role)) {

@@ -7,4 +7,6 @@ const record = (database, { id, type, at }) => database.run(
 const find = (database, id) => database.one('SELECT id, processed_at FROM stripe_events WHERE id=$1', [id]);
 const markProcessed = (database, id, at) => database.run('UPDATE stripe_events SET processed_at=$1 WHERE id=$2', [at, id]);
 
-module.exports = { find, markProcessed, record };
+const deleteBefore = (database, beforeIso) => database.run('DELETE FROM stripe_events WHERE received_at<$1', [beforeIso]);
+
+module.exports = { deleteBefore, find, markProcessed, record };

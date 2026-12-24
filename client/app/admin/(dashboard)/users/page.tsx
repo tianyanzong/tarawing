@@ -118,7 +118,7 @@ export default function AdminUsersPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 28, marginBottom: 20 }}>Users</h1>
+      <h1 className="page-title">Users</h1>
       <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
         <input
           value={q}

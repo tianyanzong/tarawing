@@ -57,7 +57,7 @@ function SpreadsPageContent() {
   }
 
   return (
-    <div className="container container--narrow" style={{ paddingTop: 50, paddingBottom: 70 }}>
+    <div className="container container--narrow page-body">
       <h1 className="heading-tarot" style={{ fontSize: 34, marginBottom: 8 }}>The Sacred Layout Engine</h1>
       <p className="form-note" style={{ marginBottom: 30 }}>
         Two-card readings and geometry-based spreads, dealt into fixed positions. Pick a layout below.
@@ -94,7 +94,7 @@ function SpreadsPageContent() {
 
 export default function SpreadsPage() {
   return (
-    <Suspense fallback={<div className="container" style={{ paddingTop: 50 }}><p className="form-note">Loading layouts...</p></div>}>
+    <Suspense fallback={<div className="container page-top"><p className="form-note">Loading layouts...</p></div>}>
       <SpreadsPageContent />
     </Suspense>
   );

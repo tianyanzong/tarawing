@@ -40,15 +40,15 @@ function TarotPageContent() {
   }
 
   if (retiredLenormandUrl) {
-    return <div className="container" style={{ paddingTop: 50 }}><p className="form-note">Opening the Lenormand Pair...</p></div>;
+    return <div className="container page-top"><p className="form-note">Opening the Lenormand Pair...</p></div>;
   }
 
   return (
-    <div className="container container--narrow" style={{ paddingTop: 50, paddingBottom: 70 }}>
+    <div className="container container--narrow page-body">
       <h1 className="heading-tarot" style={{ fontSize: 34, marginBottom: 12 }}>Draw a card</h1>
       <p className="form-note" style={{ marginBottom: 30 }}>
         Choose a deck, optionally ask a question, then draw. This is a single-card free
-        draw — for a full layout, visit the <Link href="/spreads?type=holy_triangle" style={{ color: 'var(--gold-bright)' }}>Sacred Layout Engine</Link>.
+        draw — for a full layout, visit the <Link href="/spreads?type=holy_triangle" className="accent">Sacred Layout Engine</Link>.
       </p>
 
       <SessionForm>
@@ -73,7 +73,7 @@ function TarotPageContent() {
 
 export default function TarotPage() {
   return (
-    <Suspense fallback={<div className="container" style={{ paddingTop: 50 }}><p className="form-note">Loading cards...</p></div>}>
+    <Suspense fallback={<div className="container page-top"><p className="form-note">Loading cards...</p></div>}>
       <TarotPageContent />
     </Suspense>
   );

@@ -15,14 +15,14 @@ const SETTINGS = {
 };
 
 async function admin(page: Page, isSuper: boolean) {
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_token', 'preview'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_session', 'preview'));
   await page.route('**/api/admin/me', (route) => json(route, {
     id: 'adm', username: 'a', role: isSuper ? 'super' : 'admin', permissions: isSuper ? [] : ['settings'], isSuper,
   }));
 }
 
 async function signedIn(page: Page) {
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_token', 'preview-user-token'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_user_session', 'preview-user-token'));
   await page.route('**/api/auth/me', (route) => json(route, USER));
 }
 

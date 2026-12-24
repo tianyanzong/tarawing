@@ -42,11 +42,11 @@ export default function AccountSettings() {
     e.preventDefault();
     setPasswordBusy(true); setPasswordError(null); setPasswordSaved(false);
     try {
-      // The change ends every earlier sign-in, this tab's included: take the new token.
-      const { token } = await api.post<{ token: string }>(
+      // The change ends every earlier sign-in, this tab's included: the answer brings a new cookie.
+      const { expiresAt } = await api.post<{ expiresAt: number }>(
         '/api/auth/change-password', { currentPassword, newPassword },
       );
-      await signIn(token, user ?? undefined);
+      await signIn(expiresAt, user ?? undefined);
       setCurrentPassword(''); setNewPassword('');
       setPasswordSaved(true);
       setTimeout(() => setPasswordSaved(false), 2500);

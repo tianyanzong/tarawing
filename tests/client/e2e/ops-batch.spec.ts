@@ -24,7 +24,7 @@ function stats(alerts: unknown) {
 }
 
 async function adminSignedIn(page: Page) {
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_token', 'preview-admin-token'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_session', 'preview-admin-token'));
   await page.route('**/api/admin/me', (route) => json(route, ADMIN));
   await page.route('**/api/admin/setup', (route) => json(route, { error: 'Forbidden' }, 403));
 }
@@ -82,7 +82,7 @@ async function dashboardWith(page: Page, membership: unknown) {
   await page.route('**/api/**', (route) => json(route, []));
   await page.route('**/api/auth/me', (route) => json(route, USER));
   await page.route('**/api/membership', (route) => json(route, membership));
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_token', 'preview-user-token'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_user_session', 'preview-user-token'));
   await page.goto('/dashboard');
 }
 

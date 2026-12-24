@@ -38,9 +38,9 @@ function VerifyEmailContent() {
 
 export default function VerifyEmailPage() {
   return (
-    <div className="container container--narrow" style={{ paddingTop: 60, paddingBottom: 80 }}>
+    <div className="container container--narrow page-body--roomy">
       <div className="auth-form">
-        <h1 style={{ fontSize: 30, marginBottom: 24 }}>Email verification</h1>
+        <h1 className="page-title--form">Email verification</h1>
         <Suspense fallback={<p className="form-note">Loading...</p>}>
           <VerifyEmailContent />
         </Suspense>

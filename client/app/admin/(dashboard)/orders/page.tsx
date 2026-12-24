@@ -84,7 +84,7 @@ export default function AdminOrdersPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 28, marginBottom: 20 }}>Orders</h1>
+      <h1 className="page-title">Orders</h1>
       <form
         className="order-filters"
         onSubmit={(event) => { event.preventDefault(); load(); }}

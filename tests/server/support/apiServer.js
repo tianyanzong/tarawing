@@ -66,14 +66,17 @@ async function startApiServer(connectionString, { env: extraEnv = {} } = {}) {
   const port = await freePort();
   let child;
 
+  /** Gives the code the server left with. */
   async function stop() {
+    let code = child?.exitCode;
     if (child && child.exitCode === null) {
       const exited = new Promise((resolve) => child.once('exit', resolve));
       child.kill();
-      await exited;
+      code = await exited;
     }
     await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
     await client.end();
+    return code;
   }
 
   try {
@@ -104,10 +107,12 @@ async function startApiServer(connectionString, { env: extraEnv = {} } = {}) {
     throw error;
   }
 
+  // Tests hold a sign-in as a token: it is sent the way a page of ours sends it, and
+  // the one an answer sets as a cookie is added to `data.token`.
   // `rawBody` is sent as it is, to check how the API answers broken JSON.
   async function call(method, route, { token, body, rawBody, headers: extra } = {}) {
     const headers = { ...extra };
-    if (token) headers.Authorization = `Bearer ${token}`;
+    if (token) Object.assign(headers, { Cookie: `tarawing_user=${token}; tarawing_admin=${token}`, 'X-Tarawing-Client': 'web' });
     const payload = rawBody ?? (body === undefined ? undefined : JSON.stringify(body));
     if (payload !== undefined) headers['Content-Type'] = 'application/json';
     const response = await fetch(`http://127.0.0.1:${port}${route}`, {
@@ -117,7 +122,10 @@ async function startApiServer(connectionString, { env: extraEnv = {} } = {}) {
     });
     const type = response.headers.get('content-type') || '';
     if (type.includes('application/json')) {
-      return { status: response.status, body: await response.json() };
+      const answer = await response.json();
+      const set = /^tarawing_(?:user|admin)=([^;]+)/.exec(response.headers.getSetCookie()[0] || '');
+      if (set) answer.data.token = set[1];
+      return { status: response.status, body: answer };
     }
     const bytes = Buffer.from(await response.arrayBuffer());
     return {
@@ -131,7 +139,7 @@ async function startApiServer(connectionString, { env: extraEnv = {} } = {}) {
     };
   }
 
-  return { call, database, stop };
+  return { call, database, stop, url: `http://127.0.0.1:${port}` };
 }
 
 module.exports = { JWT_SECRET, SUPER_ADMIN, startApiServer };

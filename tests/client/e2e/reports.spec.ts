@@ -30,7 +30,7 @@ async function mockReading(page: Page, current: () => unknown) {
 }
 
 async function signedIn(page: Page) {
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_token', 'preview-user-token'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_user_session', 'preview-user-token'));
   await page.route('**/api/auth/me', (route) => json(route, USER));
 }
 
@@ -208,7 +208,7 @@ test('a reading can be deleted from the dashboard after confirming, and messages
 });
 
 async function adminSession(page: Page) {
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_token', 'preview-admin-token'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_session', 'preview-admin-token'));
   await page.route('**/api/admin/me', (route) => json(route, ADMIN));
 }
 

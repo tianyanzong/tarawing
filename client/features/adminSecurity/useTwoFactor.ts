@@ -35,8 +35,8 @@ export function useTwoFactor() {
     }
   }
 
-  // Each change ends or replaces earlier sign-ins: keep the token it returns.
-  const keep = (token: string) => signIn(token, self ? { ...self } : undefined);
+  // Each change ends or replaces earlier sign-ins: the answer brings a new cookie.
+  const keep = (expiresAt: number) => signIn(expiresAt, self ? { ...self } : undefined);
 
   return {
     status, secret, recoveryCodes, error, busy,
@@ -44,14 +44,14 @@ export function useTwoFactor() {
       setSecret(await api.post<EnrolmentSecret>('/api/admin/2fa/setup', { currentPassword, ...(code ? { code } : {}) }, true));
     }),
     confirm: (code: string) => run(async () => {
-      const done = await api.post<{ token: string; recoveryCodes: string[] }>('/api/admin/2fa/confirm', { code }, true);
-      await keep(done.token);
+      const done = await api.post<{ expiresAt: number; recoveryCodes: string[] }>('/api/admin/2fa/confirm', { code }, true);
+      await keep(done.expiresAt);
       setSecret(null); setRecoveryCodes(done.recoveryCodes);
       await load();
     }),
     setRequired: (required: boolean, code: string) => run(async () => {
-      const done = await api.put<{ token: string }>('/api/admin/2fa/policy', { required, code }, true);
-      await keep(done.token);
+      const done = await api.put<{ expiresAt: number }>('/api/admin/2fa/policy', { required, code }, true);
+      await keep(done.expiresAt);
       await load();
     }),
     dismissRecoveryCodes: () => setRecoveryCodes(null),

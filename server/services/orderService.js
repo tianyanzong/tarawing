@@ -14,17 +14,23 @@ const { getPaymentMethodById, parseProductCode } = require('./paymentService');
 const { getMembershipSettings } = require('./membershipSettingsService');
 const { priceFor } = require('./pricingService');
 const { detailTerms } = require('./detailAccessService');
+const { customerOrder } = require('./orderView');
 const { emailAdmin, inBackground } = require('./paymentNoticeService');
 const { isSubmittedOrderStatus, orderReference, verificationStatusForTier } = require('./reportFlowService');
 const { claimReading } = require('./readingService');
 
-const listOrders = (userId, { limit, cursor }) => listUserOrders(db, userId, limit, cursor);
+async function listOrders(userId, { limit, cursor }) {
+  const page = await listUserOrders(db, userId, limit, cursor);
+  return { ...page, items: page.items.map((row) => customerOrder(row)) };
+}
 
-async function getOrder(orderId, userId) {
+async function findOrder(orderId, userId) {
   const order = await ordersRepo.findForUser(db, orderId, userId);
   if (!order) throw new HttpError(404, 'Order not found.');
   return order;
 }
+
+const getOrder = async (orderId, userId) => customerOrder(await findOrder(orderId, userId));
 
 /** Reuses the unfinished order found under a lock, or adds one: `{ existing }` or `{ orderId }`. */
 async function openOrder(tx, existing, values) {
@@ -71,7 +77,7 @@ async function createOrder({ readingId, tier }, userId) {
   if (existing) {
     return {
       created: false,
-      order: { ...existing, tier, category, reference: orderReference(existing.id), reused: true },
+      order: customerOrder(existing, { tier, category, reference: orderReference(existing.id), reused: true }),
     };
   }
 
@@ -96,9 +102,9 @@ async function createMembershipOrder({ level, period }, userId) {
     });
   });
   if (existing) {
-    return { created: false, order: { ...existing, reference: orderReference(existing.id), reused: true } };
+    return { created: false, order: customerOrder(existing, { reference: orderReference(existing.id), reused: true }) };
   }
-  return { created: true, order: { ...(await ordersRepo.findById(db, orderId)), reference: orderReference(orderId) } };
+  return { created: true, order: customerOrder(await ordersRepo.findById(db, orderId), { reference: orderReference(orderId) }) };
 }
 
 /**
@@ -129,19 +135,19 @@ async function createFreeOrder({ reading, productCode, tier, category, price, us
   if (alreadyPaid) throw new HttpError(400, 'This report is already paid for.');
   const order = await ordersRepo.findById(db, orderId);
   if (order.status !== 'paid') {
-    return { created: false, order: { ...order, tier, category, reference: orderReference(order.id), reused: true } };
+    return { created: false, order: customerOrder(order, { tier, category, reference: orderReference(order.id), reused: true }) };
   }
   return {
     created: true,
-    order: { ...order, tier, category, reference: orderReference(order.id), free: true },
+    order: customerOrder(order, { tier, category, reference: orderReference(order.id), free: true }),
   };
 }
 
 /** Records that the customer says they paid; an admin still has to verify it. */
 async function submitPayment(orderId, userId, { paymentMethodId, paymentReference }) {
-  const order = await getOrder(orderId, userId);
+  const order = await findOrder(orderId, userId);
   if (order.status === 'paid') throw new HttpError(400, 'This payment is already verified.');
-  if (isSubmittedOrderStatus(order.status)) return { ...order, alreadySubmitted: true };
+  if (isSubmittedOrderStatus(order.status)) return customerOrder(order, { alreadySubmitted: true });
   if (!['pending', 'failed'].includes(order.status)) {
     throw new HttpError(400, 'This order cannot be submitted for payment verification.');
   }
@@ -177,8 +183,8 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
   });
 
   if (!submitted) {
-    const current = await getOrder(orderId, userId);
-    if (isSubmittedOrderStatus(current.status)) return { ...current, alreadySubmitted: true };
+    const current = await findOrder(orderId, userId);
+    if (isSubmittedOrderStatus(current.status)) return customerOrder(current, { alreadySubmitted: true });
     throw new HttpError(400, 'This order cannot be submitted for payment verification.');
   }
 
@@ -192,7 +198,7 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
   }));
 
   const updated = await ordersRepo.findById(db, order.id);
-  return { ...updated, paymentMethod: method.name };
+  return customerOrder(updated, { paymentMethod: method.name });
 }
 
 module.exports = { createMembershipOrder, createOrder, getOrder, listOrders, submitPayment };

@@ -21,7 +21,7 @@ test('the site menu stays closed until asked for and closes on the next page', a
 });
 
 test('an order can be read and verified without scrolling sideways', async ({ page }) => {
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_token', 'preview-admin-token'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_session', 'preview-admin-token'));
   await page.route('**/api/admin/me', (route) => json(route, ADMIN));
   await page.route('**/api/admin/orders**', (route) => json(route, {
     nextCursor: null,
@@ -48,7 +48,7 @@ test('admin sign-in asks for a code when the server does', async ({ page }) => {
   await page.route('**/api/admin/login', (route) => {
     const body = route.request().postDataJSON();
     sent.push(body);
-    return json(route, body.code ? { token: 'token-after-code' } : { step: 'code' });
+    return json(route, body.code ? { expiresAt: 4102444800000 } : { step: 'code' });
   });
   await page.goto('/admin/login');
   await page.getByLabel('Username').fill('preview-admin');

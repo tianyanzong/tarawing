@@ -211,6 +211,18 @@ dbTest('card payment safety', { timeout: 600000 }, async (t) => {
     assert.equal((await orderRow(order.id)).status, 'refunded');
   });
 
+  await t.test('a refund that Stripe reports before it answers is still a success', async () => {
+    const { order } = await subscribed('early');
+    const { stripe_payment_intent: intent } = await orderRow(order.id);
+    stripe.meanwhile.set('POST /v1/refunds', () => send('charge.refunded', { payment_intent: intent, refunded: true }));
+    const answer = await expect(200, 'POST', `/api/admin/orders/${order.id}/refund`, { token: root });
+    stripe.meanwhile.clear();
+    assert.equal(answer.refunded, true);
+    assert.equal(answer.order.status, 'refunded');
+    const { c } = await database.one("SELECT COUNT(*)::int AS c FROM audit_logs WHERE action='payment.refund' AND target=$1", [order.id]);
+    assert.equal(c, 1, 'recorded once');
+  });
+
   await t.test('a refund changes nothing while the subscription cannot be stopped, and can be tried again', async () => {
     const { order } = await subscribed('stuck');
     const refunds = () => stripe.calls.filter((call) => call.path === '/v1/refunds').length;

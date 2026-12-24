@@ -31,7 +31,7 @@ function AstrologyPageContent() {
   }
 
   return (
-    <div className="container container--narrow" style={{ paddingTop: 50, paddingBottom: 70 }}>
+    <div className="container container--narrow page-body">
       <h1 className="heading-tarot" style={{ fontSize: 34, marginBottom: 20 }}>Astrology</h1>
 
       <SessionForm>
@@ -52,7 +52,7 @@ function AstrologyPageContent() {
 
 export default function AstrologyPage() {
   return (
-    <Suspense fallback={<div className="container" style={{ paddingTop: 50 }}><p className="form-note">Loading astrology...</p></div>}>
+    <Suspense fallback={<div className="container page-top"><p className="form-note">Loading astrology...</p></div>}>
       <AstrologyPageContent />
     </Suspense>
   );

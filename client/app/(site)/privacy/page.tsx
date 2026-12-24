@@ -6,43 +6,43 @@ export const metadata: Metadata = { title: 'Privacy', description: 'What Tarawin
 
 export default function PrivacyPage() {
   return (
-    <div className="container container--narrow" style={{ paddingTop: 50, paddingBottom: 70 }}>
+    <div className="container container--narrow page-body">
       <h1 style={{ fontSize: 32, marginBottom: 8 }}>Privacy Policy</h1>
       <p className="form-note" style={{ marginBottom: 30 }}>Last updated: {LAST_UPDATED}</p>
 
       <div style={{ lineHeight: 1.75, color: 'var(--parchment-dim)', display: 'flex', flexDirection: 'column', gap: 22 }}>
         <section>
-          <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>What we collect</h2>
+          <h2 className="text-heading">What we collect</h2>
           <p>Account details (name, email, hashed password), the questions and birth details you submit for a reading, and the readings/orders tied to your account. Birth date, time, and place are used only to compute your chart and are stored against your account, never shared or sold. A note you add to a reading about what happened later is visible only to you: it is not shown to our staff on the site, shared through a link or sent to an AI provider. If you choose to share a reading, anyone with its link sees the draw or chart and a short summary, not your question or birth details, until you stop sharing it.</p>
         </section>
         <section>
-          <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>What we don&apos;t do</h2>
+          <h2 className="text-heading">What we don&apos;t do</h2>
           <p>We don&apos;t sell your data to third parties. We don&apos;t use your birth details or questions for anything beyond generating and storing your own readings.</p>
         </section>
         <section>
-          <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>AI-generated readings</h2>
+          <h2 className="text-heading">AI-generated readings</h2>
           <p>When you request an AI reading, your question, drawn cards, or chart data are sent to our AI provider to generate the interpretation text. This is used only to produce your reading, not to train models on your personal data beyond the provider&apos;s standard API terms.</p>
         </section>
         <section>
-          <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>Payments</h2>
+          <h2 className="text-heading">Payments</h2>
           <p>Payments use QR codes configured by an administrator. Tarawing records the selected payment method, order amount, and payment status so an administrator can verify the incoming payment; it does not collect or store card numbers. Automatic confirmation depends on the payment provider or bank used outside Tarawing.</p>
         </section>
         <section>
-          <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>Your controls</h2>
+          <h2 className="text-heading">Your controls</h2>
           <p>From your dashboard you can delete any saved reading, download a copy of your data, or delete your account. Deleting the account removes your readings and messages; records of payments are kept for our accounts without your name or email. While a payment is being checked, or a paid report is still to come, the account cannot be deleted.</p>
           <p style={{ marginTop: 10 }}>A reading made without signing in, and not saved to an account, is deleted after 90 days.</p>
         </section>
         <section>
-          <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>Visit statistics</h2>
+          <h2 className="text-heading">Visit statistics</h2>
           <p>To see how the site is used, Tarawing counts page views. Each view records the page (never the id in a reading&apos;s address), the site you came from, whether you used a phone, tablet or computer, and whether you were signed in. Your IP address and browser details are not stored: they are turned into a one-day code that cannot be followed from one day to the next. Individual views are deleted after 30 days and only daily totals remain. Visitors whose browser sends Do Not Track or Global Privacy Control are not counted.</p>
         </section>
         <section>
-          <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>Cookies & sessions</h2>
-          <p>We use a browser-stored login token to keep you signed in. We don&apos;t use third-party advertising trackers.</p>
+          <h2 className="text-heading">Cookies & sessions</h2>
+          <p>A cookie keeps you signed in; it is needed for that and used for nothing else. We don&apos;t use third-party advertising trackers.</p>
           <p style={{ marginTop: 10 }}>What you type into the reading forms (including birth details), the readings you make and any free report shown without an account are also kept in this browser tab, so a refresh does not lose them. They are removed when you close the tab or sign out; reopening a closed tab can bring them back.</p>
         </section>
         <section>
-          <h2 style={{ fontSize: 19, color: 'var(--parchment)', marginBottom: 10 }}>Changes</h2>
+          <h2 className="text-heading">Changes</h2>
           <p>We may update this policy as the product changes. Material changes will be reflected here with an updated date.</p>
         </section>
       </div>

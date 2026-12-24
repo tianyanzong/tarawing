@@ -11,6 +11,8 @@ function fakeStripe() {
   /** Paths (`METHOD /path`) that fail until the test takes them out. */
   const failing = new Set();
   const missingCustomers = new Set();
+  /** What happens (`METHOD /path` to a function) between a request arriving and its answer. */
+  const meanwhile = new Map();
 
   function answer(method, path, params, key) {
     if (failing.has(`${method} ${path}`)) return [500, { error: { type: 'api_error', message: 'Stripe is unwell.' } }];
@@ -55,11 +57,12 @@ function fakeStripe() {
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (chunk) => { body += chunk; });
-    req.on('end', () => {
+    req.on('end', async () => {
       const [path, query = ''] = req.url.split('?');
       const params = Object.fromEntries(new URLSearchParams(body || query));
       const key = req.headers['idempotency-key'];
       calls.push({ method: req.method, path, params, auth: req.headers.authorization, key });
+      await meanwhile.get(`${req.method} ${path}`)?.(params);
       const [status, reply] = answer(req.method, path, params, key);
       res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(reply));
@@ -69,7 +72,7 @@ function fakeStripe() {
     id, customer, status: 'active', cancel_at_period_end: false, cancel_at: null, ...extra,
   });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({
-    calls, failing, missingCustomers, sessions, subscribe, subscriptions,
+    calls, failing, meanwhile, missingCustomers, sessions, subscribe, subscriptions,
     url: `http://127.0.0.1:${server.address().port}`, stop: () => new Promise((done) => server.close(done)),
   })));
 }

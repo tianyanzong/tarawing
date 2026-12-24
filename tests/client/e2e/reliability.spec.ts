@@ -60,7 +60,7 @@ test('an AI draft is waited for, and a failure is shown', async ({ page }) => {
     createdAt: '2026-12-01T00:00:00.000Z', resultBasic: {}, simpleReport: null, detailedReport: null,
     deepInsightsReport: null, deepInsightsDraft: null, aiPrompt: 'Prompt', adminNotes: null,
   };
-  await page.addInitScript(() => localStorage.setItem('tarawing_admin_token', 'preview'));
+  await page.addInitScript(() => localStorage.setItem('tarawing_admin_session', 'preview'));
   await page.route('**/api/admin/me', (route) => json(route, 200, { data: { id: 'adm', username: 'a', role: 'super', permissions: [], isSuper: true } }));
   await page.route(/\/api\/admin\/readings(?:\?.*)?$/, (route) => json(route, 200, { data: { items: [reading], nextCursor: null } }));
   await page.route('**/api/admin/readings/rd_ai', (route) => json(route, 200, { data: reading }));

@@ -67,12 +67,16 @@ const setRole = (database, userId, role, at) => database.run(
   'UPDATE users SET role=$1, updated_at=$2 WHERE id=$3', [role, at, userId],
 );
 const deleteById = (database, userId) => database.run('DELETE FROM users WHERE id=$1', [userId]);
-const countAll = (database) => database.one('SELECT COUNT(*)::int AS c FROM users');
+/** All of them, and those opened since each of three times. */
+const countOverPeriods = (database, [day, week, month]) => database.one(
+  `SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE created_at>=$1)::int AS day,
+     COUNT(*) FILTER (WHERE created_at>=$2)::int AS week, COUNT(*) FILTER (WHERE created_at>=$3)::int AS month
+   FROM users`, [day, week, month],
+);
 /** New accounts per UTC day since a time. */
 const countByDaySince = (database, sinceIso) => database.all(
   'SELECT SUBSTR(created_at,1,10) AS day, COUNT(*)::int AS c FROM users WHERE created_at>=$1 GROUP BY 1', [sinceIso],
 );
-const countSince = (database, sinceIso) => database.one('SELECT COUNT(*)::int AS c FROM users WHERE created_at>=$1', [sinceIso]);
 
 /** Holds the row until the transaction ends. */
 const lock = (database, userId) => database.one('SELECT id FROM users WHERE id=$1 FOR UPDATE', [userId]);
@@ -81,7 +85,7 @@ const setDeletingAt = (database, userId, at) => database.run('UPDATE users SET d
 
 module.exports = {
   lock, setDeletingAt,
-  countAll, countByDaySince, countSince, deleteById, findByEmail, findById, findContactById, findIdByEmail,
+  countByDaySince, countOverPeriods, deleteById, findByEmail, findById, findContactById, findIdByEmail,
   findOtherIdByEmail, findProfileByEmail, findProfileById, insertUser,
   markEmailVerified, resetPassword, setRole, touchLastActive, updatePassword, updateProfile,
 };

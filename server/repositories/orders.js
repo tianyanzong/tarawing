@@ -185,13 +185,13 @@ const countFinancial = (database, userId) => database.one(
    WHERE user_id=$1 AND (status IN ${SUBMITTED_SQL} OR status IN ('paid','refunded'))`,
   [userId],
 );
-const countPaid = (database) => database.one("SELECT COUNT(*)::int AS c FROM orders WHERE status='paid'");
-const sumPaidCents = (database) => database.one(
-  "SELECT COALESCE(SUM(amount_cents),0)::int AS s FROM orders WHERE status='paid'",
-);
-/** Paid orders since a time, with what they came to. */
-const paidSince = (database, sinceIso) => database.one(
-  "SELECT COUNT(*)::int AS c, COALESCE(SUM(amount_cents),0)::int AS s FROM orders WHERE status='paid' AND paid_at>=$1", [sinceIso],
+/** Paid orders and what they came to (`_cents`): all of them, and since each of three times. */
+const paidOverPeriods = (database, [day, week, month]) => database.one(
+  `SELECT COUNT(*)::int AS total, COALESCE(SUM(amount_cents),0)::int AS total_cents,
+     COUNT(*) FILTER (WHERE paid_at>=$1)::int AS day, COALESCE(SUM(amount_cents) FILTER (WHERE paid_at>=$1),0)::int AS day_cents,
+     COUNT(*) FILTER (WHERE paid_at>=$2)::int AS week, COALESCE(SUM(amount_cents) FILTER (WHERE paid_at>=$2),0)::int AS week_cents,
+     COUNT(*) FILTER (WHERE paid_at>=$3)::int AS month, COALESCE(SUM(amount_cents) FILTER (WHERE paid_at>=$3),0)::int AS month_cents
+   FROM orders WHERE status='paid'`, [day, week, month],
 );
 /** Paid orders and what they came to, per UTC day of payment. */
 const paidByDaySince = (database, sinceIso) => database.all(
@@ -212,8 +212,8 @@ const countWaiting = (database) => database.one(`
 `);
 
 module.exports = {
-  countFinancial, countPaid, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findOpenForUser, findPaid,
+  countFinancial, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findOpenForUser, findPaid,
   cancelPending, claimStripePayment, clearStripeSession, findByStripeIntent, findByStripeInvoice, findByStripeSession, findByStripeSubscription,
   insertFree, insertPending, insertRenewal, setStripeSession, listAwaitingDeepInsights, listUnfinished, markFailed, markPaid, markRefunded,
-  markSubmitted, paidByDaySince, paidSince, reprice, restore, settleFree, softDelete, sumPaidCents,
+  markSubmitted, paidByDaySince, paidOverPeriods, reprice, restore, settleFree, softDelete,
 };

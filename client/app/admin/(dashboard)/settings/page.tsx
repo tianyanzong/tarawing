@@ -30,7 +30,7 @@ export default function AdminSettingsPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 28, marginBottom: 20 }}>Site settings</h1>
+      <h1 className="page-title">Site settings</h1>
       {error && <p className="form-error">{error}</p>}
 
       <div className="settings-tabs" role="tablist" aria-label="Settings sections">

@@ -2,7 +2,7 @@
 // to the Express server; in production set NEXT_PUBLIC_API_BASE to your
 // deployed API origin (e.g. https://api.tarawing.app) and requests become
 // absolute URLs instead.
-import { getAdminToken, getUserToken } from './authStorage';
+import { hasSession, isLeaving, setLeaving, type Who } from './authStorage';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || '';
 
@@ -42,14 +42,44 @@ async function answered<T>(timeoutMs: number, send: (signal: AbortSignal) => Pro
   }
 }
 
-interface Options { timeoutMs?: number }
+interface Options {
+  timeoutMs?: number;
+  /** For signing in and registering: the answer brings the cookie. */
+  startsSession?: boolean;
+}
 
-async function request<T>(path: string, opts: RequestInit = {}, useAdmin = false, { timeoutMs = TIMEOUT_MS }: Options = {}): Promise<T> {
-  const t = useAdmin ? getAdminToken() : getUserToken();
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(opts.headers as Record<string, string>) };
-  if (t) headers.Authorization = `Bearer ${t}`;
+// The server takes a change from a signed-in browser only with this header, which a
+// page of another site cannot send.
+const OUR_HEADERS = { 'X-Tarawing-Client': 'web' };
+
+/** The sign-in cookie goes along only while somebody is signed in here. */
+const credentials = (withCookie: boolean): RequestCredentials => {
+  if (!withCookie) return 'omit';
+  return API_BASE ? 'include' : 'same-origin';
+};
+
+let ending: Promise<void> = Promise.resolve();
+
+/** Has the server take the cookie back. Without an answer it stays noted, for the next page to try. */
+export function endSession(who: Who) {
+  setLeaving(who, true);
+  ending = answered(TIMEOUT_MS, (signal) => fetch(`${API_BASE}/api/${who === 'admin' ? 'admin' : 'auth'}/logout`, {
+    method: 'POST', headers: OUR_HEADERS, credentials: credentials(true), signal, keepalive: true,
+  })).then((res) => { if (res.ok) setLeaving(who, false); }).catch(() => {});
+}
+
+/** Tries again to end a sign-in that the server did not hear about. */
+export function finishLeaving(who: Who) {
+  if (isLeaving(who) && !hasSession(who)) endSession(who);
+}
+
+async function request<T>(path: string, opts: RequestInit = {}, useAdmin = false, { timeoutMs = TIMEOUT_MS, startsSession = false }: Options = {}): Promise<T> {
+  const headers = { 'Content-Type': 'application/json', ...OUR_HEADERS, ...(opts.headers as Record<string, string>) };
+  // A sign-out still on its way must not take the new cookie with it.
+  if (startsSession) await ending;
+  const withCookie = startsSession || hasSession(useAdmin ? 'admin' : 'user');
   return answered(timeoutMs, async (signal) => {
-    const res = await fetch(`${API_BASE}${path}`, { ...opts, headers, signal });
+    const res = await fetch(`${API_BASE}${path}`, { ...opts, headers, credentials: credentials(withCookie), signal });
     const body = await res.json().catch((e) => {
       // Cut off while reading is no answer; a body that is not JSON is an empty one.
       if (signal.aborted) throw e;
@@ -88,11 +118,8 @@ export const api = {
 
 /** Downloads a binary response (e.g. the PDF export) and triggers a save-as. */
 export async function downloadFile(path: string, filename: string): Promise<void> {
-  const t = getUserToken();
-  const headers: Record<string, string> = {};
-  if (t) headers.Authorization = `Bearer ${t}`;
   const blob = await answered(DOWNLOAD_TIMEOUT_MS, async (signal) => {
-    const res = await fetch(`${API_BASE}${path}`, { headers, signal });
+    const res = await fetch(`${API_BASE}${path}`, { headers: OUR_HEADERS, credentials: credentials(hasSession('user')), signal });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       throw new ApiError(body.error || `Download failed (${res.status})`, res.status);

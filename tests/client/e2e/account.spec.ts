@@ -20,7 +20,7 @@ async function openAccountTab(page: Page) {
   await page.addInitScript(() => {
     if (!window.sessionStorage.getItem('seeded')) {
       window.sessionStorage.setItem('seeded', '1');
-      window.localStorage.setItem('tarawing_token', 'preview-user-token');
+      window.localStorage.setItem('tarawing_user_session', 'preview-user-token');
     }
   });
   await page.goto('/dashboard');
@@ -48,5 +48,5 @@ test('deleting asks for the password, then signs out and goes home', async ({ pa
   await password.fill('right-password');
   await page.getByRole('button', { name: 'Delete for good' }).click();
   await expect(page).toHaveURL(/\/$/);
-  expect(await page.evaluate(() => window.localStorage.getItem('tarawing_token'))).toBeNull();
+  expect(await page.evaluate(() => window.localStorage.getItem('tarawing_user_session'))).toBeNull();
 });

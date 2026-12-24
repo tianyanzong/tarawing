@@ -103,7 +103,7 @@ const READING = {
 
 async function useUserSession(page: Page) {
   await page.addInitScript(() => {
-    window.localStorage.setItem('tarawing_token', 'preview-user-token');
+    window.localStorage.setItem('tarawing_user_session', 'preview-user-token');
   });
   await page.route('**/api/auth/me', (route) => route.fulfill({
     status: 200,
@@ -129,7 +129,7 @@ async function useUserSession(page: Page) {
 
 async function useAdminSession(page: Page) {
   await page.addInitScript(() => {
-    window.localStorage.setItem('tarawing_admin_token', 'preview-admin-token');
+    window.localStorage.setItem('tarawing_admin_session', 'preview-admin-token');
   });
   await page.route('**/api/admin/me', (route) => route.fulfill({
     status: 200,
@@ -253,7 +253,7 @@ test('user auth provider restores the session without the dashboard circular log
 
   await page.getByRole('button', { name: 'Logout' }).click();
   await expect(page.getByRole('navigation').getByRole('link', { name: 'Sign in' })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('tarawing_token'))).toBeNull();
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('tarawing_user_session'))).toBeNull();
 });
 
 test('normal user navigating to admin is redirected home', async ({ page }) => {
@@ -266,7 +266,7 @@ test('normal user navigating to admin is redirected home', async ({ page }) => {
 
 test('expired admin session navigating to admin returns to admin login', async ({ page }) => {
   await page.addInitScript(() => {
-    window.localStorage.setItem('tarawing_admin_token', 'expired-admin-token');
+    window.localStorage.setItem('tarawing_admin_session', 'expired-admin-token');
   });
   await page.route('**/api/admin/me', (route) => route.fulfill({
     status: 401,
@@ -278,17 +278,13 @@ test('expired admin session navigating to admin returns to admin login', async (
 
   await expect(page).toHaveURL(/\/admin\/login$/);
   await expect(page.getByRole('heading', { name: 'Admin sign in' })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('tarawing_admin_token'))).toBeNull();
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('tarawing_admin_session'))).toBeNull();
 });
 
 test('live admin session expiry redirects to admin login', async ({ page }) => {
-  const expiresAt = Math.floor(Date.now() / 1000) + 2;
-  const payload = Buffer.from(JSON.stringify({ kind: 'admin', exp: expiresAt })).toString('base64url');
-  const token = `preview-header.${payload}.preview-signature`;
-
-  await page.addInitScript((adminToken) => {
-    window.localStorage.setItem('tarawing_admin_token', adminToken);
-  }, token);
+  await page.addInitScript((expiresAt) => {
+    window.localStorage.setItem('tarawing_admin_session', expiresAt);
+  }, String(Date.now() + 2000));
   await page.route('**/api/admin/me', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -299,7 +295,7 @@ test('live admin session expiry redirects to admin login', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/admin\/login$/, { timeout: 15_000 });
   await expect(page.getByRole('heading', { name: 'Admin sign in' })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('tarawing_admin_token'))).toBeNull();
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('tarawing_admin_session'))).toBeNull();
 });
 
 test('valid admin session navigating to the user dashboard is redirected home', async ({ page }) => {
@@ -346,7 +342,7 @@ test('admin auth provider renders the square logo and clears the admin session o
   await expect(page.getByText('Second Page Reader')).toBeVisible();
 
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('tarawing_admin_token'))).toBeNull();
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('tarawing_admin_session'))).toBeNull();
   await expect(page).toHaveURL(/\/admin\/login$/);
   expect(pageErrors).toEqual([]);
 });
@@ -1039,12 +1035,12 @@ test('page content aligns with the public navigation and footer width', async ({
   }
 });
 
-test('changing the password keeps this tab signed in with the new token', async ({ page }) => {
+test('changing the password keeps this tab signed in until the new time', async ({ page }) => {
   await useUserSession(page);
   await page.route('**/api/auth/change-password', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
-    body: JSON.stringify({ data: { ok: true, token: 'token-after-change' } }),
+    body: JSON.stringify({ data: { ok: true, expiresAt: 4102444800000 } }),
   }));
   await page.goto('/dashboard');
   await page.getByRole('button', { name: 'Account', exact: false }).click();
@@ -1055,9 +1051,9 @@ test('changing the password keeps this tab signed in with the new token', async 
   await form.getByRole('button', { name: 'Change password' }).click();
 
   await expect(form.getByText('Password updated.')).toBeVisible();
-  // The init script restores the preview token on every load, so read it in place.
-  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('tarawing_token')))
-    .toBe('token-after-change');
+  // The init script restores the preview value on every load, so read it in place.
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('tarawing_user_session')))
+    .toBe('4102444800000');
 });
 
 test('admin orders can list removed orders and restore one', async ({ page }) => {

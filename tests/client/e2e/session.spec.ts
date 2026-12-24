@@ -55,7 +55,7 @@ const stored = (page: Page) => page.evaluate(() => window.sessionStorage.getItem
 const draw = (page: Page) => page.getByRole('button', { name: 'Draw', exact: true }).click();
 
 async function signIn(page: Page) {
-  await page.evaluate(() => window.localStorage.setItem('tarawing_token', 'preview-user-token'));
+  await page.evaluate(() => window.localStorage.setItem('tarawing_user_session', 'preview-user-token'));
   await page.reload();
   await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible();
 }
@@ -213,7 +213,7 @@ test('a session that ended before the refresh shows none of the earlier work', a
   await draw(page);
   await expect(cardNames(page)).toHaveText(['Card 1']);
 
-  await page.evaluate(() => window.localStorage.removeItem('tarawing_token'));
+  await page.evaluate(() => window.localStorage.removeItem('tarawing_user_session'));
   await page.reload();
 
   await expect(page.getByLabel('Your question')).toBeEnabled();

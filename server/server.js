@@ -17,12 +17,15 @@ const { logger } = require('./utils/logger');
 const {
   initSchema, ensureSuperAdmin, seedDemoData, seedFaq, seedArticles,
   seedSettings, normalizeBrandText, updateLegacyFaq,
+  closeDb,
 } = require('./db');
 const { createApp } = require('./app');
+const { createShutdown } = require('./utils/shutdown');
 const { maintainQuietly } = require('./services/visitService');
 const { purgeExpired } = require('./services/rateLimitService');
 const { warmPlaces } = require('./services/placeService');
 const { purgeQuietly } = require('./services/retentionService');
+const { closeWorkers } = require('./services/computeService');
 const { createRunner } = require('./services/jobRunner');
 const { handlers, lanes } = require('./services/jobHandlers');
 const { maintainQuietly: maintainMembershipsQuietly } = require('./services/membershipService');
@@ -38,6 +41,8 @@ for (const warning of environmentWarnings(process.env)) logger.warn(warning);
 const app = createApp();
 
 // ══════════════════════════ BOOT ══════════════════════════
+// Under the ten seconds Docker waits before it kills.
+const STOP_WITHIN_MS = 8000;
 const PORT = process.env.PORT || 3301;
 (async () => {
   await initSchema();
@@ -60,12 +65,16 @@ const PORT = process.env.PORT || 3301;
   // Memberships that end soon or have ended are noticed at start and every six hours.
   await maintainMembershipsQuietly();
   setInterval(maintainMembershipsQuietly, 6 * 60 * 60 * 1000).unref();
-  app.listen(PORT, () => {
+  // Emails and AI drafts, with whatever the last process left unfinished.
+  const runner = createRunner({ lanes, handlers });
+  const server = app.listen(PORT, () => {
     logger.info(`Tarawing API listening on :${PORT}`);
     warmPlaces();
-    // Emails and AI drafts, with whatever the last process left unfinished.
-    createRunner({ lanes, handlers }).start();
+    runner.start();
   });
+  const shutdown = createShutdown({ server, steps: [runner.stop, closeWorkers, closeDb], timeoutMs: STOP_WITHIN_MS });
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 })().catch((err) => {
   if (err.code === '3D000') {
     logger.error(`Database does not exist yet. Create it first, e.g.: createdb ${process.env.PGDATABASE || '<your DB name from DATABASE_URL>'}`);

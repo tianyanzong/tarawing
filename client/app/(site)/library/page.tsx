@@ -9,7 +9,7 @@ export default async function LibraryPage() {
   const articles = await serverLoad<ArticleSummary[]>('/api/library') ?? [];
 
   return (
-    <div className="container container--narrow" style={{ paddingTop: 50, paddingBottom: 70 }}>
+    <div className="container container--narrow page-body">
       <h1 style={{ fontSize: 34, marginBottom: 8 }}>Library</h1>
       <p className="form-note" style={{ marginBottom: 30 }}>Short reads on how to interpret what Tarawing draws for you.</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>

@@ -655,3 +655,16 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
 .faq-list details[open] summary::after { content: '−'; }
 .faq-list summary:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: -2px; }
 .faq-list p { padding: 0 20px 18px; color: var(--parchment-dim); line-height: 1.6; }
+
+/* Looks that pages used to repeat inline. The doubled names outrank the rules for
+   headings inside panels, as an inline style did. */
+.page-body.page-body { padding-top: 50px; padding-bottom: 70px; }
+.page-body--roomy.page-body--roomy { padding-top: 60px; padding-bottom: 80px; }
+.page-top.page-top { padding-top: 50px; }
+.page-top--roomy.page-top--roomy { padding-top: 60px; }
+.page-title.page-title { margin-bottom: 20px; font-size: 28px; }
+.page-title--form.page-title--form { margin-bottom: 24px; font-size: 30px; }
+.text-heading.text-heading { margin-bottom: 10px; font-size: 19px; color: var(--parchment); }
+.btn-block.btn-block { width: 100%; justify-content: center; }
+.accent.accent { color: var(--gold-bright); }
+.centered.centered { text-align: center; }

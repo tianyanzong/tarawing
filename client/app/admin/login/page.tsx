@@ -5,9 +5,9 @@ import { api, ApiError } from '@/lib/api';
 import { useAdminAuth } from '@/lib/auth';
 import { AuthenticatorSecret, CodeField, RecoveryCodes, type EnrolmentSecret } from '@/features/adminSecurity/Enrolment';
 
-/** A token signs in; otherwise the server asks for the second step. */
+/** `expiresAt` comes with the sign-in cookie; otherwise the server asks for the second step. */
 type LoginAnswer =
-  | { token: string; recoveryCodes?: string[] }
+  | { expiresAt: number; recoveryCodes?: string[] }
   | { step: 'code' }
   | ({ step: 'setup' } & EnrolmentSecret);
 
@@ -21,8 +21,8 @@ export default function AdminLoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function enter(token: string) {
-    await signIn(token);
+  async function enter(expiresAt: number) {
+    await signIn(expiresAt);
     router.push('/admin');
   }
 
@@ -30,9 +30,9 @@ export default function AdminLoginPage() {
     e.preventDefault();
     setLoading(true); setError(null);
     try {
-      const next = await api.post<LoginAnswer>('/api/admin/login', { username, password, ...(answer ? { code } : {}) });
-      // New recovery codes are shown before the sign-in is stored, which would leave this page.
-      if ('token' in next && !next.recoveryCodes) await enter(next.token);
+      const next = await api.post<LoginAnswer>('/api/admin/login', { username, password, ...(answer ? { code } : {}) }, false, { startsSession: true });
+      // New recovery codes are shown before the sign-in is noted, which would leave this page.
+      if ('expiresAt' in next && !next.recoveryCodes) await enter(next.expiresAt);
       else setAnswer(next);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Sign-in failed.');
@@ -41,7 +41,7 @@ export default function AdminLoginPage() {
     }
   }
 
-  const enrolled = answer && 'token' in answer ? answer : null;
+  const enrolled = answer && 'expiresAt' in answer ? answer : null;
 
   return (
     <div className="container container--narrow" style={{ paddingTop: 90, paddingBottom: 80 }}>
@@ -49,7 +49,7 @@ export default function AdminLoginPage() {
         <h1 style={{ fontSize: 26, marginBottom: 6 }}>Admin sign in</h1>
         <p className="form-note" style={{ marginBottom: 26 }}>Tarawing internal console.</p>
         {enrolled?.recoveryCodes ? (
-          <RecoveryCodes codes={enrolled.recoveryCodes} onDone={() => void enter(enrolled.token)} />
+          <RecoveryCodes codes={enrolled.recoveryCodes} onDone={() => void enter(enrolled.expiresAt)} />
         ) : (
           <form onSubmit={submit}>
             {!answer && (
@@ -79,7 +79,7 @@ export default function AdminLoginPage() {
               </>
             )}
             {error && <p className="form-error">{error}</p>}
-            <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: '100%', justifyContent: 'center' }}>
+            <button className="btn btn-primary btn-block" type="submit" disabled={loading}>
               {loading ? 'Signing in…' : 'Sign in'}
             </button>
             {answer && (

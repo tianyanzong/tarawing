@@ -10,14 +10,9 @@ import {
   useState,
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, endSession, finishLeaving } from '@/lib/api';
 import {
-  clearAdminToken,
-  clearUserToken,
-  getAdminToken,
-  getUserToken,
-  setAdminToken,
-  setUserToken,
+  dropOldTokens, dropSession, hasSession, keepSession, sessionEnd, sessionKey, type Who,
 } from '@/lib/authStorage';
 import type { User } from '@/lib/types';
 
@@ -35,66 +30,27 @@ interface AuthContextValue<T> {
   status: AuthStatus;
   session: T | null;
   error: string | null;
-  signIn: (token: string, session?: T) => Promise<void>;
+  /** After the server has set the cookie: `expiresAt` is when it ends. */
+  signIn: (expiresAt: number, session?: T) => Promise<void>;
   signOut: () => void;
   refresh: () => Promise<void>;
   updateSession: (session: T) => void;
 }
 
-interface SessionConfig {
-  tokenKey: string;
-  endpoint: string;
-  admin: boolean;
-  getToken: () => string | null;
-  setToken: (token: string) => void;
-  clearToken: () => void;
-}
-
-const USER_CONFIG: SessionConfig = {
-  tokenKey: 'tarawing_token',
-  endpoint: '/api/auth/me',
-  admin: false,
-  getToken: getUserToken,
-  setToken: setUserToken,
-  clearToken: clearUserToken,
-};
-
-const ADMIN_CONFIG: SessionConfig = {
-  tokenKey: 'tarawing_admin_token',
-  endpoint: '/api/admin/me',
-  admin: true,
-  getToken: getAdminToken,
-  setToken: setAdminToken,
-  clearToken: clearAdminToken,
-};
+const ENDPOINT: Record<Who, string> = { user: '/api/auth/me', admin: '/api/admin/me' };
 
 const UserAuthContext = createContext<AuthContextValue<User> | undefined>(undefined);
 const AdminAuthContext = createContext<AuthContextValue<AdminIdentity> | undefined>(undefined);
 
-function getJwtExpiryMs(token: string | null) {
-  if (!token) return null;
-
-  try {
-    const payload = token.split('.')[1];
-    if (!payload) return null;
-    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
-    const parsed = JSON.parse(window.atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='))) as {
-      exp?: unknown;
-    };
-    return typeof parsed.exp === 'number' ? parsed.exp * 1000 : null;
-  } catch {
-    return null;
-  }
-}
-
-function useSession<T>(config: SessionConfig): AuthContextValue<T> {
+function useSession<T>(who: Who): AuthContextValue<T> {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [session, setSession] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const token = config.getToken();
-    if (!token) {
+    dropOldTokens();
+    if (!hasSession(who)) {
+      finishLeaving(who);
       setSession(null);
       setError(null);
       setStatus('anonymous');
@@ -102,13 +58,13 @@ function useSession<T>(config: SessionConfig): AuthContextValue<T> {
     }
 
     try {
-      const nextSession = await api.get<T>(config.endpoint, config.admin);
+      const nextSession = await api.get<T>(ENDPOINT[who], who === 'admin');
       setSession(nextSession);
       setError(null);
       setStatus('authenticated');
     } catch (e) {
       if (e instanceof ApiError && [401, 403].includes(e.status)) {
-        config.clearToken();
+        dropSession(who);
         setSession(null);
         setError(null);
         setStatus('anonymous');
@@ -119,30 +75,30 @@ function useSession<T>(config: SessionConfig): AuthContextValue<T> {
       setError(e instanceof ApiError ? e.message : 'Could not verify this session.');
       setStatus('error');
     }
-  }, [config]);
+  }, [who]);
 
   useEffect(() => {
     void refresh();
 
     function handleStorage(event: StorageEvent) {
-      if (event.key === config.tokenKey) void refresh();
+      if (event.key === sessionKey(who)) void refresh();
     }
 
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
-  }, [config.tokenKey, refresh]);
+  }, [refresh, who]);
 
   useEffect(() => {
     if (status !== 'authenticated') return;
 
     let timer: number | undefined;
     const checkExpiry = () => {
-      const expiresAt = getJwtExpiryMs(config.getToken());
+      const expiresAt = sessionEnd(who);
       if (!expiresAt) return;
 
       const remaining = expiresAt - Date.now();
       if (remaining <= 0) {
-        config.clearToken();
+        dropSession(who);
         setSession(null);
         setError(null);
         setStatus('anonymous');
@@ -156,10 +112,10 @@ function useSession<T>(config: SessionConfig): AuthContextValue<T> {
     return () => {
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [config, status]);
+  }, [status, who]);
 
-  const signIn = useCallback(async (token: string, nextSession?: T) => {
-    config.setToken(token);
+  const signIn = useCallback(async (expiresAt: number, nextSession?: T) => {
+    keepSession(who, expiresAt);
     setError(null);
 
     if (nextSession) {
@@ -170,23 +126,24 @@ function useSession<T>(config: SessionConfig): AuthContextValue<T> {
 
     setStatus('loading');
     try {
-      const loadedSession = await api.get<T>(config.endpoint, config.admin);
+      const loadedSession = await api.get<T>(ENDPOINT[who], who === 'admin');
       setSession(loadedSession);
       setStatus('authenticated');
     } catch (e) {
-      config.clearToken();
+      dropSession(who);
       setSession(null);
       setStatus('anonymous');
       throw e;
     }
-  }, [config]);
+  }, [who]);
 
   const signOut = useCallback(() => {
-    config.clearToken();
+    dropSession(who);
+    endSession(who);
     setSession(null);
     setError(null);
     setStatus('anonymous');
-  }, [config]);
+  }, [who]);
 
   const updateSession = useCallback((nextSession: T) => {
     setSession(nextSession);
@@ -205,12 +162,12 @@ function useSession<T>(config: SessionConfig): AuthContextValue<T> {
 }
 
 export function UserAuthProvider({ children }: { children: React.ReactNode }) {
-  const value = useSession<User>(USER_CONFIG);
+  const value = useSession<User>('user');
   return <UserAuthContext.Provider value={value}>{children}</UserAuthContext.Provider>;
 }
 
 export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
-  const value = useSession<AdminIdentity>(ADMIN_CONFIG);
+  const value = useSession<AdminIdentity>('admin');
   return <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>;
 }
 
@@ -226,9 +183,10 @@ export function useAdminAuth() {
   return value;
 }
 
-export function hasPerm(admin: AdminIdentity | null, domain: string) {
+/** With several domains any one is enough, as with `requirePerm` on the server. */
+export function hasPerm(admin: AdminIdentity | null, domain: string | string[]) {
   if (!admin) return false;
-  return admin.isSuper || admin.permissions.includes(domain);
+  return admin.isSuper || [domain].flat().some((one) => admin.permissions.includes(one));
 }
 
 export function AdminGuard({ children }: { children: React.ReactNode }) {
@@ -240,11 +198,11 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
   }, [router, status]);
 
   if (status === 'loading') {
-    return <div className="container" style={{ paddingTop: 60 }}><p className="form-note">Checking credentials...</p></div>;
+    return <div className="container page-top--roomy"><p className="form-note">Checking credentials...</p></div>;
   }
   if (status === 'error') {
     return (
-      <div className="container" style={{ paddingTop: 60 }}>
+      <div className="container page-top--roomy">
         <p className="form-error">{error}</p>
         <button className="btn btn-ghost" onClick={() => refresh()}>Try again</button>
       </div>
@@ -277,8 +235,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
     }
     if (adminStatus !== 'anonymous') return;
 
-    const userToken = getUserToken();
-    if (!userToken) {
+    if (!hasSession('user')) {
       setCrossRoleStatus('none');
       if (pathname !== '/admin/login') router.replace('/admin/login');
       return;
@@ -295,7 +252,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
       .catch((error) => {
         if (!active) return;
         if (error instanceof ApiError && [401, 403].includes(error.status)) {
-          clearUserToken();
+          dropSession('user');
         }
         setCrossRoleStatus('none');
         if (pathname !== '/admin/login') router.replace('/admin/login');
@@ -307,7 +264,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
   }, [adminStatus, pathname, router]);
 
   const checking = (
-    <div className="container" style={{ paddingTop: 60 }}>
+    <div className="container page-top--roomy">
       <p className="form-note">Checking access...</p>
     </div>
   );
@@ -334,7 +291,7 @@ export function UserWorkspaceGuard({ children }: { children: React.ReactNode }) 
 
   if (adminStatus === 'loading') {
     return (
-      <div className="container" style={{ paddingTop: 50 }}>
+      <div className="container page-top">
         <p className="form-note">Checking workspace access...</p>
       </div>
     );

@@ -1239,7 +1239,7 @@ and astrology were repeated with 7 loads.
 
 ### Known limitations added by Batch 86
 - The three new prices (US$29, 49, 29) are placeholders, editable in Admin
-- No script-source Content-Security-Policy yet
+- No script-source Content-Security-Policy yet (there is one since Batch 121; styles may still be inline)
 - Production still has no payment QR code, SMTP or AI provider configured, as
   last recorded; nothing can be sold there until they are set
 - JWT_SECRET and admin passwords are to be reviewed before opening to users
@@ -1796,7 +1796,7 @@ and astrology were repeated with 7 loads.
 - Not done on purpose: finished PDFs are not kept (they are customers' reports, and the wait no longer affects others); the site settings are not cached (small once the images are out, and a stale price or switch would be worse); year charts are not sampled more coarsely (it could change dates).
 - Known limits: **going back to an earlier version after the first start hides the QR images** (that version does not know the addresses): upload them again there, or restore the settings from the backup. More than two new full-size QR images in one save are still too large; save them one or two at a time. Each worker holds its own copy of the PDF fonts. Old QR images are kept for the audit log.
 
-## Batch 119 — Work that survives failures (on a branch, not released)
+## Batch 119 — Work that survives failures (on UAT, not on production)
 - **Queued work** (`jobs` table, `services/jobQueue.js`, `services/jobRunner.js`): emails and AI drafts are stored before they are done. A failed one is tried again later; one cut off by a restart is picked up within about a minute. Emails and AI drafts run side by side, two of each.
 - **AI drafts**: a paid Deep Insights order, or a follow-up question, queues its draft in the same transaction, so none is forgotten. Three tries (after 1 and 10 minutes), then the admin is told. Draft with AI on the admin page starts a job and asks how it is getting on, so the 60-second proxy limit no longer matters; text saved by hand meanwhile is kept, not replaced.
 - **Emails** never hold up a registration, an address change or a payment. Five tries over about two and a half hours (three over six minutes for a password reset). The job holds no address, password or sign-in link. A mail server that does not answer is given up on after 10 to 20 seconds. The monitor records the first failure and the final one.
@@ -1808,13 +1808,23 @@ and astrology were repeated with 7 loads.
 - Choosing a birthplace no longer searches for its full name, which could open the list again.
 - Known limits: a job can run twice if the process dies at the wrong moment, so an email may arrive twice or an AI draft be paid for twice. An account with a live Stripe customer cannot be deleted while Stripe is set to test mode. The two emails an admin waits for (the SMTP test and a message to a customer) and the settings-change notice are not queued. Going back to an earlier version leaves queued work undone, and hides Stripe customers added since. Tried against a stand-in mail server and Stripe, not real ones.
 
-## Batch 120 — One of each, smaller files (on a branch, not released)
+## Batch 120 — One of each, smaller files (on UAT, not on production)
 - No change to what visitors, customers or admins can do; the report texts, table definitions and first settings were compared before and after and are the same.
 - **Payment:** reports, memberships and consultations use one flow (`features/payment/usePaymentFlow.ts`), which hands the dialog everything it shows. An order is made only after the payment methods have loaded.
 - **Drawing:** the single card, the layouts and Seven Planets share `useCardDraw` and `CardDrawPanel`; the four chart forms share `ChartFormShell`; one `QuestionField` and one `useToday`.
 - **Reading types** are listed once on the server (`domain/readingTypes.js`: name, price category, deck) and once in the site (`client/lib/readingTypes.ts`), and a test keeps the two equal. `data/categories.js` is gone.
 - **Split files:** `server/db` into `pool`, `schema/` and `seed/`; the birth-chart report and the shared guidance out of `reportService`; the admin settings page and its templates into `features/admin/settings/`; the shared types into `client/lib/types/`.
 - Not done on purpose: the services were not moved into folders (`payments/`, `reports/` and so on). It would touch nearly every file and import without removing any duplication.
+
+## Batch 121 — Sign-in cookies, content policy, small fixes (on a branch, not released)
+- **Sign-in:** customers and admins are signed in by a cookie that scripts cannot read (`utils/sessionCookie.js`; HttpOnly, SameSite=Strict, tied to the host in production). Answers no longer contain a token, and a token in an `Authorization` header is not accepted. A change also needs the header `X-Tarawing-Client`. The browser keeps only when the sign-in ends. **Everybody signs in once more after this release.**
+- **Content policy:** scripts run only with the nonce of that answer (`client/proxy.ts`), so every page is now made when it is asked for; none is built in advance. Inline style attributes are still allowed.
+- **Server:** two accounts cannot take the same visitor reading; customers get named order fields only; signing in takes as long for an address without an account; a refund that Stripe reports first counts as done; changes of house in the year chart are dated to the day (they could be two days late).
+- **Overview:** 12 questions to the database instead of 23, three at a time, shared by admins who ask together. Not kept any longer than that, so a verified order shows at once.
+- **Kept for a limited time:** email links 7 days after they end, read notifications 180 days, all notifications a year, Stripe event numbers 90 days, audit entries two years. Audit entries about payments, orders, memberships, Stripe and sensitive settings stay.
+- **Stopping:** on SIGTERM or SIGINT the server answers what it has, finishes queued work and closes the database, within 8 seconds. PM2 waits 1.6 seconds unless its `kill_timeout` is raised; what it cuts off is taken up again from the queue.
+- **Site:** the tab state is written at most every 300 ms and when the page is hidden; the settings are asked for once per page; the home picture is 266 KB instead of 455 KB; the home page no longer says that readings are not templated; admins with only the orders permission see the Deep Insights queue.
+- **Inline styles:** 78 of 320 moved to classes, checked by comparing the computed look of 53 pages. A test keeps the number from growing.
 
 ## Release status (2026-12-23)
 - Production (tarawing.com) runs main `3b589fa`: Batches 95 to 115 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.

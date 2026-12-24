@@ -12,7 +12,7 @@ export default function Home() {
           <p className="hero-lede">
             The cosmos reveals the patterns. The cards reveal the possibilities.
             Draw a spread, cast your chart, or ask a direct question — Tarawing
-            turns the answer into a reading written for you, not templated for anyone.
+            explains what your own cards or your own chart have to say about it.
           </p>
           <div className="hero-actions">
             <Link href="/tarot" className="btn btn-primary">Draw a card</Link>
@@ -21,7 +21,7 @@ export default function Home() {
           <div className="trust-bar">
             <div className="trust-item"><span className="dot" />No account needed to draw</div>
             <div className="trust-item"><span className="dot" />Birth data never shared</div>
-            <div className="trust-item"><span className="dot" />Written fresh, not templated</div>
+            <div className="trust-item"><span className="dot" />Built from your own draw or chart</div>
           </div>
         </div>
         <div className="orbit" aria-hidden="true">
@@ -42,8 +42,8 @@ export default function Home() {
           <p>
             I&apos;m Tarawing — part star chart, part card table. Ask me a real
             question, tell me when and where you were born, and I&apos;ll turn
-            the pattern in the cards or the sky into a reading written for
-            the moment you&apos;re actually in.
+            the pattern in the cards or the sky into a reading you can use
+            in the moment you&apos;re actually in.
           </p>
         </div>
       </section>
@@ -59,8 +59,8 @@ export default function Home() {
         <div className="engine-grid">
           <div className="engine-cell">
             <div className="badge-ring">🪐</div>
-            <h3 style={{ textAlign: 'center' }}>The Cosmic Engine</h3>
-            <p className="form-note" style={{ textAlign: 'center' }}>Time-based, macro guidance from your birth data.</p>
+            <h3 className="centered">The Cosmic Engine</h3>
+            <p className="form-note centered">Time-based, macro guidance from your birth data.</p>
             <ul>
               <li><Link href="/astrology">Western Astrology — Natal Chart</Link></li>
               <li><Link href="/astrology?mode=seven_planets">Seven Planets Layout</Link></li>
@@ -68,8 +68,8 @@ export default function Home() {
           </div>
           <div className="engine-cell">
             <div className="badge-ring">🃏</div>
-            <h3 style={{ textAlign: 'center' }}>The Oracle Engine</h3>
-            <p className="form-note" style={{ textAlign: 'center' }}>Card selection, no fixed geometry.</p>
+            <h3 className="centered">The Oracle Engine</h3>
+            <p className="form-note centered">Card selection, no fixed geometry.</p>
             <ul>
               <li><Link href="/tarot?deck=tarot">Tarot Cards</Link></li>
               <li><Link href="/tarot?deck=playing_cards">Playing Card Divination</Link></li>
@@ -77,8 +77,8 @@ export default function Home() {
           </div>
           <div className="engine-cell">
             <div className="badge-ring">🔮</div>
-            <h3 style={{ textAlign: 'center' }}>The Sacred Layout Engine</h3>
-            <p className="form-note" style={{ textAlign: 'center' }}>Pair readings and geometry-based spreads in fixed positions.</p>
+            <h3 className="centered">The Sacred Layout Engine</h3>
+            <p className="form-note centered">Pair readings and geometry-based spreads in fixed positions.</p>
             <ul>
               <li><Link href="/spreads?type=lenormand_pair">Lenormand Pair (2 cards)</Link></li>
               <li><Link href="/spreads?type=holy_triangle">Holy Triangle (3 cards)</Link></li>

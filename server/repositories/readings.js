@@ -50,14 +50,15 @@ const saveOutcome = (database, readingId, note, at) => database.run(
   'UPDATE readings SET outcome_note=$1, outcome_at=$2 WHERE id=$3', [note, at, readingId],
 );
 
+/** Only a reading nobody has: of two accounts asking together, one gets a `rowCount`. */
 const assignOwner = (database, readingId, userId, at) => database.run(
-  'UPDATE readings SET user_id=$1, updated_at=$2 WHERE id=$3', [userId, at, readingId],
+  'UPDATE readings SET user_id=$1, updated_at=$2 WHERE id=$3 AND user_id IS NULL', [userId, at, readingId],
 );
 const deleteById = (database, readingId) => database.run('DELETE FROM readings WHERE id=$1', [readingId]);
-/** Saves the free report and claims an anonymous reading for this user. */
 const json = (doc) => (doc ? JSON.stringify(doc) : null);
+/** Saves the free report and claims an anonymous reading for this user; writes nothing to somebody else's. */
 const saveSimpleReport = (database, readingId, { text, doc }, userId, at) => database.run(
-  'UPDATE readings SET simple_report=$1, simple_report_doc=$2, user_id=COALESCE(user_id,$3), updated_at=$4 WHERE id=$5',
+  'UPDATE readings SET simple_report=$1, simple_report_doc=$2, user_id=COALESCE(user_id,$3), updated_at=$4 WHERE id=$5 AND (user_id IS NULL OR user_id=$3)',
   [text, json(doc), userId, at, readingId],
 );
 
@@ -136,17 +137,21 @@ const deleteAnonymousBefore = (database, cutoff) => database.run(
      AND NOT EXISTS (SELECT 1 FROM orders WHERE orders.reading_id=readings.id)`,
   [cutoff],
 );
-const countAll = (database) => database.one('SELECT COUNT(*)::int AS c FROM readings');
+/** All of them, and those made since each of three times. */
+const countOverPeriods = (database, [day, week, month]) => database.one(
+  `SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE created_at>=$1)::int AS day,
+     COUNT(*) FILTER (WHERE created_at>=$2)::int AS week, COUNT(*) FILTER (WHERE created_at>=$3)::int AS month
+   FROM readings`, [day, week, month],
+);
 const countByDaySince = (database, sinceIso) => database.all(
   'SELECT SUBSTR(created_at,1,10) AS day, COUNT(*)::int AS c FROM readings WHERE created_at>=$1 GROUP BY 1', [sinceIso],
 );
-const countSince = (database, sinceIso) => database.one('SELECT COUNT(*)::int AS c FROM readings WHERE created_at>=$1', [sinceIso]);
 const countByType = (database) => database.all(
   'SELECT type, COUNT(*)::int AS c FROM readings GROUP BY type ORDER BY c DESC',
 );
 
 module.exports = {
-  assignOwner, changeStatus, countAll, countByDaySince, countByType, countSince, deleteAnonymousBefore, deleteById, findById, findByIdForUpdate,
+  assignOwner, changeStatus, countByDaySince, countByType, countOverPeriods, deleteAnonymousBefore, deleteById, findById, findByIdForUpdate,
   findByRequest, findDaily, findOwnedOrAnonymous, findOwnerAndStatusById, findShared, findStatusById,
   findWithOwnerEmail, insertDaily, insertReading, saveAdminNotes, saveDeepInsights, saveDeepInsightsDraft,
   saveDetailedReport, saveDraftIfMissing, saveDraftIfUnchanged,

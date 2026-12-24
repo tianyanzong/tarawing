@@ -22,7 +22,7 @@ export default async function ArticleDetailPage({ params }: Props) {
   if (!article) notFound();
 
   return (
-    <div className="container container--narrow" style={{ paddingTop: 50, paddingBottom: 70 }}>
+    <div className="container container--narrow page-body">
       <span className="tag tag--gold" style={{ marginBottom: 14, display: 'inline-block' }}>{article.category}</span>
       <h1 style={{ fontSize: 32, marginBottom: 20 }}>{article.title}</h1>
       <p style={{ lineHeight: 1.75, color: 'var(--parchment-dim)' }}>{article.body}</p>

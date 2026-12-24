@@ -23,7 +23,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="container container--narrow" style={{ paddingTop: 60, paddingBottom: 80 }}>
+    <div className="container container--narrow page-body--roomy">
       <div className="auth-form">
         <h1 style={{ fontSize: 30, marginBottom: 12 }}>Reset your password</h1>
         <p className="form-note" style={{ marginBottom: 22 }}>
@@ -41,7 +41,7 @@ export default function ForgotPasswordPage() {
               <input id="forgot-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
             </div>
             {error && <p className="form-error">{error}</p>}
-            <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: '100%', justifyContent: 'center' }}>
+            <button className="btn btn-primary btn-block" type="submit" disabled={loading}>
               {loading ? 'Sending...' : 'Send reset link'}
             </button>
           </form>

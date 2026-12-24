@@ -52,6 +52,26 @@ test('house changes are listed only when the houses are known', () => {
   assert.equal(without.events.filter((e) => e.type === 'house').length, 0);
 });
 
+test('a change of house is dated to the day the planet reaches the cusp', () => {
+  const at = (body, ms) => planetLongitudes(new Date(ms), [body])[0].longitude;
+  const behind = (value, cusp) => ((value - cusp + 540) % 360) - 180;
+  let seen = 0;
+  for (const transitDate of ['2024-01-01', '2025-01-01', '2026-01-01', '2027-01-01', '2028-01-01']) {
+    const { natal, events } = computeYearChart({ ...BIRTH, transitDate });
+    for (const event of events.filter((e) => e.type === 'house')) {
+      // Going forward a house starts at its own cusp; going back it is entered over the next one.
+      const cusp = natal.houses.cusps[event.retrograde ? event.house % 12 : event.house - 1].longitude;
+      const start = Date.parse(event.date);
+      const [first, last] = [behind(at(event.body, start), cusp), behind(at(event.body, start + DAY), cusp)];
+      // The search stops within a quarter of a day.
+      const early = behind(at(event.body, start - DAY / 4), cusp);
+      assert.ok(first * last <= 0 || early * last <= 0, `${event.body} into ${event.house} on ${event.date}`);
+      seen += 1;
+    }
+  }
+  assert.ok(seen >= 5, `only ${seen} house changes`);
+});
+
 test('without a birth time the Moon is left out', () => {
   const year = computeYearChart({ birthDate: '1990-06-15', transitDate: '2027-01-01' });
   assert.ok(year.events.every((e) => !['Moon', 'Ascendant', 'Midheaven'].includes(e.point)));

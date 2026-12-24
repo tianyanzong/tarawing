@@ -162,7 +162,7 @@ test('the admin can price transits and synastry', async ({ page }) => {
     smtp: { enabled: false, host: '', port: 587, secure: false, username: '', fromName: 'Tarawing', fromEmail: '', replyTo: '', publicSiteUrl: 'http://localhost:3300' },
   };
   let saved: any;
-  await page.addInitScript(() => localStorage.setItem('tarawing_admin_token', 'preview'));
+  await page.addInitScript(() => localStorage.setItem('tarawing_admin_session', 'preview'));
   await page.route('**/api/admin/me', (route) => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ data: { id: 'adm', username: 'a', role: 'super', permissions: [], isSuper: true } }),

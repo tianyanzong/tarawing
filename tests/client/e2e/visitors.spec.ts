@@ -24,7 +24,7 @@ test('admin pages are not counted', async ({ page }) => {
   let sent = 0;
   await page.route('**/api/track', (route) => { sent += 1; return route.fulfill({ status: 204 }); });
   await page.route('**/api/admin/me', (route) => json(route, ADMIN));
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_token', 'preview-admin-token'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_session', 'preview-admin-token'));
   await page.route('**/api/admin/stats', (route) => json(route, { totalUsers: 0, totalReadings: 0, paidOrders: 0, revenueCents: 0, readingsByType: [] }));
   await page.goto('/admin');
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
@@ -33,7 +33,7 @@ test('admin pages are not counted', async ({ page }) => {
 });
 
 test('the admin Visitors page shows totals, days, pages and the latest views', async ({ page }) => {
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_token', 'preview-admin-token'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_session', 'preview-admin-token'));
   await page.route('**/api/admin/me', (route) => json(route, ADMIN));
   const asked: string[] = [];
   await page.route('**/api/admin/visitors/summary?*', (route) => {

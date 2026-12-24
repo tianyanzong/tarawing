@@ -9,20 +9,26 @@ const { S } = require('../schemas');
 const accounts = require('../services/accountService');
 const accountData = require('../services/accountDataService');
 const { ah } = require('../utils/http');
+const { clearSession, setSession } = require('../utils/sessionCookie');
 
 const router = Router();
 // Both routes check the current password, so they also limit guessing.
 const accountLimit = limitRequests('account', 30, 15 * 60 * 1000);
 
 router.post('/api/auth/register', authRateLimit, validate(S.register), ah(async (req, res) => {
-  res.status(201).json({ data: await accounts.register(req.body) });
+  res.status(201).json({ data: setSession(res, 'user', await accounts.register(req.body)) });
 }));
 
 router.post('/api/auth/login', authRateLimit, validate(S.login), ah(async (req, res) => {
   const session = await accounts.login(req.body);
   await clearAttempts(req);
-  res.json({ data: session });
+  res.json({ data: setSession(res, 'user', session) });
 }));
+
+router.post('/api/auth/logout', (_req, res) => {
+  clearSession(res, 'user');
+  res.json({ data: { signedOut: true } });
+});
 
 router.get('/api/auth/me', requireUser, ah(async (req, res) => {
   res.json({ data: accounts.withoutPassword(req.user) });
@@ -33,7 +39,7 @@ router.put('/api/auth/me', requireActive, validate(S.updateProfile), accountLimi
 }));
 
 router.post('/api/auth/change-password', requireActive, validate(S.changePassword), accountLimit, ah(async (req, res) => {
-  res.json({ data: { ok: true, ...await accounts.changePassword(req.user, req.body) } });
+  res.json({ data: { ok: true, ...setSession(res, 'user', await accounts.changePassword(req.user, req.body)) } });
 }));
 
 router.get('/api/auth/export', requireActive, accountLimit, ah(async (req, res) => {
@@ -42,6 +48,7 @@ router.get('/api/auth/export', requireActive, accountLimit, ah(async (req, res) 
 
 router.post('/api/auth/delete-account', requireActive, validate(S.deleteAccount), accountLimit, ah(async (req, res) => {
   await accountData.deleteAccount(req.user, req.body.currentPassword);
+  clearSession(res, 'user');
   res.json({ data: { deleted: true } });
 }));
 

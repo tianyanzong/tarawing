@@ -25,7 +25,7 @@ const SETUP = {
 };
 
 async function adminSignedIn(page: Page, setup: unknown = SETUP) {
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_token', 'preview-admin-token'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_session', 'preview-admin-token'));
   await page.route('**/api/admin/me', (route) => json(route, ADMIN));
   await page.route('**/api/admin/stats', (route) => json(route, STATS));
   await page.route('**/api/admin/setup', (route) => (setup

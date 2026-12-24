@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import './globals.css';
 import { fontVariables } from './fonts';
 
@@ -10,7 +11,10 @@ export const metadata: Metadata = {
   description: 'Astrology, Tarot, Lenormand, and sacred-geometry card spreads with AI-generated readings.',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Every page is made when it is asked for: one made during the build could not
+  // carry the nonce that its scripts need (proxy.ts).
+  await connection();
   return (
     <html lang="en" className={fontVariables}>
       {/* Browser extensions can add attributes before React hydrates. */}

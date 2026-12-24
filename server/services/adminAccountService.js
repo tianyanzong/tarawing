@@ -7,6 +7,7 @@ const { recordAuditEvent } = require('./auditService');
 const { allow, forget } = require('./rateLimitService');
 const { parsePerms, signAdminToken } = require('../middlewares/auth');
 const { HttpError } = require('../utils/http');
+const { passwordMatches } = require('../utils/passwords');
 
 const CONFIRM_ATTEMPTS = 10;
 const CONFIRM_WINDOW_MS = 15 * 60 * 1000;
@@ -17,7 +18,7 @@ const CONFIRM_WINDOW_MS = 15 * 60 * 1000;
  */
 async function login({ username, password, code }) {
   const admin = await adminsRepo.findByUsername(db, username);
-  if (!admin || admin.status !== 'enabled' || !(await bcrypt.compare(password, admin.password))) {
+  if (!(await passwordMatches(password, admin)) || admin.status !== 'enabled') {
     throw new HttpError(401, 'Incorrect username or password.');
   }
   const identity = { username: admin.username, role: admin.role };

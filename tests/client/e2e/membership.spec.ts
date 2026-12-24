@@ -26,7 +26,7 @@ const PRICING = { spreads: { detail: 299, deepInsights: 599 }, membership: OFFER
 const NORMAL = { level: 'normal', endsAt: null, source: null, trialUsed: false, trialDays: 7, trialLevel: 'advanced', plans: PLANS, periods: [], autoRenews: false, trialDaysLeft: null };
 
 async function signedIn(page: Page) {
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_token', 'preview-user-token'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_user_session', 'preview-user-token'));
   await page.route('**/api/auth/me', (route) => json(route, USER));
 }
 
@@ -262,7 +262,7 @@ const NUMBERS = {
 
 async function adminSignedIn(page: Page) {
   await page.route('**/api/admin/membership/overview', (route) => json(route, NUMBERS));
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_token', 'preview-admin-token'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_session', 'preview-admin-token'));
   await page.route('**/api/admin/me', (route) => json(route, ADMIN));
 }
 

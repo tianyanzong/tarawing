@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SESSION_KEY, loadState, saveState } from '../../client/state/persist';
+import { SESSION_KEY, createSaver, loadState, saveState } from '../../client/state/persist';
 import {
   EMPTY_STATE, HISTORY_LIMIT, sessionReducer, type SessionAction, type SessionState,
 } from '../../client/state/reducer';
@@ -200,4 +200,41 @@ test('blocked or missing storage is ignored', () => {
 test('a free report that arrives after the state was discarded is not kept', () => {
   const after = run(drawn(EMPTY_STATE, 'rd_1'), { type: 'owner', userId: 'usr_a' }, { type: 'owner', userId: null });
   assert.equal(run(after, { type: 'simpleReport', id: 'rd_1', epoch: 0, text: 'private' }), after);
+});
+
+test('typing is written down a few times a second, not at every key', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const storage = new MemoryStorage();
+  const setItem = t.mock.method(storage, 'setItem');
+  const saver = createSaver(storage);
+  let state = EMPTY_STATE;
+  const type = (question: string) => {
+    state = run(state, { type: 'draft', slice: 'tarot', patch: { question } });
+    saver.save(state);
+  };
+  const kept = () => loadState(storage).drafts.tarot.question;
+
+  saver.save(state);
+  assert.equal(setItem.mock.callCount(), 1, 'the first state is written at once');
+  for (const text of ['W', 'Wi', 'Wil', 'Will']) type(text);
+  assert.equal(setItem.mock.callCount(), 1);
+  t.mock.timers.tick(300);
+  assert.equal(setItem.mock.callCount(), 2);
+  assert.equal(kept(), 'Will');
+
+  type('Will it');
+  saver.flush();
+  assert.equal(kept(), 'Will it', 'leaving the page writes what is waiting');
+  t.mock.timers.tick(1000);
+  assert.equal(setItem.mock.callCount(), 3, 'and only once');
+});
+
+test('a change of person is written at once', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const storage = new MemoryStorage();
+  const saver = createSaver(storage);
+  const mine = run(EMPTY_STATE, { type: 'owner', userId: 'usr_1' }, { type: 'draft', slice: 'tarot', patch: { question: 'private' } });
+  saver.save(mine);
+  saver.save(run(mine, { type: 'owner', userId: null }));
+  assert.ok(!storage.getItem(SESSION_KEY)!.includes('private'));
 });

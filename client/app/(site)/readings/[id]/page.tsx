@@ -26,10 +26,10 @@ export default function ReadingDetailPage() {
   }, [id]);
 
   if (error) return <Notice title="We could not show this" message={error} />;
-  if (!view) return <div className="container container--narrow" style={{ paddingTop: 60 }}><p className="form-note">Loading…</p></div>;
+  if (!view) return <div className="container container--narrow page-top--roomy"><p className="form-note">Loading…</p></div>;
 
   return (
-    <div className="container container--narrow" style={{ paddingTop: 50, paddingBottom: 70 }}>
+    <div className="container container--narrow page-body">
       <h1 className="heading-tarot" style={{ fontSize: 30, marginBottom: 8 }}>{typeLabel(view.type)}</h1>
       {view.question && <p className="form-note" style={{ marginBottom: 20 }}>Question: {view.question}</p>}
 

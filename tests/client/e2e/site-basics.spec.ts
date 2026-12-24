@@ -73,7 +73,7 @@ test('the registration fields are labelled', async ({ page }) => {
 });
 
 test('the admin forms are labelled', async ({ page }) => {
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_token', 'preview-admin-token'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_admin_session', 'preview-admin-token'));
   const admin = { id: 'adm_preview', username: 'preview-admin', role: 'super', permissions: [], isSuper: true };
   await page.route('**/api/admin/me', (route) => route.fulfill(json(admin)));
   await page.route(/\/api\/admin\/users(?:\?.*)?$/, (route) => route.fulfill(json({

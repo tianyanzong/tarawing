@@ -76,12 +76,12 @@ export default function DashboardPage() {
   }
 
   if (status === 'loading') {
-    return <div className="container" style={{ paddingTop: 50 }}><p className="form-note">Checking your session...</p></div>;
+    return <div className="container page-top"><p className="form-note">Checking your session...</p></div>;
   }
 
   if (error && !readings) {
     return (
-      <div className="container container--narrow" style={{ paddingTop: 60 }}>
+      <div className="container container--narrow page-top--roomy">
         <p className="form-error">{error}</p>
         {status === 'error'
           ? <button className="btn btn-ghost" onClick={() => refresh()}>Try again</button>
@@ -91,7 +91,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="container" style={{ paddingTop: 50, paddingBottom: 70 }}>
+    <div className="container page-body">
       <header className="workspace-header">
         <div>
           <p className="workspace-header__eyebrow">Your workspace</p>

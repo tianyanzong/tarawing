@@ -12,7 +12,7 @@ export default async function FaqPage() {
   const supportEmail = settings?.supportEmail;
 
   return (
-    <div className="container container--narrow" style={{ paddingTop: 50, paddingBottom: 70 }}>
+    <div className="container container--narrow page-body">
       <h1 style={{ fontSize: 34, marginBottom: 30 }}>Frequently asked questions</h1>
       <div className="faq-list">
         {faqs?.map((f) => (

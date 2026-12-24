@@ -22,12 +22,12 @@ export default function RegisterPage() {
     try {
       const res = await api.post<{
         user: User;
-        token?: string;
+        expiresAt?: number;
         verificationRequired?: boolean;
         verificationEmailSent?: boolean;
-      }>('/api/auth/register', { name, email, password });
-      if (res.token) {
-        await signIn(res.token, res.user);
+      }>('/api/auth/register', { name, email, password }, false, { startsSession: true });
+      if (res.expiresAt) {
+        await signIn(res.expiresAt, res.user);
         router.push('/dashboard');
       } else {
         setCreatedMessage(res.verificationEmailSent
@@ -42,9 +42,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="container container--narrow" style={{ paddingTop: 60, paddingBottom: 80 }}>
+    <div className="container container--narrow page-body--roomy">
       <div className="auth-form">
-        <h1 style={{ fontSize: 30, marginBottom: 24 }}>Create your account</h1>
+        <h1 className="page-title--form">Create your account</h1>
         <form onSubmit={submit}>
           <div className="form-field">
             <label htmlFor="register-name">Name</label>
@@ -60,12 +60,12 @@ export default function RegisterPage() {
           </div>
           {error && <p className="form-error">{error}</p>}
           {createdMessage && <p className="form-success">{createdMessage}</p>}
-          <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: '100%', justifyContent: 'center' }}>
+          <button className="btn btn-primary btn-block" type="submit" disabled={loading}>
             {loading ? 'Creating…' : 'Create account'}
           </button>
         </form>
         <p className="form-note" style={{ marginTop: 18 }}>
-          Already have an account? <Link href="/login" style={{ color: 'var(--gold-bright)' }}>Sign in</Link>.
+          Already have an account? <Link href="/login" className="accent">Sign in</Link>.
         </p>
       </div>
     </div>

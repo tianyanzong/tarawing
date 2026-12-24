@@ -61,7 +61,7 @@ function AdminReadingsPageContent() {
   return (
     <div className={selected ? 'split split--detail' : undefined}>
       <div>
-        <h1 style={{ fontSize: 28, marginBottom: 20 }}>Readings</h1>
+        <h1 className="page-title">Readings</h1>
         {error && <p className="form-error">{error}</p>}
         <table className="data-table">
           <thead><tr><th>Type</th><th>User</th><th>Status</th><th>Created</th><th></th></tr></thead>

@@ -32,7 +32,7 @@ export default function AdminConsultationsPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 28, marginBottom: 20 }}>Consultations</h1>
+      <h1 className="page-title">Consultations</h1>
       <ConsultationSwitch />
       {error && <p className="form-error">{error}</p>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

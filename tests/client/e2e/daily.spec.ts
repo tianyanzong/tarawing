@@ -15,7 +15,7 @@ async function signedIn(page: Page) {
   await page.route('**/api/**', (route) => json(route, 200, { data: [] }));
   await page.route('**/api/auth/me', (route) => json(route, 200, { data: USER }));
   await page.route('**/api/readings', (route) => json(route, 200, { data: { items: [], nextCursor: null } }));
-  await page.addInitScript(() => window.localStorage.setItem('tarawing_token', 'preview-user-token'));
+  await page.addInitScript(() => window.localStorage.setItem('tarawing_user_session', 'preview-user-token'));
 }
 
 test('today’s card is drawn once, for the chosen topic', async ({ page }) => {

@@ -73,7 +73,10 @@ function bodyEvents(body, targets, cusps, start, end) {
       }
     }
     if (cusps && HOUSE_BODIES.includes(body) && houseOf(longitude, cusps) !== houseOf(previous, cusps)) {
-      events.push({ date: isoDay(time), body, type: 'house', house: houseOf(longitude, cusps), retrograde });
+      // Forward it comes in over its new house's cusp; backward, over the cusp of the one it leaves.
+      const house = houseOf(longitude, cusps);
+      const cusp = cusps[(retrograde ? houseOf(previous, cusps) : house) - 1];
+      events.push({ date: isoDay(crossingTime(body, cusp, previousTime, time)), body, type: 'house', house, retrograde });
     }
     previousTime = time;
     previous = longitude;

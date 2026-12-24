@@ -25,6 +25,7 @@ const ROUTES = [
   ['GET', '/api/health', 'public'],
   ['POST', '/api/auth/register', 'public'],
   ['POST', '/api/auth/login', 'public'],
+  ['POST', '/api/auth/logout', 'public'],
   ['GET', '/api/auth/me', 'user'],
   ['PUT', '/api/auth/me', 'active'],
   ['POST', '/api/auth/change-password', 'active'],
@@ -73,6 +74,7 @@ const ROUTES = [
   ['GET', '/api/payment-methods', 'public'],
   ['GET', '/api/payment-images/:id', 'public'],
   ['POST', '/api/admin/login', 'public'],
+  ['POST', '/api/admin/logout', 'public'],
   ['GET', '/api/admin/me', 'admin'],
   ['POST', '/api/admin/change-password', 'admin'],
   ['GET', '/api/admin/2fa', 'admin'],
@@ -212,6 +214,8 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
   // ── Accounts used throughout ─────────────────────────────────────
   const superLogin = await expect(200, 'POST', '/api/admin/login', { body: SUPER_ADMIN });
   const root = superLogin.token;
+  await expect(200, 'POST', '/api/auth/logout');
+  await expect(200, 'POST', '/api/admin/logout');
   await expect(401, 'POST', '/api/admin/login', { body: { username: SUPER_ADMIN.username, password: 'wrong' } });
 
   const scoped = {};

@@ -4,7 +4,7 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState,
 } from 'react';
 import { useUserAuth } from '@/lib/auth';
-import { loadState, saveState } from './persist';
+import { createSaver, loadState } from './persist';
 import {
   EMPTY_STATE, sessionReducer, type Drafts, type DraftAction, type SessionAction, type SessionState,
 } from './reducer';
@@ -32,6 +32,7 @@ export function SessionStoreProvider({ children }: { children: React.ReactNode }
   const [state, dispatch] = useReducer(sessionReducer, EMPTY_STATE);
   const [ready, setReady] = useState(false);
   const restored = useRef(false);
+  const saver = useRef<ReturnType<typeof createSaver> | null>(null);
   const userId = status === 'authenticated' ? session!.id : null;
 
   useEffect(() => {
@@ -46,8 +47,22 @@ export function SessionStoreProvider({ children }: { children: React.ReactNode }
   }, [status, userId]);
 
   useEffect(() => {
-    if (ready) saveState(tabStorage(), state);
+    if (!ready) return;
+    saver.current ??= createSaver(tabStorage());
+    saver.current.save(state);
   }, [ready, state]);
+
+  // Reloading, leaving and switching apps on a phone all hide the page first.
+  useEffect(() => {
+    const flush = () => saver.current?.flush();
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', flush);
+    return () => {
+      flush();
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', flush);
+    };
+  }, []);
 
   const value = useMemo(() => ({ state, ready, dispatch }), [state, ready]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

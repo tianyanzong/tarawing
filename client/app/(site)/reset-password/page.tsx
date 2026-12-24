@@ -52,7 +52,7 @@ function ResetPasswordContent() {
             <input id="reset-confirm-password" type="password" required minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
           </div>
           {error && <p className="form-error">{error}</p>}
-          <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: '100%', justifyContent: 'center' }}>
+          <button className="btn btn-primary btn-block" type="submit" disabled={loading}>
             {loading ? 'Resetting...' : 'Reset password'}
           </button>
         </form>
@@ -63,9 +63,9 @@ function ResetPasswordContent() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="container container--narrow" style={{ paddingTop: 60, paddingBottom: 80 }}>
+    <div className="container container--narrow page-body--roomy">
       <div className="auth-form">
-        <h1 style={{ fontSize: 30, marginBottom: 24 }}>Choose a new password</h1>
+        <h1 className="page-title--form">Choose a new password</h1>
         <Suspense fallback={<p className="form-note">Loading...</p>}>
           <ResetPasswordContent />
         </Suspense>

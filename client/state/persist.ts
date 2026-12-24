@@ -91,3 +91,30 @@ export function saveState(storage: StorageLike | null, state: SessionState): voi
     // Full or blocked storage: the page keeps working, only without restore.
   }
 }
+
+const SAVE_EVERY_MS = 300;
+
+/**
+ * Writes the state a few times a second instead of at every key. A change of person
+ * is written at once, so that nothing of one stays behind for the next.
+ */
+export function createSaver(storage: StorageLike | null) {
+  let last: SessionState | null = null;
+  let waiting = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function flush() {
+    clearTimeout(timer);
+    timer = undefined;
+    if (waiting && last) saveState(storage, last);
+    waiting = false;
+  }
+  function save(state: SessionState) {
+    const samePerson = last?.owner === state.owner && last.epoch === state.epoch;
+    last = state;
+    waiting = true;
+    if (!samePerson) flush();
+    else timer ??= setTimeout(flush, SAVE_EVERY_MS);
+  }
+  return { flush, save };
+}

@@ -20,6 +20,7 @@ function sources(directory: string): string[] {
 const read = (file: string) => readFileSync(path.join(CLIENT, file), 'utf8');
 const ALL = ['app', 'components', 'features', 'lib', 'state'].flatMap(sources);
 const matching = (pattern: RegExp, files = ALL) => files.filter((file) => pattern.test(read(file)));
+const INLINE_STYLES = 242;
 
 test('components/ holds only the shared site chrome', () => {
   assert.deepEqual(
@@ -82,6 +83,20 @@ test('cards are drawn through one hook', () => {
 test('the chart forms share one shell and one idea of today', () => {
   assert.deepEqual(matching(/function localToday/), ['features/astrology/useToday.ts']);
   assert.deepEqual(matching(/<ReportFlow/, sources('features/astrology')), ['features/astrology/ChartFormShell.tsx']);
+});
+
+test('who is signed in is known only to lib/authStorage.ts', () => {
+  assert.deepEqual(matching(/localStorage/), ['lib/authStorage.ts']);
+});
+
+test('the site settings are asked for in one place', () => {
+  assert.deepEqual(matching(/api\.get<[^(]*\('\/api\/settings'/), ['lib/siteSettings.ts']);
+});
+
+// Shared looks belong in app/globals.css. Lower the number when a page is changed; never raise it.
+test('inline styles only become fewer', () => {
+  const count = ALL.reduce((sum, file) => sum + (read(file).match(/style=\{\{/g)?.length ?? 0), 0);
+  assert.ok(count <= INLINE_STYLES, `${count} inline styles`);
 });
 
 test('reading types and categories are listed once', () => {

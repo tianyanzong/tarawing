@@ -109,9 +109,17 @@ async function claimReading(readingId, userId) {
   const reading = await readingsRepo.findOwnedOrAnonymous(db, readingId, userId);
   if (!reading) throw notFound();
   if (!reading.user_id) {
-    await readingsRepo.assignOwner(db, readingId, userId, now());
+    const { rowCount } = await readingsRepo.assignOwner(db, readingId, userId, now());
+    // Taken since it was read: by another account, or by this one in a second request.
+    if (!rowCount) return claimAgain(readingId, userId);
     reading.user_id = userId;
   }
+  return reading;
+}
+
+async function claimAgain(readingId, userId) {
+  const reading = await readingsRepo.findById(db, readingId);
+  if (reading?.user_id !== userId) throw notFound();
   return reading;
 }
 
@@ -182,8 +190,8 @@ async function getSimpleReport(readingId, userId) {
   const report = simpleReportBundle(reading);
   const answer = { simpleReport: report.text, simpleReportDoc: report.doc };
   if (!userId) return { ...answer, saved: false };
-  await readingsRepo.saveSimpleReport(db, reading.id, report, userId, now());
-  return { ...answer, saved: true };
+  const { rowCount } = await readingsRepo.saveSimpleReport(db, reading.id, report, userId, now());
+  return { ...answer, saved: rowCount > 0 };
 }
 
 /**

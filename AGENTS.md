@@ -82,9 +82,15 @@ screenshots included.
   `features/draw/useCardDraw.ts` and `CardDrawPanel`, every chart form through `features/astrology/ChartFormShell.tsx`.
 - **Fonts load only through `app/fonts.ts`** (`next/font`); no `@import` or
   third-party stylesheet.
+- **The sign-in is a cookie scripts cannot read** (`server/utils/sessionCookie.js`). Whatever signs somebody in returns a `token` from its
+  service, and the route passes it through `setSession`, which moves it into the cookie; never send a token to the browser. The page keeps only
+  the end time (`lib/authStorage.ts`, the one file that uses `localStorage`). A change without the `X-Tarawing-Client` header counts as signed out.
+- **Scripts need the answer's nonce** (`client/proxy.ts`, `lib/contentPolicy.ts`), so pages cannot be made at build time. A new outside image or
+  address must be added to the policy; `tests/client/e2e/contentPolicy.spec.ts` visits every page, so add a new one to its list.
+- **No new inline styles:** put looks in `app/globals.css`; `layering.test.ts` counts them and the number may only go down.
 - **All HTTP goes through `lib/api.ts`** (an `ApiError` with status 0 means no answer came). Don't call `fetch()` directly
-  from a component — use `api.get/post/put/del`, which handles the auth
-  header and error shape consistently.
+  from a component — use `api.get/post/put/del`, which handles the sign-in
+  cookie and error shape consistently.
 - **Type payloads.** Shared shapes live in `lib/types/`, one file per subject, imported from `@/lib/types`. Avoid `any`;
   if the server returns something new, add the type.
 - **Client components stay presentation-focused.** Put a feature's requests
@@ -169,6 +175,8 @@ screenshots included.
   before saving.
 - **Free offers wait for a confirmed email** (`services/verifiedEmailService.js`: the trial and the free days
   of detailed reports), but only while the site can send email. Buying never waits for it.
+- **A customer gets an order only through `customerOrder`** (`services/orderView.js`), which names every field.
+- **Records have an end** (`services/retentionService.js`): a new table that only grows needs a period there.
 - **No secret has a default** (`utils/environment.js`): read `JWT_SECRET` through `jwtSecret()`.
 - **Consultations are closed unless a super admin opens them.** The switch is
   its own `settings` row (`features`), like `admin_security`, never part of the

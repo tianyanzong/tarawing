@@ -35,13 +35,10 @@ const openByOrder = (database, orderId, at) => database.run(
 );
 
 /** Questions an admin has not answered yet, and how long the oldest has waited. */
-const countOpen = (database) => database.one(
-  "SELECT COUNT(*)::int AS c, MIN(created_at) AS oldest FROM consultations WHERE status='open'",
+/** `overdue` are the ones asked before a time: they have waited too long. */
+const countOpen = (database, overdueBefore) => database.one(
+  `SELECT COUNT(*)::int AS c, MIN(created_at) AS oldest, COUNT(*) FILTER (WHERE created_at<$1)::int AS overdue
+   FROM consultations WHERE status='open'`, [overdueBefore],
 );
 
-/** Open questions asked before a time: the ones that have waited too long. */
-const countOpenBefore = (database, beforeIso) => database.one(
-  "SELECT COUNT(*)::int AS c FROM consultations WHERE status='open' AND created_at<$1", [beforeIso],
-);
-
-module.exports = { countOpen, countOpenBefore, findById, insertConsultation, listForUser, listRecent, openByOrder, saveReply };
+module.exports = { countOpen, findById, insertConsultation, listForUser, listRecent, openByOrder, saveReply };

@@ -11,6 +11,7 @@ const { db } = require('../db');
 const settingsRepo = require('../repositories/settings');
 const { ah } = require('../utils/http');
 const { addressKey } = require('../utils/proxy');
+const { sessionToken } = require('../utils/sessionCookie');
 const { jwtSecret } = require('../utils/environment');
 const { attemptDelayMs } = require('../domain/signInDelay');
 const { allow: rateLimit, count, forget } = require('../services/rateLimitService');
@@ -42,8 +43,6 @@ function signAdminToken(admin, { twoFactor = false } = {}) {
   }, jwtSecret(), { expiresIn: '12h' });
 }
 
-const bearerToken = (req) => (req.headers.authorization || '').replace('Bearer ', '');
-
 /** The claims of a valid token of this kind, else null. */
 function readClaims(token, kind) {
   const secret = jwtSecret();
@@ -58,7 +57,7 @@ function readClaims(token, kind) {
 
 /** The user named by the request's token, or null after answering 401. */
 async function readUser(req, res) {
-  const token = bearerToken(req);
+  const token = sessionToken(req, 'user');
   if (!token) {
     res.status(401).json({ error: 'Please sign in first.' });
     return null;
@@ -103,7 +102,7 @@ const requireActive = ah(async (req, res, next) => {
 // No usable token is fine here: the visitor carries on anonymously, and so
 // does a suspended account.
 const optAuth = ah(async (req, _res, next) => {
-  const claims = readClaims(bearerToken(req), 'user');
+  const claims = readClaims(sessionToken(req, 'user'), 'user');
   if (claims) {
     const user = await db.one('SELECT id, token_version, role FROM users WHERE id=$1', [claims.id]);
     if (user && isCurrent(claims, user) && !isSuspended(user)) req.uid = claims.id;
@@ -113,7 +112,7 @@ const optAuth = ah(async (req, _res, next) => {
 
 /** The enabled admin named by the request's token, or null. */
 async function resolveAdmin(req) {
-  const claims = readClaims(bearerToken(req), 'admin');
+  const claims = readClaims(sessionToken(req, 'admin'), 'admin');
   if (!claims) return null;
   const row = await db.one('SELECT * FROM admins WHERE id=$1', [claims.id]);
   if (!row || row.status !== 'enabled' || !isCurrent(claims, row)) return null;

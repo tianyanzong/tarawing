@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Shared reading', robots: { index: fa
 export default async function SharePage({ params }: { params: Promise<{ key: string }> }) {
   const { key } = await params;
   return (
-    <div className="container container--narrow" style={{ paddingTop: 50, paddingBottom: 70 }}>
+    <div className="container container--narrow page-body">
       <SharedReadingView shareKey={key} />
     </div>
   );

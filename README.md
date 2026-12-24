@@ -448,7 +448,8 @@ npm start
 ```
 
 If the API is exposed at a different host, set the Express `ALLOWED_ORIGIN`
-to the exact frontend origin and keep credentials enabled. For a same-origin
+to the exact frontend origin (not `*`) and keep credentials enabled; both hosts must
+be under the same domain, or the browser will not send the sign-in cookie. For a same-origin
 deployment where Next serves `/api/*`, set `API_PROXY_TARGET` so Next can proxy
 to the local Express service.
 

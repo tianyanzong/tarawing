@@ -49,4 +49,11 @@ const countFailuresSince = (database, sinceIso) => database.one(
   [sinceIso],
 );
 
-module.exports = { countFailuresSince, insertAdminAction, listEventTypes, listRecent, search };
+/** Never what was done about money: payments, orders, memberships, Stripe, and where payments go. */
+const deleteBefore = (database, beforeIso) => database.run(
+  `DELETE FROM audit_logs WHERE created_at<$1 AND action<>'settings.sensitive_change'
+     AND SPLIT_PART(action,'.',1) NOT IN ('payment','order','membership','stripe')`,
+  [beforeIso],
+);
+
+module.exports = { countFailuresSince, deleteBefore, insertAdminAction, listEventTypes, listRecent, search };

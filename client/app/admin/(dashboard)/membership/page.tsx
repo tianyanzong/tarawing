@@ -13,7 +13,7 @@ export default function AdminMembershipPage() {
   if (!view || !draft) {
     return (
       <div>
-        <h1 style={{ fontSize: 28, marginBottom: 20 }}>Membership</h1>
+        <h1 className="page-title">Membership</h1>
         {error ? <p className="form-error">{error}</p> : <p className="form-note">Loading…</p>}
       </div>
     );

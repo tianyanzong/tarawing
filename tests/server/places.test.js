@@ -72,12 +72,15 @@ test('the list is prepared in small steps, so other requests are served meanwhil
   // A fresh copy of the service: the one above has its list already.
   const file = serverRequire.resolve('./services/placeService');
   delete serverRequire.cache[file];
+  // Processor time, not the clock: a busy machine makes a short step look long.
+  const spent = () => { const { user, system } = process.cpuUsage(); return (user + system) / 1000; };
   let longest = 0;
-  let last = performance.now();
-  const timer = setInterval(() => { const at = performance.now(); longest = Math.max(longest, at - last); last = at; }, 1);
+  let last = spent();
+  const turn = () => { const at = spent(); longest = Math.max(longest, at - last); last = at; };
+  const timer = setInterval(turn, 1);
   await serverRequire(file).loadPlaces();
   clearInterval(timer);
-  longest = Math.max(longest, performance.now() - last);
+  turn();
   // Preparing it in one go took seconds.
   assert.ok(longest < 500, `held the server for ${Math.round(longest)} ms`);
 });

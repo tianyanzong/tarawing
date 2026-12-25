@@ -10,7 +10,7 @@
  * This file only guards the environment, prepares the database and listens.
  */
 'use strict';
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const { environmentProblems, environmentWarnings } = require('./utils/environment');
 const { logger } = require('./utils/logger');

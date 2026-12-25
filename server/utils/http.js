@@ -41,6 +41,10 @@ function errorHandler(err, req, res, _next) {
   if (err.code === '23505' && Object.hasOwn(TAKEN, err.constraint)) {
     return res.status(409).json({ error: TAKEN[err.constraint] });
   }
+  // Express could not decode a part of the address, such as `%zz`.
+  if (err instanceof URIError && err.status === 400) {
+    return res.status(400).json({ error: 'That address could not be read.' });
+  }
   // The body reader's own refusals: too large, or not JSON.
   if (typeof err.type === 'string' && err.status >= 400 && err.status < 500) {
     const message = err.status === 413 ? 'That request is too large.' : 'The request could not be read.';

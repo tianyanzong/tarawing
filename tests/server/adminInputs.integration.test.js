@@ -74,6 +74,13 @@ inputTest('refused input', { timeout: 600000 }, async (t) => {
     }
   });
 
+  await t.test('an address that cannot be decoded is refused', async () => {
+    for (const code of ['%zz', '%FF', '%E0%A4%A']) {
+      await expect(400, 'GET', `/api/library/${code}`);
+      await expect(400, 'GET', `/api/share/${code}`);
+    }
+  });
+
   await t.test('values of the wrong shape are refused', async () => {
     const refused = [
       ['/api/admin/users/usr_any/role', { role: 'king' }],

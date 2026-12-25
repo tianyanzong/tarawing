@@ -1868,7 +1868,11 @@ and astrology were repeated with 7 loads.
 - **Express 5.3** (from 4.22), checked against its upgrade guide. Three things needed a change: `req.query` cannot be replaced, so a checked query is in `req.validQuery`; a request without a body has no `req.body`, so `validate` checks it as an empty one; a port that is taken is handed to the `listen` callback, so `server.js` ends there. Without that the server would report that it was listening and stay up unheard (`busyPort.integration.test.js`).
 - **Query strings:** `?q[]=a` and `?q[a]=b` are no longer read as a list or an object. The site sends neither.
 - **TypeScript 6.0 and `@types/node` 24:** `baseUrl` is gone from the client's `tsconfig.json`, and the client tests compile with `node16` modules and the ES2022 library.
-- Known limits: an address with a broken escape (`/api/library/%zz`) answers 500 instead of 400, as it did with Express 4.
+- An address with a broken escape (`/api/library/%zz`) still answered 500, as it did with Express 4; mended in Batch 127.
+
+## Batch 127 — Addresses that cannot be decoded (DONE, not released)
+- An address with a broken escape, such as `/library/%FF`, answers 400 instead of 500: the API in `errorHandler` (`utils/http.js`), the pages in `client/proxy.ts`, because Next.js fails on it before any page runs. On production Cloudflare showed some of them as 520.
+- The pages answer with one plain sentence, not the site's own error page.
 
 ## Release status (2026-12-25)
 - Production (tarawing.com) runs main `2e9a164`: Batches 95 to 126 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.

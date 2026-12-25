@@ -1833,7 +1833,7 @@ and astrology were repeated with 7 loads.
 - **Inline styles:** 78 of 320 moved to classes, checked by comparing the computed look of 53 pages. The other 242 followed: titles, spaces and a few named looks at the end of `globals.css`. Four places stay inline because their value is only known while the page runs, and a test allows no others.
 - **Email addresses:** Cloudflare replaced the address on the FAQ page and its script to restore it was refused by the content policy. The FAQ and library pages now tell Cloudflare to leave their text alone (`features/site/EmailsAsWritten.tsx`).
 
-## Batch 122 — Payment pages of deleted orders, AI limits, protected settings (DONE, not released)
+## Batch 122 — Payment pages of deleted orders, AI limits, protected settings (DONE, released)
 - **Payment pages:** deleting a reading or an account (by the customer or an admin) first closes the open Stripe page of its unpaid orders. It is refused while a page was just paid or cannot be closed. The unpaid orders of a deleted reading become cancelled. Money that still arrives for an order or a reading that is gone raises an alert (`payment.orphan.error`, `payment.unexpected.error`) instead of an unseen error.
 - **Settings:** the AI providers and the address that is notified now need a super admin and their password, like payment methods and the mail server. Other settings admins can see them and still switch automatic drafting.
 - **AI limits:** automatic drafts stop at 20 attempts a day for one account and 200 for the site (`services/aiUsageService.js`; a day runs from the first attempt). The draft is then left to a person, with an alert and an email. Drafts an admin asks for are not counted.
@@ -1841,7 +1841,7 @@ and astrology were repeated with 7 loads.
 - **Refusals:** when the AI asks for a person (`[[NEEDS_REVIEW]]`) no other provider is asked and nothing is tried again.
 - Known limits: the subscription of a payment whose order is gone is not stopped by itself, because nothing proves it is this site's; the alert says to cancel it in Stripe. A live payment page left open cannot be closed while Stripe is in test mode, so that deletion is refused. The two limits are fixed in the code. Tried against a stand-in for Stripe, not the real one.
 
-## Batch 123 — Sign out everywhere, revenue by permission, database time limits (DONE, not released)
+## Batch 123 — Sign out everywhere, revenue by permission, database time limits (DONE, released)
 - **Signing out everywhere:** customers (Account settings) and admins (Sign-in and security) can end every sign-in at once, the one asking included. An admin doing it is recorded. Plain signing out still ends only that browser's.
 - **Revenue:** the overview and the membership page give amounts only to admins with the orders permission and to super admins. The others see the same pages without them; the number of paid orders stays.
 - **Database:** a query, or a transaction that does nothing, ends after 30 seconds instead of keeping one of the ten connections. A connection that breaks inside a transaction is logged and thrown away; before, it could end the process. The schema upgrade at boot has no limit.
@@ -1851,27 +1851,27 @@ and astrology were repeated with 7 loads.
 - **Removed as unused:** `levelRank`, `findOwnerAndStatusById`, and the indexes `idx_readings_user`, `idx_readings_type` and `idx_orders_user`, each covered by a longer one.
 - Known limits: UAT now and then takes over 5 seconds to open a database connection (last on 2026-12-24 at 02:00 and 04:39 UTC) and the request fails. The cause is not known, and these time limits do not cure it. UAT's disk was very busy at the timeout of 12:12 UTC that day, while deployments were waiting for each other; that fits, but proves nothing.
 
-## Batch 124 — Newer packages (DONE, not released)
+## Batch 124 — Newer packages (DONE, released)
 - **Server:** pdfkit 0.21 (from 0.15), nodemailer 10.6, bcryptjs 3 and dotenv 18; 51 packages fewer in all. bcryptjs writes new password hashes as `2b` and still accepts the old `2a` ones. dotenv 18 announces itself at start unless told not to, so `server.js` asks it to be quiet.
 - **Client, tools and CI:** Playwright 1.66, eslint 10.17, React types, `setup-node` 7.2.
 - **PDFs compared:** the same 17 reports (every type that has one, Chinese, Deep Insights with a follow-up, odd characters), with and without the template, drawn by both pdfkit versions: no pixel differs.
 - Left out on purpose: TypeScript 7 (`typescript-eslint` refuses it) and `@types/node` 26 (the site runs on Node 24, so the types should be 24).
 
-## Batch 125 — Backups can be encrypted (DONE, not released, not switched on)
+## Batch 125 — Backups can be encrypted (DONE, released, not switched on)
 - **Encryption:** with `BACKUP_PUBLIC_KEY` in `backup.env`, `backup.sh` keeps the databases, roles and `.env` only encrypted (gpg, AES-256). Without it the backup is made as before and says that it is not encrypted. A missing or wrong key, or a private one, stops the backup.
 - **Off-site copy:** `pull-offsite.sh` takes both kinds and fails when a readable backup follows an encrypted one. The copy on the UAT server is replaced by hand, before the switch.
 - **Restore:** `restore-database.sh` opens a `.dump.gpg` completely before it creates anything.
 - **Tested** with the real gpg on Linux, and once with PostgreSQL 17: 150,000 rows backed up, encrypted, copied, opened and restored, the same. `backupEncryption.test.js` is skipped on Windows.
 - Known limits: nobody can open the backups without the private key and its passphrase. While a backup runs its files are readable on the VPS for some seconds, as the database itself always is. A checksum shows damage, not who made the file.
 
-## Batch 126 — Express 5, TypeScript 6, Node 24 types (DONE, not released)
+## Batch 126 — Express 5, TypeScript 6, Node 24 types (DONE, released)
 - **Express 5.3** (from 4.22), checked against its upgrade guide. Three things needed a change: `req.query` cannot be replaced, so a checked query is in `req.validQuery`; a request without a body has no `req.body`, so `validate` checks it as an empty one; a port that is taken is handed to the `listen` callback, so `server.js` ends there. Without that the server would report that it was listening and stay up unheard (`busyPort.integration.test.js`).
 - **Query strings:** `?q[]=a` and `?q[a]=b` are no longer read as a list or an object. The site sends neither.
 - **TypeScript 6.0 and `@types/node` 24:** `baseUrl` is gone from the client's `tsconfig.json`, and the client tests compile with `node16` modules and the ES2022 library.
 - Known limits: an address with a broken escape (`/api/library/%zz`) answers 500 instead of 400, as it did with Express 4.
 
-## Release status (2026-12-24)
-- Production (tarawing.com) runs main `f9be762`: Batches 95 to 121 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.
+## Release status (2026-12-25)
+- Production (tarawing.com) runs main `2e9a164`: Batches 95 to 126 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

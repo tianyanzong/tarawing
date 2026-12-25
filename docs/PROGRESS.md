@@ -1265,7 +1265,11 @@ and astrology were repeated with 7 loads.
 - [x] Next.js 16.5.3; the keyboard dealing test waits until the page can answer.
 
 ### Known limitations added by Batch 94
-- Restoring a production backup has not been rehearsed
+- Restoring a production backup was rehearsed once, on 2026-12-25: the off-site
+  copy of 2026-12-24 went into a throwaway PostgreSQL 17 container, its schema
+  matched production, and the API of the released version and of `main` started on
+  it. That data held no customer, order or saved key, so those are not proven.
+  It has not been done on a new server, and the backups are not encrypted
 - Payment references an admin or customer typed stay on anonymised orders, and
   audit entries keep the account id
 - Backups keep deleted data until they expire
@@ -1844,6 +1848,12 @@ and astrology were repeated with 7 loads.
 - **Split up, same behaviour:** `settingsSecurity` into `secretBox`, `settingsViews`, `settingsMerge` and `templateRules`; the AI settings out of `paymentService` into `aiSettingsService`; the guards out of `lib/auth.tsx`; the users page into a list, a hook and two dialogs (which now start empty each time they open).
 - **Removed as unused:** `levelRank`, `findOwnerAndStatusById`, and the indexes `idx_readings_user`, `idx_readings_type` and `idx_orders_user`, each covered by a longer one.
 - Known limits: UAT now and then takes over 5 seconds to open a database connection (last on 2026-12-24 at 02:00 and 04:39 UTC) and the request fails. The cause is not known, and these time limits do not cure it. UAT's disk was very busy at the timeout of 12:12 UTC that day, while deployments were waiting for each other; that fits, but proves nothing.
+
+## Batch 124 — Newer packages (DONE, not released)
+- **Server:** pdfkit 0.21 (from 0.15), nodemailer 10.6, bcryptjs 3 and dotenv 18; 51 packages fewer in all. bcryptjs writes new password hashes as `2b` and still accepts the old `2a` ones. dotenv 18 announces itself at start unless told not to, so `server.js` asks it to be quiet.
+- **Client, tools and CI:** Playwright 1.66, eslint 10.17, React types, `setup-node` 7.2.
+- **PDFs compared:** the same 17 reports (every type that has one, Chinese, Deep Insights with a follow-up, odd characters), with and without the template, drawn by both pdfkit versions: no pixel differs.
+- Left out on purpose: TypeScript 7 (`typescript-eslint` refuses it) and `@types/node` 26 (the site runs on Node 24, so the types should be 24).
 
 ## Release status (2026-12-24)
 - Production (tarawing.com) runs main `f9be762`: Batches 95 to 121 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.

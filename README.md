@@ -639,7 +639,8 @@ restrict,command="/usr/bin/rrsync -ro /home/wchen/backups/tarawing/daily" ssh-ed
 
 To restore from it, create the `tarawing` database user with the password in the
 saved `.env`, then use `restore-database.sh`. The dump needs `pg_restore` from
-PostgreSQL 17 or later.
+PostgreSQL 17 or later: the UAT server has 16 and cannot read the copies it keeps.
+A throwaway `postgres:17-alpine` container works; name it in `PG_CONTAINER`.
 
 ### 1. Prepare the VPS
 

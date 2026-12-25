@@ -68,7 +68,7 @@ export default function DashboardPage() {
   const problem = error || list.error;
   if (problem && !readings) {
     return (
-      <div className="container container--narrow page-top--roomy">
+      <div className="container container--narrow page-body--roomy">
         <p className="form-error">{problem}</p>
         {status === 'error'
           ? <button className="btn btn-ghost" onClick={() => refresh()}>Try again</button>

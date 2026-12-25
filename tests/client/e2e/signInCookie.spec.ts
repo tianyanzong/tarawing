@@ -68,6 +68,9 @@ test('a customer can sign out on every device', async ({ page }) => {
   await page.getByRole('button', { name: 'Account settings' }).click();
   await page.getByRole('button', { name: 'Sign out on every device' }).click();
   await expect(signedOut(page)).toBeVisible();
+  const button = (await page.getByRole('main').getByRole('link', { name: 'Sign in' }).boundingBox())!;
+  const footer = (await page.locator('.site-footer').boundingBox())!;
+  expect(footer.y - (button.y + button.height), 'the button stands clear of the footer').toBeGreaterThan(40);
   expect(ended).toBe(1);
   expect(await localKeys(page)).not.toContain('tarawing_user_session');
 });

@@ -1891,14 +1891,20 @@ and astrology were repeated with 7 loads.
 - Known limits: the search looks at the question only, not at reports or notes. The draw number is lost if the tab is closed.
 - `stripe.integration.test.js` (account deletion) failed twice in a row with `ECONNRESET` on a call to the test API, then passed 6 times out of 6, as did the code before this batch. The cause was not found.
 
-## Batch 130 — AI usage page, pictures for share links (DONE, on UAT, not released)
+## Batch 130 — AI usage page, pictures for share links (DONE, released)
 - **AI usage** (`/admin/ai-usage`, `GET /api/admin/ai-usage?days=`, settings permission): calls to AI providers by day and by model, used, unusable or failed, with the tokens the providers reported, and how many automatic drafts the running 24 hours have had of the site's 200. It reads `ai_calls`, which names no customer and no reading.
 - **Share links** give chats and social sites a title and a picture of 1200 by 630 (`app/(site)/share/[key]/opengraph-image.tsx`, drawn with `next/og`, which is part of Next.js). `GET /api/share/:key/picture` gives it only the reading's type and its cards; a birth chart's picture says only what kind of chart it is. A link that is no longer shared has no picture.
 - Known limits: no costs in money, because providers set their own prices. A chat or social site may keep a picture it has already fetched after the sharing ends. The picture's address is built from `SITE_URL` (default tarawing.com), so a link shared from UAT shows no picture unless UAT sets it. The picture uses the font that comes with `next/og`, not the site's own. No real chat app has been tried.
 - `jobs` and `reliability.integration.test.js` failed once while both halves of the database tests ran together (the queue test took 121 seconds instead of 13), then passed alone and with their whole half. The messages of the failure were not kept, so load is the likely cause, not a proven one.
 
+## Batch 131 — Job leases on a slow database, and two small repairs (DONE, on UAT, not released)
+- **A job's lease is renewed by one request at a time** (`keepLease` in `services/jobRunner.js`). While the database was slow, every beat used to add another waiting request. A beat that finds one still waiting is now only remembered, and a fresh renewal follows as soon as the answer comes, because a late answer brings a lease that is already old. Covered without a database by `tests/server/jobRunner.test.js`.
+- Known limit: a database that answers no renewal for a whole lease (60 seconds) still lets another process take the job, so handlers must keep allowing for a second run.
+- **The "Sign in" button** shown on the dashboard after signing out no longer touches the footer (`signInCookie.spec.ts` measures the gap).
+- **`shutdown.test.js`** waited a fixed 50 ms for its request to arrive and failed on a busy machine; it now waits for the request itself.
+
 ## Release status (2026-12-25)
-- Production (tarawing.com) runs main `45955fa`: Batches 95 to 129 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `e14f19a`: Batches 95 to 130 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

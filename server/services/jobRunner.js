@@ -44,12 +44,35 @@ function createRunner({ lanes, handlers, database = db, pollMs = 5000, leaseMs =
     if (rowCount) await handler.giveUp?.(job, error);
   }
 
+  /** Renews the lease until stopped, one request at a time: a slow database is not asked again before it answers. */
+  function keepLease(job) {
+    let asking = false;
+    let missed = false;
+    async function beat() {
+      if (asking) { missed = true; return; }
+      asking = true;
+      try {
+        do {
+          missed = false;
+          await jobsRepo.renew(database, job, later(leaseMs))
+            .catch((err) => logger.warn('Could not renew a job', { err, jobId: job.id }));
+          // An answer that took longer than a beat brought a lease that is already old.
+        } while (missed && heartbeats.has(heartbeat));
+      } finally {
+        asking = false;
+      }
+    }
+    const heartbeat = setInterval(beat, leaseMs / 3);
+    heartbeats.add(heartbeat);
+    return () => {
+      clearInterval(heartbeat);
+      heartbeats.delete(heartbeat);
+    };
+  }
+
   async function perform(job) {
     const handler = handlers[job.kind];
-    const heartbeat = setInterval(() => {
-      jobsRepo.renew(database, job, later(leaseMs)).catch((err) => logger.warn('Could not renew a job', { err, jobId: job.id }));
-    }, leaseMs / 3);
-    heartbeats.add(heartbeat);
+    const releaseLease = keepLease(job);
     let error = null;
     try {
       // Its last attempt never came back: the process died in it.
@@ -59,8 +82,7 @@ function createRunner({ lanes, handlers, database = db, pollMs = 5000, leaseMs =
       error = err;
       logger.warn('A queued job failed', { err, jobId: job.id, kind: job.kind, attempt: job.attempts });
     } finally {
-      clearInterval(heartbeat);
-      heartbeats.delete(heartbeat);
+      releaseLease();
     }
     if (dead) return;
     // Not settled: the lease runs out and the job is tried again.
@@ -120,6 +142,7 @@ function createRunner({ lanes, handlers, database = db, pollMs = 5000, leaseMs =
       halt();
       dead = true;
       heartbeats.forEach(clearInterval);
+      heartbeats.clear();
     },
   };
 }

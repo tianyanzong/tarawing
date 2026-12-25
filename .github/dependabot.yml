@@ -10,6 +10,13 @@ updates:
     groups:
       small-updates:
         update-types: [minor, patch]
+    ignore:
+      # typescript-eslint refuses TypeScript 7. Take this out once it accepts it.
+      - dependency-name: typescript
+        versions: ['>=7']
+      # The types follow the Node the site runs on (24). Raise both together.
+      - dependency-name: '@types/node'
+        versions: ['>=25']
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -96,7 +96,8 @@ export interface AiDraftProgress {
   followupDraft?: string | null;
 }
 
-interface Sales { orders: number; cents: number }
+/** `cents` only for admins who handle orders. */
+interface Sales { orders: number; cents?: number }
 
 export interface TrialRecord {
   id: string;

@@ -22,6 +22,8 @@ export default function MembershipOverview() {
     { label: 'Consultations', ...overview.last30Days.consultation },
   ];
 
+  const withAmounts = sales[0].cents !== undefined;
+
   return (
     <section className="mb-24">
       <div className="stat-grid">
@@ -35,10 +37,10 @@ export default function MembershipOverview() {
       <h2 className="panel-title">Paid in the last 30 days</h2>
       <div className="table-scroll">
         <table className="data-table">
-          <thead><tr><th>Product</th><th>Orders</th><th>Amount</th></tr></thead>
+          <thead><tr><th>Product</th><th>Orders</th>{withAmounts && <th>Amount</th>}</tr></thead>
           <tbody>
             {sales.map((row) => (
-              <tr key={row.label}><td>{row.label}</td><td>{row.orders}</td><td>{money(row.cents)}</td></tr>
+              <tr key={row.label}><td>{row.label}</td><td>{row.orders}</td>{withAmounts && <td>{money(row.cents ?? 0)}</td>}</tr>
             ))}
           </tbody>
         </table>

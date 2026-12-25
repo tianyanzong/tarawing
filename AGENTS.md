@@ -257,8 +257,9 @@ screenshots included.
   rule for a paid order; `refundPayment` does not read it. Anything it cannot tell is `check`.
 - **Overview alerts read the audit log.** A new kind of failure that should show on the overview must record
   an `ai.*.error`, `email.*.error` or `payment.*.error` event first (`getAlerts` in `adminOverviewService`).
-- **Revenue is for admins who handle orders.** `getStatsFor(admin)` leaves the amounts out for the rest, who still
-  see the counts; the route answers with it, never with `getStats`.
+- **Revenue is for admins who handle orders** (`domain/revenue.js`). `getStatsFor(admin)` and `getOverviewFor(admin)`
+  leave the amounts out for the rest, who still see the counts; the routes answer with these, never with
+  `getStats` or `getOverview`. A new page with sales figures asks `seesRevenue` too.
 - **The admin overview shows set-up status, never values.** `GET /api/admin/setup` needs the settings
   permission and answers only whether payment methods, Stripe, email and an AI provider are set. Its
   windows (24 hours, 7 and 30 days) count back from now, not from midnight.

@@ -76,6 +76,16 @@ dbTest('a member sees their periods, card renewals skip the ending notice, and a
   assert.deepEqual(overview.last30Days.membership, { orders: 2, cents: 1798 });
   assert.deepEqual(overview.last30Days.detail, { orders: 1, cents: 299 }, 'free orders are not counted');
   assert.deepEqual(overview.last30Days.deepInsights, { orders: 0, cents: 0 });
+  // Amounts are for those who handle orders, as on the overview.
+  const settingsAdmin = { isSuper: false, permissions: ['settings'] };
+  const seen = await memberships.getOverviewFor(settingsAdmin);
+  assert.deepEqual(seen.last30Days, {
+    membership: { orders: 2 }, detail: { orders: 1 }, deepInsights: { orders: 0 }, consultation: { orders: 0 },
+  });
+  assert.deepEqual(seen.members, overview.members);
+  for (const admin of [{ isSuper: true, permissions: [] }, { isSuper: false, permissions: ['settings', 'orders'] }]) {
+    assert.equal((await memberships.getOverviewFor(admin)).last30Days.membership.cents, 1798);
+  }
   const trials = Object.fromEntries(overview.recentTrials.map((trial) => [trial.name, trial]));
   assert.equal(overview.recentTrials.length, 2);
   assert.equal(trials.Cam.bought, true);

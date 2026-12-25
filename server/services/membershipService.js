@@ -2,6 +2,7 @@
 // Who is an advanced or VIP member right now, and how that starts and ends.
 const { db, id, now } = require('../db');
 const { LEVELS, PAID_LEVELS, PERIOD_DAYS, trialReminderDays } = require('../domain/membership');
+const { seesRevenue } = require('../domain/revenue');
 const membershipsRepo = require('../repositories/memberships');
 const notificationsRepo = require('../repositories/notifications');
 const usersRepo = require('../repositories/users');
@@ -194,6 +195,16 @@ async function getOverview(atIso = now()) {
   };
 }
 
+/** What this admin may see: without amounts unless they handle orders. */
+async function getOverviewFor(admin) {
+  const overview = await getOverview();
+  if (seesRevenue(admin)) return overview;
+  const last30Days = Object.fromEntries(
+    Object.entries(overview.last30Days).map(([kind, { orders }]) => [kind, { orders }]),
+  );
+  return { ...overview, last30Days };
+}
+
 module.exports = {
-  getOverview, getStatus, grantByAdmin, grantPurchase, levelOf, maintain, maintainQuietly, startTrial,
+  getOverview, getOverviewFor, getStatus, grantByAdmin, grantPurchase, levelOf, maintain, maintainQuietly, startTrial,
 };

@@ -14,8 +14,8 @@ router.get('/api/admin/membership', requirePerm('settings'), ah(async (_req, res
   res.json({ data: await membershipAdmin.getAdminView() });
 }));
 
-router.get('/api/admin/membership/overview', requirePerm('settings'), ah(async (_req, res) => {
-  res.json({ data: await membership.getOverview() });
+router.get('/api/admin/membership/overview', requirePerm('settings'), ah(async (req, res) => {
+  res.json({ data: await membership.getOverviewFor(req.admin) });
 }));
 
 router.put('/api/admin/membership', requirePerm('settings'), validate(S.membershipSettings), ah(async (req, res) => {

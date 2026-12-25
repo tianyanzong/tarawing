@@ -1,5 +1,6 @@
 'use strict';
 const { db, now } = require('../db');
+const { seesRevenue } = require('../domain/revenue');
 const auditLogsRepo = require('../repositories/auditLogs');
 const consultationsRepo = require('../repositories/consultations');
 const membershipsRepo = require('../repositories/memberships');
@@ -105,10 +106,10 @@ function getStats(atIso = now()) {
 
 const withoutCents = ({ revenueCents: _cents, ...rest }) => rest;
 
-/** What this admin may see: how much came in is for those who handle orders. */
+/** What this admin may see. */
 async function getStatsFor(admin) {
   const stats = await getStats();
-  if (admin.isSuper || admin.permissions.includes('orders')) return stats;
+  if (seesRevenue(admin)) return stats;
   return {
     ...withoutCents(stats),
     periods: Object.fromEntries(Object.entries(stats.periods).map(([key, period]) => [key, withoutCents(period)])),

@@ -266,6 +266,18 @@ async function adminSignedIn(page: Page) {
   await page.route('**/api/admin/me', (route) => json(route, ADMIN));
 }
 
+test('an admin who does not handle orders sees how many were sold and no amounts', async ({ page }) => {
+  const last30Days = Object.fromEntries(Object.entries(NUMBERS.last30Days).map(([kind, { orders }]) => [kind, { orders }]));
+  await adminSignedIn(page);
+  await page.route('**/api/admin/membership/overview', (route) => json(route, { ...NUMBERS, last30Days }));
+  await page.route('**/api/admin/membership', (route) => json(route, { settings: ADMIN_SETTINGS, products: PRODUCTS }));
+  await page.goto('/admin/membership');
+  const sold = page.getByRole('table').filter({ hasText: 'Product' }).filter({ hasText: 'Orders' }).first();
+  await expect(sold.getByRole('row', { name: /^Memberships/ })).toBeVisible();
+  await expect(sold.getByRole('columnheader', { name: 'Amount' })).toHaveCount(0);
+  await expect(sold.getByText(/\$|NaN|undefined/)).toHaveCount(0);
+});
+
 test('an admin sees who had a trial and who bought afterwards', async ({ page }) => {
   await adminSignedIn(page);
   await page.route('**/api/admin/membership', (route) => json(route, { settings: ADMIN_SETTINGS, products: PRODUCTS }));

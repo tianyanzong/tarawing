@@ -3,6 +3,8 @@
 # them unless DATABASES names some), the deployment's .env files, and the images
 # the sites are running. Run it on the
 # host (cron). Settings come from backup.env beside this script, if present.
+# With BACKUP_PUBLIC_KEY the databases, roles and settings are encrypted with gpg:
+# only the private key, which must never be on this server, opens them.
 set -Eeuo pipefail
 umask 077
 
@@ -21,9 +23,17 @@ DATABASES="${DATABASES:-}"
 APP_PROJECTS="${APP_PROJECTS:-tarawing}"
 # Files with secrets or settings that are not in Git, space separated.
 CONFIG_FILES="${CONFIG_FILES:-$here/../app/.env $here/../postgres/.env}"
+# File with the public key to encrypt with. Empty leaves the backup readable.
+BACKUP_PUBLIC_KEY="${BACKUP_PUBLIC_KEY:-}"
 
 [[ "$KEEP_DAYS" =~ ^[1-9][0-9]*$ ]] || { echo "KEEP_DAYS must be a positive number." >&2; exit 2; }
 [[ "$KEEP_IMAGES" =~ ^[1-9][0-9]*$ ]] || { echo "KEEP_IMAGES must be a positive number." >&2; exit 2; }
+if [[ -z "$BACKUP_PUBLIC_KEY" ]]; then
+  echo "Warning: BACKUP_PUBLIC_KEY is not set, so this backup is not encrypted." >&2
+elif ! grep -qs "BEGIN PGP PUBLIC KEY BLOCK" "$BACKUP_PUBLIC_KEY" || grep -q "PRIVATE KEY" "$BACKUP_PUBLIC_KEY"; then
+  echo "$(date -u +%FT%TZ) BACKUP FAILED: $BACKUP_PUBLIC_KEY is not a file with a public key." >&2
+  exit 2
+fi
 mkdir -p "$BACKUP_DIR/daily" "$BACKUP_DIR/images"
 exec 9>"$BACKUP_DIR/.lock"
 flock -n 9 || { echo "Another backup is running." >&2; exit 1; }
@@ -54,6 +64,16 @@ for file in $CONFIG_FILES; do
   if [[ -f "$file" ]]; then present+=("$(realpath "$file")"); else echo "Warning: $file not found." >&2; fi
 done
 if ((${#present[@]})); then tar -czPf "$work/config.tar.gz" "${present[@]}"; fi
+
+# Only the encrypted copies stay. Images hold no secrets and are left as they are.
+if [[ -n "$BACKUP_PUBLIC_KEY" ]]; then
+  for file in "$work"/*.dump "$work/globals.sql.gz" "$work/config.tar.gz"; do
+    [[ -f "$file" ]] || continue
+    gpg --batch --quiet --no-options --no-keyring --no-random-seed-file --trust-model always \
+      --cipher-algo AES256 --compress-algo none --recipient-file "$BACKUP_PUBLIC_KEY" --output "$file.gpg" --encrypt "$file"
+    rm -f "$file"
+  done
+fi
 
 # Site images. One copy per image, shared by every day that ran it.
 : >"$work/images.txt"

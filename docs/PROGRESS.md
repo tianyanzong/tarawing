@@ -1269,7 +1269,9 @@ and astrology were repeated with 7 loads.
   copy of 2026-12-24 went into a throwaway PostgreSQL 17 container, its schema
   matched production, and the API of the released version and of `main` started on
   it. That data held no customer, order or saved key, so those are not proven.
-  It has not been done on a new server, and the backups are not encrypted
+  It has not been done on a new server
+- Production backups, and their copy on the UAT server, are readable files until the
+  owner makes a key and switches encryption on (Batch 125)
 - Payment references an admin or customer typed stay on anonymised orders, and
   audit entries keep the account id
 - Backups keep deleted data until they expire
@@ -1854,6 +1856,13 @@ and astrology were repeated with 7 loads.
 - **Client, tools and CI:** Playwright 1.66, eslint 10.17, React types, `setup-node` 7.2.
 - **PDFs compared:** the same 17 reports (every type that has one, Chinese, Deep Insights with a follow-up, odd characters), with and without the template, drawn by both pdfkit versions: no pixel differs.
 - Left out on purpose: TypeScript 7 (`typescript-eslint` refuses it) and `@types/node` 26 (the site runs on Node 24, so the types should be 24).
+
+## Batch 125 — Backups can be encrypted (DONE, not released, not switched on)
+- **Encryption:** with `BACKUP_PUBLIC_KEY` in `backup.env`, `backup.sh` keeps the databases, roles and `.env` only encrypted (gpg, AES-256). Without it the backup is made as before and says that it is not encrypted. A missing or wrong key, or a private one, stops the backup.
+- **Off-site copy:** `pull-offsite.sh` takes both kinds and fails when a readable backup follows an encrypted one. The copy on the UAT server is replaced by hand, before the switch.
+- **Restore:** `restore-database.sh` opens a `.dump.gpg` completely before it creates anything.
+- **Tested** with the real gpg on Linux, and once with PostgreSQL 17: 150,000 rows backed up, encrypted, copied, opened and restored, the same. `backupEncryption.test.js` is skipped on Windows.
+- Known limits: nobody can open the backups without the private key and its passphrase. While a backup runs its files are readable on the VPS for some seconds, as the database itself always is. A checksum shows damage, not who made the file.
 
 ## Release status (2026-12-24)
 - Production (tarawing.com) runs main `f9be762`: Batches 95 to 121 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.

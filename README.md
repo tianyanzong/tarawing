@@ -637,6 +637,32 @@ that lets it read the backup folder and nothing else:
 restrict,command="/usr/bin/rrsync -ro /home/wchen/backups/tarawing/daily" ssh-ed25519 <public key> tarawing-offsite
 ```
 
+**Encryption.** Not switched on yet. With `BACKUP_PUBLIC_KEY` set, `backup.sh` keeps the database, the roles and
+`.env` only as `.gpg` files, on the VPS and so in the off-site copy too. The private key opens them and must never be
+on either server; **without it or its passphrase the backups cannot be opened by anyone.** To switch it on:
+
+1. On your own computer (Git Bash has `gpg`), make the key and choose a passphrase. Keep `backup-private.asc` and the
+   passphrase in a password manager, with a second copy offline, then delete the file:
+
+   ```bash
+   gpg --quick-generate-key tarawing-backup default default never
+   gpg --armor --export tarawing-backup > backup-public.asc
+   gpg --armor --export-secret-keys tarawing-backup > backup-private.asc
+   ```
+2. Copy the new `pull-offsite.sh` over the UAT server's copy **first**: the old one refuses encrypted backups.
+3. Release, copy `backup-public.asc` to the VPS's home folder, and add
+   `BACKUP_PUBLIC_KEY="$HOME/backup-public.asc"` to `backup.env`.
+4. Run `backup.sh` once, and open that backup on your computer before trusting it.
+5. The earlier, readable backups stay until they are 14 (VPS) and 30 (UAT) days old, unless you delete them.
+
+A key file that is missing or wrong stops the backup, and the off-site copy fails if a readable backup follows an
+encrypted one. To open a backup, in Git Bash on the computer with the key (PowerShell pipes damage the file):
+
+```bash
+gpg --output tarawing.dump --decrypt tarawing.dump.gpg
+gpg --decrypt config.tar.gz.gpg | tar -xzO     # shows the .env
+```
+
 To restore from it, create the `tarawing` database user with the password in the
 saved `.env`, then use `restore-database.sh`. The dump needs `pg_restore` from
 PostgreSQL 17 or later: the UAT server has 16 and cannot read the copies it keeps.
@@ -770,8 +796,8 @@ CONFIG_FILES="/opt/sites/tarawing/deploy/app/.env /opt/sites/tarawing/deploy/pos
 ```
 
 **These backups are on the same disk as the site.** Losing the VPS loses both.
-A remote copy is still to be set up; the backups contain customer data and every
-secret, so encrypt them before they leave the server.
+The backups contain customer data and every secret, so encrypt them
+(`BACKUP_PUBLIC_KEY`, see "The tarawing.com VPS") before they leave the server.
 
 Restore into a new database, check it, then point `DATABASE_URL` at it and run
 `docker compose up -d`:
@@ -779,6 +805,9 @@ Restore into a new database, check it, then point `DATABASE_URL` at it and run
 ```bash
 bash deploy/backup/restore-database.sh ~/backups/daily/<time>/tarawing.dump tarawing_restored tarawing
 ```
+
+An encrypted dump (`.dump.gpg`) restores the same way where the private key is. Do
+not put that key on the server: open the dump on your computer and copy it over.
 
 On a new server, first create the shared database and the site's role (step 2).
 A saved image is loaded with `gunzip -c <file>.tar.gz | docker load`. Practise a

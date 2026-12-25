@@ -1,0 +1,5 @@
+# Findings of the secret scan that are no secrets, one by one: commit:file:rule:line.
+# A made-up webhook secret, a made-up Stripe key and the published example of RFC 6238.
+80900f227dc48e27783f2776715ed7c5a5ea7576:tests/server/reliability.integration.test.js:generic-api-key:94
+a94ee7cfbffbc09a5c00e1b6457bd7001bc81e04:tests/server/stripe.test.js:stripe-access-token:39
+7d20743a841ee41165bce1468ea3d90bf78df0d6:tests/server/totp.test.js:generic-api-key:10

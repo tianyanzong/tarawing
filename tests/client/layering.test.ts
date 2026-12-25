@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { PREVIEW_COLOURS } from '../../client/features/share/previewColours';
 
 // Compiled to client/.test-dist/tests/client.
 const CLIENT = path.resolve(__dirname, '../../..');
@@ -25,6 +26,8 @@ const INLINE_STYLES = [
   'app/admin/(dashboard)/visitors/page.tsx', 'features/draw/components/CardDisplay.tsx',
   'features/draw/components/CardImage.tsx', 'features/draw/components/ShuffleRitual.tsx',
 ];
+/** Made into a picture on the server, where no stylesheet reaches. */
+const SERVER_PICTURE = 'features/share/SharePreview.tsx';
 
 test('components/ holds only the shared site chrome', () => {
   assert.deepEqual(
@@ -53,6 +56,13 @@ test('shared code never imports a page', () => {
 
 test('card art manifests are only reached through the loader', () => {
   assert.deepEqual(matching(/['/](?:art\/)?decks\//), ['features/draw/art/load.ts']);
+});
+
+test('the share picture uses the colours of the site', () => {
+  const css = read('app/globals.css');
+  for (const [name, value] of Object.entries(PREVIEW_COLOURS)) {
+    assert.equal(value.toLowerCase(), new RegExp(`--${name}: (#[0-9A-Fa-f]{6});`).exec(css)?.[1].toLowerCase(), name);
+  }
 });
 
 test('stylesheets fetch nothing from other sites', () => {
@@ -98,7 +108,9 @@ test('the site settings are asked for in one place', () => {
 });
 
 test('looks are in app/globals.css, not in the pages', () => {
-  assert.deepEqual(ALL.flatMap((file) => (read(file).match(/\bstyle=/g) ?? []).map(() => file)).sort(), INLINE_STYLES);
+  const uses = ALL.filter((file) => file !== SERVER_PICTURE)
+    .flatMap((file) => (read(file).match(/\bstyle=/g) ?? []).map(() => file));
+  assert.deepEqual(uses.sort(), INLINE_STYLES);
 });
 
 test('reading types and categories are listed once', () => {

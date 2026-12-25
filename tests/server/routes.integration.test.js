@@ -50,6 +50,7 @@ const ROUTES = [
   ['GET', '/api/daily-card', 'active'],
   ['POST', '/api/daily-card', 'active'],
   ['GET', '/api/share/:key', 'public'],
+  ['GET', '/api/share/:key/picture', 'public'],
   ['GET', '/api/pricing', 'public'],
   ['GET', '/api/orders', 'active'],
   ['POST', '/api/orders', 'active'],
@@ -126,6 +127,7 @@ const ROUTES = [
   ['GET', '/api/admin/audit-logs', 'perm:settings'],
   ['GET', '/api/admin/monitor', 'perm:settings'],
   ['POST', '/api/track', 'optional'],
+  ['GET', '/api/admin/ai-usage', 'perm:settings'],
   ['GET', '/api/admin/visitors/summary', 'perm:settings'],
   ['GET', '/api/admin/visitors/recent', 'perm:settings'],
   ['GET', '/api/admin/articles', 'perm:content'],
@@ -378,6 +380,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
 
     const share = await expect(200, 'POST', `/api/readings/${spreadId}/share`, { token: aliceToken });
     await expect(200, 'GET', `/api/share/${share.shareKey}`);
+    await expect(200, 'GET', `/api/share/${share.shareKey}/picture`);
     await expect(404, 'GET', '/api/share/missing');
     await expect(404, 'POST', '/api/readings/missing/share', { token: aliceToken });
     await expect(200, 'DELETE', `/api/readings/${spreadId}/share`, { token: aliceToken });
@@ -769,6 +772,8 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await insert(40, 'cccc', '/faq');
 
     const summary = await expect(200, 'GET', '/api/admin/visitors/summary?days=7', { token: root });
+    assert.equal((await expect(200, 'GET', '/api/admin/ai-usage?days=7', { token: root })).series.length, 7);
+    await expect(400, 'GET', '/api/admin/ai-usage?days=0', { token: root });
     assert.equal(summary.series.length, 7);
     const earlier = summary.series.find((row) => row.day === dayAgo(5).slice(0, 10));
     assert.deepEqual([earlier.views, earlier.visitors], [3, 2]);

@@ -25,6 +25,8 @@ const reportLimit = limitRequests('report', 60, 10 * 60 * 1000);
 const dailyLimit = limitRequests('daily', 30, 10 * 60 * 1000);
 // Opened by people who were sent a link, often several from one office or school.
 const shareLimit = limitRequests('share', 120, 10 * 60 * 1000);
+// Asked for by the site's own server, so this one number is for all visitors together.
+const pictureLimit = limitRequests('share-picture', 600, 10 * 60 * 1000);
 
 router.post('/api/readings', optAuth, validate(S.createReading), drawLimit, heavyLimit, ah(async (req, res) => {
   res.status(201).json({ data: await readings.createReading(req.body, req.uid || null) });
@@ -91,6 +93,10 @@ router.delete('/api/readings/:id/share', requireActive, ah(async (req, res) => {
 
 router.get('/api/share/:key', shareLimit, ah(async (req, res) => {
   res.json({ data: await readings.getSharedReading(req.params.key) });
+}));
+
+router.get('/api/share/:key/picture', pictureLimit, ah(async (req, res) => {
+  res.json({ data: await readings.getSharedPicture(req.params.key) });
 }));
 
 module.exports = router;

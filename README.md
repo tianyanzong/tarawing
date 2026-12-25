@@ -259,6 +259,8 @@ existed keep their three-point shape and are shown without a wheel.
 - A share link for any birth chart (natal, transit or synastry) omits every
   birth instant and time zone. Planet positions are still shown, and they
   indicate roughly when someone was born.
+- Chats and social sites show a picture beside a share link: the layout's name and its
+  cards, or only the kind of chart. It never has the question or birth details.
 
 ### What the detailed report adds
 
@@ -1076,11 +1078,11 @@ guessable, whoever can read the database can reverse the codes.
 ## Admin portal
 
 `/admin/login` → `/admin` (Overview, Users, Orders, Readings, Deep Insights
-Queue, Consultations, Content & FAQ, Settings, Visitors, Monitor, and — super-admin only —
+Queue, Consultations, Content & FAQ, Settings, Visitors, AI usage, Monitor, and — super-admin only —
 Admin accounts). Permissions are domain-scoped (`users`, `orders`,
 `readings`, `consults`, `settings`, `content`) and enforced both in the API
 (`requirePerm`) and hidden from the nav client-side for admins who lack them.
-Monitor and Visitors, like the audit log behind the first, need `settings`.
+Monitor, AI usage and Visitors, like the audit log behind the first, need `settings`.
 
 Settings has six tabs: General, Report pricing, AI mechanism, Payment methods,
 Features, and Templates. AI providers can be added, enabled, reordered, and

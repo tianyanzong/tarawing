@@ -1884,15 +1884,21 @@ and astrology were repeated with 7 loads.
 - Median times, before and after, on a development machine with the test database across the local network: price list 36 to 9 ms, one reading 25 to 11 ms, reading list 35 to 8 ms, birth chart report 20 to 10 ms.
 - Known limit: a second API process would show a changed price or site name up to 10 seconds late. Orders are priced from the database there too.
 
-## Batch 129 — Draws that outlive a reload, reading search (DONE, on UAT, not released)
+## Batch 129 — Draws that outlive a reload, reading search (DONE, released)
 - A draw whose answer was lost keeps its number in the tab's store (`draws` in `client/state/reducer.ts`), so asking again after a reload gives the same cards. It goes with the session at sign-out, and with the tab.
 - The dashboard finds saved readings by words in the question, type and day (`GET /api/readings?q=&type=&from=&to=`). Days are the visitor's own; the list and its search live in `features/account/useReadingList.ts`.
 - The dashboard now says when a PDF could not be downloaded or a list not loaded; before, the message was hidden once readings were on the page.
 - Known limits: the search looks at the question only, not at reports or notes. The draw number is lost if the tab is closed.
 - `stripe.integration.test.js` (account deletion) failed twice in a row with `ECONNRESET` on a call to the test API, then passed 6 times out of 6, as did the code before this batch. The cause was not found.
 
+## Batch 130 — AI usage page, pictures for share links (DONE, on UAT, not released)
+- **AI usage** (`/admin/ai-usage`, `GET /api/admin/ai-usage?days=`, settings permission): calls to AI providers by day and by model, used, unusable or failed, with the tokens the providers reported, and how many automatic drafts the running 24 hours have had of the site's 200. It reads `ai_calls`, which names no customer and no reading.
+- **Share links** give chats and social sites a title and a picture of 1200 by 630 (`app/(site)/share/[key]/opengraph-image.tsx`, drawn with `next/og`, which is part of Next.js). `GET /api/share/:key/picture` gives it only the reading's type and its cards; a birth chart's picture says only what kind of chart it is. A link that is no longer shared has no picture.
+- Known limits: no costs in money, because providers set their own prices. A chat or social site may keep a picture it has already fetched after the sharing ends. The picture's address is built from `SITE_URL` (default tarawing.com), so a link shared from UAT shows no picture unless UAT sets it. The picture uses the font that comes with `next/og`, not the site's own. No real chat app has been tried.
+- `jobs` and `reliability.integration.test.js` failed once while both halves of the database tests ran together (the queue test took 121 seconds instead of 13), then passed alone and with their whole half. The messages of the failure were not kept, so load is the likely cause, not a proven one.
+
 ## Release status (2026-12-25)
-- Production (tarawing.com) runs main `56b6f24`: Batches 95 to 128 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `45955fa`: Batches 95 to 129 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

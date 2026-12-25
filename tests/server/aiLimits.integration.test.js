@@ -73,6 +73,36 @@ dbTest('daily limits and usage of AI drafts', { timeout: 120000 }, async (t) => 
     await draft(await addUser('Next'));
   });
 
+  await t.test('the summary counts days, models and tokens, and names the provider', async () => {
+    const { getSummary } = serverRequire('./services/aiUsageService');
+    await db.run('DELETE FROM ai_calls');
+    const at = (days) => new Date(Date.now() - days * 86400000).toISOString();
+    const add = (days, provider, outcome, input, output) => db.run(
+      'INSERT INTO ai_calls (id,at,provider_id,model,outcome,input_tokens,output_tokens) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+      [id('aic'), at(days), provider, 'm', outcome, input, output],
+    );
+    await add(0, 'ai', 'used', 100, 200);
+    await add(2, 'ai', 'unusable', 10, 20);
+    await add(2, 'gone', 'failed', null, null);
+    await add(40, 'ai', 'used', 9999, 9999);
+    await db.run("UPDATE rate_limit_buckets SET count=3 WHERE key='ai:site'");
+
+    const summary = await getSummary(7);
+    assert.equal(summary.series.length, 7);
+    assert.deepEqual(summary.series.at(-1), { day: at(0).slice(0, 10), used: 1, unusable: 0, failed: 0, input_tokens: 100, output_tokens: 200 });
+    assert.deepEqual(summary.series.at(-3), { day: at(2).slice(0, 10), used: 0, unusable: 1, failed: 1, input_tokens: 10, output_tokens: 20 });
+    assert.deepEqual(summary.totals, { used: 1, unusable: 1, failed: 1, input_tokens: 110, output_tokens: 220 });
+    assert.deepEqual(summary.models, [
+      { provider: 'AI', model: 'm', used: 1, unusable: 1, failed: 0, input_tokens: 110, output_tokens: 220 },
+      { provider: null, model: 'm', used: 0, unusable: 0, failed: 1, input_tokens: 0, output_tokens: 0 },
+    ]);
+    assert.deepEqual(summary.limits, { site_used: 3, site: SITE_DAILY_DRAFTS, account: ACCOUNT_DAILY_DRAFTS });
+    assert.equal(JSON.stringify(summary).includes('apiKey'), false);
+
+    await db.run("UPDATE rate_limit_buckets SET reset_at=0 WHERE key='ai:site'");
+    assert.equal((await getSummary(7)).limits.site_used, 0, 'the 24 hours are over');
+  });
+
   await t.test('old call records are removed', async () => {
     await db.run("UPDATE ai_calls SET at='2020-01-01T00:00:00.000Z' WHERE id=(SELECT id FROM ai_calls LIMIT 1)");
     const { c } = await db.one('SELECT COUNT(*)::int AS c FROM ai_calls');

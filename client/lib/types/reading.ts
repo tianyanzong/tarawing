@@ -142,6 +142,12 @@ export interface SharedReading {
   simpleReportDoc?: ReportDoc | null;
 }
 
+/** What the picture beside a share link shows; a chart has no cards. */
+export interface SharedPicture {
+  type: ReadingType;
+  cards: { position: string; name: string; reversed: boolean; image: string }[];
+}
+
 export type DailyTopic = 'relationships' | 'career' | 'money';
 
 export interface DailyCard {

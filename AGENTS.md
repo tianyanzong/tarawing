@@ -190,7 +190,8 @@ screenshots included.
 - **Anything new stored about a customer** goes into the export and the account
   removal (`services/accountDataService.js`); payment records are kept without a
   name. Unclaimed readings go after 90 days (`services/retentionService.js`).
-- **A share link never carries the question or birth details.** Its summary is
+- **A share link never carries the question or birth details**, and neither does its picture (`getSharedPicture`: type and cards only).
+  Its summary is
   generated without the question (the saved simple report quotes it).
 - **A report is a document and a text.** Writers mark headings `== Title ==`
   (`domain/reportDoc.js`); the repository saves `{text, doc}` together, and the

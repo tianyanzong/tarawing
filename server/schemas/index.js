@@ -228,6 +228,9 @@ const S = {
   visitorsQuery: z.object({
     days: z.coerce.number().int().min(1).max(365).default(30),
   }),
+  aiUsageQuery: z.object({
+    days: z.coerce.number().int().min(1).max(365).default(30),
+  }),
   monitorQuery: z.object({
     from: z.string().datetime({ offset: true }).optional(),
     to: z.string().datetime({ offset: true }).optional(),

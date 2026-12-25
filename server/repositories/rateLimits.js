@@ -15,10 +15,16 @@ const hit = (database, key, windowMs, nowMs) => database.one(
   [key, nowMs + windowMs, nowMs],
 );
 
+/** How many attempts the window still running has seen. */
+async function used(database, key, nowMs) {
+  const row = await database.one('SELECT count FROM rate_limit_buckets WHERE key=$1 AND reset_at > $2', [key, nowMs]);
+  return row?.count || 0;
+}
+
 const purgeExpired = (database, nowMs) => database.run(
   'DELETE FROM rate_limit_buckets WHERE reset_at <= $1', [nowMs],
 );
 
 const remove = (database, key) => database.run('DELETE FROM rate_limit_buckets WHERE key=$1', [key]);
 
-module.exports = { hit, remove, purgeExpired };
+module.exports = { hit, remove, purgeExpired, used };

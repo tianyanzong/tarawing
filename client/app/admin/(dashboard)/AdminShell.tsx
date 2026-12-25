@@ -16,6 +16,7 @@ const NAV: { href: string; label: string; perm?: string | string[] }[] = [
   { href: '/admin/membership', label: 'Membership', perm: 'settings' },
   { href: '/admin/settings', label: 'Settings', perm: 'settings' },
   { href: '/admin/visitors', label: 'Visitors', perm: 'settings' },
+  { href: '/admin/ai-usage', label: 'AI usage', perm: 'settings' },
   { href: '/admin/monitor', label: 'Monitor', perm: 'settings' },
 ];
 

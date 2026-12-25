@@ -116,10 +116,20 @@ apiTest('a share link shows the draw, never the question, and can be stopped', {
     assert.ok(shared.simpleReport.length > 40, body.type);
     assert.doesNotMatch(JSON.stringify(shared), /Zanzibar|1992-04|1990-11|utcDate|Australia/, body.type);
 
+    // The picture beside the link: the layout and its cards, nothing else.
+    const picture = await expect(200, 'GET', `/api/share/${shareKey}/picture`);
+    assert.deepEqual(Object.keys(picture).sort(), ['cards', 'type'], body.type);
+    assert.equal(picture.cards.length, body.type === 'holy_triangle' ? 3 : 0, body.type);
+    for (const card of picture.cards) {
+      assert.deepEqual(Object.keys(card).sort(), ['image', 'name', 'position', 'reversed']);
+      assert.match(card.image, /^data:image\/jpeg;base64,\/9j\//);
+    }
+
     await expect(401, 'DELETE', `/api/readings/${reading.id}/share`);
     await expect(404, 'DELETE', `/api/readings/${reading.id}/share`, { token: bob });
     await expect(200, 'DELETE', `/api/readings/${reading.id}/share`, { token: alice });
     await expect(404, 'GET', `/api/share/${shareKey}`);
+    await expect(404, 'GET', `/api/share/${shareKey}/picture`);
     assert.equal((await expect(200, 'GET', `/api/readings/${reading.id}`, { token: alice })).shareKey, null);
   }
 });

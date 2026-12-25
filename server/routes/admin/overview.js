@@ -5,6 +5,7 @@ const { requireAdmin, requirePerm } = require('../../middlewares/auth');
 const { validate } = require('../../middlewares/validate');
 const { S } = require('../../schemas');
 const overview = require('../../services/adminOverviewService');
+const aiUsage = require('../../services/aiUsageService');
 const { ah } = require('../../utils/http');
 
 const router = Router();
@@ -15,6 +16,10 @@ router.get('/api/admin/stats', requireAdmin, ah(async (req, res) => {
 
 router.get('/api/admin/setup', requirePerm('settings'), ah(async (_req, res) => {
   res.json({ data: await overview.getSetup() });
+}));
+
+router.get('/api/admin/ai-usage', requirePerm('settings'), validate(S.aiUsageQuery, 'query'), ah(async (req, res) => {
+  res.json({ data: await aiUsage.getSummary(req.validQuery.days) });
 }));
 
 router.get('/api/admin/audit-logs', requirePerm('settings'), ah(async (_req, res) => {

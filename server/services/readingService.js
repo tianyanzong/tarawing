@@ -18,7 +18,7 @@ const { drawCards, drawSpread } = require('./cardService');
 const { hasPaidDeepInsightsOrder } = require('./deepInsightsService');
 const { detailTerms } = require('./detailAccessService');
 const { emailNotVerified } = require('./verifiedEmailService');
-const { selectPdfTemplate } = require('./pdfService');
+const { loadCardPictures, selectPdfTemplate } = require('./pdfService');
 const { DETAIL_UNPAID, detailAccessFromStatus } = require('./reportFlowService');
 const { detailedReportBundleFor, simpleReportBundle } = require('./reportService');
 const { buildReadingView } = require('./readingViewService');
@@ -290,7 +290,20 @@ async function getSharedReading(shareKey) {
   };
 }
 
+/**
+ * What the picture beside a share link shows: the layout and its cards, never the
+ * question. A birth chart has no cards, so its picture says only what it is.
+ */
+async function getSharedPicture(shareKey) {
+  const reading = await readingsRepo.findShared(db, shareKey);
+  if (!reading) throw new HttpError(404, 'Shared reading not found.');
+  const cards = (await loadCardPictures(reading)).map(({ image, ...card }) => ({
+    ...card, image: `data:image/jpeg;base64,${image.toString('base64')}`,
+  }));
+  return { type: reading.type, cards };
+}
+
 module.exports = {
-  claimReading, createReading, deleteReading, getReadingView, getSharedReading,
+  claimReading, createReading, deleteReading, getReadingView, getSharedPicture, getSharedReading,
   getDetailPreview, getSimpleReport, listReadings, openDetail, exportPdf, saveOutcome, shareReading, unshareReading,
 };

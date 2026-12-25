@@ -118,6 +118,25 @@ export interface MembershipNumbers {
   recentTrials: TrialRecord[];
 }
 
+/** Calls to AI providers; `unusable` is an answer that could not become a draft. */
+export interface AiCallCounts {
+  used: number;
+  unusable: number;
+  failed: number;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface AiUsageSummary {
+  days: number;
+  series: ({ day: string } & AiCallCounts)[];
+  totals: AiCallCounts;
+  /** `provider` is null once it is no longer in the settings. */
+  models: ({ provider: string | null; model: string } & AiCallCounts)[];
+  /** Automatic drafts in the site's running 24 hours, and the two daily limits. */
+  limits: { siteUsed: number; site: number; account: number };
+}
+
 export interface VisitorDay {
   day: string;
   views: number;

@@ -47,7 +47,7 @@ test('every admin page runs under the policy', async ({ page }) => {
     ? answer(route, 200, { data: ADMIN }) : answer(route, 500, { error: 'Not part of this test.' })));
   await visit(page, [
     '', '/users', '/orders', '/readings', '/deep-insights', '/consultations', '/content', '/membership', '/settings',
-    '/visitors', '/monitor', '/stripe', '/admins', '/account',
+    '/visitors', '/ai-usage', '/monitor', '/stripe', '/admins', '/account',
   ].map((path) => `/admin${path}`));
 });
 

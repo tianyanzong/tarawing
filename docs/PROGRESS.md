@@ -1875,7 +1875,7 @@ and astrology were repeated with 7 loads.
 - The pages answer with one plain sentence, not the site's own error page.
 - Known limits: on production an address whose escape is cut short or not hexadecimal (`/library/%A`) never reaches the site. Traefik, shared with other sites on that server, refuses it, and Cloudflare shows visitors 520 for some of these. Left as it is.
 
-## Batch 128 — Fewer questions to the database (DONE, on UAT, not released)
+## Batch 128 — Fewer questions to the database (DONE, released)
 - `tests/server/queryCounts.integration.test.js` counts what one request asks the database. The signed-in price list went from 14 questions to 5, opening a reading from 12 to 6 (session check included).
 - Prices are worked out from one `priceBasis` (`pricingService`: membership settings, site settings, level), read once per request.
 - Pages that only show prices or the site's name share one reading of the site settings for up to 10 seconds (`services/siteSettingsCache.js`); a save clears it at once. Orders, checkout, payment methods, free access and email still read the database.
@@ -1885,7 +1885,7 @@ and astrology were repeated with 7 loads.
 - Known limit: a second API process would show a changed price or site name up to 10 seconds late. Orders are priced from the database there too.
 
 ## Release status (2026-12-25)
-- Production (tarawing.com) runs main `3d42c35`: Batches 95 to 127 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `56b6f24`: Batches 95 to 128 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

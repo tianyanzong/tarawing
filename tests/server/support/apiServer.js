@@ -65,6 +65,15 @@ async function startApiServer(connectionString, { env: extraEnv = {} } = {}) {
   url.searchParams.set('options', `-c search_path=${schema}`);
   const port = await freePort();
   let child;
+  let written = '';
+
+  /** A connection cut off says nothing by itself: whether the API is still there, and its last words, do. */
+  function noAnswer(method, route, cause) {
+    const state = child.exitCode === null && child.signalCode === null
+      ? 'is still running' : `has ended (code ${child.exitCode}, signal ${child.signalCode})`;
+    const reason = cause.cause?.code || cause.message;
+    return new Error(`${method} ${route} got no answer (${reason}). The API ${state}. It last wrote:\n${written}`, { cause });
+  }
 
   /** Gives the code the server left with. */
   async function stop() {
@@ -99,6 +108,9 @@ async function startApiServer(connectionString, { env: extraEnv = {} } = {}) {
         ...extraEnv,
       },
     });
+    const keep = (chunk) => { written = (written + chunk).slice(-4000); };
+    child.stdout.on('data', keep);
+    child.stderr.on('data', keep);
     await waitUntilListening(child);
     const isolated = await database.one('SELECT to_regclass($1) AS name', [`${schema}.users`]);
     if (!isolated.name) throw new Error('API did not create its tables in the temporary schema.');
@@ -119,7 +131,7 @@ async function startApiServer(connectionString, { env: extraEnv = {} } = {}) {
       method,
       headers,
       body: payload,
-    });
+    }).catch((error) => { throw noAnswer(method, route, error); });
     const type = response.headers.get('content-type') || '';
     if (type.includes('application/json')) {
       const answer = await response.json();

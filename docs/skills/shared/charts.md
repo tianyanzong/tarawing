@@ -69,7 +69,7 @@ time that was skipped or repeated by a clock change is flagged in `caveats`.
   is full or a calculation takes over 30 seconds the visitor is asked to try again.
 - Charts saved in older shapes (Sun, Moon and Ascendant only) must stay readable.
 - Anything a share link returns for a chart goes through `shareService.js`: no birth
-  instant and no time zone.
+  instant and no time zone. Its preview picture names only the kind of chart.
 
 ### Known limits
 
@@ -84,7 +84,7 @@ time that was skipped or repeated by a clock change is flagged in `caveats`.
 `pairedCharts.test.js`, `pairedChartReport.test.js`, `forecast.test.js`,
 `yearAhead.test.js`, `wheel.test.js`, `computeService.test.js`, `places.test.js`;
 `tests/client/wheelGeometry.test.ts`; browser: `tests/client/e2e/chart.spec.ts`,
-`paired.spec.ts`, `year.spec.ts`, `birthplace.spec.ts`.
+`paired.spec.ts`, `year.spec.ts`, `birthplace.spec.ts`, `sharePreview.spec.ts`.
 
 A birthplace can be searched by city name (`server/domain/places.js`, GeoNames data, read into memory when the server starts). It only fills latitude, longitude and time zone; a chart is cast from those, as before.
 

@@ -39,6 +39,10 @@ Shared by every skill that deals cards.
 - Drawing needs no account. One address or account may ask for 30 readings in ten minutes.
 - Sending the same `requestId` again gives the stored reading, not new cards, and only to the
   person who drew it. Keep that when changing how a page asks.
+- A draw whose answer was lost keeps its number in the tab (`draws` in `client/state/reducer.ts`),
+  so the same question asked again after a reload gives the same cards. Signing out or closing the
+  tab forgets it.
+- A share link and its preview picture show the cards, never the question.
 
 ### Client
 
@@ -47,7 +51,8 @@ Shared by every skill that deals cards.
 - Cards: `features/draw/components/CardDisplay.tsx`. Art downloads per deck through
   `features/draw/art/load.ts`; `client/lib/readingTypes.ts` names each type's deck.
 - Drawing: `features/draw/useCardDraw.ts` and `components/CardDrawPanel.tsx`, used by every page that deals cards.
-- Requests and tab memory: `features/readings/useReadingRequest.ts`, `client/state/`.
+- Requests and tab memory: `features/readings/useReadingRequest.ts`, `drawNumber.ts` beside it, `client/state/`.
+- Preview picture of a share link: `features/share/SharePreview.tsx`, with the card art of `server/assets/cards/`.
 
 ### Adding a new layout
 
@@ -65,4 +70,5 @@ Shared by every skill that deals cards.
 `tests/server/spreads.test.js`, `shuffle.test.js`, `createReadingSchema.test.js`,
 `reportService.test.js`, `cardMeanings.test.js`, `reliability.integration.test.js` (a
 repeated draw); `tests/client/entropy.test.ts`, `cardArt.test.ts`,
-`deckArt.test.ts`, `drawNumber.test.ts`; browser: `tests/client/e2e/draw.spec.ts`.
+`deckArt.test.ts`, `drawNumber.test.ts`; browser: `tests/client/e2e/draw.spec.ts`,
+`reliability.spec.ts`, `sharePreview.spec.ts`.

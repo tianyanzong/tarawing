@@ -22,3 +22,12 @@ portTest('a port that is taken ends the server instead of leaving it running unh
     /exited with 1 before listening[\s\S]*EADDRINUSE/,
   );
 });
+
+portTest('a call that gets no answer says what became of the server and what it last wrote', async () => {
+  const api = await startApiServer(connectionString);
+  await api.stop();
+  await assert.rejects(
+    api.call('GET', '/api/health'),
+    /GET \/api\/health got no answer \(ECONNREFUSED\)\. The API has ended[\s\S]*Tarawing API listening/,
+  );
+});

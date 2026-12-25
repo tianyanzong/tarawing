@@ -13,7 +13,7 @@ Shared by every skill.
 Prices are per category and set in Admin settings. A personal reading
 (`personal_reading`) is the exception: it has no detailed report and no AI draft, a person
 writes the answer, and it cannot be shared. A share link only ever shows the draw
-or chart and the simple report. A question about self-harm or harming someone gets
+or chart and the simple report, and its preview picture only the type and the cards. A question about self-harm or harming someone gets
 support contacts instead: nothing is drawn or stored.
 
 ## Detailed report layout
@@ -62,6 +62,7 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
 | How cards connect, and the card action | `cardConnections.js`, with `server/data/cardTones.js` and `lenormandPhrases.js` |
 | AI prompt and reply checks | `deepInsightsPrompt.js` |
 | Provider calls and fallback order | `aiReading.js` |
+| Daily limits of automatic drafts, and the record of AI calls | `aiUsageService.js` |
 | Drafting, queueing and publishing | `deepInsightsService.js` |
 | Payment states and order references | `reportFlowService.js` |
 | Queued drafts and emails | `jobQueue.js`, `jobRunner.js`, `jobHandlers.js` |
@@ -82,6 +83,9 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
   failures are recorded in Admin > Monitor.
 - A paid order queues its draft in the same transaction. A failed draft is tried again and one
   cut off by a restart is picked up again; a draft an admin has written is never overwritten.
+- Automatic drafts have a daily limit: 20 attempts an account, 200 for the site. Over it, or when
+  the AI answers `[[NEEDS_REVIEW]]`, the report is left to a person and the admin is told. A draft
+  an admin asks for is not counted. Admin > AI usage shows calls and tokens by day and by model.
 - AI text is only a draft: the customer sees it when an admin publishes it, and only the
   first publication sends a notice.
 - PDF text with any character the built-in fonts lack is set in Noto Sans SC, which is
@@ -90,7 +94,8 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
 - Tests: `tests/server/reportService.test.js`, `reportWording.test.js`,
   `safetyAndPrompt.test.js`, `aiReading.test.js`, `paymentVerification.test.js`,
   `reportFlowService.test.js`, `reportDoc.test.js`, `followUp.test.js`,
-  `jobs.integration.test.js`, `detail.integration.test.js`, `pdfService.test.js`.
+  `jobs.integration.test.js`, `jobRunner.test.js`, `aiLimits.integration.test.js`,
+  `detail.integration.test.js`, `pdfService.test.js`.
 
 Reports are stored as sections (`server/domain/reportDoc.js`): a writer marks a heading line as `== Title ==`, lines starting `1.` or `-` become lists, and the detailed report opens with IN SHORT.
 

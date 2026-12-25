@@ -1897,14 +1897,20 @@ and astrology were repeated with 7 loads.
 - Known limits: no costs in money, because providers set their own prices. A chat or social site may keep a picture it has already fetched after the sharing ends. The picture's address is built from `SITE_URL` (default tarawing.com), so a link shared from UAT shows no picture unless UAT sets it. The picture uses the font that comes with `next/og`, not the site's own. No real chat app has been tried.
 - `jobs` and `reliability.integration.test.js` failed once while both halves of the database tests ran together (the queue test took 121 seconds instead of 13), then passed alone and with their whole half. The messages of the failure were not kept, so load is the likely cause, not a proven one.
 
-## Batch 131 — Job leases on a slow database, and two small repairs (DONE, on UAT, not released)
+## Batch 131 — Job leases on a slow database, and two small repairs (DONE, released)
 - **A job's lease is renewed by one request at a time** (`keepLease` in `services/jobRunner.js`). While the database was slow, every beat used to add another waiting request. A beat that finds one still waiting is now only remembered, and a fresh renewal follows as soon as the answer comes, because a late answer brings a lease that is already old. Covered without a database by `tests/server/jobRunner.test.js`.
 - Known limit: a database that answers no renewal for a whole lease (60 seconds) still lets another process take the job, so handlers must keep allowing for a second run.
 - **The "Sign in" button** shown on the dashboard after signing out no longer touches the footer (`signInCookie.spec.ts` measures the gap).
 - **`shutdown.test.js`** waited a fixed 50 ms for its request to arrive and failed on a busy machine; it now waits for the request itself.
 
+## Batch 132 — What a cut connection in a test means (DONE, on UAT, not released)
+- **When a call to the test API gets no answer**, the test now says whether the API is still running or how it ended, with the last lines it wrote (`tests/server/support/apiServer.js`). Before, only `fetch failed` was seen, so the `ECONNRESET` of batch 129 could not be explained.
+- Ruled out by trying: a kept connection used after the test process stood still for 1 to 8 seconds, and a new server on the port of a stopped one. The Stripe tests then passed 9 times out of 9, three at a time, so the cause is still not known; the next failure will show more.
+- **UAT answers slowly while it is being deployed.** On 2026-12-25 the health check and the home page gave no answer within 20 seconds around 22:30 UTC: the build runs on the same host, the processor waited for the disk 23 to 36% of the time, memory was being swapped, and a database connection timed out. Afterwards the health check took 4 ms. Production has not shown it.
+- README, AGENTS, `docs/AUTO-DEPLOY.md` and the shared method guides (both languages) follow batches 122 to 132: the kept draw number, preview pictures, limits of automatic drafts, AI usage.
+
 ## Release status (2026-12-25)
-- Production (tarawing.com) runs main `e14f19a`: Batches 95 to 130 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `835d39b`: Batches 95 to 131 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

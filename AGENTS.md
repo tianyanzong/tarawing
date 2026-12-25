@@ -211,6 +211,8 @@ screenshots included.
   handlers in `services/jobHandlers.js`): enqueue it with the transaction's handle, so it exists only if the change does. A
   handler can run twice, so it checks what is already there. Keep secrets, links and addresses out of the payload. Never call an outside
   service inside a database transaction.
+- **A running job renews its lease one request at a time** (`keepLease` in `jobRunner.js`): never start another renewal
+  while one is waiting for the database.
 - **An email is queued** through `queueEmail` or `paymentNoticeService`; only the SMTP test, an admin's message to a customer and the
   settings-change notice (which must use the old mail settings) send directly.
 - **A draw carries the browser's `requestId`**: the same number gives the stored reading. Only its owner gets it, and only for the same input.
@@ -375,7 +377,8 @@ screenshots included.
   `cd server && npm test` runs unit, layering, deployment and PostgreSQL
   integration tests. Integration tests require `TEST_DATABASE_URL` pointing to
   a database whose name ends in `_test`. Run all of them, and lint, before
-  pushing `main`. GitHub Actions (`.github/workflows/ci.yml`) runs them all on
+  pushing `main`. In a test, wait for the thing itself (a request that arrived, a row that changed), not for a fixed time.
+  GitHub Actions (`.github/workflows/ci.yml`) runs them all on
   every push, and the server deploys a commit only after that workflow passed it.
   `.github/workflows/security.yml` looks for packages with known holes and for secrets; it does not hold back a deployment,
   so look at it when it fails. Do not add its jobs to `ci.yml`.

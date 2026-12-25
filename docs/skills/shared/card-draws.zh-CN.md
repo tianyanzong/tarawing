@@ -35,6 +35,9 @@
 - 抽牌不需要账号。同一地址或账号十分钟内最多请求 30 次解读。
 - 用同一个 `requestId` 再次发送，得到的是已保存的那次解读，不会重新抽牌，而且只给当初抽牌
   的人。修改页面的请求方式时要保留这一点。
+- 没有收到回复的抽牌，编号会留在标签页里（`client/state/reducer.ts` 的 `draws`），刷新后再问同一个
+  问题，得到的还是同一组牌。退出登录或关闭标签页后就不再保留。
+- 分享链接和它的预览图只展示牌面，不含提问。
 
 ### 前端
 
@@ -43,7 +46,8 @@
 - 牌面：`features/draw/components/CardDisplay.tsx`。卡图按牌组经
   `features/draw/art/load.ts` 下载；`client/lib/readingTypes.ts` 记录每种类型用哪个牌组。
 - 抽牌：`features/draw/useCardDraw.ts` 和 `components/CardDrawPanel.tsx`，所有发牌的页面共用。
-- 请求与标签页记忆：`features/readings/useReadingRequest.ts`、`client/state/`。
+- 请求与标签页记忆：`features/readings/useReadingRequest.ts`、同目录的 `drawNumber.ts`、`client/state/`。
+- 分享链接的预览图：`features/share/SharePreview.tsx`，牌图取自 `server/assets/cards/`。
 
 ### 新增牌阵
 
@@ -60,4 +64,5 @@
 `tests/server/spreads.test.js`、`shuffle.test.js`、`createReadingSchema.test.js`、
 `reportService.test.js`、`cardMeanings.test.js`、`reliability.integration.test.js`（重复
 抽牌）；`tests/client/entropy.test.ts`、`cardArt.test.ts`、
-`deckArt.test.ts`、`drawNumber.test.ts`；浏览器测试 `tests/client/e2e/draw.spec.ts`。
+`deckArt.test.ts`、`drawNumber.test.ts`；浏览器测试 `tests/client/e2e/draw.spec.ts`、
+`reliability.spec.ts`、`sharePreview.spec.ts`。

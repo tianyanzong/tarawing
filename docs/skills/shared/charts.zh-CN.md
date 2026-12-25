@@ -63,7 +63,7 @@
 - 年运和关系报告的星盘在工作线程里计算，因为每次要占用大半秒。输入和结果必须能被结构化
   克隆。排队已满或计算超过 30 秒时，会请访客稍后再试。
 - 旧结构保存的星盘（只有太阳、月亮、上升）必须仍能打开。
-- 分享链接返回的任何星盘内容都要经过 `shareService.js`：不含出生时刻和时区。
+- 分享链接返回的任何星盘内容都要经过 `shareService.js`：不含出生时刻和时区。预览图只写星盘类型。
 
 ### 已知局限
 
@@ -78,7 +78,7 @@
 `pairedCharts.test.js`、`pairedChartReport.test.js`、`forecast.test.js`、
 `yearAhead.test.js`、`wheel.test.js`、`computeService.test.js`、`places.test.js`；
 `tests/client/wheelGeometry.test.ts`；浏览器测试 `tests/client/e2e/chart.spec.ts`、
-`paired.spec.ts`、`year.spec.ts`、`birthplace.spec.ts`。
+`paired.spec.ts`、`year.spec.ts`、`birthplace.spec.ts`、`sharePreview.spec.ts`。
 
 出生地可以按城市名搜索（`server/domain/places.js`，GeoNames 数据，服务启动时读入内存）。它只填经纬度和时区，星盘仍然由这些数值计算。
 

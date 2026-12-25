@@ -332,6 +332,8 @@ nothing:
 
 - The drawing and birth forms, the current result of each page, free reports
   shown without an account, and the last 20 readings ("Earlier in this tab").
+- The number of a draw whose answer was lost, so that asking again after a refresh gives
+  the same cards.
 - One birth record is shared by natal charts, transits and the "You" side of
   synastry.
 - It lives in `sessionStorage` only. Closing the tab or signing out removes it;
@@ -341,7 +343,7 @@ nothing:
   reads or writes storage, at most every 300 ms and when the page is hidden.
 - The server stays authoritative: a reading it no longer has, or that belongs
   to someone else, is dropped from the tab. The dashboard is the lasting history
-  of a signed-in user.
+  of a signed-in user, and finds readings by words in the question, by type and by day.
 
 ## API DTOs
 
@@ -383,7 +385,8 @@ npm run build
 The PostgreSQL integration tests create random schemas inside
 `TEST_DATABASE_URL`, write only to those schemas, then drop them. Most boot the API;
 one exercises every route. They are skipped when `TEST_DATABASE_URL` is unset and
-refuse to run against a database whose name does not end in `_test`.
+refuse to run against a database whose name does not end in `_test`. When a call to the API
+gets no answer, the failure says whether the API is still running and what it last wrote.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs every suite, including the
 PostgreSQL and browser tests, on each push and pull request. It publishes nothing itself;

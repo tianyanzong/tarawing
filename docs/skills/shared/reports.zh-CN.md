@@ -11,7 +11,7 @@
 | Deep Insights | AI 服务商或管理员撰写，由管理员发布 | 一次付款：二维码订单由管理员核验，或刷卡由 Stripe 确认 |
 
 价格按类别在后台设置。真人解读（`personal_reading`）例外：没有详细报告，也没有 AI 草稿，
-由人撰写回答，且不能分享。分享链接只展示牌面或星盘和简版报告。涉及自伤或伤人的提问只返回
+由人撰写回答，且不能分享。分享链接只展示牌面或星盘和简版报告，预览图只有类型和牌面。涉及自伤或伤人的提问只返回
 求助方式：不抽牌、不保存。
 
 ## 详细报告结构
@@ -62,6 +62,7 @@
 | 牌间联系和按牌给出的行动 | `cardConnections.js`、`server/data/cardTones.js`、`lenormandPhrases.js` |
 | AI 提示词与结果检查 | `deepInsightsPrompt.js` |
 | 调用服务商与回退顺序 | `aiReading.js` |
+| 自动草稿的每日上限与 AI 调用记录 | `aiUsageService.js` |
 | 起草、排队与发布 | `deepInsightsService.js` |
 | 付款状态与订单号 | `reportFlowService.js` |
 | 排队的草稿与邮件 | `jobQueue.js`、`jobRunner.js`、`jobHandlers.js` |
@@ -79,13 +80,17 @@
   回复不保存，Markdown 记号会去掉，失败记录在后台 Monitor。
 - 订单付款后，草稿任务在同一个事务里排队。失败会重试，因重启中断的会接着做；管理员已写的
   草稿不会被覆盖。
+- 自动草稿有每日上限：每个账号 20 次，全站 200 次。超出上限，或 AI 回复 `[[NEEDS_REVIEW]]` 时，
+  报告留给人来写，并通知管理员。管理员主动要的草稿不计数。后台 AI usage 页按天和按模型显示调用
+  次数与 token 数。
 - AI 结果只是草稿，管理员发布后客户才能看到；只有首次发布发通知。
 - PDF 里只要出现内置字体没有的字符，这段文字就改用 Noto Sans SC：只有常规字重，生成
   也更慢。页脚留在报告的最后一页，适用于内置版式和以 `{{footer}}` 结尾的模板。
 - 测试：`tests/server/reportService.test.js`、`reportWording.test.js`、
   `safetyAndPrompt.test.js`、`aiReading.test.js`、`paymentVerification.test.js`、
   `reportFlowService.test.js`、`reportDoc.test.js`、`followUp.test.js`、
-  `jobs.integration.test.js`、`detail.integration.test.js`、`pdfService.test.js`。
+  `jobs.integration.test.js`、`jobRunner.test.js`、`aiLimits.integration.test.js`、
+  `detail.integration.test.js`、`pdfService.test.js`。
 
 报告按章节存储（`server/domain/reportDoc.js`）：写报告的代码用 `== 标题 ==` 标出标题行，`1.` 或 `-` 开头的行成为列表，详细报告开头是 IN SHORT。
 

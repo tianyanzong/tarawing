@@ -19,7 +19,7 @@ screenshots included.
 ## Tech stack & tooling
 
 - **Frontend:** Next.js 16 (Turbopack), App Router, React 19, TypeScript
-- **Backend:** Node.js, Express 4 (REST API, not a framework like NestJS)
+- **Backend:** Node.js, Express 5 (REST API, not a framework like NestJS)
 - **Database:** PostgreSQL (`pg`, raw parameterized SQL — no ORM)
 - **Auth:** JWT for both end users and admins (`jsonwebtoken`, `bcryptjs`)
 - **Validation:** Zod
@@ -154,7 +154,8 @@ screenshots included.
   the acting admin from the route.
 - **Validation before logic.** Every route that accepts a body validates
   it with `validate(S.someSchema)` from `server/schemas/index.js` before
-  the handler runs. Add a schema there for any new input shape.
+  the handler runs. Add a schema there for any new input shape. A query checked with
+  `validate(schema, 'query')` is read from `req.validQuery`: Express 5 does not let `req.query` be replaced.
 - **Auth middleware, not inline checks.** Use `requireUser` /
   `requireActive` / `optAuth` for end users, `requireAdmin` /
   `requirePerm(domain)` / `requireSuper` for admins — don't hand-roll a

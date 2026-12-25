@@ -44,7 +44,7 @@ router.delete('/api/readings/:id', requireActive, ah(async (req, res) => {
 }));
 
 router.get('/api/daily-card', requireActive, validate(S.dailyCardQuery, 'query'), ah(async (req, res) => {
-  res.json({ data: await dailyCards.getDailyCard(req.user.id, req.query.date) });
+  res.json({ data: await dailyCards.getDailyCard(req.user.id, req.validQuery.date) });
 }));
 
 router.post('/api/daily-card', requireActive, validate(S.drawDailyCard), dailyLimit, ah(async (req, res) => {
@@ -74,7 +74,7 @@ router.post('/api/readings/:id/follow-up', requireActive, reportLimit, validate(
 
 // Paid reports can be exported independently of their text rendering.
 router.get('/api/readings/:id/export-pdf', requireActive, exportLimit, validate(S.exportPdfQuery, 'query'), ah(async (req, res) => {
-  const { filename, pdf } = await readings.exportPdf(req.params.id, req.user.id, req.query.tier);
+  const { filename, pdf } = await readings.exportPdf(req.params.id, req.user.id, req.validQuery.tier);
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   res.send(pdf);

@@ -1864,6 +1864,12 @@ and astrology were repeated with 7 loads.
 - **Tested** with the real gpg on Linux, and once with PostgreSQL 17: 150,000 rows backed up, encrypted, copied, opened and restored, the same. `backupEncryption.test.js` is skipped on Windows.
 - Known limits: nobody can open the backups without the private key and its passphrase. While a backup runs its files are readable on the VPS for some seconds, as the database itself always is. A checksum shows damage, not who made the file.
 
+## Batch 126 — Express 5, TypeScript 6, Node 24 types (DONE, not released)
+- **Express 5.3** (from 4.22), checked against its upgrade guide. Three things needed a change: `req.query` cannot be replaced, so a checked query is in `req.validQuery`; a request without a body has no `req.body`, so `validate` checks it as an empty one; a port that is taken is handed to the `listen` callback, so `server.js` ends there. Without that the server would report that it was listening and stay up unheard (`busyPort.integration.test.js`).
+- **Query strings:** `?q[]=a` and `?q[a]=b` are no longer read as a list or an object. The site sends neither.
+- **TypeScript 6.0 and `@types/node` 24:** `baseUrl` is gone from the client's `tsconfig.json`, and the client tests compile with `node16` modules and the ES2022 library.
+- Known limits: an address with a broken escape (`/api/library/%zz`) answers 500 instead of 400, as it did with Express 4.
+
 ## Release status (2026-12-24)
 - Production (tarawing.com) runs main `f9be762`: Batches 95 to 121 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

@@ -15,7 +15,7 @@ const router = Router();
 const placeLimit = limitRequests('places', 120, 10 * 60 * 1000);
 
 router.get('/api/places', placeLimit, validate(S.placeQuery, 'query'), ah(async (req, res) => {
-  res.json({ data: await places.findPlaces(req.query.q) });
+  res.json({ data: await places.findPlaces(req.validQuery.q) });
 }));
 
 router.get('/api/library', ah(async (_req, res) => {

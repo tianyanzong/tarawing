@@ -67,7 +67,12 @@ const PORT = process.env.PORT || 3301;
   setInterval(maintainMembershipsQuietly, 6 * 60 * 60 * 1000).unref();
   // Emails and AI drafts, with whatever the last process left unfinished.
   const runner = createRunner({ lanes, handlers });
-  const server = app.listen(PORT, () => {
+  const server = app.listen(PORT, (err) => {
+    // Express hands a failure to listen (the port is taken) to this callback.
+    if (err) {
+      logger.error('Could not listen', { err });
+      process.exit(1);
+    }
     logger.info(`Tarawing API listening on :${PORT}`);
     warmPlaces();
     runner.start();

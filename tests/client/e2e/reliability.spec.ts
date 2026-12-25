@@ -44,6 +44,23 @@ test('a draw that fails keeps the last cards, and trying again asks for the same
   expect(sent[4].requestId).not.toBe(sent[3].requestId);
 });
 
+test('a draw whose answer was lost is asked for again after a reload', async ({ page }) => {
+  const sent = await draws(page, [(route) => route.abort(), drawn('rd_1', 'The Sun'), drawn('rd_2', 'The Moon')]);
+  await page.goto('/tarot');
+  const draw = page.getByRole('button', { name: 'Draw', exact: true });
+  await draw.click();
+  await expect(page.getByText(/server could not be reached/i)).toBeVisible();
+  await page.reload();
+  await draw.click();
+  await expect(page.locator('.tarot-card')).toContainText('The Sun');
+  expect(sent[1].requestId).toBe(sent[0].requestId);
+
+  await page.reload();
+  await draw.click();
+  await expect(page.locator('.tarot-card')).toContainText('The Moon');
+  expect(sent[2].requestId).not.toBe(sent[1].requestId);
+});
+
 test('a visitor without a connection is told so', async ({ page, context }) => {
   await page.goto('/tarot');
   const draw = page.getByRole('button', { name: 'Draw', exact: true });

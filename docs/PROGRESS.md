@@ -1884,6 +1884,13 @@ and astrology were repeated with 7 loads.
 - Median times, before and after, on a development machine with the test database across the local network: price list 36 to 9 ms, one reading 25 to 11 ms, reading list 35 to 8 ms, birth chart report 20 to 10 ms.
 - Known limit: a second API process would show a changed price or site name up to 10 seconds late. Orders are priced from the database there too.
 
+## Batch 129 — Draws that outlive a reload, reading search (DONE, on UAT, not released)
+- A draw whose answer was lost keeps its number in the tab's store (`draws` in `client/state/reducer.ts`), so asking again after a reload gives the same cards. It goes with the session at sign-out, and with the tab.
+- The dashboard finds saved readings by words in the question, type and day (`GET /api/readings?q=&type=&from=&to=`). Days are the visitor's own; the list and its search live in `features/account/useReadingList.ts`.
+- The dashboard now says when a PDF could not be downloaded or a list not loaded; before, the message was hidden once readings were on the page.
+- Known limits: the search looks at the question only, not at reports or notes. The draw number is lost if the tab is closed.
+- `stripe.integration.test.js` (account deletion) failed twice in a row with `ECONNRESET` on a call to the test API, then passed 6 times out of 6, as did the code before this batch. The cause was not found.
+
 ## Release status (2026-12-25)
 - Production (tarawing.com) runs main `56b6f24`: Batches 95 to 128 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

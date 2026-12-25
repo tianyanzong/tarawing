@@ -49,6 +49,13 @@ function readResults(saved: unknown): SessionState['results'] {
   }));
 }
 
+function readDraws(saved: unknown): SessionState['draws'] {
+  if (!isObject(saved)) return {};
+  return Object.fromEntries(Object.entries(saved).filter(
+    ([surface, draw]) => Object.hasOwn(RESULT_SHAPE, surface) && isObject(draw) && isText(draw.number) && isText(draw.of),
+  ));
+}
+
 function readHistory(saved: unknown): HistoryEntry[] {
   if (!Array.isArray(saved)) return [];
   return saved.filter((item): item is HistoryEntry => isObject(item)
@@ -77,6 +84,7 @@ export function loadState(storage: StorageLike | null): SessionState {
       history: readHistory(saved.history),
       simpleReports: Object.fromEntries(reports.filter((entry): entry is [string, string] => isText(entry[1]))),
       simpleReportDocs: readDocs(saved.simpleReportDocs),
+      draws: readDraws(saved.draws),
       pending: {},
     };
   } catch {

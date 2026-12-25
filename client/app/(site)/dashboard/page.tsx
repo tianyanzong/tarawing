@@ -1,14 +1,16 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { api, downloadFile, ApiError } from '@/lib/api';
+import { downloadFile, ApiError } from '@/lib/api';
 import { useUserAuth } from '@/lib/auth';
-import type { CursorPage, ReadingSummary } from '@/lib/types';
+import type { ReadingSummary } from '@/lib/types';
 import AccountSettings from '@/features/account/AccountSettings';
 import AccountData from '@/features/account/AccountData';
 import SignOutEverywhere from '@/features/account/SignOutEverywhere';
 import Notices from '@/features/account/Notices';
 import DailyCardPanel from '@/features/daily/DailyCardPanel';
+import ReadingSearchForm from '@/features/account/ReadingSearchForm';
+import { useReadingList } from '@/features/account/useReadingList';
 import { useDeleteReading } from '@/features/account/useDeleteReading';
 import QuestionList from '@/features/consult/QuestionList';
 import MembershipBadge from '@/features/membership/MembershipBadge';
@@ -26,35 +28,18 @@ export default function DashboardPage() {
   const { status, error: authError, refresh, signOut } = useUserAuth();
   const [tab, setTab] = useState<'readings' | 'questions' | 'account'>('readings');
   const questions = useConsultations(status === 'authenticated');
-  const [readings, setReadings] = useState<ReadingSummary[] | null>(null);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const list = useReadingList();
+  const { readings } = list;
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
-  const deletion = useDeleteReading((id) => setReadings((current) => current?.filter((r) => r.id !== id) ?? null));
-
-  async function loadReadings(cursor?: string) {
-    setLoadingMore(!!cursor);
-    try {
-      const page = await api.get<CursorPage<ReadingSummary>>(
-        `/api/readings${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
-      );
-      setReadings((current) => cursor ? [...(current || []), ...page.items] : page.items);
-      setNextCursor(page.nextCursor);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not load readings.');
-    } finally {
-      setLoadingMore(false);
-    }
-  }
+  const deletion = useDeleteReading(list.remove);
 
   useEffect(() => {
     if (status === 'authenticated') {
       setError(null);
-      loadReadings();
+      list.reload();
     } else if (status === 'anonymous') {
-      setReadings(null);
-      setNextCursor(null);
+      list.clear();
       setError('Please sign in to view your dashboard.');
     } else if (status === 'error') {
       setError(authError || 'Could not verify your session.');
@@ -80,10 +65,11 @@ export default function DashboardPage() {
     return <div className="container page-top"><p className="form-note">Checking your session...</p></div>;
   }
 
-  if (error && !readings) {
+  const problem = error || list.error;
+  if (problem && !readings) {
     return (
       <div className="container container--narrow page-top--roomy">
-        <p className="form-error">{error}</p>
+        <p className="form-error">{problem}</p>
         {status === 'error'
           ? <button className="btn btn-ghost" onClick={() => refresh()}>Try again</button>
           : <Link href="/login" className="btn btn-primary">Sign in</Link>}
@@ -123,7 +109,11 @@ export default function DashboardPage() {
             Open any reading for its free simple and detailed reports and, if you want it, order a Deep Insights report.
           </p>
           <Notices />
-          <DailyCardPanel onDrawn={() => loadReadings()} />
+          <DailyCardPanel onDrawn={list.reload} />
+          {(list.searching || !!readings?.length) && (
+            <ReadingSearchForm searching={list.searching} loading={list.loading} onSearch={list.find} />
+          )}
+          {problem && <p className="form-error">{problem}</p>}
           {deletion.error && <p className="form-error">{deletion.error}</p>}
           <div className="table-scroll">
           <table className="data-table">
@@ -174,14 +164,14 @@ export default function DashboardPage() {
                 </tr>
               ))}
               {readings && readings.length === 0 && (
-                <tr><td colSpan={5} className="form-note">No readings yet — go draw one.</td></tr>
+                <tr><td colSpan={5} className="form-note">{list.searching ? 'No readings match this search.' : 'No readings yet — go draw one.'}</td></tr>
               )}
             </tbody>
           </table>
           </div>
-          {nextCursor && (
-            <button className="btn btn-ghost mt-16" onClick={() => loadReadings(nextCursor)} disabled={loadingMore}>
-              {loadingMore ? 'Loading…' : 'Load more readings'}
+          {list.more && (
+            <button className="btn btn-ghost mt-16" onClick={list.more} disabled={list.loading}>
+              {list.loading ? 'Loading…' : 'Load more readings'}
             </button>
           )}
         </>

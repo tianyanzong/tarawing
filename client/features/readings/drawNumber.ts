@@ -1,8 +1,7 @@
 // The number a browser gives each draw. When an answer is lost on the way, the draw
 // may already be stored: asking again under the same number gives those same cards.
-
-interface Unsettled { number: string; of: string }
-const unsettled = new Map<string, Unsettled>();
+// An open draw is part of the tab's store, so it outlives a reload.
+import type { OpenDraw } from '../../state/reducer';
 
 /** Random, version 4. `crypto.randomUUID` is missing on pages without HTTPS. */
 function uuid() {
@@ -13,17 +12,11 @@ function uuid() {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
 }
 
-/** The number for this request; the gesture is left out, as it differs at every try. */
-export function drawNumber(surface: string, epoch: number, body: Record<string, unknown>): string {
-  const of = JSON.stringify([epoch, { ...body, entropy: undefined }]);
-  const open = unsettled.get(surface);
-  if (open?.of === of) return open.number;
-  const number = uuid();
-  unsettled.set(surface, { number, of });
-  return number;
+/** The open draw if this asks for the same, else a new one; the gesture is left out, as it differs at every try. */
+export function openDraw(open: OpenDraw | undefined, body: Record<string, unknown>): OpenDraw {
+  const of = JSON.stringify({ ...body, entropy: undefined });
+  return open?.of === of ? open : { number: uuid(), of };
 }
 
 /** `status` is the server's answer, or 0 when none came. Only a clear answer ends the draw. */
-export function drawEnded(surface: string, status: number) {
-  if (status !== 0 && status < 500) unsettled.delete(surface);
-}
+export const isSettled = (status: number) => status !== 0 && status < 500;

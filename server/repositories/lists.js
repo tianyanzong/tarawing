@@ -38,12 +38,27 @@ async function queryPage(database, {
   return buildPage(rows, limit);
 }
 
-function listUserReadings(database, userId, limit, cursor = null) {
+/** A LIKE pattern that finds the text as it is written. */
+const containing = (text) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+
+/** `from` is the first moment that counts and `to` the first that no longer does, as stored times. */
+function listUserReadings(database, userId, limit, cursor = null, { q, type, from, to } = {}) {
+  const where = ['user_id=$1'];
+  const params = [userId];
+  const narrow = (value, clause) => {
+    if (!value) return;
+    params.push(value);
+    where.push(clause(`$${params.length}`));
+  };
+  narrow(q && containing(q), (n) => `question ILIKE ${n} ESCAPE '\\'`);
+  narrow(type, (n) => `type=${n}`);
+  narrow(from, (n) => `created_at>=${n}`);
+  narrow(to, (n) => `created_at<${n}`);
   return queryPage(database, {
     select: 'id,type,question,status,(detailed_report IS NOT NULL) AS detailed_report_ready,(deep_insights_report IS NOT NULL) AS deep_insights_ready,created_at',
     from: 'readings',
-    where: ['user_id=$1'],
-    params: [userId],
+    where,
+    params,
     limit,
     cursor,
   });
@@ -89,7 +104,7 @@ function listAdminOrders(database, { status = '', removed = false, q = '', limit
     where.push(`o.status=$${params.length}`);
   }
   if (q) {
-    params.push(`%${q.replace(/^TW-/i, '').replace(/[\\%_]/g, '\\$&')}%`);
+    params.push(containing(q.replace(/^TW-/i, '')));
     const n = `$${params.length}`;
     where.push(`(u.email ILIKE ${n} ESCAPE '\\' OR RIGHT(o.id,8) ILIKE ${n} ESCAPE '\\' OR o.payment_reference ILIKE ${n} ESCAPE '\\')`);
   }

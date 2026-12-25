@@ -3,7 +3,7 @@ const { z } = require('zod');
 const { isValidTimeZone } = require('../domain/astrology/timezone');
 const { imageId, parseUpload } = require('../domain/paymentImage');
 const { PAID_LEVELS, PERIODS, productKeys } = require('../domain/membership');
-const { CATEGORIES, LAUNCH_CATEGORIES, REQUESTED_TYPES } = require('../domain/readingTypes');
+const { CATEGORIES, LAUNCH_CATEGORIES, READING_TYPES, REQUESTED_TYPES } = require('../domain/readingTypes');
 
 const AI_ADAPTERS = ['anthropic', 'openai', 'deepseek', 'openai_compatible'];
 const httpsUrl = z.string().url().refine((value) => value.startsWith('https://'), {
@@ -107,6 +107,8 @@ const smtpSettings = z.object({
 const CHART_YEARS = { first: 1800, last: 2200 };
 // Round-tripping through Date rejects impossible dates such as 1992-02-30,
 // which Date.UTC would otherwise silently roll into the next month.
+// Times are stored as text in this one form, so a search must use it too.
+const storedTime = z.string().datetime({ offset: true }).transform((value) => new Date(value).toISOString());
 const calendarDate = z.string().refine((value) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return false;
@@ -238,6 +240,12 @@ const S = {
   }),
 
   placeQuery: z.object({ q: z.string().trim().min(1).max(60) }),
+  readingsQuery: z.object({
+    q: z.string().trim().max(200).optional(),
+    type: z.enum(Object.keys(READING_TYPES)).optional(),
+    from: storedTime.optional(),
+    to: storedTime.optional(),
+  }),
   dailyCardQuery: z.object({ date: calendarDate }),
   drawDailyCard: z.object({
     date: calendarDate,

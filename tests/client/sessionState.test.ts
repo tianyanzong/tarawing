@@ -238,3 +238,25 @@ test('a change of person is written at once', (t) => {
   saver.save(run(mine, { type: 'owner', userId: null }));
   assert.ok(!storage.getItem(SESSION_KEY)!.includes('private'));
 });
+
+test('a draw without an answer keeps its number through a reload', () => {
+  const draw = { number: 'n-1', of: '{"type":"tarot"}' };
+  const storage = new MemoryStorage();
+  const asked = run(EMPTY_STATE, { type: 'drawOpened', surface: 'tarot', epoch: 0, draw });
+  saveState(storage, asked);
+  const back = loadState(storage);
+  assert.deepEqual(back.draws, { tarot: draw });
+  assert.deepEqual(run(back, { type: 'drawSettled', surface: 'tarot', epoch: 0, number: 'another' }).draws, { tarot: draw });
+  assert.deepEqual(run(back, { type: 'drawSettled', surface: 'tarot', epoch: 0, number: 'n-1' }).draws, {});
+});
+
+test('a draw number goes with the session it belongs to, and a broken one is not read', () => {
+  const draw = { number: 'n-1', of: '{}' };
+  const mine = run(EMPTY_STATE, { type: 'owner', userId: 'usr_1' }, { type: 'drawOpened', surface: 'natal', epoch: 0, draw });
+  const left = run(mine, { type: 'owner', userId: null });
+  assert.deepEqual(left.draws, {});
+  assert.deepEqual(run(left, { type: 'drawOpened', surface: 'natal', epoch: 0, draw }).draws, {}, 'asked before signing out');
+  const storage = new MemoryStorage();
+  storage.setItem(SESSION_KEY, JSON.stringify({ version: 1, state: { draws: { tarot: { number: 5, of: 'x' }, nothing: draw } } }));
+  assert.deepEqual(loadState(storage).draws, {});
+});

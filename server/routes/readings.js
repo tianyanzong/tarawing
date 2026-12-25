@@ -30,8 +30,8 @@ router.post('/api/readings', optAuth, validate(S.createReading), drawLimit, heav
   res.status(201).json({ data: await readings.createReading(req.body, req.uid || null) });
 }));
 
-router.get('/api/readings', requireActive, ah(async (req, res) => {
-  res.json({ data: await readings.listReadings(req.user.id, readPage(req)) });
+router.get('/api/readings', requireActive, validate(S.readingsQuery, 'query'), ah(async (req, res) => {
+  res.json({ data: await readings.listReadings(req.user.id, readPage(req), req.validQuery) });
 }));
 
 router.get('/api/readings/:id', optAuth, ah(async (req, res) => {

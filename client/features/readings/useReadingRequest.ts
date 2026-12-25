@@ -6,7 +6,7 @@ import { api, ApiError } from '@/lib/api';
 import type { ReadingType } from '@/lib/types';
 import type { ResultBySurface, StoredReading, Surface } from '@/state/reducer';
 import { useSession } from '@/state/sessionStore';
-import { drawEnded, drawNumber } from './drawNumber';
+import { isSettled, openDraw } from './drawNumber';
 
 type ReadingBody = Record<string, unknown> & { type: ReadingType; question?: string };
 
@@ -33,13 +33,17 @@ export function useReadingRequest<S extends Surface>(surface: S) {
     const { epoch } = state;
     setError(null);
     dispatch({ type: 'requested', surface, requestId });
+    let draw = state.draws[surface];
+    const settle = () => { if (draw) dispatch({ type: 'drawSettled', surface, epoch, number: draw.number }); };
     try {
       const body = await buildBody();
+      draw = openDraw(draw, body);
+      dispatch({ type: 'drawOpened', surface, epoch, draw });
       preloadDeckArt(body.type);
       const response = await api.post<{ id: string; resultBasic: ResultBySurface[S] }>(
-        '/api/readings', { ...body, requestId: drawNumber(surface, epoch, body) }, false, { timeoutMs: DRAW_TIMEOUT_MS },
+        '/api/readings', { ...body, requestId: draw.number }, false, { timeoutMs: DRAW_TIMEOUT_MS },
       );
-      drawEnded(surface, 201);
+      settle();
       dispatch({
         type: 'received',
         surface,
@@ -50,7 +54,7 @@ export function useReadingRequest<S extends Surface>(surface: S) {
         createdAt: new Date().toISOString(),
       });
     } catch (e) {
-      if (e instanceof ApiError) drawEnded(surface, e.status);
+      if (e instanceof ApiError && isSettled(e.status)) settle();
       dispatch({ type: 'failed', surface, requestId });
       setError(messageFor(e, fallback));
     }

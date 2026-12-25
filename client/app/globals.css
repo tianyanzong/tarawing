@@ -432,6 +432,14 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
 .monitor-event-filter { min-width: 180px; }
 .monitor-message { min-width: 240px; max-width: 420px; }
 
+/* Search form of the saved readings (dashboard) */
+.reading-search {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px; align-items: end; margin-bottom: 20px;
+}
+.reading-search .form-field { margin-bottom: 0; }
+.reading-search .row { grid-column: 1 / -1; }
+
 /* Segmented tab control (admin content page, dashboard tabs) */
 .tab-btn { border: 1px solid var(--sky); color: var(--sky-bright); background: transparent; padding: 10px 18px; border-radius: var(--radius); font-size: 14px; }
 .tab-btn.is-active { background: var(--gold); color: #fff; border-color: var(--gold); }

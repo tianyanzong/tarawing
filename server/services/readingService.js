@@ -134,8 +134,8 @@ async function findVisibleReading(readingId, userId) {
   return reading;
 }
 
-async function listReadings(userId, { limit, cursor }) {
-  const result = await listUserReadings(db, userId, limit, cursor);
+async function listReadings(userId, { limit, cursor }, search) {
+  const result = await listUserReadings(db, userId, limit, cursor, search);
   result.items = result.items.map((r) => ({ ...r, category: categoryOf(r.type) }));
   return result;
 }

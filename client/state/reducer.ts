@@ -32,6 +32,9 @@ export interface HistoryEntry {
   createdAt: string;
 }
 
+/** A draw whose answer never came: its number, and what it asked for. */
+export interface OpenDraw { number: string; of: string }
+
 export interface Drafts {
   tarot: { deck: string; question: string };
   spreads: { spread: string; question: string };
@@ -61,6 +64,8 @@ export interface SessionState {
   /** Free reports the server does not keep, by reading id. */
   simpleReports: Record<string, string>;
   simpleReportDocs: Record<string, ReportDoc>;
+  /** Draws to ask for again under the same number, per surface. */
+  draws: { [S in Surface]?: OpenDraw };
   /** The newest request still waiting for an answer, per surface. */
   pending: { [S in Surface]?: string };
 }
@@ -88,6 +93,7 @@ export const EMPTY_STATE: SessionState = {
   history: [],
   simpleReports: {},
   simpleReportDocs: {},
+  draws: {},
   pending: {},
 };
 
@@ -106,6 +112,8 @@ export type SessionAction =
   }
   | { type: 'failed'; surface: Surface; requestId: string }
   | { type: 'cleared'; surface: Surface }
+  | { type: 'drawOpened'; surface: Surface; epoch: number; draw: OpenDraw }
+  | { type: 'drawSettled'; surface: Surface; epoch: number; number: string }
   | { type: 'forgot'; id: string }
   | { type: 'simpleReport'; id: string; epoch: number; text: string; doc?: ReportDoc | null };
 
@@ -180,6 +188,12 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
         results: without(state.results, action.surface),
         pending: without(state.pending, action.surface),
       };
+    case 'drawOpened':
+      if (action.epoch !== state.epoch) return state;
+      return { ...state, draws: { ...state.draws, [action.surface]: action.draw } };
+    case 'drawSettled':
+      if (action.epoch !== state.epoch || state.draws[action.surface]?.number !== action.number) return state;
+      return { ...state, draws: without(state.draws, action.surface) };
     case 'forgot':
       return forgot(state, action.id);
     case 'simpleReport':

@@ -1870,12 +1870,13 @@ and astrology were repeated with 7 loads.
 - **TypeScript 6.0 and `@types/node` 24:** `baseUrl` is gone from the client's `tsconfig.json`, and the client tests compile with `node16` modules and the ES2022 library.
 - An address with a broken escape (`/api/library/%zz`) still answered 500, as it did with Express 4; mended in Batch 127.
 
-## Batch 127 — Addresses that cannot be decoded (DONE, not released)
-- An address with a broken escape, such as `/library/%FF`, answers 400 instead of 500: the API in `errorHandler` (`utils/http.js`), the pages in `client/proxy.ts`, because Next.js fails on it before any page runs. On production Cloudflare showed some of them as 520.
+## Batch 127 — Addresses that cannot be decoded (DONE, released)
+- An address with a broken escape, such as `/library/%FF`, answers 400 instead of 500: the API in `errorHandler` (`utils/http.js`), the pages in `client/proxy.ts`, because Next.js fails on it before any page runs.
 - The pages answer with one plain sentence, not the site's own error page.
+- Known limits: on production an address whose escape is cut short or not hexadecimal (`/library/%A`) never reaches the site. Traefik, shared with other sites on that server, refuses it, and Cloudflare shows visitors 520 for some of these. Left as it is.
 
 ## Release status (2026-12-25)
-- Production (tarawing.com) runs main `2e9a164`: Batches 95 to 126 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `3d42c35`: Batches 95 to 127 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

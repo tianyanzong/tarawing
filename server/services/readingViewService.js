@@ -1,9 +1,10 @@
 'use strict';
 const { db } = require('../db');
 const ordersRepo = require('../repositories/orders');
+const usersRepo = require('../repositories/users');
 const { categoryOf } = require('../domain/readingTypes');
-const { priceFor } = require('./pricingService');
-const { detailTerms } = require('./detailAccessService');
+const { priceIn, shownPriceBasis } = require('./pricingService');
+const { detailTermsIn } = require('./detailAccessService');
 const {
   DEEP_INSIGHTS_TOBEPAID, detailAccessFromStatus, orderReference,
 } = require('./reportFlowService');
@@ -70,17 +71,19 @@ async function buildReadingView(r, forUserId) {
   const detailAccess = detailAccessFromStatus(r.status);
   const mine = !!r.user_id && r.user_id === forUserId;
 
-  let deepInsights = { ...NO_DEEP_INSIGHTS };
-  if (category) {
-    deepInsights = deepInsightsView(await ordersRepo.findLatest(db, r.id, `deep_insights_${category}`), r);
-  }
+  // What this viewer would pay: the owner's membership counts, nobody else's.
+  const [order, basis, owner] = category ? await Promise.all([
+    ordersRepo.findLatest(db, r.id, `deep_insights_${category}`),
+    shownPriceBasis(mine ? forUserId : null),
+    mine ? usersRepo.findById(db, forUserId) : null,
+  ]) : [];
+  let deepInsights = deepInsightsView(order, r);
   // Only the signed-in owner has something to ask about.
   if (!mine) deepInsights = { ...deepInsights, canAskFollowUp: false };
 
-  // What this viewer would pay: the owner's membership counts, nobody else's.
-  const price = category ? await priceFor(mine ? forUserId : null, `deep_insights_${category}`) : null;
+  const price = category ? priceIn(basis, `deep_insights_${category}`) : null;
   // The detailed report: free while the account is new, then its own price.
-  const detail = category && mine ? await detailTerms(forUserId, category) : null;
+  const detail = category && mine ? detailTermsIn(basis, owner, category) : null;
   const pricing = price ? {
     detailCents: detail ? detail.price.cents : null,
     detailFree: detail ? detail.free : false,

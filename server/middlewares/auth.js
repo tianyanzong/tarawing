@@ -34,6 +34,9 @@ const isCurrent = (claims, user) => (claims.ver || 0) === (user.token_version ||
 // Longer than a deletion takes. One cut off by a restart leaves the mark, which then no longer counts.
 const DELETING_MS = 2 * 60 * 1000;
 const isBeingDeleted = (user) => Boolean(user.deleting_at) && Date.now() - Date.parse(user.deleting_at) < DELETING_MS;
+// The admin list shows when somebody was last here; to the minute is not needed.
+const SEEN_LATELY_MS = 5 * 60 * 1000;
+const wasSeenLately = (user) => Date.now() - Date.parse(user.last_active) < SEEN_LATELY_MS;
 const isSuspended = (user) => ['banned_temp', 'banned_perm'].includes(user.role);
 /** `twoFactor` marks a sign-in that also proved a one-time code. */
 function signAdminToken(admin, { twoFactor = false } = {}) {
@@ -95,7 +98,7 @@ const requireActive = ah(async (req, res, next) => {
     res.status(409).json({ error: 'This account is being deleted.' });
     return;
   }
-  await db.run('UPDATE users SET last_active=$1 WHERE id=$2', [now(), user.id]);
+  if (!wasSeenLately(user)) await db.run('UPDATE users SET last_active=$1 WHERE id=$2', [now(), user.id]);
   next();
 });
 

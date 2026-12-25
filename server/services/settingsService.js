@@ -11,13 +11,13 @@ const { MailNotConfiguredError, sendTestEmail } = require('./mailService');
 const { authorize, changedParts, report } = require('./sensitiveSettings');
 const { mergeAiEndpoints, mergeSmtpSettings, movedAiEndpoints, smtpServerMoved } = require('./settingsMerge');
 const { auditSettings, publicPaymentMethods, publicSettings, settingsForAdmin } = require('./settingsViews');
+const { forgetSiteSettings, recentSiteSettings } = require('./siteSettingsCache');
 const { assertCanDeleteEnabledTemplates, normalizeEnabledTemplates } = require('./templateRules');
 
 const getSiteSettings = (database = db) => settingsRepo.getSiteValue(database);
 
-const getPublicSettings = async () => publicSettings(await getSiteSettings());
+const getPublicSettings = async () => publicSettings(await recentSiteSettings());
 const getPaymentMethods = async () => publicPaymentMethods(await getSiteSettings());
-const getPricing = async () => (await getSiteSettings()).pricing || {};
 async function getAdminSettings() {
   const { value, version } = await settingsRepo.getSite(db);
   return { ...settingsForAdmin(value), version };
@@ -130,6 +130,7 @@ async function updateSettings({ version: seen, ...incoming }, admin, currentPass
       id: id('log'), admin, action: 'settings.update', target: 'site', meta: auditSettings(next), at: now(),
     });
   });
+  forgetSiteSettings();
   if (sensitive.length) await report({ current, next, parts: sensitive, admin });
   return { ...settingsForAdmin(next), version: version + 1 };
 }
@@ -155,6 +156,6 @@ async function sendSmtpTest(to, admin) {
 }
 
 module.exports = {
-  getAdminSettings, getPaymentImage, getPaymentMethods, getPricing, getPublicSettings, getSiteSettings,
+  getAdminSettings, getPaymentImage, getPaymentMethods, getPublicSettings, getSiteSettings,
   sendSmtpTest, updateSettings,
 };

@@ -6,11 +6,15 @@ const { HttpError } = require('../utils/http');
 const { canSend } = require('./mailService');
 const { getSiteSettings } = require('./settingsService');
 
+const isUnconfirmed = (user) => Boolean(user) && !user.email_verified_at;
+
+/** For whoever already has the site settings. */
+const needsVerifiedEmailIn = (site, user) => isUnconfirmed(user) && canSend(site.smtp);
+
 async function needsVerifiedEmail(user, database) {
-  if (!user || user.email_verified_at) return false;
-  return canSend((await getSiteSettings(database)).smtp);
+  return isUnconfirmed(user) && canSend((await getSiteSettings(database)).smtp);
 }
 
 const emailNotVerified = (message) => new HttpError(403, message, { code: 'EMAIL_NOT_VERIFIED' });
 
-module.exports = { emailNotVerified, needsVerifiedEmail };
+module.exports = { emailNotVerified, needsVerifiedEmail, needsVerifiedEmailIn };

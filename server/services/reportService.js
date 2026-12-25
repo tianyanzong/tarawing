@@ -101,11 +101,7 @@ function generateDetailedReportBundle(reading, { asOf = new Date() } = {}) {
         : reading.type === 'astrology_yearly' ? detailedYearReport(reading, asOf) : null;
   if (!marked) throw new Error(`No detailed-report generator for reading type: ${reading.type}`);
   const { text: detailedReport, doc: detailedReportDoc } = readReport(marked);
-  return {
-    detailedReport,
-    detailedReportDoc,
-    aiPrompt: buildDetailedAiPrompt(reading, { asOf }),
-  };
+  return { detailedReport, detailedReportDoc };
 }
 
 /** The stored report when there is one, otherwise a freshly generated one. */
@@ -114,7 +110,6 @@ function detailedReportBundleFor(reading) {
     return {
       detailedReport: reading.detailed_report,
       detailedReportDoc: reading.detailed_report_doc || null,
-      aiPrompt: reading.ai_prompt || buildDetailedAiPrompt(reading),
     };
   }
   return generateDetailedReportBundle(reading);

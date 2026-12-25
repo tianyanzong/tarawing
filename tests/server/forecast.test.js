@@ -12,7 +12,7 @@ const { planetaryReturn, secondaryProgressions } = serverRequire('./domain/astro
 const { computeSynastryChart } = serverRequire('./domain/astrology/synastry');
 const { computeTransitChart } = serverRequire('./domain/astrology/transit');
 const { norm360 } = serverRequire('./domain/astrology/zodiac');
-const { generateDetailedReportBundle, generateSimpleReport } = serverRequire('./services/reportService');
+const { buildDetailedAiPrompt, generateDetailedReportBundle, generateSimpleReport } = serverRequire('./services/reportService');
 
 const BIRTH = { birthDate: '1992-04-18', birthTime: '08:30', latitude: -33.8688, longitude: 151.2093 };
 const PARTNER = { birthDate: '1990-11-02', birthTime: '17:45', latitude: 51.5072, longitude: -0.1276, name: 'Ben' };
@@ -92,7 +92,8 @@ test('a composite chart holds the midpoint of every shared body and angle', () =
 const natalReading = { type: 'astrology_natal', question: null, input_data: BIRTH, result_basic: natal };
 
 test('the detailed natal report adds progressions and both returns as of its date', () => {
-  const { detailedReport, aiPrompt } = generateDetailedReportBundle(natalReading, { asOf: AS_OF });
+  const { detailedReport } = generateDetailedReportBundle(natalReading, { asOf: AS_OF });
+  const aiPrompt = buildDetailedAiPrompt(natalReading, { asOf: AS_OF });
   for (const text of [
     'SECONDARY PROGRESSIONS', 'As of 2026-11-28', 'Progressed Sun in ', 'SOLAR RETURN', 'The year beginning 2026-04',
     'LUNAR RETURN', 'The month beginning 2026-11',

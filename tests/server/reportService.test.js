@@ -7,6 +7,7 @@ const serverRequire = require('node:module').createRequire(
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
+  buildDetailedAiPrompt,
   detectQuestionFocus,
   generateDetailedReport,
   generateDetailedReportBundle,
@@ -73,17 +74,19 @@ test('builds a structured question-specific detailed report', () => {
   assert.ok(report.split(/\s+/).length >= 250);
 });
 
-test('generates an AI prompt carrying the question and cards as data', () => {
+test('the AI prompt carries the question and cards as data', () => {
   const question = 'How can I improve communication with my partner?';
   const bundle = generateDetailedReportBundle(cardReading(question));
+  const aiPrompt = buildDetailedAiPrompt(cardReading(question));
 
   assert.equal(bundle.detailedReport, generateDetailedReport(cardReading(question)));
-  assert.match(bundle.aiPrompt, /Deep Insights/);
-  assert.match(bundle.aiPrompt, /communication with my partner/i);
-  assert.match(bundle.aiPrompt, /The Hermit/);
-  assert.match(bundle.aiPrompt, /<reading>/);
-  assert.ok(!bundle.aiPrompt.includes(bundle.detailedReport), 'the rule report is not fed back to the AI');
-  assert.match(bundle.aiPrompt, /medical, legal, financial/i);
+  assert.deepEqual(Object.keys(bundle), ['detailedReport', 'detailedReportDoc'], 'a report does not write a prompt nobody reads');
+  assert.match(aiPrompt, /Deep Insights/);
+  assert.match(aiPrompt, /communication with my partner/i);
+  assert.match(aiPrompt, /The Hermit/);
+  assert.match(aiPrompt, /<reading>/);
+  assert.ok(!aiPrompt.includes(bundle.detailedReport), 'the rule report is not fed back to the AI');
+  assert.match(aiPrompt, /medical, legal, financial/i);
 });
 
 test('builds a detailed astrology report from chart points', () => {
@@ -125,7 +128,8 @@ test('reports and prompts cover planets, houses and aspects', () => {
   const simple = generateSimpleReport(fullChartReading);
   assert.ok(simple.includes(aspect), simple);
 
-  const { detailedReport, aiPrompt } = generateDetailedReportBundle(fullChartReading);
+  const { detailedReport } = generateDetailedReportBundle(fullChartReading);
+  const aiPrompt = buildDetailedAiPrompt(fullChartReading);
   for (const text of ['Midheaven', 'Mercury in ', 'Pluto in ', 'house ', 'Placidus', aspect]) {
     assert.ok(detailedReport.includes(text), `report is missing ${text}`);
   }
@@ -143,8 +147,8 @@ test('a chart saved in the old three-point shape still produces every report', (
     },
   };
   assert.match(generateSimpleReport(reading), /Sun in Aries/);
-  assert.match(generateDetailedReportBundle(reading).aiPrompt, /- Moon: Cancer at 12\.7/);
-  assert.match(generateDetailedReportBundle(reading).aiPrompt, /- Sun: Aries at 28\.4/);
+  assert.match(buildDetailedAiPrompt(reading), /- Moon: Cancer at 12\.7/);
+  assert.match(buildDetailedAiPrompt(reading), /- Sun: Aries at 28\.4/);
 });
 
 const { SPREADS } = serverRequire('./data/spreads');
@@ -351,8 +355,8 @@ test('a reading without cards keeps its wording', () => {
 });
 
 test('a stored detailed report is returned as saved', () => {
-  const stored = { ...dealt('seven_planets'), detailed_report: 'Saved earlier.', ai_prompt: 'Saved prompt.' };
-  assert.deepEqual(detailedReportBundleFor(stored), { detailedReport: 'Saved earlier.', detailedReportDoc: null, aiPrompt: 'Saved prompt.' });
+  const stored = { ...dealt('seven_planets'), detailed_report: 'Saved earlier.' };
+  assert.deepEqual(detailedReportBundleFor(stored), { detailedReport: 'Saved earlier.', detailedReportDoc: null });
 });
 
 const { ZODIAC_TRAITS } = serverRequire('./data/zodiacTraits');

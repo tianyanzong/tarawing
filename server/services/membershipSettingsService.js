@@ -41,9 +41,9 @@ async function saveMembershipSettings(input, admin) {
 }
 
 /** What a visitor may see of the offer: plans, the trial and each level's discounts. */
-async function getMembershipOffer(database = db) {
-  const { plans, trialDays, trialLevel, detailFreeDays, discounts } = settingsToApi(await getMembershipSettings(database));
+function offerIn(settings) {
+  const { plans, trialDays, trialLevel, detailFreeDays, discounts } = settingsToApi(settings);
   return { plans, trialDays, trialLevel, detailFreeDays, discounts };
 }
 
-module.exports = { getMembershipOffer, getMembershipSettings, saveMembershipSettings };
+module.exports = { getMembershipSettings, offerIn, saveMembershipSettings };

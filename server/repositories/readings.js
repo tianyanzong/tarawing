@@ -59,15 +59,14 @@ const saveSimpleReport = (database, readingId, { text, doc }, userId, at) => dat
   [text, json(doc), userId, at, readingId],
 );
 
-/** Sets the report status; an existing detailed report or prompt is never overwritten. */
-function saveDetailedReport(database, readingId, { status, detailedReport, detailedReportDoc, aiPrompt, at }) {
+/** Sets the report status; an existing detailed report is never overwritten. */
+function saveDetailedReport(database, readingId, { status, detailedReport, detailedReportDoc, at }) {
   return database.run(
     `UPDATE readings
      SET status=$1, detailed_report=COALESCE(detailed_report,$2),
-         detailed_report_doc=COALESCE(detailed_report_doc,$3),
-         ai_prompt=COALESCE(ai_prompt,$4), updated_at=$5
-     WHERE id=$6`,
-    [status, detailedReport, json(detailedReportDoc), aiPrompt, at, readingId],
+         detailed_report_doc=COALESCE(detailed_report_doc,$3), updated_at=$4
+     WHERE id=$5`,
+    [status, detailedReport, json(detailedReportDoc), at, readingId],
   );
 }
 

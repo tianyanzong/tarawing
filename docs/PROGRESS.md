@@ -327,7 +327,7 @@ far — a genuine freemium pipeline replacing the old single flat-fee
       seeded with defaults. `settings.aiMechanism.autoGenerateOnPayment` —
       admin toggle controlling whether a paid Deep Insights order
       auto-generates via AI immediately, or waits in the admin queue.
-      `paymentService.resolvePriceCents()` reads this live at order-creation
+      `pricingService.priceFor()` reads this live at order-creation
       time — no static price list anymore.
 - [x] Admin Settings page: new "Report pricing" table (3×2 inputs) and
       "AI mechanism" toggle with a plain-English explanation of what each
@@ -1222,8 +1222,8 @@ and astrology were repeated with 7 loads.
   to a separate database whose name ends in `_test`
 - SMTP delivery requires a configured provider; automated tests use an injected
   transport and do not send external email
-- Sign-ins end only when the password changes: there is no session list or
-  "sign out everywhere", and admin tokens last 12 hours regardless
+- There is no list of signed-in devices. All sign-ins end together, by a password change
+  or "Sign out on every device" (Batch 123); plain signing out ends only that browser's
 
 ## Batch 86 — Abuse limits, account safety and three paid services (DONE, released 2026-12-15)
 - [x] Anonymous draws are limited to 30 per 10 minutes and consultations to 5
@@ -1874,6 +1874,15 @@ and astrology were repeated with 7 loads.
 - An address with a broken escape, such as `/library/%FF`, answers 400 instead of 500: the API in `errorHandler` (`utils/http.js`), the pages in `client/proxy.ts`, because Next.js fails on it before any page runs.
 - The pages answer with one plain sentence, not the site's own error page.
 - Known limits: on production an address whose escape is cut short or not hexadecimal (`/library/%A`) never reaches the site. Traefik, shared with other sites on that server, refuses it, and Cloudflare shows visitors 520 for some of these. Left as it is.
+
+## Batch 128 — Fewer questions to the database (DONE, on UAT, not released)
+- `tests/server/queryCounts.integration.test.js` counts what one request asks the database. The signed-in price list went from 14 questions to 5, opening a reading from 12 to 6 (session check included).
+- Prices are worked out from one `priceBasis` (`pricingService`: membership settings, site settings, level), read once per request.
+- Pages that only show prices or the site's name share one reading of the site settings for up to 10 seconds (`services/siteSettingsCache.js`); a save clears it at once. Orders, checkout, payment methods, free access and email still read the database.
+- A detailed report no longer writes an AI prompt nobody read. `readings.ai_prompt` keeps its old rows; the admin page builds the prompt afresh, as before.
+- The reading list no longer sends cards and charts (25 birth charts: 121 KB to 5 KB). `users.last_active` is written at most every 5 minutes for each account.
+- Median times, before and after, on a development machine with the test database across the local network: price list 36 to 9 ms, one reading 25 to 11 ms, reading list 35 to 8 ms, birth chart report 20 to 10 ms.
+- Known limit: a second API process would show a changed price or site name up to 10 seconds late. Orders are priced from the database there too.
 
 ## Release status (2026-12-25)
 - Production (tarawing.com) runs main `3d42c35`: Batches 95 to 127 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.

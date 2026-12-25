@@ -51,7 +51,6 @@ export interface ReadingSummary {
   category: ReadingCategory | null;
   question: string | null;
   status: string;
-  resultBasic: ReadingResult;
   detailedReportReady: boolean;
   deepInsightsReady: boolean;
   createdAt: string;

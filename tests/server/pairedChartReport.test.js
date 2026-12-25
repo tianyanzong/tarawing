@@ -9,7 +9,7 @@ const { categoryOf } = serverRequire('./domain/readingTypes');
 const { computeSynastryChart } = serverRequire('./domain/astrology/synastry');
 const { computeTransitChart } = serverRequire('./domain/astrology/transit');
 const { getPdfReportContent } = serverRequire('./services/pdfService');
-const { generateDetailedReportBundle, generateSimpleReport } = serverRequire('./services/reportService');
+const { buildDetailedAiPrompt, generateDetailedReportBundle, generateSimpleReport } = serverRequire('./services/reportService');
 const { shareableResult } = serverRequire('./services/shareService');
 
 const BIRTH = { birthDate: '1992-04-18', birthTime: '08:30', latitude: -33.8688, longitude: 151.2093 };
@@ -37,7 +37,8 @@ test('transit reports name the tightest transit in every tier', () => {
   const phrase = `Transiting ${tightest.a} ${tightest.type} natal ${tightest.b}`;
   assert.ok(generateSimpleReport(transit).includes(phrase));
 
-  const { detailedReport, aiPrompt } = generateDetailedReportBundle(transit);
+  const { detailedReport } = generateDetailedReportBundle(transit);
+  const aiPrompt = buildDetailedAiPrompt(transit);
   for (const text of ['TRANSIT GUIDANCE', phrase, '2024-06-21', 'IMPORTANT BOUNDARY', 'NEXT 7 DAYS']) {
     assert.ok(detailedReport.includes(text), `report is missing ${text}`);
   }
@@ -51,7 +52,8 @@ test('synastry reports name both people and never score the pair', () => {
   const phrase = `Ada's ${tightest.a} ${tightest.type} Ben's ${tightest.b}`;
   assert.ok(generateSimpleReport(synastry).includes(phrase));
 
-  const { detailedReport, aiPrompt } = generateDetailedReportBundle(synastry);
+  const { detailedReport } = generateDetailedReportBundle(synastry);
+  const aiPrompt = buildDetailedAiPrompt(synastry);
   for (const text of ['SYNASTRY GUIDANCE', phrase, "falls in Ben's house", 'IMPORTANT BOUNDARY']) {
     assert.ok(detailedReport.includes(text), `report is missing ${text}`);
   }

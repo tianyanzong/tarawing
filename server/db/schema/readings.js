@@ -23,7 +23,7 @@ async function createReadings(database) {
     result_basic          JSONB,
     simple_report         TEXT,
     detailed_report       TEXT,
-    ai_prompt             TEXT,
+    ai_prompt             TEXT, -- no longer written: the prompt is built when it is needed
     deep_insights_report  TEXT,
     admin_notes           TEXT,
     share_key             TEXT,

@@ -1,9 +1,8 @@
 'use strict';
 // What the admin membership page shows and saves.
-const { db } = require('../db');
 const { CONSULTATION, DETAIL, productKeys, settingsFromApi, settingsToApi } = require('../domain/membership');
-const { getMembershipSettings, saveMembershipSettings } = require('./membershipSettingsService');
-const { baseCentsOf } = require('./pricingService');
+const { saveMembershipSettings } = require('./membershipSettingsService');
+const { baseCentsOf, priceBasis } = require('./pricingService');
 
 const CATEGORY_NAME = {
   tarot: 'Tarot', astrology: 'Astrology', spreads: 'Spreads', transit: 'Transit', synastry: 'Synastry',
@@ -16,13 +15,12 @@ const labelOf = (key) => {
 };
 
 async function getAdminView() {
-  const settings = await getMembershipSettings(db);
-  const products = [];
-  for (const key of productKeys()) {
-    // The detailed report's list price differs by category, so it has no single number here.
-    products.push({ key, label: labelOf(key), baseCents: key === DETAIL ? null : await baseCentsOf(db, settings, key) });
-  }
-  return { settings: settingsToApi(settings), products };
+  const basis = await priceBasis(null);
+  // The detailed report's list price differs by category, so it has no single number here.
+  const products = productKeys().map((key) => ({
+    key, label: labelOf(key), baseCents: key === DETAIL ? null : baseCentsOf(basis, key),
+  }));
+  return { settings: settingsToApi(basis.settings), products };
 }
 
 async function saveFromAdmin(input, admin) {

@@ -240,6 +240,9 @@ screenshots included.
   discounts live in their own `membership` settings row, never in the site settings. Over HTTP the
   discount table is a list of `{product, advanced, vip}` rows, because the API camel-cases object
   keys. A price of 0 makes a paid order of 0 (`member:free`), not a pending one.
+- **Site settings come two ways:** `recentSiteSettings` (`services/siteSettingsCache.js`, up to 10 seconds old) for pages that only show
+  something, `getSiteSettings` for whatever charges, decides or sends. A new way to save them must call `forgetSiteSettings` after the commit.
+  Several prices in one request share one `priceBasis`; `tests/server/queryCounts.integration.test.js` holds the number of queries.
 - **Membership and consultation orders** have no reading (`reading_id` is null) and the statuses
   `membership_tobepaid` and `consultation_tobepaid`; use `SUBMITTED_SQL` from
   `domain/orderStatus.js` rather than a written-out list. A verified membership order inserts a

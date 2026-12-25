@@ -41,13 +41,12 @@ function parseProductCode(code) {
   return null;
 }
 
-/** Reads the live price (cents) for a category/tier from settings.pricing. */
-async function resolvePriceCents(db, category, tier) {
+/** The live price (cents) for a category/tier in the site settings. */
+function priceCentsIn(site, category, tier) {
   if (!CATEGORIES.includes(category)) throw new Error(`Unknown category: ${category}`);
   if (!TIERS.includes(tier)) throw new Error(`Unknown tier: ${tier}`);
-  const { pricing } = await settingsRepo.getSiteValue(db);
   const tierKey = tier === 'deep_insights' ? 'deepInsights' : tier; // settings JSON uses camelCase
-  const cents = pricing?.[category]?.[tierKey];
+  const cents = site.pricing?.[category]?.[tierKey];
   return Number.isFinite(cents) ? cents : FALLBACK_CENTS[tier];
 }
 
@@ -64,5 +63,5 @@ async function getPaymentMethodById(db, paymentMethodId) {
 
 module.exports = {
   TIERS, TIER_LABEL, productCode, parseProductCode,
-  resolvePriceCents, getPaymentMethodById,
+  priceCentsIn, getPaymentMethodById,
 };

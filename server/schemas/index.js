@@ -270,7 +270,7 @@ const S = {
 
   // tier, not productCode: the price is looked up server-side from the
   // reading's category + the live settings.pricing blob, never supplied
-  // by the client. See paymentService.resolvePriceCents.
+  // by the client. See paymentService.priceCentsIn.
   // Deep Insights is sold; a detailed report is sold once the account's free days are over.
   createOrder: z.object({
     readingId: z.string().min(1),

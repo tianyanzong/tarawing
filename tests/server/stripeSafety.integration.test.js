@@ -399,6 +399,66 @@ dbTest('card payment safety', { timeout: 600000 }, async (t) => {
     assert.equal((await orderRow(yearly.id)).stripe_session_id, null);
   });
 
+  await t.test('a membership paid by QR code closes the card page of another plan', async () => {
+    const who = await customer();
+    const yearly = await membershipOrder(who);
+    const monthly = await membershipOrder(who, 'advanced', 'monthly');
+    const report = await reportOrder(who);
+    const page = await checkout(yearly, who);
+    const reportPage = await checkout(report, who);
+    const submitted = await submitQr(monthly, who);
+    assert.equal(submitted.status, 200, JSON.stringify(submitted.body));
+    assert.equal(stripe.sessions.get(page).status, 'expired');
+    assert.equal((await orderRow(yearly.id)).stripe_session_id, null);
+    assert.equal(stripe.sessions.get(reportPage).status, 'open', 'a report is something else');
+  });
+
+  await t.test('no card page opens for a membership while a QR payment for another is checked', async () => {
+    const who = await customer();
+    const yearly = await membershipOrder(who);
+    const monthly = await membershipOrder(who, 'advanced', 'monthly');
+    assert.equal((await submitQr(monthly, who)).status, 200);
+    const refused = await api.call('POST', `/api/orders/${yearly.id}/checkout`, { token: who.token, headers: who.headers });
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+    assert.match(refused.body.error, /being checked/);
+    assert.equal((await orderRow(yearly.id)).stripe_session_id, null);
+    await checkout(await reportOrder(who), who);
+    // An admin did not find the money: the card can be used again.
+    await expect(200, 'POST', `/api/admin/orders/${monthly.id}/reject-payment`, { token: root, body: { reason: 'Not found' } });
+    await checkout(yearly, who);
+  });
+
+  await t.test('a QR payment submitted while a card page opens for another plan closes that page', async () => {
+    const who = await customer();
+    const yearly = await membershipOrder(who);
+    const monthly = await membershipOrder(who, 'advanced', 'monthly');
+    stripe.meanwhile.set('POST /v1/checkout/sessions', async () => {
+      stripe.meanwhile.clear();
+      assert.equal((await submitQr(monthly, who)).status, 200);
+    });
+    const refused = await api.call('POST', `/api/orders/${yearly.id}/checkout`, { token: who.token, headers: who.headers });
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+    assert.equal(stripe.sessions.get(`cs_test_${stripe.sessions.size}`).status, 'expired');
+    assert.equal((await orderRow(yearly.id)).stripe_session_id, null);
+  });
+
+  await t.test('a card page of another plan that cannot be closed and is paid raises an alert', async () => {
+    const who = await customer();
+    const yearly = await membershipOrder(who);
+    const monthly = await membershipOrder(who, 'advanced', 'monthly');
+    const page = await checkout(yearly, who);
+    stripe.failing.add(`POST /v1/checkout/sessions/${page}/expire`);
+    const submitted = await submitQr(monthly, who);
+    stripe.failing.clear();
+    assert.equal(submitted.status, 200, 'the money may already be on its way');
+    stripe.subscribe('sub_mixed', 'cus_mixed');
+    await send('checkout.session.completed', paidSession(yearly, page, { customer: 'cus_mixed', subscription: 'sub_mixed' }));
+    assert.equal((await orderRow(yearly.id)).status, 'paid');
+    const alerts = await alertsFor('payment.two_memberships.error', yearly.id);
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0].submittedOrderId, monthly.id);
+  });
+
   await t.test('two subscriptions paid from pages opened side by side raise an alert', async () => {
     const who = await customer();
     const yearly = await membershipOrder(who);

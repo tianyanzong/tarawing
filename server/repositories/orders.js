@@ -1,5 +1,5 @@
 'use strict';
-const { SUBMITTED_SQL } = require('../domain/orderStatus');
+const { MEMBERSHIP_TOBEPAID, SUBMITTED_SQL } = require('../domain/orderStatus');
 
 // A report is owed until it is published, and a follow-up until it is answered.
 const DELIVERED = `(r.deep_insights_report IS NOT NULL
@@ -115,6 +115,10 @@ const listUnpaidOfReading = (database, readingId) => database.all(
 );
 const listUnpaidOfUser = (database, userId) => database.all(
   "SELECT * FROM orders WHERE user_id=$1 AND status IN ('pending','failed')", [userId],
+);
+/** Membership payments the customer submitted and nobody has checked yet. */
+const listSubmittedMemberships = (database, userId) => database.all(
+  'SELECT * FROM orders WHERE user_id=$1 AND status=$2 AND deleted=false', [userId, MEMBERSHIP_TOBEPAID],
 );
 const lockUnpaidOfUser = (database, userId) => database.all(
   "SELECT * FROM orders WHERE user_id=$1 AND status IN ('pending','failed') FOR UPDATE", [userId],
@@ -239,6 +243,6 @@ module.exports = {
   countFinancial, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findOpenForUser, findPaid,
   cancelPending, cancelUnpaidOfReading, claimStripePayment, clearStripeSession, findByStripeIntent, findByStripeInvoice, findByStripeSession, findByStripeSubscription,
   insertFree, insertPending, insertRenewal, setStripeSession, listAwaitingDeepInsights, listUnfinished,
-  listUnpaidOfReading, listUnpaidOfUser, lockById, lockForUser, lockUnpaidOfUser, markFailed, markPaid, markRefunded,
+  listSubmittedMemberships, listUnpaidOfReading, listUnpaidOfUser, lockById, lockForUser, lockUnpaidOfUser, markFailed, markPaid, markRefunded,
   markSubmitted, paidByDaySince, paidOverPeriods, reprice, restore, settleFree, softDelete,
 };

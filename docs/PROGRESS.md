@@ -1943,14 +1943,20 @@ and astrology were repeated with 7 loads.
 - **Repair: a card payment for an order with a submitted QR payment raised no alert** unless an admin had already verified the QR payment. The order became paid and left the list, and nobody looked for the other payment. It now raises `payment.both_ways.error`, on the overview and by email.
 - Known limits: tried only against the stand-in for Stripe. A customer who sent money by QR code but never submits it here can still pay by card; nothing tells us of the first payment.
 
-## Batch 138 — One membership page at a time (DONE, not released)
+## Batch 138 — One membership page at a time (DONE, released)
 - **Opening the card page of one membership plan closes the page of another**, so a customer who compares plans in two tabs cannot end up with two subscriptions. The first plan can still be chosen again. Pages for reports and consultations are left alone.
 - If the other page was just paid, no new page opens and the customer is told that payment is being confirmed. If it cannot be closed, no new page opens either. Of two plans opened at the same moment at most one page stays open.
 - The alert about two subscriptions stays, for what this cannot see.
-- Known limits: tried only against the stand-in for Stripe. A plan paid by QR code and another by card are still two memberships.
+- Known limits: tried only against the stand-in for Stripe. A plan paid by QR code and another by card are still two memberships (repaired in Batch 139).
+
+## Batch 139 — One membership, whichever way it is paid (DONE, not released)
+- **Submitting a QR payment for a membership closes the open card pages of other plans.** The submission is always taken, because the customer's money may already be on its way.
+- **While a submitted membership payment waits to be checked, no plan can be paid by card**, and the customer is told why. After an admin verifies or rejects it the card can be used again. Reports and consultations are left alone.
+- **If a card page could not be closed and is paid all the same**, `payment.two_memberships.error` appears on the overview and is emailed, naming both orders, so an admin asks the customer before verifying the QR payment.
+- Known limits: tried only against the stand-in for Stripe. A customer whose card subscription already renews can still submit a QR payment for another plan, and nothing warns the admin. Two QR payments for two plans are both taken.
 
 ## Release status (2026-12-26)
-- Production (tarawing.com) runs main `15c480b`: Batches 95 to 137 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `21f4b7f`: Batches 95 to 138 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

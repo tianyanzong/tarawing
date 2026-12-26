@@ -139,6 +139,26 @@ async function closeOtherPlans(order) {
   }
 }
 
+/**
+ * After a membership was submitted as paid another way: closes the card pages of the other
+ * plans. The submission stands whatever happens here; a page that stays open and is paid
+ * raises an alert. Called once the submission is saved, so a page opening meanwhile sees it.
+ */
+async function leaveOtherPlans(order) {
+  try {
+    for (const other of await otherPlansWithPage(order)) await leaveCardPage(other);
+  } catch (err) {
+    logger.warn('A card page of another membership was just paid or could not be looked at', { err, orderId: order.id });
+  }
+}
+
+/** A plan paid by card beside a submitted payment for another would make two memberships. */
+async function refuseBesideSubmitted(order) {
+  if ((await ordersRepo.listSubmittedMemberships(db, order.user_id)).length) {
+    throw new HttpError(409, 'A membership payment you submitted is being checked. You can pay by card once that is done.');
+  }
+}
+
 /** `{ url }` of the Stripe page where this order is paid. */
 async function startCheckout(orderId, userId) {
   if (!(await cardPaymentsAvailable())) throw new HttpError(400, 'Card payments are not available.');
@@ -158,7 +178,10 @@ async function startCheckout(orderId, userId) {
     throw new HttpError(409, 'You already have a card subscription that renews. Cancel it under "Manage card subscription" first; the period you paid for stays.');
   }
   const subscription = parsed.kind === 'membership';
-  if (subscription) await closeOtherPlans(order);
+  if (subscription) {
+    await refuseBesideSubmitted(order);
+    await closeOtherPlans(order);
+  }
   const open = await openPageFor(order);
   if (open) return { url: open.url };
 
@@ -203,10 +226,14 @@ async function startCheckout(orderId, userId) {
       throw new HttpError(409, 'This order changed while the payment page was opening. Try again.');
     }
   }
-  // Two plans opened at the same moment did not see each other above.
-  if (subscription && (await otherPlansWithPage(order)).length) {
-    await closePaymentPages([await ordersRepo.findById(db, order.id)]);
-    throw new HttpError(409, 'A payment page for another membership was opened meanwhile. Try again.');
+  // What happened to another plan at the same moment was not seen above.
+  if (subscription) {
+    const submitted = (await ordersRepo.listSubmittedMemberships(db, userId)).length;
+    if (submitted || (await otherPlansWithPage(order)).length) {
+      await closePaymentPages([await ordersRepo.findById(db, order.id)]);
+      if (submitted) await refuseBesideSubmitted(order);
+      throw new HttpError(409, 'A payment page for another membership was opened meanwhile. Try again.');
+    }
   }
   return { url: session.url };
 }
@@ -223,4 +250,4 @@ async function openPortal(userId) {
   return { url: session.url };
 }
 
-module.exports = { closePaymentPages, leaveCardPage, openPortal, refuseOpenPages, startCheckout };
+module.exports = { closePaymentPages, leaveCardPage, leaveOtherPlans, openPortal, refuseOpenPages, startCheckout };

@@ -308,6 +308,7 @@ screenshots included.
   closes it before making another; `claimStripePayment` ties a payment's ids to the order and never replaces
   them. Submitting a QR payment closes the card page first (`leaveCardPage`), and is refused if the card was just paid.
   Of a customer's membership plans only one has a page at a time (`closeOtherPlans`), because each is a subscription.
+  Submitting a QR payment for a plan closes the pages of the others (`leaveOtherPlans`), and no plan gets a page while one waits to be checked.
   Money an order cannot take raises an alert (`services/paymentAlertService.js`) and stops its
   subscription; giving money back is a person's decision. A refund of any membership payment stops its
   subscription (`services/stripeSubscriptionService.js`), before the refund when an admin does it. Whether a

@@ -20,7 +20,7 @@ const { customerRequest, withRequests } = require('./refundRequestService');
 const { emailAdmin, inBackground } = require('./paymentNoticeService');
 const { isSubmittedOrderStatus, orderReference, verificationStatusForTier } = require('./reportFlowService');
 const { claimReading } = require('./readingService');
-const { leaveCardPage } = require('./stripeCheckoutService');
+const { leaveCardPage, leaveOtherPlans } = require('./stripeCheckoutService');
 
 async function listOrders(userId, { limit, cursor }) {
   const page = await listUserOrders(db, userId, limit, cursor);
@@ -199,6 +199,8 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
     }
     throw new HttpError(400, 'This order cannot be submitted for payment verification.');
   }
+
+  if (parsed.kind === 'membership') await leaveOtherPlans(order);
 
   inBackground(emailAdmin(db, {
     subject: `Payment to verify: ${orderReference(order.id)}`,

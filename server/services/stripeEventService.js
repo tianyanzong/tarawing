@@ -82,6 +82,18 @@ async function reportSecondSubscription(order, customerId, subscriptionId) {
   }
 }
 
+/** The card paid one plan while a payment submitted for another still waits to be checked. */
+async function reportSubmittedMembership(order) {
+  const [submitted] = await ordersRepo.listSubmittedMemberships(db, order.user_id);
+  if (!submitted) return;
+  await raisePaymentAlert(order, 'two_memberships', {
+    subject: 'A customer may have paid for two memberships',
+    message: `The card was charged for this plan while the payment for ${orderReference(submitted.id)} waits to be checked. `
+      + 'Ask which one they want before you verify it.',
+    metadata: { submittedOrderId: submitted.id },
+  });
+}
+
 async function onSessionPaid(session) {
   const order = await ordersRepo.findByStripeSession(db, session.id)
     || (session.client_reference_id ? await ordersRepo.findById(db, session.client_reference_id) : null);
@@ -142,6 +154,7 @@ async function onSessionPaid(session) {
       metadata: { ...ids, takenCents: session.amount_total, orderCents: order.amount_cents },
     });
   }
+  if (parsed.kind === 'membership') await reportSubmittedMembership(order);
   if (ids.subscriptionId) await reportSecondSubscription(order, customerId, ids.subscriptionId);
 }
 

@@ -1933,12 +1933,12 @@ and astrology were repeated with 7 loads.
 - **The 14 `set-state-in-effect` warnings are gone** and the rule is an error again. Eleven places were rewritten; three keep the pattern with the reason beside it, because the browser's storage can only be read after the page has loaded (`auth.tsx`, `sessionStore.tsx`) or the next check must start afresh (`authGuards.tsx`).
 - Known limit: reports are still not searched.
 
-## Batch 136 — Card payments in the privacy page, support text without cards (DONE, not released)
+## Batch 136 — Card payments in the privacy page, support text without cards (DONE, released)
 - **The privacy page describes both ways to pay.** It spoke only of QR codes. It now says that a card is entered at Stripe, what Stripe is sent (email address, kind of product, amount, order number), what is kept here, and what deleting the account does there. It has not had a legal review.
 - **A refund reason that sounds like a crisis is answered without speaking of cards.** The text said "we have not drawn one" where nobody had asked for a reading: `crisisSupport(text, { reading: false })`. The helplines are the same.
 
 ## Release status (2026-12-26)
-- Production (tarawing.com) runs main `25d7998`: Batches 95 to 135 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `8119045`: Batches 95 to 136 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

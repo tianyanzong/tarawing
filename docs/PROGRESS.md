@@ -1953,7 +1953,13 @@ and astrology were repeated with 7 loads.
 - **Submitting a QR payment for a membership closes the open card pages of other plans.** The submission is always taken, because the customer's money may already be on its way.
 - **While a submitted membership payment waits to be checked, no plan can be paid by card**, and the customer is told why. After an admin verifies or rejects it the card can be used again. Reports and consultations are left alone.
 - **If a card page could not be closed and is paid all the same**, `payment.two_memberships.error` appears on the overview and is emailed, naming both orders, so an admin asks the customer before verifying the QR payment.
-- Known limits: tried only against the stand-in for Stripe. A customer whose card subscription already renews can still submit a QR payment for another plan, and nothing warns the admin. Two QR payments for two plans are both taken.
+- Known limits: tried only against the stand-in for Stripe. A customer whose card subscription already renews can still submit a QR payment for another plan, and nothing warns the admin; two QR payments for two plans are both taken (both repaired in Batch 140).
+
+## Batch 140 — No second membership by mistake (DONE, not released)
+- **Another plan cannot be ordered while a submitted membership payment is being checked, or while a card subscription renews.** The customer is told why before paying. Once an admin has verified or rejected the payment, or the subscription is cancelled, a plan can be ordered again.
+- **A QR payment that was already submitted is still taken**, for example from a second tab, because the money may be on its way. If it would be the second membership, `payment.two_memberships.error` appears on the overview and is emailed, so an admin asks the customer before verifying it.
+- When Stripe cannot be reached, plans can still be ordered and paid by QR code; the subscription is then not checked.
+- Known limits: tried only against the stand-in for Stripe. A person with two accounts is not noticed.
 
 ## Release status (2026-12-26)
 - Production (tarawing.com) runs main `cef92b2`: Batches 95 to 139 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.

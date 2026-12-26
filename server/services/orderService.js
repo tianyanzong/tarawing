@@ -20,6 +20,7 @@ const { customerRequest, withRequests } = require('./refundRequestService');
 const { emailAdmin, inBackground } = require('./paymentNoticeService');
 const { isSubmittedOrderStatus, orderReference, verificationStatusForTier } = require('./reportFlowService');
 const { claimReading } = require('./readingService');
+const { refuseSecondMembership, reportSecondMembership } = require('./secondMembershipService');
 const { leaveCardPage, leaveOtherPlans } = require('./stripeCheckoutService');
 
 async function listOrders(userId, { limit, cursor }) {
@@ -103,6 +104,7 @@ async function createMembershipOrder({ level, period }, userId) {
   const amountCents = planPrice(await getMembershipSettings(db), level, period);
   // A plan the admin priced at nothing is not for sale; the trial and gifts are the free ways in.
   if (amountCents <= 0) throw new HttpError(400, 'This plan is not available.');
+  await refuseSecondMembership(userId, productCode);
   const { existing, orderId } = await db.tx(async (tx) => {
     await usersRepo.lock(tx, userId);
     return openOrder(tx, await ordersRepo.findOpenForUser(tx, userId, productCode), {
@@ -200,7 +202,10 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
     throw new HttpError(400, 'This order cannot be submitted for payment verification.');
   }
 
-  if (parsed.kind === 'membership') await leaveOtherPlans(order);
+  if (parsed.kind === 'membership') {
+    await leaveOtherPlans(order);
+    await reportSecondMembership(order);
+  }
 
   inBackground(emailAdmin(db, {
     subject: `Payment to verify: ${orderReference(order.id)}`,

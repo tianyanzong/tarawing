@@ -79,8 +79,8 @@ dbTest('card payment safety', { timeout: 600000 }, async (t) => {
   const paidSession = (order, id, extra) => ({
     id, client_reference_id: order.id, payment_status: 'paid', amount_total: order.amountCents, ...extra,
   });
-  async function subscribed(name, level, period) {
-    const who = await customer();
+  async function subscribed(name, level, period, who = null) {
+    who ||= await customer();
     const order = await membershipOrder(who, level, period);
     const session = await checkout(order, who);
     stripe.sessions.get(session).status = 'complete';
@@ -333,8 +333,10 @@ dbTest('card payment safety', { timeout: 600000 }, async (t) => {
   });
 
   await t.test('a renewing subscriber cannot start another subscription until it is cancelled', async () => {
-    const { who } = await subscribed('one', 'advanced', 'monthly');
+    const who = await customer();
+    // Ordered before the subscription began: afterwards no plan can be ordered.
     const next = await membershipOrder(who);
+    await subscribed('one', 'advanced', 'monthly', who);
     const refused = await api.call('POST', `/api/orders/${next.id}/checkout`, { token: who.token });
     assert.equal(refused.status, 409);
     assert.match(refused.body.error, /already have a card subscription/);
@@ -457,6 +459,74 @@ dbTest('card payment safety', { timeout: 600000 }, async (t) => {
     const alerts = await alertsFor('payment.two_memberships.error', yearly.id);
     assert.equal(alerts.length, 1);
     assert.equal(alerts[0].submittedOrderId, monthly.id);
+  });
+
+  const orderPlan = (who, level, period) => api.call('POST', '/api/membership/orders', {
+    token: who.token, headers: who.headers, body: { level, period },
+  });
+  const memberships = (order) => alertsFor('payment.two_memberships.error', order.id);
+
+  await t.test('no other plan is ordered while a QR payment for one is checked', async () => {
+    const who = await customer();
+    const yearly = await membershipOrder(who);
+    assert.equal((await submitQr(yearly, who)).status, 200);
+    assert.equal((await memberships(yearly)).length, 0, 'one membership is nothing to look at');
+    const refused = await orderPlan(who, 'advanced', 'monthly');
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+    assert.match(refused.body.error, /being checked/);
+    const same = await orderPlan(who, 'vip', 'yearly');
+    assert.equal(same.status, 200, 'the submitted order itself is still found');
+    assert.equal(same.body.data.id, yearly.id);
+    await expect(200, 'POST', `/api/admin/orders/${yearly.id}/verify-payment`, { token: root });
+    assert.equal((await orderPlan(who, 'advanced', 'monthly')).status, 201);
+  });
+
+  await t.test('QR payments for two plans are both taken, and an admin is told', async () => {
+    const who = await customer();
+    const yearly = await membershipOrder(who);
+    const monthly = await membershipOrder(who, 'advanced', 'monthly');
+    assert.equal((await submitQr(yearly, who)).status, 200);
+    assert.equal((await submitQr(monthly, who)).status, 200, 'the money may already be on its way');
+    const alerts = await memberships(monthly);
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0].submittedOrderId, yearly.id);
+    assert.equal((await memberships(yearly)).length, 0);
+  });
+
+  await t.test('no plan is ordered while a card subscription renews', async () => {
+    const { who } = await subscribed('renews');
+    const refused = await orderPlan(who, 'advanced', 'monthly');
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+    assert.match(refused.body.error, /already have a card subscription/);
+    stripe.failing.add('GET /v1/subscriptions');
+    const unknown = await orderPlan(who, 'advanced', 'monthly');
+    stripe.failing.clear();
+    assert.equal(unknown.status, 201, 'paying by QR code does not wait for Stripe');
+  });
+
+  await t.test('a QR payment beside a subscription that renews is taken, and an admin is told', async () => {
+    const who = await customer();
+    const monthly = await membershipOrder(who, 'advanced', 'monthly');
+    const yearly = await membershipOrder(who);
+    stripe.subscribe('sub_beside', 'cus_beside');
+    await send('checkout.session.completed', paidSession(yearly, 'cs_beside', { customer: 'cus_beside', subscription: 'sub_beside' }));
+    assert.equal((await submitQr(monthly, who)).status, 200);
+    const alerts = await memberships(monthly);
+    assert.equal(alerts.length, 1);
+    assert.deepEqual(alerts[0].subscriptions, ['sub_beside']);
+  });
+
+  await t.test('a QR payment is taken when Stripe cannot say whether a subscription renews', async () => {
+    const who = await customer();
+    const monthly = await membershipOrder(who, 'advanced', 'monthly');
+    const yearly = await membershipOrder(who);
+    stripe.subscribe('sub_silent', 'cus_silent');
+    await send('checkout.session.completed', paidSession(yearly, 'cs_silent', { customer: 'cus_silent', subscription: 'sub_silent' }));
+    stripe.failing.add('GET /v1/subscriptions');
+    const submitted = await submitQr(monthly, who);
+    stripe.failing.clear();
+    assert.equal(submitted.status, 200, JSON.stringify(submitted.body));
+    assert.equal((await orderRow(monthly.id)).status, 'membership_tobepaid');
   });
 
   await t.test('two subscriptions paid from pages opened side by side raise an alert', async () => {

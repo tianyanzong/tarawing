@@ -9,7 +9,7 @@ const { needsVerifiedEmailIn } = require('./verifiedEmailService');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** `{ free, needsEmail, freeUntil, price }` for this account and category; `userId` may be null (a visitor pays the list price). */
+/** `{ free, freeBy, needsEmail, freeUntil, price }` for this account and category; `userId` may be null (a visitor pays the list price). */
 async function detailTerms(userId, category, database = db, atIso = now()) {
   const [basis, user] = await Promise.all([
     priceBasis(userId, database), userId ? usersRepo.findById(database, userId) : null,
@@ -24,7 +24,15 @@ function detailTermsIn(basis, user, category, atIso = now()) {
     ? new Date(Date.parse(user.created_at) + basis.settings.detailFreeDays * DAY_MS).toISOString() : null;
   const inFreePeriod = Boolean(freeUntil) && atIso < freeUntil;
   const needsEmail = inFreePeriod && price.cents !== 0 && needsVerifiedEmailIn(basis.site, user);
-  return { free: price.cents === 0 || (inFreePeriod && !needsEmail), needsEmail, freeUntil, price };
+  const freeBy = freeReason({ price, newAccount: inFreePeriod && !needsVerifiedEmailIn(basis.site, user) });
+  return { free: Boolean(freeBy), freeBy, needsEmail, freeUntil, price };
+}
+
+/** Why it is free, or null. What everybody or a new account gets is not put down to the membership. */
+function freeReason({ price, newAccount }) {
+  if (price.baseCents === 0) return 'price';
+  if (newAccount) return 'new_account';
+  return price.cents === 0 ? 'member' : null;
 }
 
 module.exports = { detailTerms, detailTermsIn };

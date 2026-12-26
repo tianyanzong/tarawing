@@ -1770,7 +1770,7 @@ and astrology were repeated with 7 loads.
 - Overview trend (`trend`): one point a day for the last 30 days (UTC days, quiet days are zeros) for new accounts, readings, paid orders and revenue, drawn as three small bar charts; no chart library.
 - Refund hint: each paid order in the admin list carries `refundHint` (`yes`, `no` or `check`, with a reason) from `domain/refundWindow.js`: paid within 7 days and unused. Used means a detailed report written (or a Deep Insights report published) for that reading, a consultation answered, or, for a membership, another paid purchase or a detailed or Deep Insights report written since the payment. It is only a hint: refunding stays a click, and an order the server cannot judge says `check`.
 - Renewal prompt: the account page shows a Renew button in the last 7 days of a paid membership, or a Choose a plan button in the last 30% of a trial (the reminder email's windows). A card subscription is never asked.
-- Known limits: email failures are counted only from the day failures were recorded as audit events (earlier ones are not there); a report in a membership's first week counts as used even if it was written for a free reason, so the hint errs towards "outside the rule"; the refund hint does not look at Stripe.
+- Known limits: email failures are counted only from the day failures were recorded as audit events (earlier ones are not there); a report in a membership's first week counts as used even if it was written for a free reason, so the hint errs towards "outside the rule" (repaired in Batch 141); the refund hint does not look at Stripe.
 
 ## Batch 116 — Payment safety and crisis wording (DONE, released to production 2026-12-24)
 - **One payment page per order.** Asking again gives the page that is still open. A page made for an old price is closed at Stripe before a new one opens; if it cannot be closed, no new one is made. An order whose page was just paid answers 409 until the webhook arrives.
@@ -1926,7 +1926,7 @@ and astrology were repeated with 7 loads.
 - **While a request is open** the Deep Insights report or consultation answer it is about cannot be published for the first time, the order cannot be removed from the list, and the account cannot be deleted.
 - Kept in `refund_requests`, apart from the order: in the customer's export, removed with the account, and two years after it ended.
 - The terms name the new way to ask; the rule did not change. The privacy page says what a request keeps, who reads it and for how long.
-- Known limits: a customer who is suspended has to write to support. Whether a membership was used is still judged broadly (`orderUsage.js`), so an admin should look. Stripe was tried only against the stand-in.
+- Known limits: a customer who is suspended has to write to support. Whether a membership was used is still judged broadly (`orderUsage.js`), so an admin should look (narrower since Batch 141). Stripe was tried only against the stand-in.
 
 ## Batch 135 — Search in notes, no lint warnings left (DONE, released)
 - **Reading search** also looks at the customer's own note ("what happened later"). A reading found only by its note says "Found in your note". What staff write about a reading is never searched.
@@ -1960,6 +1960,14 @@ and astrology were repeated with 7 loads.
 - **A QR payment that was already submitted is still taken**, for example from a second tab, because the money may be on its way. If it would be the second membership, `payment.two_memberships.error` appears on the overview and is emailed, so an admin asks the customer before verifying it.
 - When Stripe cannot be reached, plans can still be ordered and paid by QR code; the subscription is then not checked.
 - Known limits: tried only against the stand-in for Stripe. A person with two accounts is not noticed.
+
+## Batch 141 — What counts as using a membership (DONE, not released)
+- **Repair: a membership was called used when any reading with a report was touched after the payment**, for example by writing a note on an old reading, or when a report ordered before the membership was published after it. The refund hint then said that the order is outside the rule.
+- **A detailed report opened without paying now keeps when and why** (`detail_opened_at`, `detail_free_by`): the membership made it free, the account is new, or it costs nobody anything. Only the first counts as using the membership. Both are in the customer's export.
+- Another paid purchase after the membership still counts as use, as before, at any price.
+- A report opened free before this was recorded, on a reading that changed after the payment, gives "check by hand" instead of a no.
+- The rule in the terms did not change, and refunding is still a person's decision.
+- Known limit: other uses, such as looking at the lower prices, are not recorded.
 
 ## Release status (2026-12-27)
 - Production (tarawing.com) runs main `e457631`: Batches 95 to 140 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.

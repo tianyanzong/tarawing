@@ -13,18 +13,21 @@ const consultationAnswered = (database, orderId) => database.one(
 );
 
 /**
- * Whether the account, since this payment, has paid for something else (a
- * discounted or free-for-members purchase), or had a detailed or Deep Insights
- * report written. Free daily cards and simple reports do not count.
+ * What the account did with a membership since this payment. `used`: it paid for
+ * something else (a discounted or free-for-members purchase), or opened a detailed
+ * report that its level made free. `unknown`: a report opened free before the reason
+ * was recorded has changed since, so it may have been opened then. Free daily cards,
+ * simple reports, a new account's free reports and a report ordered earlier do not count.
  */
-const membershipUsedSince = (database, { userId, orderId, sinceIso }) => database.one(
+const membershipUseSince = (database, { userId, orderId, sinceIso }) => database.one(
   `SELECT (
      EXISTS (SELECT 1 FROM orders WHERE user_id=$1 AND id<>$2 AND status='paid' AND paid_at>$3
              AND product_code NOT LIKE 'membership\\_%')
-     OR EXISTS (SELECT 1 FROM readings WHERE user_id=$1 AND updated_at>$3
-                AND (detailed_report IS NOT NULL OR deep_insights_report IS NOT NULL))
-   ) AS used`,
+     OR EXISTS (SELECT 1 FROM readings WHERE user_id=$1 AND detail_free_by='member' AND detail_opened_at>$3)
+   ) AS used,
+   EXISTS (SELECT 1 FROM readings WHERE user_id=$1 AND updated_at>$3 AND status='detail_unpaid'
+           AND detailed_report IS NOT NULL AND detail_opened_at IS NULL) AS unknown`,
   [userId, orderId, sinceIso],
 );
 
-module.exports = { consultationAnswered, membershipUsedSince, reportUsed };
+module.exports = { consultationAnswered, membershipUseSince, reportUsed };

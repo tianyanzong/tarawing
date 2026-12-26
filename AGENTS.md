@@ -266,6 +266,7 @@ screenshots included.
   `data/defaultTemplates.js`, the schema enum and the client label.
 - **A refund hint is advice, never a rule.** `domain/refundWindow.js` answers the Terms' 7-day unused
   rule for a paid order; `refundPayment` does not read it. Anything it cannot tell is `check`.
+  Whether a membership was used comes from what it gave (`repositories/orderUsage.js`: later purchases, and `readings.detail_free_by`), never from `updated_at`.
 - **A customer asks for a refund, a person decides** (`services/refundRequestService.js`, table `refund_requests`). Asking never changes
   the order. Every refund goes through `applyRefund`, which ends the request in the same transaction. Asking, refunding and removing an order
   lock its row first. While a request is open, the first publication of the report or answer it is about is refused (`refuseWhileRefundOpen`),

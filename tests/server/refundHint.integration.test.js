@@ -61,7 +61,8 @@ dbTest('the order list says which paid orders still fit the 7-day unused refund 
 
   const cy = await env.addUser('Cy');
   const memberUsed = await order(cy, 'membership_advanced_monthly', ago(at, 3));
-  await reading(cy, { detailed: 'new text', updatedAt: ago(at, 1) });
+  const cyReading = await reading(cy, { detailed: 'new text', updatedAt: ago(at, 1) });
+  await db.run("UPDATE readings SET status='detail_unpaid', detail_opened_at=$1, detail_free_by='member' WHERE id=$2", [ago(at, 1), cyReading]);
 
   const di = await env.addUser('Di');
   const memberBought = await order(di, 'membership_vip_yearly', ago(at, 3));

@@ -7,7 +7,8 @@ const { parseProductCode } = require('./paymentService');
 async function usedFacts(database, order, parsed) {
   if (parsed.kind === 'consultation') return (await usageRepo.consultationAnswered(database, order.id)).used;
   if (parsed.kind === 'membership') {
-    return (await usageRepo.membershipUsedSince(database, { userId: order.user_id, orderId: order.id, sinceIso: order.paid_at })).used;
+    const { used, unknown } = await usageRepo.membershipUseSince(database, { userId: order.user_id, orderId: order.id, sinceIso: order.paid_at });
+    return used || (unknown ? null : false);
   }
   if (!order.reading_id) return null;
   return (await usageRepo.reportUsed(database, order.reading_id, parsed.tier))?.used ?? null;

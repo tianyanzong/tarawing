@@ -235,6 +235,7 @@ async function openDetail(readingId, userId) {
     await readingsRepo.saveDetailedReport(db, reading.id, {
       status: ['detail_tobepaid', 'detail_paid'].includes(reading.status) ? reading.status : DETAIL_UNPAID,
       ...detailedReportBundleFor(reading),
+      freeBy: terms.freeBy,
       at: now(),
     });
   }

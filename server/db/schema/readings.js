@@ -41,6 +41,10 @@ async function createReadings(database) {
   for (const column of ['simple_report_doc', 'detailed_report_doc', 'deep_insights_report_doc', 'deep_insights_draft_doc']) {
     await database.run(`ALTER TABLE readings ADD COLUMN IF NOT EXISTS ${column} JSONB`);
   }
+  // When a detailed report was opened without paying, and why: 'member' (their level makes it
+  // free), 'new_account' (the free days) or 'price' (it costs nobody anything).
+  await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS detail_opened_at TEXT');
+  await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS detail_free_by TEXT');
   // What the owner says came of it; theirs alone.
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS outcome_note TEXT');
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS outcome_at TEXT');

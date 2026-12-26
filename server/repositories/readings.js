@@ -59,14 +59,15 @@ const saveSimpleReport = (database, readingId, { text, doc }, userId, at) => dat
   [text, json(doc), userId, at, readingId],
 );
 
-/** Sets the report status; an existing detailed report is never overwritten. */
-function saveDetailedReport(database, readingId, { status, detailedReport, detailedReportDoc, at }) {
+/** Sets the report status; an existing detailed report is never overwritten. `freeBy` says why it was opened without paying. */
+function saveDetailedReport(database, readingId, { status, detailedReport, detailedReportDoc, freeBy = null, at }) {
   return database.run(
     `UPDATE readings
      SET status=$1, detailed_report=COALESCE(detailed_report,$2),
-         detailed_report_doc=COALESCE(detailed_report_doc,$3), updated_at=$4
+         detailed_report_doc=COALESCE(detailed_report_doc,$3), updated_at=$4,
+         detail_opened_at=COALESCE(detail_opened_at,$6), detail_free_by=COALESCE(detail_free_by,$7)
      WHERE id=$5`,
-    [status, detailedReport, json(detailedReportDoc), at, readingId],
+    [status, detailedReport, json(detailedReportDoc), at, readingId, freeBy ? at : null, freeBy],
   );
 }
 

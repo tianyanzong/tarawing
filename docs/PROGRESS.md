@@ -1983,12 +1983,12 @@ and astrology were repeated with 7 loads.
 - The statuses that open a detailed report are listed once, in `domain/detailStatus.js`.
 - Known limit: a report is written when it is first opened, so a reading whose report was never opened is found only by its question or note.
 
-## Batch 144 — Phase two of the code audit: clearer structure, room for long AI reports (DONE, not released)
+## Batch 144 — Phase two of the code audit: clearer structure, room for long AI reports (DONE, released)
 - **Long AI reports.** Claude gets 16000 output tokens instead of 4000, because current Claude models think first and that counts against the limit. DeepSeek and OpenAI-compatible providers get 8000 for the two long reports (year ahead, relationship) and 4000 for the rest; OpenAI keeps 16000. A provider gets 3 minutes, or 4 for a long report, instead of 55 seconds.
 - **Structure, nothing else changed:** sign-in tokens are made in `utils/signInTokens.js`, so no service requires a middleware (`layering.test.js` checks it); request schemas have one file per subject; how a provider is asked is in `services/aiProviders.js`; the admin orders page, the dashboard and `ReportFlow` are in smaller parts. Three unused styles, one unused schema and needless exports are gone.
 - Known limits: not tried with a real model, because neither UAT nor production has an AI provider. An OpenAI-compatible model that allows fewer than 8000 output tokens may refuse a long report. A provider that hangs holds up the next one for 3 or 4 minutes.
 
-## Batch 145 — Test cards, renewal price and three days (DONE, not released)
+## Batch 145 — Test cards, renewal price and three days (DONE, released)
 - **In Stripe's Test mode only accounts a super admin names can pay by card** (Admin > Stripe, "Accounts that may use test cards"). Before, any visitor could have used Stripe's public test card and got a paid order without money. With nobody named, nobody is offered it. Accounts are kept by id, so a changed address keeps its place and a freed address gives nobody access. Live mode is open to everybody, as before.
 - **A payment made with a test card is marked in Admin > Orders and left out of the income figures** and paid-order counts (overview and membership sales). `TEST_PAYMENT_SQL` in `domain/orderStatus.js` says which orders these are; an order whose test page was opened but that was then paid by QR code is a real payment.
 - **The terms say that a card membership renews at the price it was bought at**, which is what Stripe has charged all along; they said "the price then shown". The payment dialog and the membership page say it too.
@@ -1996,7 +1996,7 @@ and astrology were repeated with 7 loads.
 - Known limits: nothing warns an admin when the three days are running out. What a test payment bought (a membership, a report) stays until the order is refunded. Members after a trial ("bought afterwards") still include test purchases. Tried only against the stand-in for Stripe. The terms have not had a legal review.
 
 ## Release status (2026-12-27)
-- Production (tarawing.com) runs main `7f51b89`: Batches 95 to 143 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `c1c8640`: Batches 95 to 145 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   `JWT_SECRET` and admin passwords were deliberately left until

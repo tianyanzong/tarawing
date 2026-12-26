@@ -1,30 +1,28 @@
 'use client';
-import Link from 'next/link';
 import { useUserAuth } from '@/lib/auth';
-import { LEVEL_NAME, money } from '@/lib/labels';
-import ConfirmEmail from '@/features/account/ConfirmEmail';
 import PaymentDialog from '@/features/payment/PaymentDialog';
-import DonationPrompt from './DonationPrompt';
-import FollowUp from './FollowUp';
+import DeepInsights from './DeepInsights';
+import { DetailedReport, DetailedReportOffer } from './DetailedReport';
 import ReportText from './ReportText';
+import VisitorOffer from './VisitorOffer';
 import { useReportFlow } from './useReportFlow';
 
 export default function ReportFlow({ readingId }: { readingId: string }) {
   const { status } = useUserAuth();
+  const flow = useReportFlow(readingId);
   const {
-    view, simpleReport: simpleReportText, simpleReportDoc, busy, error, payment, preview, paidReturn, refresh, generateSimpleReport, openDetail, exportPdf, followUp,
-  } = useReportFlow(readingId);
+    view, simpleReport: simpleReportText, simpleReportDoc, busy, error, payment, preview, paidReturn, refresh, generateSimpleReport, openDetail, exportPdf,
+  } = flow;
 
   if (!view) {
     return error ? <p className="form-error mt-20">{error}</p> : null;
   }
 
   const signedIn = status === 'authenticated' && !!view.pricing;
+  const visitor = status === 'anonymous' || status === 'error';
   const deep = view.deepInsights;
-  const submitted = !!deep.submitted || deep.orderStatus === 'deep_insights_tobepaid';
   // A personal reading is one question answered by a person: no detailed report.
   const personal = view.type === 'personal_reading';
-  const paidName = personal ? 'personal reading' : 'Deep Insights Report';
 
   return (
     <div id="report" className="report-anchor mt-28">
@@ -42,43 +40,15 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
         </div>
       )}
 
-      {simpleReportText && (status === 'anonymous' || status === 'error') && (
-        <div className="panel">
-          <p className="form-note">
-            <Link href="/login" className="accent">Sign in</Link>{personal ? ' to book this reading' : ' to save this report and read the whole detailed report (free for your first month)'}
-            {view.pricing ? `. ${personal ? 'It' : 'A personal Deep Insights report'} is ${money(view.pricing.deepInsightsCents)}` : ''}.
-          </p>
-        </div>
-      )}
-
-      {preview && !personal && (status === 'anonymous' || status === 'error') && (
-        <div className="panel mt-20">
-          <h3 className="heading-tarot card-title">Detailed Report: preview</h3>
-          <ReportText doc={preview.previewDoc} text={preview.preview} />
-          {preview.hiddenSections > 0 && (
-            <p className="form-note mt-12">
-              {preview.hiddenSections} more {preview.hiddenSections === 1 ? 'section is' : 'sections are'} in the full report.{' '}
-              <Link href="/login" className="accent">Sign in or register</Link> to read it.
-            </p>
-          )}
-        </div>
-      )}
+      {simpleReportText && visitor && <VisitorOffer view={view} personal={personal} preview={preview} />}
 
       {simpleReportText && signedIn && !personal && !view.detailedUnlocked && view.pricing && (
-        <div className="mt-20">
-          {!view.pricing.detailFree && view.pricing.detailCents !== null && view.pricing.discountPercent > 0 && (
-            <p className="form-note">{LEVEL_NAME[view.pricing.level]} price for members.</p>
-          )}
-          {view.pricing.detailNeedsEmail && <ConfirmEmail reason="to read this report free" onCheck={refresh} />}
-          {view.pricing.detailFree && view.pricing.detailFreeUntil && view.pricing.detailCents !== 0 && (
-            <p className="form-note">Free for you until {new Date(view.pricing.detailFreeUntil).toLocaleDateString()}.</p>
-          )}
-          <button className="btn btn-primary" onClick={openDetail} disabled={busy === 'detail' || payment.opening}>
-            {busy === 'detail' || payment.opening ? 'Opening...'
-              : view.pricing.detailFree ? 'View Detailed Report (free)'
-                : `Get the Detailed Report (${money(view.pricing.detailCents ?? 0)})`}
-          </button>
-        </div>
+        <DetailedReportOffer
+          pricing={view.pricing}
+          busy={busy === 'detail' || payment.opening}
+          onOpen={openDetail}
+          onEmailConfirmed={refresh}
+        />
       )}
 
       {paidReturn && !view.detailedUnlocked && !deep.paid && (
@@ -88,86 +58,10 @@ export default function ReportFlow({ readingId }: { readingId: string }) {
       )}
 
       {view.detailedUnlocked && view.detailedReport && (
-        <div className="panel mt-20 mb-20">
-          <div className="report-section-heading">
-            <h3 className="heading-tarot card-title mb-0">Detailed Report</h3>
-            <button className="btn btn-ghost btn-compact" onClick={() => exportPdf('detail')} disabled={busy === 'pdf-detail'}>
-              {busy === 'pdf-detail' ? 'Exporting...' : 'Export as PDF'}
-            </button>
-          </div>
-          {!view.detailedPaid && <DonationPrompt />}
-          <ReportText doc={view.detailedReportDoc} text={view.detailedReport} />
-        </div>
+        <DetailedReport view={view} text={view.detailedReport} exporting={busy === 'pdf-detail'} onExport={() => exportPdf('detail')} />
       )}
 
-      {signedIn && (simpleReportText || deep.ordered) && (
-        <div className="deep-insights-flow mt-20">
-          {deep.ready && deep.report && (
-            <div className="panel panel--gold">
-              <div className="report-section-heading mb-10">
-                <h3 className="heading-tarot card-title accent mb-0">{personal ? "Your reader's answer" : 'Deep Insights Report'}</h3>
-                <button
-                  className="btn btn-ghost btn-compact"
-                  onClick={() => exportPdf('deep_insights')}
-                  disabled={busy === 'pdf-deep-insights'}
-                >
-                  {busy === 'pdf-deep-insights' ? 'Exporting...' : personal ? 'Export as PDF' : 'Export Deep Insights PDF'}
-                </button>
-              </div>
-              <ReportText doc={deep.reportDoc} text={deep.report} />
-            </div>
-          )}
-
-          {deep.ready && (
-            <FollowUp deep={deep} text={followUp.text} busy={busy === 'follow-up'} onChange={followUp.change} onSend={followUp.send} />
-          )}
-
-          {deep.pending && (
-            <div className="panel">
-              <p className="form-note mb-10">
-                Your payment has been verified. {personal ? 'A reader is writing your answer' : 'Your Deep Insights report is being prepared and checked'}
-                {' '}before it appears here. Order reference: {deep.reference}.
-              </p>
-              <button className="btn btn-ghost" onClick={refresh}>Check again</button>
-            </div>
-          )}
-
-          {submitted && (
-            <div className="panel">
-              <p className="form-note">
-                Payment submitted for order {deep.reference}. The {paidName} is prepared once an admin has verified the payment.
-              </p>
-            </div>
-          )}
-
-          {deep.orderStatus === 'failed' && (
-            <p className="form-error">
-              We could not verify the payment for order {deep.reference}.
-              {deep.reviewNote ? ` Reason: ${deep.reviewNote}.` : ''} You can submit it again.
-            </p>
-          )}
-
-          {deep.orderStatus === 'refunded' && (
-            <p className="form-note">Order {deep.reference} was marked as refunded.</p>
-          )}
-
-          {!deep.paid && !submitted && view.pricing && (
-            <p className="form-note">Includes one follow-up question once you have read it.</p>
-          )}
-
-          {!deep.paid && !submitted && view.pricing && view.pricing.discountPercent > 0 && (
-            <p className="form-note">
-              {LEVEL_NAME[view.pricing.level]} price, {view.pricing.discountPercent}% off the list price of {money(view.pricing.listCents)}.
-            </p>
-          )}
-
-          {!deep.paid && !submitted && view.pricing && (
-            <button className="btn btn-primary" onClick={payment.buyDeepInsights} disabled={payment.opening}>
-              {deep.orderStatus === 'failed' ? 'Submit payment again' : personal ? 'Book this reading' : 'Get Deep Insights Report'} ({view.pricing.deepInsightsCents === 0 ? 'free' : money(view.pricing.deepInsightsCents)})
-            </button>
-          )}
-        </div>
-      )}
+      {signedIn && (simpleReportText || deep.ordered) && <DeepInsights view={view} personal={personal} flow={flow} />}
 
       {payment.dialog && <PaymentDialog {...payment.dialog} />}
     </div>

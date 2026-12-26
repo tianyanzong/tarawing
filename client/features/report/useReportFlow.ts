@@ -7,7 +7,7 @@ import { usePaymentFlow } from '@/features/payment/usePaymentFlow';
 import type { DetailPreview, NewOrder, ReadingView, ReportDoc } from '@/lib/types';
 import { useSession } from '@/state/sessionStore';
 
-export type Tier = 'detail' | 'deep_insights';
+type Tier = 'detail' | 'deep_insights';
 
 const PURCHASE = {
   detail: { product: 'Detailed report', afterwards: 'An admin checks the payment before your detailed report opens.' },

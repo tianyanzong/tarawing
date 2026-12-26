@@ -1,7 +1,7 @@
 import { api } from './api';
 
 /** The part of the site settings that everybody may see. */
-export interface PublicSettings {
+interface PublicSettings {
   consultationsEnabled?: boolean;
   donationEnabled?: boolean;
   donationMessage?: string;

@@ -1,7 +1,7 @@
 // Draws a card reading as a picture to pass on. It is given only the layout's
 // name and the cards, so no question, birth detail or report can end up in it.
 
-export interface PictureCard {
+interface PictureCard {
   position: string;
   name: string;
   reversed: boolean;

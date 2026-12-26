@@ -62,6 +62,6 @@ async function getPaymentMethodById(db, paymentMethodId) {
 }
 
 module.exports = {
-  TIERS, TIER_LABEL, productCode, parseProductCode,
+  TIER_LABEL, productCode, parseProductCode,
   priceCentsIn, getPaymentMethodById,
 };

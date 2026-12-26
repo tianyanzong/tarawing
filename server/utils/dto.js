@@ -22,4 +22,4 @@ function dtoResponse(_req, res, next) {
   next();
 }
 
-module.exports = { dtoResponse, toApiDto, toCamelKey };
+module.exports = { dtoResponse, toApiDto };

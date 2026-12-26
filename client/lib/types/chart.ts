@@ -19,7 +19,7 @@ export interface ChartTime {
   source: 'manual' | 'chosen' | 'birthplace' | 'assumed_utc';
 }
 
-export interface HouseCusp extends ZodiacPoint {
+interface HouseCusp extends ZodiacPoint {
   house: number;
 }
 

@@ -23,4 +23,4 @@ function refundHint({ paidAt, at, kind, used }) {
   return { status: 'yes', reason: `Within ${REFUND_DAYS} days and nothing used yet.` };
 }
 
-module.exports = { REFUND_DAYS, refundHint };
+module.exports = { refundHint };

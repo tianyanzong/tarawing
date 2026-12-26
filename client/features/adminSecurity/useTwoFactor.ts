@@ -4,7 +4,7 @@ import { api, ApiError } from '@/lib/api';
 import { useAdminAuth } from '@/lib/auth';
 import type { EnrolmentSecret } from './Enrolment';
 
-export interface TwoFactorStatus {
+interface TwoFactorStatus {
   required: boolean;
   enrolled: boolean;
   recoveryCodesLeft: number;

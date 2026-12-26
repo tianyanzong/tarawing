@@ -21,7 +21,7 @@ const OUTER_GAP = 9;
 const ANGLE_GAP = 11;
 const ASPECT_TYPES: AspectType[] = ['conjunction', 'sextile', 'square', 'trine', 'opposition'];
 
-export interface WheelAspect {
+interface WheelAspect {
   type: AspectType;
   orb: number;
   a: string;

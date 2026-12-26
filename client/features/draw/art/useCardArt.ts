@@ -6,7 +6,7 @@ import type { Card } from '@/lib/types';
 import { deckArt } from './load';
 import { resolveCardArtDescriptor } from './resolver';
 
-export type CardArt =
+type CardArt =
   | { status: 'missing' | 'loading' | 'failed'; asset: null }
   | { status: 'ready'; asset: StaticImageData };
 

@@ -231,4 +231,4 @@ const FULL_DECK = [
   ...buildMinorArcana().map((c, i) => ({ ...c, arcana: 'minor', id: `minor_${c.suit}_${i}` })),
 ];
 
-module.exports = { MAJOR_ARCANA, SUITS, FULL_DECK };
+module.exports = { SUITS, FULL_DECK };

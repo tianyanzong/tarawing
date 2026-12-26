@@ -178,5 +178,4 @@ module.exports = {
   listAdminUsers,
   listUserOrders,
   listUserReadings,
-  queryPage,
 };

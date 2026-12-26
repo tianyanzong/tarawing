@@ -99,7 +99,7 @@ export interface AiDraftProgress {
 /** `cents` only for admins who handle orders. */
 interface Sales { orders: number; cents?: number }
 
-export interface TrialRecord {
+interface TrialRecord {
   id: string;
   name: string;
   email: string;
@@ -137,14 +137,14 @@ export interface AiUsageSummary {
   limits: { siteUsed: number; site: number; account: number };
 }
 
-export interface VisitorDay {
+interface VisitorDay {
   day: string;
   views: number;
   visitors: number;
   signedInViews: number;
 }
 
-export interface VisitorPage {
+interface VisitorPage {
   path: string;
   views: number;
   visitors: number;
@@ -168,7 +168,7 @@ export interface VisitorRecent {
 }
 
 /** One window of the admin dashboard: new accounts, readings and paid orders. */
-export interface DashboardPeriod {
+interface DashboardPeriod {
   users: number;
   readings: number;
   paidOrders: number;

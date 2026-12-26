@@ -174,6 +174,6 @@ const mailRateLimit = ah(async (req, res, next) => {
 
 module.exports = {
   requireUser, requireActive, optAuth,
-  requireAdmin, requirePerm, requireSuper, resolveAdmin, authRateLimit, clearAttempts,
+  requireAdmin, requirePerm, requireSuper, authRateLimit, clearAttempts,
   mailRateLimit, rateLimit,
 };

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import type { BirthDraft } from './birth';
 
-export interface Place {
+interface Place {
   label: string;
   latitude: number;
   longitude: number;

@@ -69,4 +69,4 @@ function planetaryReturn(body, natal, place, asOf) {
   return chartAt(new Date(instant), { latitude, longitude });
 }
 
-module.exports = { PROGRESSION_ORBS, planetaryReturn, secondaryProgressions };
+module.exports = { planetaryReturn, secondaryProgressions };

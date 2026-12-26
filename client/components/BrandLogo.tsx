@@ -5,7 +5,7 @@ import horizontalLogoAvif from '@/app/assets/images/logo-horizontal.avif';
 import squareLogo from '@/app/assets/images/square_icon.webp';
 import circularLogo from '@/app/assets/images/round_icon.webp';
 
-export type BrandLogoVariant = 'horizontal' | 'square' | 'circular';
+type BrandLogoVariant = 'horizontal' | 'square' | 'circular';
 
 interface Logo {
   src: StaticImageData;

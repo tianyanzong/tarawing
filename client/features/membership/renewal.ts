@@ -3,7 +3,7 @@ import type { MembershipStatus } from '../../lib/types';
 const DAY_MS = 24 * 3600 * 1000;
 const PAID_NOTICE_DAYS = 7;
 
-export interface RenewalPrompt {
+interface RenewalPrompt {
   daysLeft: number;
   trial: boolean;
 }

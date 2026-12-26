@@ -63,8 +63,6 @@ function parsePagination(query = {}) {
 }
 
 module.exports = {
-  DEFAULT_LIMIT,
-  MAX_LIMIT,
   buildPage,
   decodeCursor,
   encodeCursor,

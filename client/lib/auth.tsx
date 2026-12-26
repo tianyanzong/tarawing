@@ -14,9 +14,9 @@ import {
 } from '@/lib/authStorage';
 import type { User } from '@/lib/types';
 
-export type AuthStatus = 'loading' | 'authenticated' | 'anonymous' | 'error';
+type AuthStatus = 'loading' | 'authenticated' | 'anonymous' | 'error';
 
-export interface AdminIdentity {
+interface AdminIdentity {
   id: string;
   username: string;
   role: 'super' | 'admin';

@@ -181,8 +181,6 @@ function seededPdfTemplates(timestamp) {
 module.exports = {
   DEFAULT_EMAIL_TEMPLATES,
   DEFAULT_PDF_TEMPLATE_CONTENT,
-  SYSTEM_EMAIL_TEMPLATE_SEEDS,
-  SYSTEM_PDF_TEMPLATE_SEEDS,
   TEMPLATE_SEED_VERSION,
   seededEmailTemplates,
   seededPdfTemplates,

@@ -38,4 +38,4 @@ function addressKey(address) {
   return isIPv6(plain) ? networkOf(plain) : plain;
 }
 
-module.exports = { DEFAULT_HOPS, MAX_HOPS, addressKey, trustedProxyHops };
+module.exports = { addressKey, trustedProxyHops };

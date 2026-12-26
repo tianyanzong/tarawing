@@ -28,7 +28,7 @@ export interface MembershipOffer {
   discounts: DiscountRow[];
 }
 
-export interface MembershipPeriodRecord {
+interface MembershipPeriodRecord {
   level: PaidLevel;
   source: 'purchase' | 'trial' | 'admin';
   startsAt: string;
@@ -53,7 +53,7 @@ export interface MembershipStatus {
   plans: MembershipPlans;
 }
 
-export interface MemberPrice {
+interface MemberPrice {
   key: string;
   baseCents: number;
   cents: number;

@@ -58,4 +58,4 @@ async function purgeQuietly() {
   }
 }
 
-module.exports = { ANONYMOUS_READING_DAYS, purgeAnonymousReadings, purgeEndedJobs, purgeQuietly, purgeRecords };
+module.exports = { purgeAnonymousReadings, purgeQuietly, purgeRecords };

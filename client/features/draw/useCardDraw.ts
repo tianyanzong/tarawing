@@ -5,7 +5,7 @@ import type { ReadingType } from '@/lib/types';
 import { useDrawEntropy } from './useDrawEntropy';
 
 /** The surfaces on which cards are dealt. */
-export type CardSurface = 'tarot' | 'spreads' | 'planets';
+type CardSurface = 'tarot' | 'spreads' | 'planets';
 
 /** Drawing cards on one surface: the shuffling gesture, the request and its result. */
 export function useCardDraw(surface: CardSurface, fallback = 'The layout could not be dealt. Please try again.') {

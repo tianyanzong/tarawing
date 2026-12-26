@@ -81,4 +81,4 @@ async function saveStripeSettings(input, admin) {
   return getStripeAdminView(db);
 }
 
-module.exports = { WEBHOOK_PATH, cardPaymentsAvailable, getStripeAdminView, getStripeConfig, saveStripeSettings };
+module.exports = { cardPaymentsAvailable, getStripeAdminView, getStripeConfig, saveStripeSettings };

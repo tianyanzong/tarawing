@@ -48,4 +48,4 @@ function toForm(value, prefix = '', pairs = []) {
 }
 const encodeForm = (params) => toForm(params).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
 
-module.exports = { MIN_CHARGE_CENTS, MODES, TOLERANCE_SECONDS, encodeForm, keyMatchesMode, signPayload, verifySignature };
+module.exports = { MIN_CHARGE_CENTS, MODES, encodeForm, keyMatchesMode, signPayload, verifySignature };

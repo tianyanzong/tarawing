@@ -5,7 +5,7 @@ import { api } from '@/lib/api';
 import type { StripeSettingsView } from '@/lib/types';
 import { refusalText } from './useMembershipSettings';
 
-export interface StripeDraft {
+interface StripeDraft {
   enabled: boolean;
   mode: 'test' | 'live';
   secretKey: string;

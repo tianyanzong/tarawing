@@ -150,14 +150,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sky); }
 .btn-ghost:hover { background: var(--sky); color: #fff; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* Ribbon-tab CTA (screenshot-inspired pointed pill, e.g. "My Services") */
-.btn-ribbon {
-  position: relative; display: inline-flex; align-items: center;
-  background: var(--coral); color: #fff; padding: 10px 26px; font-size: 14px; font-weight: 500;
-  clip-path: polygon(6% 0, 94% 0, 100% 50%, 94% 100%, 6% 100%, 0 50%);
-}
-.btn-ribbon:hover { background: var(--gold-bright); }
-
 /* ── Hero: asymmetric layout with three-engines artwork ── */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, clamp(380px, 47vw, 500px)); gap: 24px; align-items: center; padding: 76px 0 64px; }
 .hero-eyebrow { color: var(--gold-bright); font-size: 14px; margin-bottom: 14px; font-weight: 500; }
@@ -487,11 +479,10 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
   color: var(--parchment-dim); font-size: 12.5px; text-align: center;
   background: var(--ink);
 }
-.report-actions, .report-section-heading {
+.report-section-heading {
   display: flex; align-items: center; justify-content: space-between;
   gap: 12px; flex-wrap: wrap;
 }
-.report-status-note { color: var(--gold-bright); font-size: 13px; }
 .deep-insights-flow { display: flex; flex-direction: column; gap: 16px; }
 
 /* ── QR payment dialog ── */

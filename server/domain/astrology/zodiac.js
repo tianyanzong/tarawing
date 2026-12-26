@@ -21,4 +21,4 @@ function zodiacPoint(longitude) {
   return { ...signFromLongitude(longitude), longitude: twoDecimals(norm360(longitude)) };
 }
 
-module.exports = { ZODIAC, norm360, signFromLongitude, twoDecimals, zodiacPoint };
+module.exports = { norm360, signFromLongitude, zodiacPoint };

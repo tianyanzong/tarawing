@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { YearResult as Year, YearEvent } from '@/lib/types';
 import ChartWheel from './ChartWheel';
 import { planetGlyph } from './glyphs';
@@ -20,7 +21,7 @@ function byMonth(events: YearEvent[]) {
   return [...months];
 }
 
-export default function YearResult({ result }: { result: Year }) {
+function YearResult({ result }: { result: Year }) {
   return (
     <div className="mb-20">
       <JumpToReport />
@@ -50,3 +51,6 @@ export default function YearResult({ result }: { result: Year }) {
     </div>
   );
 }
+
+// The form above it changes with every key pressed; drawing the chart again each time is felt on a phone.
+export default memo(YearResult);

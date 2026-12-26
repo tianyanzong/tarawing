@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type {
   ChartAspect, ChartPlanet, HouseOverlay, SynastryResult, TransitResult,
 } from '@/lib/types';
@@ -127,10 +128,13 @@ function SynastryView({ result }: { result: SynastryResult }) {
   );
 }
 
-export default function PairedResult({ result }: { result: TransitResult | SynastryResult }) {
+function PairedResult({ result }: { result: TransitResult | SynastryResult }) {
   return (
     <div className="mb-20">
       {result.kind === 'transit' ? <TransitView result={result} /> : <SynastryView result={result} />}
     </div>
   );
 }
+
+// The form above it changes with every key pressed; drawing the chart again each time is felt on a phone.
+export default memo(PairedResult);

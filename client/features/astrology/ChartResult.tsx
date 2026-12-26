@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { ChartTime, NatalChartResult, ZodiacPoint } from '@/lib/types';
 import ChartTables from './ChartTables';
 import ChartWheel from './ChartWheel';
@@ -30,7 +31,7 @@ function timeSummary({ timeZone, offsetMinutes, source }: ChartTime) {
   return `${timeZone} (${utcLabel(offsetMinutes)}), ${how}`;
 }
 
-export default function ChartResult({ chart }: { chart: NatalChartResult }) {
+function ChartResult({ chart }: { chart: NatalChartResult }) {
   return (
     <div className="mb-20">
       <JumpToReport />
@@ -57,3 +58,6 @@ export default function ChartResult({ chart }: { chart: NatalChartResult }) {
     </div>
   );
 }
+
+// The form above it changes with every key pressed; drawing the chart again each time is felt on a phone.
+export default memo(ChartResult);

@@ -27,7 +27,7 @@ screenshots included.
   20.19, 22.13 or 24
 - **Package manager:** npm only. Do not introduce yarn/pnpm lockfiles.
 - **AI:** admin-configured Anthropic, OpenAI, DeepSeek or OpenAI-compatible
-  providers, called from `server/services/aiReading.js`
+  providers: `server/services/aiReading.js` chooses one, `aiProviders.js` asks it
 
 ## Agent-specific interactions
 
@@ -116,7 +116,7 @@ screenshots included.
 - **Three layers, one direction:** `routes/` → `services/` →
   `repositories/`. Routes handle HTTP only (middleware, status codes,
   response shape) and never require `db` or a repository. Services hold
-  business rules, know nothing about Express, and throw
+  business rules, know nothing about Express or `middlewares/`, and throw
   `HttpError(status, message)` for expected failures. Repositories hold
   the SQL, take the database handle as their first argument (so a `tx`
   handle works), and require nothing above them. `server.js` only guards
@@ -153,7 +153,7 @@ screenshots included.
 - **An admin change is audited** with `recordAuditEvent`, so its service takes
   the acting admin from the route.
 - **Validation before logic.** Every route that accepts a body validates
-  it with `validate(S.someSchema)` from `server/schemas/index.js` before
+  it with `validate(S.someSchema)` from `server/schemas/` (one file per subject) before
   the handler runs. Add a schema there for any new input shape. A query checked with
   `validate(schema, 'query')` is read from `req.validQuery`: Express 5 does not let `req.query` be replaced.
 - **Auth middleware, not inline checks.** Use `requireUser` /
@@ -234,7 +234,8 @@ screenshots included.
   is a draft (`deep_insights_draft`): generation after a verified payment saves
   only into an empty draft (`saveDraftIfMissing`) and never overwrites what an
   admin wrote; `publishReport` (admin) is the one step that shows it. A reply
-  cut off at the token limit, refused, filtered or too short counts as a failure
+  cut off at the token limit (`aiProviders.js`: more room and time for `long` reports, and Claude's and
+  OpenAI's thinking counts against it), refused, filtered or too short counts as a failure
   (`reviewAiReport`), and a question that `domain/safety/crisis.js` flags gets
   no automatic report. The prompt is always rebuilt from
   `services/deepInsightsPrompt.js`, never read from a stored copy.

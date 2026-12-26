@@ -61,7 +61,8 @@
 | 按牌位的抽牌措辞 | `cardReport.js`，以及 `server/data/spreadText.js` |
 | 牌间联系和按牌给出的行动 | `cardConnections.js`、`server/data/cardTones.js`、`lenormandPhrases.js` |
 | AI 提示词与结果检查 | `deepInsightsPrompt.js` |
-| 调用服务商与回退顺序 | `aiReading.js` |
+| 服务商之间的回退顺序 | `aiReading.js` |
+| 调用服务商、token 与时间上限 | `aiProviders.js` |
 | 自动草稿的每日上限与 AI 调用记录 | `aiUsageService.js` |
 | 起草、排队与发布 | `deepInsightsService.js` |
 | 付款状态与订单号 | `reportFlowService.js` |

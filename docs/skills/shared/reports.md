@@ -61,7 +61,8 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
 | Card wording by position | `cardReport.js`, with `server/data/spreadText.js` |
 | How cards connect, and the card action | `cardConnections.js`, with `server/data/cardTones.js` and `lenormandPhrases.js` |
 | AI prompt and reply checks | `deepInsightsPrompt.js` |
-| Provider calls and fallback order | `aiReading.js` |
+| Fallback order between providers | `aiReading.js` |
+| Provider calls, token and time limits | `aiProviders.js` |
 | Daily limits of automatic drafts, and the record of AI calls | `aiUsageService.js` |
 | Drafting, queueing and publishing | `deepInsightsService.js` |
 | Payment states and order references | `reportFlowService.js` |

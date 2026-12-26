@@ -95,11 +95,11 @@ async function request<T>(path: string, opts: RequestInit = {}, useAdmin = false
  * out. Null when it does not exist; throws when the API cannot answer, so the
  * page is an error and not an empty page that search engines would keep.
  */
-export async function serverLoad<T>(path: string): Promise<T | null> {
+export async function serverLoad<T>(path: string, headers?: Record<string, string>): Promise<T | null> {
   const base = process.env.API_PROXY_TARGET || 'http://localhost:3301';
-  const res = await fetch(`${base}${path}`, { cache: 'no-store', signal: AbortSignal.timeout(3000) });
+  const res = await fetch(`${base}${path}`, { cache: 'no-store', headers, signal: AbortSignal.timeout(3000) });
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`The API answered ${res.status} for ${path}`);
+  if (!res.ok) throw new ApiError(`The API answered ${res.status} for ${path}`, res.status);
   return (await res.json()).data as T;
 }
 
@@ -113,7 +113,7 @@ export const api = {
   get: <T>(path: string, admin = false, options?: Options) => request<T>(path, { method: 'GET' }, admin, options),
   post: <T>(path: string, body?: unknown, admin = false, options?: Options) => request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }, admin, options),
   put: <T>(path: string, body?: unknown, admin = false) => request<T>(path, { method: 'PUT', body: body ? JSON.stringify(body) : undefined }, admin),
-  del: <T>(path: string, admin = false) => request<T>(path, { method: 'DELETE' }, admin),
+  del: <T>(path: string, admin = false, body?: unknown) => request<T>(path, { method: 'DELETE', body: body ? JSON.stringify(body) : undefined }, admin),
 };
 
 /** Downloads a binary response (e.g. the PDF export) and triggers a save-as. */

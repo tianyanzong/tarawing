@@ -177,7 +177,7 @@ are on the **Features** settings tab.
 - **Limits:** drawing, reports, exports, orders and sign-in are limited for each account and
   address. Many failed sign-ins slow an account down; they never lock it.
 - **Admins:** two-step sign-in is available and can be required for all of them. Payment
-  methods and mail settings are changed only by a super admin with their password.
+  methods, mail settings, email templates and admin accounts are changed only by a super admin with their password.
 - **Behind Cloudflare,** email addresses written into a page by the server go inside
   `EmailsAsWritten`: Cloudflare would replace them and restore them with a script the policy
   refuses.

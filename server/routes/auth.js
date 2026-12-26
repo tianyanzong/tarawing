@@ -13,6 +13,7 @@ const { clearSession, setSession } = require('../utils/sessionCookie');
 
 const router = Router();
 // Both routes check the current password, so they also limit guessing.
+const linkLimit = limitRequests('email-link', 30, 15 * 60 * 1000);
 const accountLimit = limitRequests('account', 30, 15 * 60 * 1000);
 
 router.post('/api/auth/register', authRateLimit, validate(S.register), ah(async (req, res) => {
@@ -69,7 +70,7 @@ router.post('/api/auth/reset-password', authRateLimit, validate(S.resetPassword)
   res.json({ data: { ok: true } });
 }));
 
-router.post('/api/auth/verify-email', validate(S.verifyEmail), ah(async (req, res) => {
+router.post('/api/auth/verify-email', validate(S.verifyEmail), linkLimit, ah(async (req, res) => {
   await accounts.verifyEmail(req.body.token);
   res.json({ data: { verified: true } });
 }));

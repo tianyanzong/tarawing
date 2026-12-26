@@ -174,10 +174,12 @@ screenshots included.
   after the sign-in check so the account is counted as well as the address; key an address with
   `addressKey` (IPv6 by /64). Sign-in attempts are counted per account *and* address, and only slowed per
   account (`domain/signInDelay.js`): never add a limit that lets a stranger lock an account.
-- **Payment methods, the AI providers, the mail settings and the notified address are changed only by a super admin with their password**
+  A request the site's own server makes for a visitor passes on `X-Forwarded-For` as it came (`share/[key]/opengraph-image.tsx`).
+- **Payment methods, the AI providers, the mail settings, the email templates and the notified address are changed only by a super admin with their password**
   (`services/sensitiveSettings.js`): the change is audited with before and after and reported by email.
   Another setting that decides where money or mail goes belongs there. `currentPassword` is taken out
-  before saving.
+  before saving. The settings schema refuses a field it does not list. Adding or removing an admin and resetting
+  their two-step sign-in also take the password (`confirmPassword`; on the page `features/admin/PasswordDialog.tsx`).
 - **Free offers wait for a confirmed email** (`services/verifiedEmailService.js`: the trial and the free days
   of detailed reports), but only while the site can send email. Buying never waits for it.
 - **A customer gets an order only through `customerOrder`** (`services/orderView.js`), which names every field.
@@ -204,6 +206,8 @@ screenshots included.
   published like the report (`services/followUpService.js`). A crisis question is
   refused unstored; an unanswered follow-up still counts as owed (no reading or
   account deletion). Share links never carry it; the export carries no draft.
+- **Passwords are hashed and compared only through `utils/passwords.js`**, in worker threads of their own; bcrypt in a
+  request holds up everybody else's.
 - **Slow calculation goes to a worker thread** (`services/computeService.js`; its code is reached from
   `workers/compute.js`): anything over about 50 ms, such as a year chart or a PDF. Input and result must
   survive a structured clone, and a worker never touches the database.

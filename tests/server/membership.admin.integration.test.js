@@ -26,7 +26,10 @@ dbTest('admins set membership prices and discounts and gift memberships', { time
   const scopedAdmin = async (permissions) => {
     const admin = await expect(201, 'POST', '/api/admin/admins', {
       token: root,
-      body: { username: `only-${permissions.join('-') || 'none'}`, password: 'scoped-password', role: 'admin', permissions },
+      body: {
+        username: `only-${permissions.join('-') || 'none'}`, password: 'scoped-password', role: 'admin', permissions,
+        currentPassword: SUPER_ADMIN.password,
+      },
     });
     const login = await expect(200, 'POST', '/api/admin/login', { body: { username: admin.username, password: 'scoped-password' } });
     return login.token;

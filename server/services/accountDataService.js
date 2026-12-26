@@ -1,7 +1,6 @@
 'use strict';
 // What a customer can do with everything kept about them: take a copy, or have
 // it removed. Payment records stay, without a name on them.
-const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { db, now } = require('../db');
 const accountDataRepo = require('../repositories/accountData');
@@ -10,6 +9,7 @@ const stripeCustomersRepo = require('../repositories/stripeCustomers');
 const usersRepo = require('../repositories/users');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
+const { comparePassword, hashPassword } = require('../utils/passwords');
 const { closePaymentPages, refuseOpenPages } = require('./stripeCheckoutService');
 const { deleteCustomer, isMissing } = require('./stripeClient');
 const { getStripeConfig } = require('./stripeSettingsService');
@@ -77,11 +77,11 @@ async function removeCards(userId) {
 }
 
 async function deleteAccount(user, currentPassword) {
-  if (!(await bcrypt.compare(currentPassword, user.password))) {
+  if (!(await comparePassword(currentPassword, user.password))) {
     throw new HttpError(400, 'Current password is incorrect.');
   }
   // Nobody can sign in with it: the value behind the hash is thrown away.
-  const unusable = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+  const unusable = await hashPassword(crypto.randomBytes(32).toString('hex'));
 
   await db.tx(async (tx) => {
     // The lock submitting a payment takes, so neither slips past the other.

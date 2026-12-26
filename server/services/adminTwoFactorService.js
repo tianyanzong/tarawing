@@ -3,13 +3,13 @@
 // single-use recovery codes for a lost phone. A super admin decides whether it
 // is required; it is off until then.
 const crypto = require('crypto');
-const bcrypt = require('bcryptjs');
 const { db, now } = require('../db');
 const totp = require('../domain/totp');
 const adminsRepo = require('../repositories/admins');
 const settingsRepo = require('../repositories/settings');
 const { signAdminToken } = require('../middlewares/auth');
 const { HttpError } = require('../utils/http');
+const { comparePassword } = require('../utils/passwords');
 const { recordAuditEvent } = require('./auditService');
 const { decryptSecret, encryptSecret } = require('./secretBox');
 
@@ -80,7 +80,7 @@ async function status(actingAdmin) {
 
 async function setup(actingAdmin, { currentPassword, code }) {
   const admin = await adminsRepo.findById(db, actingAdmin.id);
-  if (!(await bcrypt.compare(currentPassword, admin.password))) {
+  if (!(await comparePassword(currentPassword, admin.password))) {
     throw new HttpError(400, 'Current password is incorrect.');
   }
   if (admin.totp_secret && !(await verifyCode(admin, code))) {

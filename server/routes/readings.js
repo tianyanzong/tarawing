@@ -25,8 +25,10 @@ const reportLimit = limitRequests('report', 60, 10 * 60 * 1000);
 const dailyLimit = limitRequests('daily', 30, 10 * 60 * 1000);
 // Opened by people who were sent a link, often several from one office or school.
 const shareLimit = limitRequests('share', 120, 10 * 60 * 1000);
-// Asked for by the site's own server, so this one number is for all visitors together.
-const pictureLimit = limitRequests('share-picture', 600, 10 * 60 * 1000);
+// Asked for by the site's own server, which passes on whose request it was.
+const pictureLimit = limitRequests('share-picture', 120, 10 * 60 * 1000);
+// Deleting, noting what came of a reading, and ending a share.
+const changeLimit = limitRequests('reading-change', 120, 10 * 60 * 1000);
 
 router.post('/api/readings', optAuth, validate(S.createReading), drawLimit, heavyLimit, ah(async (req, res) => {
   res.status(201).json({ data: await readings.createReading(req.body, req.uid || null) });
@@ -40,7 +42,7 @@ router.get('/api/readings/:id', optAuth, ah(async (req, res) => {
   res.json({ data: await readings.getReadingView(req.params.id, req.uid) });
 }));
 
-router.delete('/api/readings/:id', requireActive, ah(async (req, res) => {
+router.delete('/api/readings/:id', requireActive, changeLimit, ah(async (req, res) => {
   await readings.deleteReading(req.params.id, req.user.id);
   res.json({ data: { deleted: true } });
 }));
@@ -53,7 +55,7 @@ router.post('/api/daily-card', requireActive, validate(S.drawDailyCard), dailyLi
   res.json({ data: await dailyCards.drawDailyCard(req.user.id, req.body) });
 }));
 
-router.put('/api/readings/:id/outcome', requireActive, validate(S.saveOutcome), ah(async (req, res) => {
+router.put('/api/readings/:id/outcome', requireActive, validate(S.saveOutcome), changeLimit, ah(async (req, res) => {
   res.json({ data: await readings.saveOutcome(req.params.id, req.user.id, req.body.note) });
 }));
 
@@ -86,7 +88,7 @@ router.post('/api/readings/:id/share', requireActive, reportLimit, ah(async (req
   res.json({ data: { shareKey: await readings.shareReading(req.params.id, req.user.id) } });
 }));
 
-router.delete('/api/readings/:id/share', requireActive, ah(async (req, res) => {
+router.delete('/api/readings/:id/share', requireActive, changeLimit, ah(async (req, res) => {
   await readings.unshareReading(req.params.id, req.user.id);
   res.json({ data: { ok: true } });
 }));

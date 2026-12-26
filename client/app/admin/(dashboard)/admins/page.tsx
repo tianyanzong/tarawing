@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
+import PasswordDialog from '@/features/admin/PasswordDialog';
 import { api, ApiError } from '@/lib/api';
 import { useAdminAuth } from '@/lib/auth';
 import type { AdminAccount } from '@/lib/types';
@@ -14,34 +15,47 @@ export default function AdminAccountsPage() {
   const [role, setRole] = useState<'admin' | 'super'>('admin');
   const [perms, setPerms] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // What waits for this admin's password.
+  const [asking, setAsking] = useState<Omit<ComponentProps<typeof PasswordDialog>, 'onClose'> | null>(null);
 
   async function load() { setRows(await api.get<AdminAccount[]>('/api/admin/admins', true)); }
   useEffect(() => { load().catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load admins.')); }, []);
 
-  async function create(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      await api.post('/api/admin/admins', { username, password, role, permissions: perms }, true);
-      setUsername(''); setPassword(''); setPerms([]);
-      load();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not create admin.');
-    }
-  }
-  async function remove(id: string) {
-    if (!confirm('Delete this admin account?')) return;
-    await api.del(`/api/admin/admins/${id}`, true);
-    load();
+  async function change(request: Promise<unknown>) {
+    await request;
+    setError(null);
+    await load().catch(() => setError('It was done, but the list could not be loaded again.'));
   }
 
-  async function reset(admin: AdminAccount) {
-    if (!confirm(`Reset two-step sign-in for ${admin.username}? They are signed out and set it up again.`)) return;
-    try {
-      await api.post(`/api/admin/admins/${admin.id}/reset-2fa`, undefined, true);
-      await load();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not reset two-step sign-in.');
-    }
+  function create(e: React.FormEvent) {
+    e.preventDefault();
+    setAsking({
+      title: 'Create admin',
+      message: `${username} will be able to sign in to this admin area${role === 'super' ? ' and change everything in it' : ''}.`,
+      action: 'Create',
+      onConfirm: async (currentPassword) => {
+        await change(api.post('/api/admin/admins', { username, password, role, permissions: perms, currentPassword }, true));
+        setUsername(''); setPassword(''); setPerms([]);
+      },
+    });
+  }
+
+  function remove(admin: AdminAccount) {
+    setAsking({
+      title: 'Delete admin',
+      message: `${admin.username} will no longer be able to sign in.`,
+      action: 'Delete',
+      onConfirm: (currentPassword) => change(api.del(`/api/admin/admins/${admin.id}`, true, { currentPassword })),
+    });
+  }
+
+  function reset(admin: AdminAccount) {
+    setAsking({
+      title: 'Reset two-step sign-in',
+      message: `${admin.username} is signed out and sets it up again.`,
+      action: 'Reset',
+      onConfirm: (currentPassword) => change(api.post(`/api/admin/admins/${admin.id}/reset-2fa`, { currentPassword }, true)),
+    });
   }
 
   if (!self?.isSuper) return <p className="form-error">Super admin only.</p>;
@@ -62,7 +76,7 @@ export default function AdminAccountsPage() {
                   {a.id !== self.id && (
                     <div className="table-actions">
                       {a.twoFactor && <button className="btn btn-ghost" onClick={() => reset(a)}>Reset 2FA</button>}
-                      <button className="btn btn-ghost" onClick={() => remove(a.id)}>Delete</button>
+                      <button className="btn btn-ghost" onClick={() => remove(a)}>Delete</button>
                     </div>
                   )}
                 </td>
@@ -100,6 +114,7 @@ export default function AdminAccountsPage() {
         )}
         <button className="btn btn-primary" type="submit">Create admin</button>
       </form>
+      {asking && <PasswordDialog {...asking} onClose={() => setAsking(null)} />}
     </div>
   );
 }

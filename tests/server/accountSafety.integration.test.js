@@ -45,7 +45,7 @@ safetyTest('accounts, stored secrets and records are protected', { timeout: 3000
 
   await t.test('a new admin password is at least 12 characters', async () => {
     const make = (password) => call('POST', '/api/admin/admins', {
-      token: root, body: { username: 'helper', password, role: 'admin', permissions: ['settings'] },
+      token: root, body: { username: 'helper', password, role: 'admin', permissions: ['settings'], currentPassword: SUPER_ADMIN.password },
     });
     assert.equal((await make('123456')).status, 400);
     assert.equal((await make('helper-password-1')).status, 201);

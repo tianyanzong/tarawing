@@ -32,6 +32,12 @@ test('accepts ordered AI endpoints and strips stored encrypted fields', () => {
   assert.equal(parsed.aiMechanism.endpoints[0].apiKeyEncrypted, undefined);
 });
 
+test('refuses a setting it does not know, and names it', () => {
+  const result = S.siteSettings.safeParse({ siteName: 'Tarawing', consultationsEnabled: true });
+  assert.equal(result.success, false);
+  assert.match(JSON.stringify(result.error.issues), /consultationsEnabled/);
+});
+
 test('rejects insecure custom AI base URLs', () => {
   const result = S.siteSettings.safeParse({
     aiMechanism: {

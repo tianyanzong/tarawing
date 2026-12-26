@@ -1,7 +1,8 @@
 'use strict';
 // The site settings that decide where payments go, what the site's emails say and
-// link to, who is warned, and who receives readings to write about (the AI providers). Changing them takes a super admin and their password; every change is
-// recorded with what it was before, and reported by email.
+// link to (the mail server and the email templates), who is warned, and who receives readings to
+// write about (the AI providers). Changing them takes a super admin and their password; every
+// change is recorded with what it was before, and reported by email.
 const crypto = require('crypto');
 const { db } = require('../db');
 const { imageId } = require('../domain/paymentImage');
@@ -14,7 +15,7 @@ const { sanitizeAiEndpointsForAdmin, sanitizeSmtpForAdmin } = require('./setting
 
 const hash = (text) => (text ? crypto.createHash('sha256').update(text).digest('hex') : null);
 
-/** What is compared and recorded: a QR image only as its hash, the mail password and AI keys never. */
+/** What is compared and recorded: a QR image and an email's text only as a hash, the mail password and AI keys never. */
 const describe = (settings = {}) => ({
   paymentMethods: (Array.isArray(settings.paymentMethods) ? settings.paymentMethods : []).map((method) => ({
     id: method.id, name: method.name, enabled: method.enabled === true, qrHash: imageId(method.qrImage) || hash(method.qrImage),
@@ -22,6 +23,10 @@ const describe = (settings = {}) => ({
   smtp: sanitizeSmtpForAdmin(settings.smtp),
   aiProviders: sanitizeAiEndpointsForAdmin(settings.aiMechanism?.endpoints),
   adminNotifyEmail: settings.adminNotifyEmail || '',
+  // Whoever writes the password email decides where its link leads.
+  emailTemplates: (Array.isArray(settings.emailTemplates) ? settings.emailTemplates : []).map((template) => ({
+    id: template.id, name: template.name, kind: template.kind, status: template.status, subject: template.subject, bodyHash: hash(template.body),
+  })),
 });
 
 /** The names of the parts that differ. The page sends everything back, so sending is not changing. */
@@ -36,7 +41,7 @@ function changedParts(current, next, incoming) {
 
 async function authorize(admin, currentPassword) {
   if (!admin?.isSuper) {
-    throw new HttpError(403, 'Only a super admin can change payment methods, AI providers, the email server settings or the address that is notified.');
+    throw new HttpError(403, 'Only a super admin can change payment methods, AI providers, the email server settings, the email templates or the address that is notified.');
   }
   await confirmPassword(admin, currentPassword);
 }
@@ -50,7 +55,10 @@ async function notify(settings, admin, names) {
   });
 }
 
-const PART_NAME = { paymentMethods: 'payment methods', smtp: 'email server settings', aiProviders: 'AI providers', adminNotifyEmail: 'notification address' };
+const PART_NAME = {
+  paymentMethods: 'payment methods', smtp: 'email server settings', aiProviders: 'AI providers', adminNotifyEmail: 'notification address',
+  emailTemplates: 'email templates',
+};
 
 async function report({ current, next, parts, admin }) {
   const names = parts.map((part) => PART_NAME[part]).join(' and ');

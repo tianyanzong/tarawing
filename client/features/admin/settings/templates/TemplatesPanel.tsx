@@ -7,7 +7,7 @@ import FreeformTemplates from './FreeformTemplates';
 import PdfTemplates from './PdfTemplates';
 
 /** Texts tied to an event (emails, PDF layouts), and free ones. */
-export default function TemplatesPanel(props: SettingsPanelProps) {
+export default function TemplatesPanel({ isSuper, ...props }: SettingsPanelProps & { isSuper: boolean }) {
   const [section, setSection] = useState<'event' | 'freeform'>('event');
 
   return (
@@ -23,7 +23,7 @@ export default function TemplatesPanel(props: SettingsPanelProps) {
 
       {section === 'event' ? (
         <>
-          <EmailTemplates {...props} />
+          <EmailTemplates {...props} isSuper={isSuper} />
           <PdfTemplates {...props} />
         </>
       ) : <FreeformTemplates {...props} />}

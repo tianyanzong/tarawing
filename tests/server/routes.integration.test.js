@@ -229,7 +229,7 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
       token: root,
       body: {
         username: `only-${domain}`, password: 'scoped-password', role: 'admin',
-        permissions: domain === 'none' ? [] : [domain],
+        permissions: domain === 'none' ? [] : [domain], currentPassword: SUPER_ADMIN.password,
       },
     });
     scoped[domain] = adminToken(admin);
@@ -647,13 +647,15 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'GET', '/api/admin/me', { token: root });
     await expect(200, 'GET', '/api/admin/stats', { token: root });
     const admins = await expect(200, 'GET', '/api/admin/admins', { token: root });
-    await expect(409, 'POST', '/api/admin/admins', { token: root, body: { username: 'only-none', password: 'scoped-password' } });
+    await expect(409, 'POST', '/api/admin/admins', { token: root, body: { username: 'only-none', password: 'scoped-password', currentPassword: SUPER_ADMIN.password } });
     const me = admins.find((a) => a.username === SUPER_ADMIN.username);
-    await expect(400, 'DELETE', `/api/admin/admins/${me.id}`, { token: root });
+    await expect(400, 'DELETE', `/api/admin/admins/${me.id}`, { token: root, body: { currentPassword: SUPER_ADMIN.password } });
     const spare = admins.find((a) => a.username === 'only-none');
-    await expect(200, 'DELETE', `/api/admin/admins/${spare.id}`, { token: root });
+    await expect(200, 'DELETE', `/api/admin/admins/${spare.id}`, { token: root, body: { currentPassword: SUPER_ADMIN.password } });
 
     await expect(200, 'GET', '/api/admin/users?q=Alice', { token: root });
+    // A percent sign is looked for as it is written, not as "anything".
+    assert.deepEqual((await expect(200, 'GET', '/api/admin/users?q=%25', { token: root })).items, []);
     await expect(400, 'GET', '/api/admin/users?cursor=broken', { token: root });
     await expect(400, 'POST', `/api/admin/users/${banned.user.id}/role`, { token: root, body: { role: 'king' } });
     const membershipView = await expect(200, 'GET', '/api/admin/membership', { token: root });

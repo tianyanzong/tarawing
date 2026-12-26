@@ -25,3 +25,11 @@ test('a link that is no longer shared has no picture', async ({ request }) => {
   const address = new URL(pictureOf(await (await request.get('/share/shr_gone')).text())!);
   expect((await request.get(address.pathname + address.search)).status()).toBe(404);
 });
+
+test('the API counts the visitor who asks for a picture, and one it refuses gets none', async ({ request }) => {
+  const address = new URL(pictureOf(await (await request.get('/share/shr_cards')).text())!);
+  const from = async (ip: string) => (await request.get(address.pathname + address.search, { headers: { 'X-Forwarded-For': ip } })).status();
+  // The stand-in API refuses this one address only.
+  expect(await from('198.51.100.9')).toBe(429);
+  expect(await from('198.51.100.10')).toBe(200);
+});

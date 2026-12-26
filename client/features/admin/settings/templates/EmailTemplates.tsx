@@ -15,7 +15,7 @@ const EMAIL_KIND_LABEL: Record<EmailTemplateKind, string> = {
 };
 
 /** The texts of the emails the site sends by itself. */
-export default function EmailTemplates({ settings, onChange }: SettingsPanelProps) {
+export default function EmailTemplates({ settings, onChange, isSuper }: SettingsPanelProps & { isSuper: boolean }) {
   const updateEmailTemplate = (index: number, patch: Partial<EmailTemplate>) => onChange({
     ...settings, emailTemplates: withTemplateChange(settings.emailTemplates, index, patch),
   });
@@ -45,8 +45,9 @@ export default function EmailTemplates({ settings, onChange }: SettingsPanelProp
           <p className="form-note">
             Only one template per email event can be enabled. Enabling a template disables the previous active one.
           </p>
+          {!isSuper && <p className="form-note">Only a super admin can change the email templates.</p>}
         </div>
-        <button className="btn btn-ghost" onClick={addEmailTemplate}>Add email template</button>
+        <button className="btn btn-ghost" disabled={!isSuper} onClick={addEmailTemplate}>Add email template</button>
       </div>
       <p className="form-note template-help">
         Placeholders: {'{{site_name}}'}, {'{{email}}'}, {'{{action_url}}'}, {'{{expires_minutes}}'},
@@ -55,7 +56,7 @@ export default function EmailTemplates({ settings, onChange }: SettingsPanelProp
       </p>
       {!anyEnabled(settings.emailTemplates) && <p className="form-note">Using built-in defaults for all system emails.</p>}
 
-      <div className="settings-list">
+      <fieldset className="settings-fieldset settings-list" disabled={!isSuper}>
         {settings.emailTemplates.map((template, index) => (
           <div className="settings-list-item" key={template.id}>
             <div className="settings-item-heading">
@@ -130,7 +131,7 @@ export default function EmailTemplates({ settings, onChange }: SettingsPanelProp
         {settings.emailTemplates.length === 0 && (
           <p className="form-note">No custom email templates configured.</p>
         )}
-      </div>
+      </fieldset>
     </>
   );
 }

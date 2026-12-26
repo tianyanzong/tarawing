@@ -98,8 +98,10 @@ hardeningTest('accounts and audit', { timeout: 600000 }, async (t) => {
       return row.action;
     });
 
-    const helper = await asRoot(201, 'POST', '/api/admin/admins', { username: 'helper', password: 'helper-password-1' });
-    await asRoot(200, 'DELETE', `/api/admin/admins/${helper.id}`);
+    const helper = await asRoot(201, 'POST', '/api/admin/admins', {
+      username: 'helper', password: 'helper-password-1', currentPassword: SUPER_ADMIN.password,
+    });
+    await asRoot(200, 'DELETE', `/api/admin/admins/${helper.id}`, { currentPassword: SUPER_ADMIN.password });
     assert.deepEqual(await actions(helper.id), ['admin.create', 'admin.delete']);
 
     const user = await newUser('audited@example.test');

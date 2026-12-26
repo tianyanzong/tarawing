@@ -37,6 +37,12 @@ dbTest('limits on routes that cost something', { timeout: 300000 }, async (t) =>
     assert.equal((await draw(other)(50)).status, 201);
   });
 
+  await t.test('one visitor who has used up the share pictures does not use up those of others', async () => {
+    const picture = (ip) => call('GET', '/api/share/missing/picture', { headers: from(ip) });
+    assert.equal((await spend(121, () => picture('192.0.2.1'))).at(-1), 429);
+    assert.equal((await picture('192.0.2.2')).status, 404);
+  });
+
   // Unknown ids answer 404 at almost no cost, which is enough to count requests.
   const routes = [
     ['reports', 60, 404, (token) => call('POST', '/api/readings/rd_missing/simple-report', { token, headers: from('203.0.113.1') })],
@@ -44,6 +50,9 @@ dbTest('limits on routes that cost something', { timeout: 300000 }, async (t) =>
     ['reports', 60, 404, () => call('POST', '/api/readings/rd_missing/detail', { token: user, headers: from('203.0.113.3') })],
     ['share links', 120, 404, () => call('GET', '/api/share/missing', { headers: from('203.0.113.4') })],
     ['orders', 30, 404, () => call('POST', '/api/orders', { token: user, body: { readingId: 'rd_missing', tier: 'deep_insights' }, headers: from('203.0.113.5') })],
+    ['share pictures', 120, 404, () => call('GET', '/api/share/missing/picture', { headers: from('203.0.113.6') })],
+    ['email links', 30, 400, () => call('POST', '/api/auth/verify-email', { body: { token: 'x'.repeat(40) }, headers: from('203.0.113.7') })],
+    ['small changes', 120, 404, () => call('DELETE', '/api/readings/rd_missing', { token: user, headers: from('203.0.113.8') })],
   ];
   for (const [name, max, usual, request] of routes) {
     await t.test(`${name}: ${max} in ten minutes, then 429`, async () => {

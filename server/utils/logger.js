@@ -42,20 +42,28 @@ function requestId() {
   return require('crypto').randomBytes(8).toString('hex');
 }
 
+const REQUEST_ID = /^[\w-]{1,64}$/;
+
+/** Whoever has a share key or a reading's id can open it, so neither is written down. */
+const loggedPath = (path) => path.replace(/\/(share|readings)\/[^/]+/, '/$1/:id');
+
 function httpLogger(req, res, next) {
-  const id = req.headers['x-request-id'] || requestId();
+  const given = req.headers['x-request-id'];
+  const id = given && REQUEST_ID.test(given) ? given : requestId();
   req.reqId = id;
   res.setHeader('X-Request-Id', id);
   if (!HTTP_ON) return next();
   const start = Date.now();
-  res.on('finish', () => {
+  // Also comes when the visitor left before the answer was complete.
+  res.on('close', () => {
     logger.info('http', {
-      reqId: id, method: req.method, path: req.path,
+      reqId: id, method: req.method, path: loggedPath(req.path),
       status: res.statusCode, ms: Date.now() - start,
       user: req.user?.id || req.admin?.id || undefined,
+      aborted: res.writableFinished ? undefined : true,
     });
   });
   next();
 }
 
-module.exports = { logger, httpLogger };
+module.exports = { logger, httpLogger, loggedPath };

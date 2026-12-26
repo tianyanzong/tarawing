@@ -53,7 +53,7 @@ twoFactorTest('two-step sign-in is off until a super admin requires it', { timeo
   await t.test('while off, a password signs in', async () => {
     root = (await ok(login(SUPER_ADMIN))).token;
     assert.equal((await call('POST', '/api/admin/admins', {
-      token: root, body: { ...helper, role: 'admin', permissions: ['settings'] },
+      token: root, body: { ...helper, role: 'admin', permissions: ['settings'], currentPassword: SUPER_ADMIN.password },
     })).status, 201);
     assert.deepEqual(await ok(call('GET', '/api/admin/2fa', { token: root })),
       { required: false, enrolled: false, recoveryCodesLeft: 0 });
@@ -122,11 +122,21 @@ twoFactorTest('two-step sign-in is off until a super admin requires it', { timeo
     assert.equal(row.twoFactor, true);
     assert.equal(row.totpSecret, undefined);
     assert.equal((await call('POST', `/api/admin/admins/${row.id}/reset-2fa`, { token: session })).status, 403);
-    await ok(call('POST', `/api/admin/admins/${row.id}/reset-2fa`, { token: root }));
+    const reset = (id, body) => call('POST', `/api/admin/admins/${id}/reset-2fa`, { token: root, body });
+    for (const body of [undefined, { currentPassword: 'not-the-password' }]) {
+      const refused = await reset(row.id, body);
+      assert.equal(refused.status, 400);
+      assert.equal(refused.body.details.code, 'PASSWORD_REQUIRED');
+    }
+    assert.equal(await me(session), 200, 'nothing was reset without the password');
+    const currentPassword = SUPER_ADMIN.password;
+    await ok(reset(row.id, { currentPassword }));
     assert.equal(await me(session), 401);
     assert.equal((await ok(login(helper))).step, 'setup');
     const self = listed.find((a) => a.username === SUPER_ADMIN.username);
-    assert.equal((await call('POST', `/api/admin/admins/${self.id}/reset-2fa`, { token: root })).status, 400);
+    const own = await reset(self.id, { currentPassword });
+    assert.equal(own.status, 400);
+    assert.match(own.body.error, /another super admin/i);
   });
 
   await t.test('switched off again, a password signs in', async () => {

@@ -1,5 +1,5 @@
 'use strict';
-const { logger } = require('./logger');
+const { logger, loggedPath } = require('./logger');
 const { parsePagination } = require('./pagination');
 
 /** Forwards a rejected async handler to the Express error handler. */
@@ -50,7 +50,7 @@ function errorHandler(err, req, res, _next) {
     const message = err.status === 413 ? 'That request is too large.' : 'The request could not be read.';
     return res.status(err.status).json({ error: message });
   }
-  logger.error('Unhandled error', { err, reqId: req.reqId, path: req.path });
+  logger.error('Unhandled error', { err, reqId: req.reqId, path: loggedPath(req.path) });
   res.status(500).json({ error: 'Internal server error.' });
 }
 

@@ -39,13 +39,16 @@ apiTest('consultations stay closed until a super admin opens them', { timeout: 3
 
   const manager = await expect(201, 'POST', '/api/admin/admins', {
     token: root,
-    body: { username: 'settings-only', password: 'scoped-password', role: 'admin', permissions: ['settings', 'consults'] },
+    body: {
+      username: 'settings-only', password: 'scoped-password', role: 'admin', permissions: ['settings', 'consults'],
+      currentPassword: SUPER_ADMIN.password,
+    },
   });
   const scoped = (await expect(200, 'POST', '/api/admin/login', {
     body: { username: manager.username, password: 'scoped-password' },
   })).token;
   await expect(403, 'PUT', '/api/admin/features', { token: scoped, body: { consultationsEnabled: true } });
-  await expect(200, 'PUT', '/api/admin/settings', { token: scoped, body: { consultationsEnabled: true } });
+  await expect(400, 'PUT', '/api/admin/settings', { token: scoped, body: { consultationsEnabled: true } });
   await ask(404, 'Still closed?');
 
   await expect(400, 'PUT', '/api/admin/features', { token: root, body: { consultationsEnabled: 'yes' } });

@@ -29,8 +29,16 @@ const ANSWERS = {
   '/api/settings': { supportEmail: 'help@example.test' },
 };
 
+// A visitor the API has had enough of; other addresses are answered.
+const REFUSED = '198.51.100.9';
+
 createServer((request, response) => {
   const path = new URL(request.url, 'http://localhost').pathname;
+  if (request.headers['x-forwarded-for'] === REFUSED) {
+    response.writeHead(429, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({ error: 'Too many requests.' }));
+    return;
+  }
   const data = ANSWERS[path];
   const status = data ? 200 : path === '/api/library/gone' || path === '/api/share/shr_gone/picture' ? 404 : 500;
   response.writeHead(status, { 'Content-Type': 'application/json' });

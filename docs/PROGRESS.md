@@ -1903,14 +1903,23 @@ and astrology were repeated with 7 loads.
 - **The "Sign in" button** shown on the dashboard after signing out no longer touches the footer (`signInCookie.spec.ts` measures the gap).
 - **`shutdown.test.js`** waited a fixed 50 ms for its request to arrive and failed on a busy machine; it now waits for the request itself.
 
-## Batch 132 — What a cut connection in a test means (DONE, on UAT, not released)
+## Batch 132 — What a cut connection in a test means (DONE, released)
 - **When a call to the test API gets no answer**, the test now says whether the API is still running or how it ended, with the last lines it wrote (`tests/server/support/apiServer.js`). Before, only `fetch failed` was seen, so the `ECONNRESET` of batch 129 could not be explained.
 - Ruled out by trying: a kept connection used after the test process stood still for 1 to 8 seconds, and a new server on the port of a stopped one. The Stripe tests then passed 9 times out of 9, three at a time, so the cause is still not known; the next failure will show more.
 - **UAT answers slowly while it is being deployed.** On 2026-12-25 the health check and the home page gave no answer within 20 seconds around 22:30 UTC: the build runs on the same host, the processor waited for the disk 23 to 36% of the time, memory was being swapped, and a database connection timed out. Afterwards the health check took 4 ms. Production has not shown it.
 - README, AGENTS, `docs/AUTO-DEPLOY.md` and the shared method guides (both languages) follow batches 122 to 132: the kept draw number, preview pictures, limits of automatic drafts, AI usage.
 
+## Batch 133 — Security repairs from the code audit (DONE, on UAT, not released)
+- **Email templates** now need a super admin and their password, like the mail server. Before, an admin with only the settings permission could point the link in the password email at another site. The record keeps each template's subject and a hash of its text. Other settings admins can read the email templates; PDF and free templates are theirs to change as before.
+- **Admin accounts:** adding or deleting an admin and resetting their two-step sign-in ask for the super admin's own password, so a sign-in left open is not enough.
+- **Unknown settings** are refused with 400 instead of being stored.
+- **Passwords** are hashed and compared in worker threads of their own (`utils/passwords.js`, at most two). Twenty sign-ins at once used to hold up every other request for about 2 seconds on a development machine. Over 100 waiting, sign-in answers 503.
+- **Share pictures:** the site's server passes on the visitor's address, so the limit is 120 in ten minutes for each visitor instead of 600 for all together, and a refused visitor gets no picture (429).
+- **Smaller:** limits on opening an email link, on marking a notification read, and on deleting, noting or unsharing a reading; the request log leaves out share keys and reading ids, takes over only a well-formed `X-Request-Id`, and marks requests that were cut off; `%` and `_` in the admin user search are looked for as written.
+- Known limits: which visitor asks for a share picture depends on the reverse proxy setting `X-Forwarded-For` for the site as it does for the API; without it all visitors share one count.
+
 ## Release status (2026-12-25)
-- Production (tarawing.com) runs main `835d39b`: Batches 95 to 131 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `5aa5d59`: Batches 95 to 132 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

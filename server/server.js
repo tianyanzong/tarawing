@@ -26,6 +26,7 @@ const { purgeExpired } = require('./services/rateLimitService');
 const { warmPlaces } = require('./services/placeService');
 const { purgeQuietly } = require('./services/retentionService');
 const { closeWorkers } = require('./services/computeService');
+const { closePasswordWorkers } = require('./utils/passwords');
 const { createRunner } = require('./services/jobRunner');
 const { handlers, lanes } = require('./services/jobHandlers');
 const { maintainQuietly: maintainMembershipsQuietly } = require('./services/membershipService');
@@ -77,7 +78,7 @@ const PORT = process.env.PORT || 3301;
     warmPlaces();
     runner.start();
   });
-  const shutdown = createShutdown({ server, steps: [runner.stop, closeWorkers, closeDb], timeoutMs: STOP_WITHIN_MS });
+  const shutdown = createShutdown({ server, steps: [runner.stop, closeWorkers, closePasswordWorkers, closeDb], timeoutMs: STOP_WITHIN_MS });
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
 })().catch((err) => {

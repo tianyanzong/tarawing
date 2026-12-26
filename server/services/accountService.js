@@ -1,10 +1,9 @@
 'use strict';
-const bcrypt = require('bcryptjs');
 const { db, id, now } = require('../db');
 const usersRepo = require('../repositories/users');
 const { signUserToken } = require('../middlewares/auth');
 const { HttpError } = require('../utils/http');
-const { passwordMatches } = require('../utils/passwords');
+const { comparePassword, hashPassword, passwordMatches } = require('../utils/passwords');
 const { queueAfterResponse, sendUserVerificationEmail } = require('./accountMailService');
 const { consumeAuthToken, invalidateAuthTokens } = require('./authTokenService');
 const { getSiteSettings } = require('./settingsService');
@@ -19,7 +18,7 @@ async function register({ name, email, password }) {
   if (await usersRepo.findIdByEmail(db, normalizedEmail)) {
     throw new HttpError(409, 'An account with this email already exists.');
   }
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await hashPassword(password);
   const userId = id('usr');
   await usersRepo.insertUser(db, { id: userId, name, email: normalizedEmail, passwordHash, at: now() });
   const user = await usersRepo.findProfileById(db, userId);
@@ -56,7 +55,7 @@ async function updateProfile(user, { name, email, currentPassword }) {
   // The address receives password resets, so a sign-in alone may not move it.
   if (emailChanged) {
     if (!currentPassword) throw new HttpError(400, 'Enter your current password to change the email address.');
-    if (!(await bcrypt.compare(currentPassword, user.password))) {
+    if (!(await comparePassword(currentPassword, user.password))) {
       throw new HttpError(400, 'Current password is incorrect.');
     }
   }
@@ -75,10 +74,10 @@ async function updateProfile(user, { name, email, currentPassword }) {
 }
 
 async function changePassword(user, { currentPassword, newPassword }) {
-  if (!(await bcrypt.compare(currentPassword, user.password))) {
+  if (!(await comparePassword(currentPassword, user.password))) {
     throw new HttpError(401, 'Current password is incorrect.');
   }
-  const updated = await usersRepo.updatePassword(db, user.id, await bcrypt.hash(newPassword, 10), now());
+  const updated = await usersRepo.updatePassword(db, user.id, await hashPassword(newPassword), now());
   await invalidateAuthTokens(db, user.id, 'password_reset');
   // The session making the change carries on with a token for the new password.
   return { token: signUserToken(updated) };
@@ -97,7 +96,7 @@ async function requestPasswordReset(email) {
 async function resetPassword({ token, newPassword }) {
   const user = await consumeAuthToken(db, token, 'password_reset');
   if (!user) throw new HttpError(400, 'This reset link is invalid or has expired.');
-  await usersRepo.resetPassword(db, user.id, await bcrypt.hash(newPassword, 10), now());
+  await usersRepo.resetPassword(db, user.id, await hashPassword(newPassword), now());
 }
 
 async function verifyEmail(token) {

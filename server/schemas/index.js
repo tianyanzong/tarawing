@@ -188,7 +188,10 @@ const S = {
     password: adminPassword,
     role: z.enum(['admin', 'super']).default('admin'),
     permissions: z.array(z.string()).default([]),
+    // Of the admin who adds the account; the service asks for it when it is missing.
+    currentPassword: z.string().max(100).optional(),
   }),
+  confirmedByPassword: z.object({ currentPassword: z.string().max(100).optional() }),
   idParam: z.object({ id: z.string().min(1) }),
   updateProfile: z.object({
     name: z.string().min(1).max(80).optional(),
@@ -345,9 +348,8 @@ const S = {
   readingNotes: z.object({ notes: z.string().max(10_000).default('') }),
   userRole: z.object({ role: z.enum(['normal', 'banned_temp', 'banned_perm']) }),
 
-  // The site settings blob is intentionally free-form JSON (see
-  // db/index.js seedSettings) so new fields don't require a migration —
-  // but pricing/aiMechanism are validated here since they gate real money.
+  // Stored as one JSON value (see db/seed/settings.js), so a new field needs no
+  // migration, but it must be listed here.
   siteSettings: z.object({
     // The version these changes were made to; an older one than the stored is refused.
     version: z.number().int().min(1).optional(),
@@ -373,7 +375,9 @@ const S = {
     emailTemplates: z.array(emailTemplate).max(100).optional(),
     pdfTemplates: z.array(pdfTemplate).max(100).optional(),
     freeformTemplates: z.array(freeformTemplate).max(100).optional(),
-  }).passthrough(), // allow unknown fields through rather than stripping them silently
+  // A setting that is not listed is refused: one saved unseen would also miss the
+  // question whether it needs a super admin (services/sensitiveSettings.js).
+  }).strict(),
 };
 
 module.exports = { S, REQUESTED_TYPES, AI_ADAPTERS };

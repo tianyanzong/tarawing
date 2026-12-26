@@ -44,13 +44,13 @@ export default function AdminSettingsPage() {
       {tab === 'ai' && <AiPanel {...panel} isSuper={isSuper} />}
       {tab === 'payments' && <PaymentPanel {...panel} isSuper={isSuper} />}
       {tab === 'features' && <FeaturesPanel {...panel} isSuper={isSuper} onSave={save} />}
-      {tab === 'templates' && <TemplatesPanel {...panel} />}
+      {tab === 'templates' && <TemplatesPanel {...panel} isSuper={isSuper} />}
 
       {passwordNeeded && (
         <div className="form-field settings-panel">
           <label htmlFor="settings-password">Your password</label>
           <input id="settings-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <p className="form-note">Changes to payment methods, AI providers, the email server or the address that is notified are saved only with your password.</p>
+          <p className="form-note">Changes to payment methods, AI providers, the email server, the email templates or the address that is notified are saved only with your password.</p>
         </div>
       )}
       <div className="settings-save-row">

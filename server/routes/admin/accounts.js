@@ -53,8 +53,8 @@ router.put('/api/admin/2fa/policy', requireSuper, authRateLimit, validate(S.admi
   res.json({ data: setSession(res, 'admin', await twoFactor.setRequired(req.admin, req.body)) });
 }));
 
-router.post('/api/admin/admins/:id/reset-2fa', requireSuper, ah(async (req, res) => {
-  await twoFactor.reset(req.params.id, req.admin);
+router.post('/api/admin/admins/:id/reset-2fa', requireSuper, validate(S.confirmedByPassword), ah(async (req, res) => {
+  await adminAccounts.resetTwoFactor(req.params.id, req.admin, req.body.currentPassword);
   res.json({ data: { reset: true } });
 }));
 
@@ -66,8 +66,8 @@ router.post('/api/admin/admins', requireSuper, validate(S.adminCreate), ah(async
   res.status(201).json({ data: await adminAccounts.createAdmin(req.body, req.admin) });
 }));
 
-router.delete('/api/admin/admins/:id', requireSuper, ah(async (req, res) => {
-  await adminAccounts.deleteAdmin(req.params.id, req.admin);
+router.delete('/api/admin/admins/:id', requireSuper, validate(S.confirmedByPassword), ah(async (req, res) => {
+  await adminAccounts.deleteAdmin(req.params.id, req.admin, req.body.currentPassword);
   res.json({ data: { deleted: true } });
 }));
 

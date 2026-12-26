@@ -82,8 +82,8 @@ function listAdminUsers(database, { q = '', limit, cursor = null }) {
         ORDER BY CASE m.level WHEN 'vip' THEN 2 ELSE 1 END DESC LIMIT 1), 'normal') AS membership_level,
       (SELECT MAX(m.ends_at) FROM memberships m WHERE m.user_id=users.id AND m.starts_at<=${NOW_SQL} AND m.ends_at>${NOW_SQL}) AS membership_ends_at`,
     from: 'users',
-    where: ['(name ILIKE $1 OR email ILIKE $1)'],
-    params: [`%${q}%`],
+    where: ["(name ILIKE $1 ESCAPE '\\' OR email ILIKE $1 ESCAPE '\\')"],
+    params: [containing(q)],
     limit,
     cursor,
   });

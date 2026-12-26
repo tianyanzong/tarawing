@@ -25,24 +25,31 @@
 
 ## 第 2 步：域名邮箱（Cloudflare 的 DNS 页面）
 
-现在的记录：
+现在的记录相当于声明“这个域名不发邮件”：
 
-- SPF 有两条：`v=spf1 -all` 和 `v=spf1 include:spf.efwd.spaceship.net ~all`。一个域名只能有一条，两条同时存在时检查会报错。
-- DMARC 是 `p=reject; adkim=s; aspf=s`：验证不通过的邮件会被拒收，而且域名必须完全一致。
-- 收信由 Spaceship 转发，本身不能用来发信。
+| 名称 | 类型 | 内容 | 怎么处理 |
+|---|---|---|---|
+| `tarawing.com` | TXT | `v=spf1 -all` | **删除** |
+| `tarawing.com` | TXT | `v=spf1 include:spf.efwd.spaceship.net ~all` | 保留。一个域名只能有一条 SPF |
+| `*._domainkey` | TXT | `v=DKIM1; p=`（所有签名作废） | 保留。下面新加的具体记录会优先 |
+| `_dmarc` | TXT | `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s;` | 保留 |
+| `tarawing.com` | MX | `mx1`、`mx2.efwd.spaceship.net` | **不要动**，`support@` 靠它收信 |
 
-要做的：
+以下以 [Resend](https://resend.com/docs/knowledge-base/cloudflare.md) 为例，免费额度每天 100 封、每月 3000 封（2026-12-27 查看）。换别家也可以，但必须能用 `tarawing.com` 本身做 DKIM 签名。
 
-- [ ] 【你】选一家发信服务，在那里验证 `tarawing.com`。
-- [ ] 【你】删掉 `v=spf1 -all`，把发信服务要求的内容并进另一条，最后只留一条 SPF。
-- [ ] 【你】加上发信服务给的 DKIM 记录，签名域名必须正好是 `tarawing.com`，不能是子域名。
+- [ ] 【你】在 Resend 添加域名 `tarawing.com`。不要用子域名，否则签名域名和发件地址不一致，会被现在的 DMARC 拒收。
+- [ ] 【你】在 Cloudflare 删除 `v=spf1 -all` 那一条。
+- [ ] 【你】按 Resend 页面给出的内容新增三条记录：`resend._domainkey`（TXT）、`send`（MX，优先级 10）、`send`（TXT）。
+- [ ] 【你】等 Resend 显示域名已验证，再建一个只能发信的 API key。
+- [ ] 【可代办】从外部查一遍记录是否正确。
 - [ ] 【你】从别的邮箱给 `support@tarawing.com` 发一封信，确认收得到。这个地址公开在 FAQ 页上。
 
 ## 第 3 步：网站发邮件
 
 位置：Admin > Settings > Features，只有超级管理员能改，保存时要输入密码。
 
-- [ ] 【你】填 SMTP 服务器、端口、用户名、密码；From email 用 `@tarawing.com`。
+- [ ] 【你】填 SMTP。用 Resend 时：host `smtp.resend.com`，port `465`，勾选 “Use implicit TLS”，username `resend`，password 填 API key。
+- [ ] 【你】From email 填 `no-reply@tarawing.com`，Reply-to 填 `support@tarawing.com`。
 - [ ] 【你】**Public site URL 填 `https://tarawing.com`**。
 - [ ] 【你】勾选 “Enable SMTP email”，给自己发一封测试邮件。Gmail 和 Outlook 各试一次，看有没有进垃圾箱。
 - [ ] 【你】在 General 标签填接收付款通知的地址（“Notify this address of payments and drafts”）。

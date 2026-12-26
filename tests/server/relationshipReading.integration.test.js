@@ -51,6 +51,7 @@ pairTest('a relationship report: both charts and their year, sold at its own pri
   assert.equal(detail.body.data.pricing.deepInsightsCents, 3900);
 
   const prompt = buildDeepInsightsPrompt(await database.one('SELECT * FROM readings WHERE id=$1', [id]));
+  assert.equal(prompt.long, true, 'a long report needs more room and time');
   assert.match(prompt.system, /two people/i);
   assert.match(prompt.user, /1300-1700 words/);
   assert.match(prompt.user, /Ben's year/);

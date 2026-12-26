@@ -85,12 +85,13 @@ function readingData(reading, asOf) {
   };
 }
 
-/** `asOf` is the date progressions and returns look from. */
+/** `asOf` is the date progressions and returns look from. `long` asks the provider for more room and time. */
 function buildDeepInsightsPrompt(reading, { asOf = new Date() } = {}) {
   const isYear = reading.type === 'astrology_yearly';
   const isRelationship = reading.type === 'astrology_relationship';
   const long = isYear || isRelationship;
   return {
+    long,
     system: systemPrompt(isYear ? YEAR_CONTENT : isRelationship ? RELATIONSHIP_CONTENT : SINGLE_QUESTION_CONTENT),
     user: [
       `Write a Deep Insights report of ${long ? LENGTHS.long : LENGTHS.single} for this reading.`,

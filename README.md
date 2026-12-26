@@ -154,8 +154,9 @@ with AES-256-GCM and redacted in admin responses. Deep Insights generation
 tries the enabled Anthropic, OpenAI, DeepSeek, or custom OpenAI-compatible
 providers in the configured order (admin can add Gemini, Grok, Mistral, Qwen,
 Kimi, GLM or OpenRouter from the same list), falling back after failures. Each provider
-gets 55 seconds and 4000 output tokens (16000 for the OpenAI format, whose
-reasoning counts against it); a reply cut off at that limit counts as
+gets 3 minutes, or 4 for the two long reports (year ahead, relationship), and 4000
+or 8000 output tokens (always 16000 for Claude and the OpenAI format, whose thinking
+counts against it); a reply cut off at that limit counts as
 a failure, so half a report is never saved. Drafts are queued in the database: a
 failed one is tried again, and one cut off by a restart is picked up again.
 

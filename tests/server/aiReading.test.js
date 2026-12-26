@@ -9,10 +9,8 @@ const test = require('node:test');
 
 process.env.SETTINGS_ENCRYPTION_KEY = 'test-settings-encryption-key';
 
-const {
-  buildProviderRequest,
-  generateAiReading,
-} = serverRequire('./services/aiReading');
+const { buildProviderRequest } = serverRequire('./services/aiProviders');
+const { generateAiReading } = serverRequire('./services/aiReading');
 const { encryptSecret } = serverRequire('./services/secretBox');
 
 const silentLogger = { info() {}, warn() {}, debug() {}, error() {} };
@@ -208,11 +206,36 @@ test('gives up on a provider that does not answer in time and tries the next', a
   assert.equal(result.providerId, 'backup');
 });
 
-test('allows enough output for a 900-word report', () => {
-  for (const adapter of ['anthropic', 'openai']) {
-    const request = buildProviderRequest(endpoint({ adapter }), PROMPT, 'sk');
-    assert.ok((request.body.max_tokens ?? request.body.max_completion_tokens) >= 4000);
+// 3,200 Chinese characters at two tokens each, the most a report is asked for.
+const LONGEST_REPORT_TOKENS = 6400;
+const limitOf = (adapter, prompt) => {
+  const { body } = buildProviderRequest(endpoint({ adapter, baseUrl: adapter === 'openai_compatible' ? BACKUP : '' }), prompt, 'sk');
+  return body.max_tokens ?? body.max_completion_tokens;
+};
+
+test('every provider has room for the longest report', () => {
+  for (const adapter of ['anthropic', 'openai', 'deepseek', 'openai_compatible']) {
+    assert.ok(limitOf(adapter, { ...PROMPT, long: true }) > LONGEST_REPORT_TOKENS, adapter);
+    assert.ok(limitOf(adapter, PROMPT) >= 4000, adapter);
   }
+});
+
+test('Claude has room to think as well, whatever the length', () => {
+  assert.equal(limitOf('anthropic', PROMPT), 16000);
+  assert.equal(limitOf('anthropic', { ...PROMPT, long: true }), 16000);
+});
+
+test('a long report is given more time than the others', async (t) => {
+  const given = [];
+  t.mock.method(AbortSignal, 'timeout', (ms) => { given.push(ms); return new AbortController().signal; });
+  const ask = (prompt) => generateAiReading(prompt, {
+    fetchImpl: async () => reply({ choices: [{ message: { content: 'Good' } }] }),
+    logger: silentLogger,
+    loadEndpoints: async () => [endpoint()],
+  });
+  await ask(PROMPT);
+  await ask({ ...PROMPT, long: true });
+  assert.deepEqual(given, [180_000, 240_000]);
 });
 
 const REFUSED = [
@@ -311,6 +334,7 @@ test('limits OpenAI replies with the field its current models accept', () => {
   assert.equal(openai.max_completion_tokens, 16000);
   assert.equal('max_tokens' in openai, false);
   assert.equal(other.max_tokens, 4000);
+  assert.equal(limitOf('openai_compatible', { ...PROMPT, long: true }), 8000);
 });
 
 test('a reply that asks for a person ends the search and is not tried again', async () => {

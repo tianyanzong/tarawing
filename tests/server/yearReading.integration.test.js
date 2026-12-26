@@ -48,6 +48,7 @@ yearTest('a year-ahead reading: free overview, a timeline free for a new account
 
   const stored = await database.one('SELECT * FROM readings WHERE id=$1', [id]);
   const prompt = buildDeepInsightsPrompt(stored);
+  assert.equal(prompt.long, true, 'a long report needs more room and time');
   assert.match(prompt.system, /month by month/i);
   assert.doesNotMatch(prompt.system, /seven-day plan/);
   assert.match(prompt.user, /1300-1700 words/);

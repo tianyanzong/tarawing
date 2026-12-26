@@ -79,7 +79,7 @@ async function settleOrder(order, parsed, { admin = null, gateway = false, chann
       });
       return null;
     }
-    const reading = await readingsRepo.findByIdForUpdate(tx, order.reading_id);
+    const reading = await readingsRepo.lockSource(tx, order.reading_id);
     if (!reading) throw new HttpError(409, 'The reading this order was for has been deleted.');
 
     if (parsed.tier === 'detail') {
@@ -173,7 +173,7 @@ async function rejectPayment(orderId, admin, reason = '') {
 
 /** Takes the reading back to unpaid, unless another detail payment still covers it. */
 async function revokeDetailPayment(tx, order, at) {
-  await readingsRepo.findByIdForUpdate(tx, order.reading_id);
+  await readingsRepo.lockById(tx, order.reading_id);
   if (await ordersRepo.findPaid(tx, order.reading_id, order.product_code)) return;
   await readingsRepo.changeStatus(tx, order.reading_id, { from: DETAIL_PAID, to: DETAIL_UNPAID, at });
 }

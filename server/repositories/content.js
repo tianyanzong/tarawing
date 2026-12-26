@@ -1,10 +1,7 @@
 'use strict';
 
 const listPublishedArticles = (database) => database.all(
-  'SELECT id,title,slug,category,created_at FROM articles WHERE published=true ORDER BY created_at DESC',
-);
-const findPublishedArticle = (database, slug) => database.one(
-  'SELECT * FROM articles WHERE slug=$1 AND published=true', [slug],
+  'SELECT * FROM articles WHERE published=true ORDER BY created_at DESC',
 );
 const listArticles = (database) => database.all('SELECT * FROM articles ORDER BY created_at DESC');
 
@@ -38,6 +35,6 @@ function insertFaq(database, { id, question, answer, category, sortOrder, at }) 
 const deleteFaq = (database, faqId) => database.run('DELETE FROM faq WHERE id=$1', [faqId]);
 
 module.exports = {
-  deleteArticle, deleteFaq, findPublishedArticle, insertArticle, insertFaq,
+  deleteArticle, deleteFaq, insertArticle, insertFaq,
   listArticles, listFaq, listPublishedArticles, listPublishedFaq, updateArticle,
 };

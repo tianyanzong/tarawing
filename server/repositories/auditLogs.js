@@ -37,7 +37,14 @@ function search(database, { from, to, eventType, limit }) {
   );
 }
 
-const listEventTypes = (database) => database.all('SELECT DISTINCT action FROM audit_logs ORDER BY action ASC');
+/** Steps through the index from one kind to the next: DISTINCT would read every row of a log that only grows. */
+const listEventTypes = (database) => database.all(
+  `WITH RECURSIVE kinds AS (
+     SELECT MIN(action) AS action FROM audit_logs
+     UNION ALL
+     SELECT (SELECT MIN(action) FROM audit_logs WHERE action>kinds.action) FROM kinds WHERE kinds.action IS NOT NULL
+   ) SELECT action FROM kinds WHERE action IS NOT NULL ORDER BY action`,
+);
 
 /** Failed AI reports, failed emails (not the one-off SMTP test) and payments that need a person, since a time. */
 const countFailuresSince = (database, sinceIso) => database.one(

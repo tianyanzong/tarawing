@@ -31,11 +31,15 @@ async function record({ path, referrer, ip, userAgent, host, signedIn }) {
   return true;
 }
 
+// The day this process last did the upkeep on: until the next one, no other day is finished.
+let keptUpOn = null;
+
 /** Folds finished days into their totals and drops raw rows older than RAW_DAYS. */
 async function maintain() {
   const today = dayOf(now());
   await visitsRepo.rollUpFinishedDays(db, today);
   await visitsRepo.pruneBefore(db, shiftDay(today, -RAW_DAYS));
+  keptUpOn = today;
 }
 
 /** The same, for the timer: a failure is logged and the next run tries again. */
@@ -64,8 +68,9 @@ function mergePages(...lists) {
 
 /** One row per day of the last `days` days, today included, empty days as zeros. */
 async function getSummary(days) {
-  await maintain();
   const today = dayOf(now());
+  // The timer does the upkeep. Only the first look after midnight may come before it.
+  if (keptUpOn !== today) await maintain();
   const from = shiftDay(today, -(days - 1));
   const [finished, live, finishedPages, livePages] = await Promise.all([
     visitsRepo.dailyBetween(db, from, today),

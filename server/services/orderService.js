@@ -80,7 +80,7 @@ async function createOrder({ readingId, tier }, userId) {
 
   const { existing, orderId } = await db.tx(async (tx) => {
     // Requests that arrive together wait here, so the second finds the first one's order.
-    await readingsRepo.findByIdForUpdate(tx, reading.id);
+    await readingsRepo.lockById(tx, reading.id);
     return openOrder(tx, await ordersRepo.findOpen(tx, reading.id, productCode), { userId, readingId, productCode, ...priced });
   });
   if (existing) {
@@ -126,7 +126,7 @@ async function createFreeOrder({ reading, productCode, tier, category, price, us
   const free = { listPriceCents: price.baseCents, discountPercent: price.discountPercent, at };
   const { orderId, alreadyPaid } = await db.tx(async (tx) => {
     // The lock that deleting the reading takes: two requests together make one order.
-    const locked = await readingsRepo.findByIdForUpdate(tx, reading.id);
+    const locked = await readingsRepo.lockById(tx, reading.id);
     if (await ordersRepo.findPaid(tx, reading.id, productCode)) return { alreadyPaid: true };
     const open = await ordersRepo.findOpen(tx, reading.id, productCode);
     if (open && isSubmittedOrderStatus(open.status)) return { orderId: open.id, submitted: true };
@@ -178,7 +178,7 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
   const at = now();
   const submitted = await db.tx(async (tx) => {
     // Shares the lock deleteReading takes, so one of the two waits for the other.
-    if (forReading && !(await readingsRepo.findByIdForUpdate(tx, order.reading_id))) {
+    if (forReading && !(await readingsRepo.lockById(tx, order.reading_id))) {
       throw new HttpError(400, 'The reading for this order no longer exists.');
     }
     const { rowCount } = await ordersRepo.markSubmitted(tx, order.id, {

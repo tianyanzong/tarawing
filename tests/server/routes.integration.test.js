@@ -783,6 +783,10 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     );
     await insert(5, 'aaaa', '/faq'); await insert(5, 'aaaa', '/faq'); await insert(5, 'bbbb', '/library');
     await insert(40, 'cccc', '/faq');
+    // The server did its upkeep when it started. This is what its timer does next.
+    const visits = serverRequire('./repositories/visits');
+    await visits.rollUpFinishedDays(database, dayAgo(0).slice(0, 10));
+    await visits.pruneBefore(database, dayAgo(30).slice(0, 10));
 
     const summary = await expect(200, 'GET', '/api/admin/visitors/summary?days=7', { token: root });
     assert.equal((await expect(200, 'GET', '/api/admin/ai-usage?days=7', { token: root })).series.length, 7);

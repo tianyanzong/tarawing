@@ -77,7 +77,7 @@ async function askFollowUp(readingId, userId, question) {
       ? 'The follow-up question for this reading has already been asked.'
       : 'You can ask once your report has arrived.');
   }
-  return buildReadingView(await readingsRepo.findById(db, reading.id), userId);
+  return buildReadingView(await readingsRepo.findForView(db, reading.id), userId);
 }
 
 async function askedReading(readingId) {

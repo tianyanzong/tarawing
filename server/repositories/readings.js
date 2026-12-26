@@ -1,12 +1,29 @@
 'use strict';
 
+// A reading carries up to four reports, each as text and as a document. Ask for the
+// whole row only where they are used.
+/** Whose it is and what it is: enough to decide what somebody may do with it. */
+const ACCESS = 'id,user_id,type,question,status,share_key';
+/** What the reports are written from, and a detailed one that exists already. */
+const SOURCE = 'id,user_id,type,question,status,input_data,result_basic,detailed_report,detailed_report_doc';
+/** What the owner's page shows: no drafts, staff notes or birth details. */
+const VIEW = `id,user_id,type,question,status,share_key,created_at,result_basic,outcome_note,outcome_at,
+  simple_report,simple_report_doc,detailed_report,detailed_report_doc,deep_insights_report,deep_insights_report_doc,
+  followup_question,followup_asked_at,followup_answer,followup_answered_at`;
+
 const findById = (database, readingId) => database.one('SELECT * FROM readings WHERE id=$1', [readingId]);
+const findAccess = (database, readingId) => database.one(`SELECT ${ACCESS} FROM readings WHERE id=$1`, [readingId]);
+const findForView = (database, readingId) => database.one(`SELECT ${VIEW} FROM readings WHERE id=$1`, [readingId]);
 /** Holds the row until the transaction ends, serialising changes to paid access. */
-const findByIdForUpdate = (database, readingId) => database.one(
-  'SELECT * FROM readings WHERE id=$1 FOR UPDATE', [readingId],
+const lockById = (database, readingId) => database.one(
+  `SELECT ${ACCESS} FROM readings WHERE id=$1 FOR UPDATE`, [readingId],
+);
+/** The same lock, for writing the detailed report under it. */
+const lockSource = (database, readingId) => database.one(
+  `SELECT ${SOURCE} FROM readings WHERE id=$1 FOR UPDATE`, [readingId],
 );
 const findOwnedOrAnonymous = (database, readingId, userId) => database.one(
-  'SELECT * FROM readings WHERE id=$1 AND (user_id=$2 OR user_id IS NULL)', [readingId, userId],
+  `SELECT ${ACCESS} FROM readings WHERE id=$1 AND (user_id=$2 OR user_id IS NULL)`, [readingId, userId],
 );
 const findStatusById = (database, readingId) => database.one(
   'SELECT id,status FROM readings WHERE id=$1', [readingId],
@@ -148,9 +165,9 @@ const countByType = (database) => database.all(
 );
 
 module.exports = {
-  assignOwner, changeStatus, countByDaySince, countByType, countOverPeriods, deleteAnonymousBefore, deleteById, findById, findByIdForUpdate,
-  findByRequest, findDaily, findOwnedOrAnonymous, findShared, findStatusById,
-  findWithOwnerEmail, insertDaily, insertReading, saveAdminNotes, saveDeepInsights, saveDeepInsightsDraft,
+  assignOwner, changeStatus, countByDaySince, countByType, countOverPeriods, deleteAnonymousBefore, deleteById, findAccess, findById,
+  findByRequest, findDaily, findForView, findOwnedOrAnonymous, findShared, findStatusById,
+  findWithOwnerEmail, insertDaily, insertReading, lockById, lockSource, saveAdminNotes, saveDeepInsights, saveDeepInsightsDraft,
   saveDetailedReport, saveDraftIfMissing, saveDraftIfUnchanged,
   saveFollowUpAnswer, saveFollowUpDraft, saveFollowUpDraftIfMissing, saveFollowUpDraftIfUnchanged, saveFollowUpQuestion, saveOutcome, saveSimpleReport, setShareKey,
 };

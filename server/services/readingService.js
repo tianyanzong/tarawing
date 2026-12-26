@@ -105,6 +105,7 @@ async function createReading({ entropy, requestId = null, ...input }, userId) {
  * action on it, in which case we claim it for them right here. Without
  * this, an anonymous draw could never be upgraded to a report after
  * signing in, because a plain `WHERE user_id=$2` can never match NULL.
+ * Comes without the reports; `claimWhole` has them.
  */
 async function claimReading(readingId, userId) {
   const reading = await readingsRepo.findOwnedOrAnonymous(db, readingId, userId);
@@ -119,14 +120,22 @@ async function claimReading(readingId, userId) {
 }
 
 async function claimAgain(readingId, userId) {
-  const reading = await readingsRepo.findById(db, readingId);
+  const reading = await readingsRepo.findAccess(db, readingId);
   if (reading?.user_id !== userId) throw notFound();
   return reading;
 }
 
-/** A reading this visitor may look at: anonymous ones, or their own. */
-async function findVisibleReading(readingId, userId) {
+async function claimWhole(readingId, userId) {
+  await claimReading(readingId, userId);
   const reading = await readingsRepo.findById(db, readingId);
+  // Deleted between the two.
+  if (!reading) throw notFound();
+  return reading;
+}
+
+/** A reading this visitor may look at: anonymous ones, or their own. */
+async function findVisibleReading(readingId, userId, find = readingsRepo.findById) {
+  const reading = await find(db, readingId);
   if (!reading) throw notFound();
   if (reading.user_id && reading.user_id !== userId) {
     throw new HttpError(403, 'You do not have access to this reading.');
@@ -141,7 +150,7 @@ async function listReadings(userId, { limit, cursor }, search) {
 }
 
 async function getReadingView(readingId, userId) {
-  return buildReadingView(await findVisibleReading(readingId, userId), userId);
+  return buildReadingView(await findVisibleReading(readingId, userId, readingsRepo.findForView), userId);
 }
 
 /** The owner's note on what came of a reading; an empty one removes it. */
@@ -160,7 +169,7 @@ async function deleteReading(readingId, userId) {
   await closePaymentPages(await ordersRepo.listUnpaidOfReading(db, readingId));
   // The row lock keeps a payment submitted meanwhile from slipping past the check.
   await db.tx(async (tx) => {
-    if (!(await readingsRepo.findByIdForUpdate(tx, readingId))) throw notFound();
+    if (!(await readingsRepo.lockById(tx, readingId))) throw notFound();
     for (const order of await ordersRepo.listUnfinished(tx, readingId)) {
       if (order.status !== 'paid') {
         throw new HttpError(409, 'A payment for this reading is being verified. You can delete it afterwards.');
@@ -220,7 +229,7 @@ async function getDetailPreview(readingId, userId) {
 
 /** Free while the account is new (or the price is 0); after that the report is bought. */
 async function openDetail(readingId, userId) {
-  const reading = await claimReading(readingId, userId);
+  const reading = await claimWhole(readingId, userId);
   if (!categoryOf(reading.type) || isWrittenByPerson(reading.type)) {
     throw new HttpError(400, 'This reading type has no detailed report.');
   }
@@ -239,12 +248,12 @@ async function openDetail(readingId, userId) {
       at: now(),
     });
   }
-  return buildReadingView(await readingsRepo.findById(db, reading.id), userId);
+  return buildReadingView(await readingsRepo.findForView(db, reading.id), userId);
 }
 
 /** Checks access, then draws the PDF: `{ filename, pdf }`. */
 async function exportPdf(readingId, userId, tier) {
-  const reading = await claimReading(readingId, userId);
+  const reading = await claimWhole(readingId, userId);
   if (tier === 'deep_insights') {
     if (!(await hasPaidDeepInsightsOrder(db, reading)) || !reading.deep_insights_report) {
       throw new HttpError(402, 'A verified Deep Insights report is required before export.');

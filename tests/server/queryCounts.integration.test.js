@@ -98,6 +98,92 @@ dbTest('questions to the database', { timeout: 120000 }, async (t) => {
     assert.equal(row.ai_prompt, null);
   });
 
+  await t.test('a reading is shown without its drafts, and looks as it does from the whole row', async () => {
+    const readings = serverRequire('./repositories/readings');
+    const { buildReadingView } = serverRequire('./services/readingViewService');
+    const doc = JSON.stringify({ version: 1, sections: [] });
+    await db.run(
+      `UPDATE readings SET share_key='shr_x', outcome_note='n', outcome_at='o', simple_report='s', simple_report_doc=$1, detailed_report_doc=$1,
+         deep_insights_report='d', deep_insights_report_doc=$1, deep_insights_draft='SECRET', followup_question='fq', followup_asked_at='fa',
+         followup_answer='a', followup_answered_at='aa', followup_draft='SECRET', admin_notes='SECRET' WHERE id='rd_counted'`, [doc],
+    );
+    await db.run(
+      `INSERT INTO orders (id,user_id,reading_id,product_code,amount_cents,status,created_at,updated_at)
+       VALUES ('ord_counted',$1,'rd_counted','deep_insights_tarot',1,'paid',$2,$2)`, [userId, now()],
+    );
+    const part = await readings.findForView(db, 'rd_counted');
+    const view = await buildReadingView(part, userId);
+    assert.deepEqual(view, await buildReadingView(await readings.findById(db, 'rd_counted'), userId));
+    assert.equal(view.deepInsights.followUp.answer, 'a');
+    assert.equal(JSON.stringify(part).includes('SECRET'), false);
+    const access = await readings.findAccess(db, 'rd_counted');
+    assert.deepEqual(Object.keys(access).sort(), ['id', 'question', 'share_key', 'status', 'type', 'user_id']);
+  });
+
+  await t.test('the library and the FAQ are read once for everybody, and a change shows at once', async () => {
+    const content = serverRequire('./services/contentService');
+    const admin = { id: 'adm_x', username: 'x' };
+    const article = { title: 'One', slug: 'one', category: 'c', body: 'Text', published: true };
+    const { id: articleId } = await content.saveArticle(article, admin);
+    const { data } = await get('/api/library', { signedIn: false });
+    const listed = data.find((entry) => entry.slug === 'one');
+    assert.deepEqual(Object.keys(listed).sort(), ['category', 'createdAt', 'id', 'slug', 'title']);
+    const again = await get('/api/library/one', { signedIn: false });
+    assert.equal(again.data.body, 'Text');
+    assert.equal(again.count, 0, again.what);
+
+    await content.saveArticle({ ...article, id: articleId, body: 'Changed' }, admin);
+    assert.equal((await get('/api/library/one', { signedIn: false })).data.body, 'Changed');
+    await content.saveArticle({ ...article, id: articleId, published: false }, admin);
+    await assert.rejects(content.getPublishedArticle('one'), { status: 404 });
+    await content.saveArticle({ ...article, id: articleId }, admin);
+    await content.deleteArticle(articleId, admin);
+    await assert.rejects(content.getPublishedArticle('one'), { status: 404 });
+
+    await get('/api/faq', { signedIn: false });
+    const faqId = await content.createFaq({ question: 'New?', answer: 'Yes', category: 'c', sortOrder: 1 }, admin);
+    const has = async () => (await get('/api/faq', { signedIn: false })).data.some((entry) => entry.id === faqId);
+    assert.equal(await has(), true);
+    await content.deleteFaq(faqId, admin);
+    assert.equal(await has(), false);
+  });
+
+  await t.test('the visitor page leaves the totals to the timer, except first thing in a new day', async (sub) => {
+    const visits = serverRequire('./services/visitService');
+    const folds = () => asked.filter((sql) => sql.startsWith('INSERT INTO visit_daily ')).length;
+    await visits.maintain();
+    asked.length = 0;
+    await visits.getSummary(7);
+    assert.equal(folds(), 0);
+    const day = now().slice(0, 10);
+    await db.run(
+      "INSERT INTO page_views (id,at,day,path,visitor,device,signed_in) VALUES ('pv_x',$1,$2,'/faq','v','desktop',false)", [now(), day],
+    );
+    sub.mock.timers.enable({ apis: ['Date'], now: Date.now() + 86_400_000 });
+    const tomorrow = await visits.getSummary(7);
+    assert.equal(tomorrow.series.find((row) => row.day === day).views, 1, 'yesterday is counted before the timer comes round');
+    asked.length = 0;
+    await visits.getSummary(7);
+    assert.equal(folds(), 0);
+  });
+
+  await t.test('the kinds of audit event are complete, each once, in order', async () => {
+    const { listEventTypes } = serverRequire('./repositories/auditLogs');
+    const { recordAuditEvent } = serverRequire('./services/auditService');
+    for (const eventType of ['zz.last', 'aa.first', 'zz.last', 'email.x.error']) await recordAuditEvent(db, { eventType, message: 'm' });
+    const plain = await db.all('SELECT DISTINCT action FROM audit_logs ORDER BY action');
+    assert.deepEqual(await listEventTypes(db), plain);
+    assert.ok(plain.length >= 4);
+    await db.run('DELETE FROM audit_logs');
+    assert.deepEqual(await listEventTypes(db), []);
+  });
+
+  await t.test('notifications are indexed by person and time', async () => {
+    const names = (await db.all("SELECT indexname FROM pg_indexes WHERE schemaname=current_schema() AND tablename='notifications'")).map((row) => row.indexname);
+    assert.ok(names.includes('idx_notif_user_created'));
+    assert.equal(names.includes('idx_notif_user'), false);
+  });
+
   await t.test('the last visit is written once in a few minutes', async () => {
     const writes = () => asked.filter((sql) => sql.startsWith('UPDATE users SET last_active')).length;
     await get('/api/readings');

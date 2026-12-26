@@ -8,7 +8,7 @@ const { queueEmail } = require('./mailJobs');
 /** In-app notice plus optional email. A mail failure never blocks report access. */
 async function notifyReportReady(database, readingId, userId, reportTier) {
   if (!userId) return;
-  const reading = await readingsRepo.findById(database, readingId);
+  const reading = await readingsRepo.findAccess(database, readingId);
   if (!reading) return;
 
   const label = reportTier === 'deep_insights' ? 'Deep Insights report' : 'Detailed report';

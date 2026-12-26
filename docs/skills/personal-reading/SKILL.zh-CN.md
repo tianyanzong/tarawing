@@ -13,7 +13,7 @@ description: "在为 Tarawing 客户撰写付费的真人解答，或修改这�
 |---|---|
 | 解读类型 | `personal_reading` |
 | 页面 | `/ask` |
-| 价格类别 | `personal`（默认 US$49） |
+| 价格类别 | `personal`（默认 US$89） |
 | 输入 | 问题（必填，最多 500 字符）；出生数据可选。 |
 
 ## 撰写回答

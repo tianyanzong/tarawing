@@ -42,7 +42,7 @@ dbTest('buying a membership: order, verification, rejection and refund', { timeo
 
   const start = await status();
   assert.equal(start.level, 'normal');
-  assert.equal(start.plans.vip.yearlyCents, 14900);
+  assert.equal(start.plans.vip.yearlyCents, 19900);
   await expect(401, 'GET', '/api/membership');
 
   // Bad plans are refused; the price is the admin's plan price.
@@ -50,7 +50,7 @@ dbTest('buying a membership: order, verification, rejection and refund', { timeo
   await expect(400, 'POST', '/api/membership/orders', { token, body: { level: 'vip', period: 'weekly' } });
   await expect(400, 'POST', '/api/membership/orders', { token, body: { level: 'vip', period: 'yearly', amountCents: 1 } });
   const created = await expect(201, 'POST', '/api/membership/orders', { token, body: { level: 'vip', period: 'yearly' } });
-  assert.equal(created.amountCents, 14900);
+  assert.equal(created.amountCents, 19900);
   assert.equal(created.productCode, 'membership_vip_yearly');
   assert.equal(created.readingId, null);
   const reused = await api.call('POST', '/api/membership/orders', { token, body: { level: 'vip', period: 'yearly' } });
@@ -80,7 +80,7 @@ dbTest('buying a membership: order, verification, rejection and refund', { timeo
 
   // A rejected payment gives nothing, and may be submitted again.
   const second = await expect(201, 'POST', '/api/membership/orders', { token: other, body: { level: 'advanced', period: 'monthly' } });
-  assert.equal(second.amountCents, 899);
+  assert.equal(second.amountCents, 900);
   await submit(second.id, other);
   await expect(200, 'POST', `/api/admin/orders/${second.id}/reject-payment`, { token: root, body: { reason: 'Not received' } });
   assert.equal((await expect(200, 'GET', '/api/membership', { token: other })).level, 'normal');

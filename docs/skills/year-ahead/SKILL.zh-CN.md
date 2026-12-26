@@ -13,7 +13,7 @@ description: "在为 Tarawing 解读未来十二个月，或修改网站对它�
 |---|---|
 | 解读类型 | `astrology_yearly` |
 | 页面 | `/astrology?mode=yearly` |
-| 价格类别 | `forecast`（只有深度解读收费，默认 US$29） |
+| 价格类别 | `forecast`（默认详细报告 US$19、深度解读 US$39） |
 | 输入 | 一个人的出生数据，`transitDate` 作为这一年的第一天（缺省今天）。 |
 
 ## 计算内容

@@ -41,7 +41,7 @@ personalTest('a personal reading is paid for, then answered by a person', { time
 
   const order = await call('POST', '/api/orders', { token: user.token, body: { readingId: id, tier: 'deep_insights' } });
   assert.equal(order.status, 201, JSON.stringify(order.body));
-  assert.equal(order.body.data.amountCents, 4900);
+  assert.equal(order.body.data.amountCents, 8900);
   await call('POST', `/api/orders/${order.body.data.id}/submit-payment`, { token: user.token, body: { paymentMethodId: 'qr' } });
   const verified = await call('POST', `/api/admin/orders/${order.body.data.id}/verify-payment`, { token: root });
   assert.equal(verified.status, 200, JSON.stringify(verified.body));

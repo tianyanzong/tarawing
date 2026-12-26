@@ -48,7 +48,7 @@ pairTest('a relationship report: both charts and their year, sold at its own pri
     assert.ok(detail.body.data.detailedReport.includes(heading), heading);
   }
   assert.equal(detail.body.data.category, 'relationship');
-  assert.equal(detail.body.data.pricing.deepInsightsCents, 2900);
+  assert.equal(detail.body.data.pricing.deepInsightsCents, 3900);
 
   const prompt = buildDeepInsightsPrompt(await database.one('SELECT * FROM readings WHERE id=$1', [id]));
   assert.match(prompt.system, /two people/i);

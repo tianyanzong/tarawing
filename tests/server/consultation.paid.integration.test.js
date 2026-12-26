@@ -52,13 +52,13 @@ dbTest('a consultation waits for payment before an admin sees it', { timeout: 60
   assert.equal(asked.status, 201);
   const { id, orderId, amountCents } = asked.body.data;
   assert.equal(asked.body.data.status, 'awaiting_payment');
-  assert.equal(amountCents, 4900);
+  assert.equal(amountCents, 8900);
   const order = await database.one('SELECT * FROM orders WHERE id=$1', [orderId]);
-  assert.deepEqual([order.product_code, order.reading_id, order.amount_cents, order.status], ['consultation', null, 4900, 'pending']);
+  assert.deepEqual([order.product_code, order.reading_id, order.amount_cents, order.status], ['consultation', null, 8900, 'pending']);
   const demo = (await adminList()).length;
   assert.ok(!(await adminList()).some((row) => row.id === id), 'unpaid questions are not in the admin list');
   const mine = (await expect(200, 'GET', '/api/consultations', { token: alice }))[0];
-  assert.deepEqual([mine.status, mine.orderId, mine.amountCents], ['awaiting_payment', orderId, 4900]);
+  assert.deepEqual([mine.status, mine.orderId, mine.amountCents], ['awaiting_payment', orderId, 8900]);
   await expect(409, 'POST', `/api/admin/consultations/${id}/reply`, { token: root, body: { reply: 'Too early' } });
 
   // Submitted payment: still not visible, and the account cannot be removed meanwhile.
@@ -100,6 +100,6 @@ dbTest('a consultation waits for payment before an admin sees it', { timeout: 60
   assert.equal(free.status, 201);
   assert.deepEqual([free.body.data.status, free.body.data.amountCents], ['open', 0]);
   const freeOrder = await database.one('SELECT status,amount_cents,list_price_cents,discount_percent FROM orders WHERE id=$1', [free.body.data.orderId]);
-  assert.deepEqual(freeOrder, { status: 'paid', amount_cents: 0, list_price_cents: 4900, discount_percent: 100 });
+  assert.deepEqual(freeOrder, { status: 'paid', amount_cents: 0, list_price_cents: 8900, discount_percent: 100 });
   assert.equal((await adminList()).length, demo + 3);
 });

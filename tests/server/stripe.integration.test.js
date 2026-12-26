@@ -87,7 +87,7 @@ dbTest('card payments: settings, checkout, webhook, renewal and refund', { timeo
   assert.match(page.url, /^https:\/\/checkout\.stripe\.test\/cs_test_1$/);
   const made = stripe.calls.find((call) => call.path === '/v1/checkout/sessions');
   assert.equal(made.params.mode, 'subscription');
-  assert.equal(made.params['line_items[0][price_data][unit_amount]'], '14900');
+  assert.equal(made.params['line_items[0][price_data][unit_amount]'], '19900');
   assert.equal(made.params['line_items[0][price_data][recurring][interval]'], 'year');
   assert.equal(made.params.client_reference_id, first.id);
   assert.equal(made.params.customer_email, 'card@example.test');
@@ -95,7 +95,7 @@ dbTest('card payments: settings, checkout, webhook, renewal and refund', { timeo
 
   // The webhook trusts only a good, recent signature over the exact bytes.
   const session = {
-    id: 'cs_test_1', client_reference_id: first.id, payment_status: 'paid', customer: 'cus_1', subscription: 'sub_1', amount_total: 14900,
+    id: 'cs_test_1', client_reference_id: first.id, payment_status: 'paid', customer: 'cus_1', subscription: 'sub_1', amount_total: 19900,
   };
   assert.equal((await send(session, 'checkout.session.completed', { header: 'garbage' })).status, 400);
   assert.equal((await send(session, 'checkout.session.completed', { secret: 'whsec_wrong' })).status, 400);
@@ -128,19 +128,19 @@ dbTest('card payments: settings, checkout, webhook, renewal and refund', { timeo
   assert.equal(again.params.customer_email, undefined);
 
   // The first invoice only records the payment; a renewal is a new period and a new paid order.
-  const firstInvoice = { id: 'in_1', subscription: 'sub_1', billing_reason: 'subscription_create', payment_intent: 'pi_1', amount_paid: 14900 };
+  const firstInvoice = { id: 'in_1', subscription: 'sub_1', billing_reason: 'subscription_create', payment_intent: 'pi_1', amount_paid: 19900 };
   assert.equal((await send(firstInvoice, 'invoice.paid')).status, 200);
   assert.equal((await orderRow(first.id)).stripe_payment_intent, 'pi_1');
   const lastEnd = async () => (await database.one('SELECT MAX(ends_at) AS e FROM memberships WHERE user_id=$1', [user.id])).e;
   const before = await lastEnd();
-  const renewal = { id: 'in_2', subscription: 'sub_1', billing_reason: 'subscription_cycle', payment_intent: 'pi_2', amount_paid: 14900 };
+  const renewal = { id: 'in_2', subscription: 'sub_1', billing_reason: 'subscription_cycle', payment_intent: 'pi_2', amount_paid: 19900 };
   assert.equal((await send(renewal, 'invoice.paid')).status, 200);
   assert.equal((await send(renewal, 'invoice.paid')).status, 200, 'the same invoice in a new event adds nothing');
   assert.ok((await lastEnd()) > before, 'the renewal queues the next period after the running one');
   assert.equal((await database.one('SELECT COUNT(*)::int AS c FROM memberships WHERE user_id=$1', [user.id])).c, 2);
   const renewalOrder = await database.one("SELECT * FROM orders WHERE stripe_invoice_id='in_2'");
   assert.equal(renewalOrder.status, 'paid');
-  assert.equal(renewalOrder.amount_cents, 14900);
+  assert.equal(renewalOrder.amount_cents, 19900);
   // An unknown subscription is not forgotten: Stripe is told to retry.
   assert.equal((await send({ ...renewal, id: 'in_9', subscription: 'sub_unknown' }, 'invoice.paid')).status, 404);
 

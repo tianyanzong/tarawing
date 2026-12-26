@@ -96,6 +96,7 @@ export default function MembershipPlans({
         <h2 className="heading-tarot level-title level-title--trial mb-8">Try {LEVEL_NAME[offer.trialLevel]} free</h2>
         <p className="form-note mb-14">
           {offer.trialDays} days of {LEVEL_NAME[offer.trialLevel]}, once for each account. No card is needed, and it ends by itself.
+          It lowers the price of reports; personal readings and consultations stay at list price until you choose a plan.
         </p>
         {!signedIn && <Link href="/login" className="btn btn-ghost">Sign in to start the free trial</Link>}
         {trialOffered && status.trialNeedsEmail && <ConfirmEmail reason="to start the free trial" onCheck={onRefresh} />}

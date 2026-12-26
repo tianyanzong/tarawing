@@ -34,14 +34,28 @@ test('products and default settings', () => {
   assert.ok(keys.includes('consultation'));
   assert.ok(keys.includes('deep_insights_forecast'));
   const defaults = defaultMembershipSettings();
+  const dear = ['consultation', 'deep_insights_personal', 'deep_insights_forecast', 'deep_insights_relationship'];
   for (const key of keys) {
-    assert.equal(defaults.discounts.vip[key], key === 'detail' ? 100 : 50);
-    assert.equal(defaults.discounts.advanced[key], 40);
+    assert.equal(defaults.discounts.vip[key], key === 'detail' ? 100 : dear.includes(key) ? 20 : 50, key);
+    assert.equal(defaults.discounts.advanced[key], key === 'detail' ? 40 : dear.includes(key) ? 10 : 25, key);
   }
-  assert.equal(planPrice(defaults, 'vip', 'yearly'), 14900);
-  assert.equal(planPrice(defaults, 'advanced', 'monthly'), 899);
-  assert.equal(defaults.consultationCents, 4900);
+  // A month of membership and one order never cost less than the order alone.
+  const { DEFAULT_PRICING } = serverRequire('./db/seed/prices');
+  const listed = [['consultation', defaults.consultationCents]];
+  for (const [category, { detail, deepInsights }] of Object.entries(DEFAULT_PRICING)) {
+    listed.push(['detail', detail], [`deep_insights_${category}`, deepInsights]);
+  }
+  for (const level of ['advanced', 'vip']) {
+    for (const [key, cents] of listed) {
+      const asMember = discountedCents(cents, defaults.discounts[level][key]) + planPrice(defaults, level, 'monthly');
+      assert.ok(asMember >= cents, `${level} for a month to buy one ${key} at ${cents}`);
+    }
+  }
+  assert.equal(planPrice(defaults, 'vip', 'yearly'), 19900);
+  assert.equal(planPrice(defaults, 'advanced', 'monthly'), 900);
+  assert.equal(defaults.consultationCents, 8900);
   assert.equal(defaults.trialDays, 7);
+  assert.equal(defaults.detailFreeDays, 7);
   assert.equal(defaults.trialLevel, 'advanced');
   assert.throws(() => planPrice(defaults, 'normal', 'yearly'));
 });
@@ -84,7 +98,7 @@ test('a partly stored row keeps what is stored and fills the rest', async () => 
   const database = { one: async () => ({ value: { plans: { vip: { yearlyCents: 1 } }, discounts: { vip: { consultation: 100 } } } }) };
   const settings = await getMembershipSettings(database);
   assert.equal(settings.plans.vip.yearlyCents, 1);
-  assert.equal(settings.plans.vip.monthlyCents, 1499);
+  assert.equal(settings.plans.vip.monthlyCents, 1900);
   assert.equal(settings.discounts.vip.consultation, 100);
   assert.equal(settings.discounts.vip.deep_insights_tarot, 50);
 });

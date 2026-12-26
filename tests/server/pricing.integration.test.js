@@ -26,7 +26,7 @@ dbTest('orders are priced by membership level', { timeout: 600000 }, async (t) =
   }
   const root = (await expect(200, 'POST', '/api/admin/login', { body: SUPER_ADMIN })).token;
   const pricing = await expect(200, 'GET', '/api/pricing');
-  assert.equal(pricing.forecast.deepInsights, 2900);
+  assert.equal(pricing.forecast.deepInsights, 3900);
   const base = pricing.spreads.deepInsights;
   const off = (percent) => Math.ceil((base * (100 - percent)) / 100);
 
@@ -53,7 +53,7 @@ dbTest('orders are priced by membership level', { timeout: 600000 }, async (t) =
   // A visitor sees list prices; a member's table is added after sign-in.
   const visitor = await expect(200, 'GET', '/api/pricing');
   assert.equal(visitor.member, undefined);
-  assert.equal(visitor.membership.plans.vip.yearlyCents, 14900);
+  assert.equal(visitor.membership.plans.vip.yearlyCents, 19900);
   assert.equal(visitor.membership.trialDays, 7);
   assert.equal(visitor.membership.discounts.length, 10);
   const normal = await member('normal@example.test');
@@ -62,15 +62,15 @@ dbTest('orders are priced by membership level', { timeout: 600000 }, async (t) =
   const normalTable = (await expect(200, 'GET', '/api/pricing', { token: normal })).member;
   assert.equal(normalTable.level, 'normal');
   const priceOf = (table, key) => table.prices.find((row) => row.key === key);
-  assert.deepEqual(priceOf(normalTable, 'deep_insights_forecast'), { key: 'deep_insights_forecast', baseCents: 2900, cents: 2900, discountPercent: 0 });
+  assert.deepEqual(priceOf(normalTable, 'deep_insights_forecast'), { key: 'deep_insights_forecast', baseCents: 3900, cents: 3900, discountPercent: 0 });
   assert.equal(normalTable.prices.length, 9);
   const advancedTable = (await expect(200, 'GET', '/api/pricing', { token: advanced })).member;
-  assert.deepEqual(priceOf(advancedTable, 'deep_insights_forecast'), { key: 'deep_insights_forecast', baseCents: 2900, cents: 1740, discountPercent: 40 });
-  assert.equal(priceOf(advancedTable, 'consultation').cents, 2940);
-  assert.equal(priceOf((await expect(200, 'GET', '/api/pricing', { token: vip })).member, 'deep_insights_forecast').cents, 1450);
+  assert.deepEqual(priceOf(advancedTable, 'deep_insights_forecast'), { key: 'deep_insights_forecast', baseCents: 3900, cents: 3510, discountPercent: 10 });
+  assert.equal(priceOf(advancedTable, 'consultation').cents, 8010);
+  assert.equal(priceOf((await expect(200, 'GET', '/api/pricing', { token: vip })).member, 'deep_insights_forecast').cents, 3120);
 
   // Orders: the amount is the server's, whatever the request says.
-  for (const [token, cents, percent] of [[normal, base, 0], [advanced, off(40), 40], [vip, off(50), 50]]) {
+  for (const [token, cents, percent] of [[normal, base, 0], [advanced, off(25), 25], [vip, off(50), 50]]) {
     const readingId = await reading(token);
     const response = await order(token, readingId, { amountCents: 1, discountPercent: 100 });
     assert.equal(response.status, 201);

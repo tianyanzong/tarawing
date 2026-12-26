@@ -252,7 +252,7 @@ dbTest('card payment safety', { timeout: 600000 }, async (t) => {
   await t.test('a second subscription for one order is stopped and grants nothing', async () => {
     const { who, order } = await subscribed('dup');
     stripe.subscribe('sub_dup2', 'cus_dup2');
-    const invoice = { id: 'in_dup2', subscription: 'sub_dup2', payment_intent: 'pi_dup2', amount_paid: 14900, subscription_details: { metadata: { order_id: order.id } } };
+    const invoice = { id: 'in_dup2', subscription: 'sub_dup2', payment_intent: 'pi_dup2', amount_paid: 19900, subscription_details: { metadata: { order_id: order.id } } };
     await send('invoice.paid', { ...invoice, billing_reason: 'subscription_create' });
     await send('checkout.session.completed', paidSession(order, 'cs_dup2', { customer: 'cus_dup2', subscription: 'sub_dup2' }));
     const row = await orderRow(order.id);

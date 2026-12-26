@@ -11,16 +11,7 @@ const paymentImagesRepo = require('../../repositories/paymentImages');
 const { logger } = require('../../utils/logger');
 const { db, now } = require('../pool');
 const { BRAND_NAME, LEGACY_BRAND_NAME } = require('./brand');
-
-// Categories added after launch; also filled into existing settings.
-const NEW_CATEGORY_PRICES = {
-  transit: { detail: 599, deepInsights: 999 },
-  synastry: { detail: 599, deepInsights: 999 },
-  // Only Deep Insights is charged; a whole year is a longer report.
-  forecast: { detail: 0, deepInsights: 2900 },
-  personal: { detail: 0, deepInsights: 4900 },
-  relationship: { detail: 0, deepInsights: 2900 },
-};
+const { DEFAULT_PRICING, PRICE_SEED_VERSION, withCurrentPrices } = require('./prices');
 
 async function seedSettings(database = db) {
   const existing = await database.one(`SELECT value FROM settings WHERE key='site'`);
@@ -36,7 +27,12 @@ async function seedSettings(database = db) {
     for (const image of images) await paymentImagesRepo.insertImage(database, { ...image, at: now() });
     value.paymentMethods = methods;
     if (value.supportEmail === 'support@tarawing.app') value.supportEmail = 'support@tarawing.com';
-    if (value.pricing) value.pricing = { ...NEW_CATEGORY_PRICES, ...value.pricing };
+    // Categories added after launch are filled in.
+    if (value.pricing) value.pricing = { ...DEFAULT_PRICING, ...value.pricing };
+    if (value.pricing && value.priceSeedVersion !== PRICE_SEED_VERSION) {
+      value.pricing = withCurrentPrices(value.pricing);
+      value.priceSeedVersion = PRICE_SEED_VERSION;
+    }
     const seedTimestamp = now();
     if (value.templateSeedVersion !== TEMPLATE_SEED_VERSION) {
       value.emailTemplates = Array.isArray(value.emailTemplates) && value.emailTemplates.length > 0
@@ -82,16 +78,7 @@ async function seedSettings(database = db) {
       donationMessage: 'If this reading resonated with you, Tarawing runs on free will and free coffee. Any support keeps the lights (and the stars) on.',
       supportEmail: 'support@tarawing.com',
       requireEmailVerification: false,
-      // Per-category pricing (cents) for the two paid report tiers.
-      // Categories: tarot (single draws), astrology (natal chart + seven
-      // planets), spreads (the Sacred Layout Engine). Admin-editable at
-      // /admin/settings.
-      pricing: {
-        tarot: { detail: 299, deepInsights: 499 },
-        astrology: { detail: 599, deepInsights: 999 },
-        spreads: { detail: 399, deepInsights: 599 },
-        ...NEW_CATEGORY_PRICES,
-      },
+      pricing: DEFAULT_PRICING,
       // Whether a paid Deep Insights order auto-generates its AI report the
       // moment payment completes, or waits for an admin to generate/write
       // it manually from the admin portal's Deep Insights queue.
@@ -103,6 +90,7 @@ async function seedSettings(database = db) {
       emailTemplates: seededEmailTemplates(seedTimestamp),
       pdfTemplates: seededPdfTemplates(seedTimestamp),
       templateSeedVersion: TEMPLATE_SEED_VERSION,
+      priceSeedVersion: PRICE_SEED_VERSION,
       freeformTemplates: [],
       smtp: {
         enabled: false,

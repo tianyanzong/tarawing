@@ -248,11 +248,11 @@ existed keep their three-point shape and are shown without a wheel.
   person's planets in the other's houses. Orbs: 6° conjunction and opposition,
   5° square and trine, 4° sextile. There is no compatibility score.
 - Both use the three report tiers, with their own price categories (default
-  $9.99 for Deep Insights, editable in Admin settings). The detailed report is
-  free for a new account's first 30 days, then bought (a visitor sees a preview).
-- **Relationship report** (`astrology_relationship`, US$29): synastry plus the
+  US$9 for the detailed report and US$29 for Deep Insights, editable in Admin settings). The detailed report is
+  free for a new account's first 7 days, then bought (a visitor sees a preview).
+- **Relationship report** (`astrology_relationship`, US$19 and US$39): synastry plus the
   dated contacts of the slower planets with both people over twelve months.
-- **Year ahead** (`astrology_yearly`, US$29): one chart over twelve months,
+- **Year ahead** (`astrology_yearly`, US$19 and US$39): one chart over twelve months,
   month by month.
 - The last two, and every PDF, are calculated in worker threads, so they do not hold up
   other visitors.
@@ -280,7 +280,7 @@ Reports already generated are not rewritten.
 
 ## Ask a Reader
 
-`/ask` takes one question (`personal_reading`, US$49) that a person answers.
+`/ask` takes one question (`personal_reading`, US$89) that a person answers.
 It uses the same orders, verification, queue and publishing as Deep Insights.
 Nothing is drawn or generated, there is no detailed report, and it cannot be
 shared.
@@ -307,7 +307,7 @@ the account deletes them.
 ### Detailed reports
 
 A visitor sees the first section of a detailed report as a preview. A new account reads detailed
-reports free for its first 30 days (Admin > Membership, "days a new account reads detailed reports
+reports free for its first 7 days (Admin > Membership, "days a new account reads detailed reports
 free"; 0 charges at once). While the site can send email, that and the free trial wait until
 the account's email address is confirmed. After that each new detailed report costs its category's price under
 Admin > Settings > Report pricing, less the member discount in the discount table (the "Detailed
@@ -995,7 +995,7 @@ Every reading goes through three tiers, free to paid to paid:
    screen. Written by a deterministic, non-AI algorithm
    (`server/services/reportService.js`): what the cards or points say together,
    then each one in its position, with a chart's caveats. Saved when signed in.
-2. **Detailed report (free for a new account's first 30 days, then bought; a visitor sees a preview)** — deterministic guidance tailored to the
+2. **Detailed report (free for a new account's first 7 days, then bought; a visitor sees a preview)** — deterministic guidance tailored to the
    question, with a direct response, central pattern, card-by-card or chart-point
    analysis, practical guidance, a seven-day plan, reflection questions and safety
    boundaries. It can be exported as a PDF. While it is free, when **Admin → Settings → General**

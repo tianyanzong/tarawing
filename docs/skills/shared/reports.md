@@ -7,7 +7,7 @@ Shared by every skill.
 | Stage | Written by | Access |
 |---|---|---|
 | Simple report | Fixed rules, no AI | Free and shown at once; no account needed, saved when signed in |
-| Detailed report | Fixed rules, no AI | A visitor sees its first section; free for an account's first 30 days (setting; the email must be confirmed while the site can send mail), then one payment per report; a donation may be offered beside it while it is free |
+| Detailed report | Fixed rules, no AI | A visitor sees its first section; free for an account's first 7 days (setting; the email must be confirmed while the site can send mail), then one payment per report; a donation may be offered beside it while it is free |
 | Deep Insights | AI provider or an admin, published by an admin | One payment: a QR order an admin verifies, or a card payment Stripe confirms |
 
 Prices are per category and set in Admin settings. A personal reading
@@ -101,7 +101,7 @@ Reports are stored as sections (`server/domain/reportDoc.js`): a writer marks a 
 
 ## Membership prices and consultations
 
-Deep Insights (per category), the detailed report (one discount row for all categories) and a consultation have a membership discount; the simple report is free for everyone. The detailed report is free in an account's first days (`detailFreeDays`) and for a level whose price is 0; a visitor gets only its first section from `getDetailPreview`.
+Deep Insights (per category), the detailed report (one discount row for all categories) and a consultation have a membership discount; the simple report is free for everyone. The detailed report is free in an account's first days (`detailFreeDays`) and for a level whose price is 0; a visitor gets only its first section from `getDetailPreview`. A free trial leaves personal readings and consultations at list price.
 The price a customer pays is the list price less the discount their level earns (`server/services/pricingService.js`), kept on the order beside the list price. A price of 0 skips payment: the order is recorded as paid for 0 and the report joins the writing queue as usual.
 A consultation is a paid product: the question is saved as `awaiting_payment` with its own order and reaches an admin only after the payment is verified.
 

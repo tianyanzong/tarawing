@@ -18,7 +18,7 @@ const BODY = {
   latitude: -33.87, longitude: 151.21, transitDate: '2027-01-01', question: 'What does my work year hold?',
 };
 
-yearTest('a year-ahead reading: free overview, free timeline, paid Deep Insights', { timeout: 300000 }, async (t) => {
+yearTest('a year-ahead reading: free overview, a timeline free for a new account, paid Deep Insights', { timeout: 300000 }, async (t) => {
   const api = await startApiServer(connectionString);
   t.after(() => api.stop());
   const { call, database } = api;
@@ -40,11 +40,11 @@ yearTest('a year-ahead reading: free overview, free timeline, paid Deep Insights
   assert.match(detail.body.data.detailedReport, /YOUR TWELVE MONTHS/);
   for (const month of ['January 2027', 'December 2027']) assert.match(detail.body.data.detailedReport, new RegExp(month));
   assert.equal(detail.body.data.category, 'forecast');
-  assert.equal(detail.body.data.pricing.deepInsightsCents, 2900);
+  assert.equal(detail.body.data.pricing.deepInsightsCents, 3900);
 
   const order = await call('POST', '/api/orders', { token: user.token, body: { readingId: id, tier: 'deep_insights' } });
   assert.equal(order.status, 201, JSON.stringify(order.body));
-  assert.equal(order.body.data.amountCents, 2900);
+  assert.equal(order.body.data.amountCents, 3900);
 
   const stored = await database.one('SELECT * FROM readings WHERE id=$1', [id]);
   const prompt = buildDeepInsightsPrompt(stored);
@@ -62,5 +62,6 @@ yearTest('the year-ahead report has its own price', { timeout: 300000 }, async (
   const api = await startApiServer(connectionString);
   t.after(() => api.stop());
   const pricing = (await api.call('GET', '/api/pricing')).body.data;
-  assert.deepEqual(pricing.forecast, { detail: 0, deepInsights: 2900 });
+  assert.deepEqual(pricing.relationship, { detail: 1900, deepInsights: 3900 });
+  assert.deepEqual(pricing.forecast, { detail: 1900, deepInsights: 3900 });
 });

@@ -2,10 +2,10 @@
 // What a customer pays: the base price, less the discount their membership
 // level earns on that product. Worked out here only; a request never names a price.
 const { db } = require('../db');
-const { CATEGORIES, CONSULTATION, DETAIL, discountedCents, productKeys } = require('../domain/membership');
+const { CATEGORIES, CONSULTATION, DETAIL, discountFor, discountedCents, productKeys } = require('../domain/membership');
 const { HttpError } = require('../utils/http');
 const { getMembershipSettings, offerIn } = require('./membershipSettingsService');
-const { levelOf } = require('./membershipService');
+const { standingOf } = require('./membershipService');
 const { priceCentsIn } = require('./paymentService');
 const { getSiteSettings } = require('./settingsService');
 const { recentSiteSettings } = require('./siteSettingsCache');
@@ -27,20 +27,16 @@ function baseCentsOf({ settings, site }, productKey) {
   return priceCentsIn(site, productKey.slice(DEEP_PREFIX.length), 'deep_insights');
 }
 
-const discountFor = (settings, level, productKey) => (
-  level === 'normal' ? 0 : (settings.discounts[level]?.[discountKeyOf(productKey)] ?? 0)
-);
-
 /**
  * What prices are worked out from, read once however many are asked for:
- * `{ settings, site, level }`, the membership settings, the site settings and the
- * customer's level. `userId` may be null: a visitor pays the list price.
+ * `{ settings, site, level, trial }`, the membership settings, the site settings and the
+ * customer's level, and whether they are only trying it. `userId` may be null: a visitor pays the list price.
  */
 async function priceBasis(userId, database = db, readSite = () => getSiteSettings(database)) {
-  const [settings, site, level] = await Promise.all([
-    getMembershipSettings(database), readSite(), userId ? levelOf(userId, database) : 'normal',
+  const [settings, site, { level, trial }] = await Promise.all([
+    getMembershipSettings(database), readSite(), userId ? standingOf(userId, database) : { level: 'normal', trial: false },
   ]);
-  return { settings, site, level };
+  return { settings, site, level, trial };
 }
 
 /** The same for a page that only shows prices: its site settings may be some seconds old. */
@@ -48,7 +44,7 @@ const shownPriceBasis = (userId) => priceBasis(userId, db, recentSiteSettings);
 
 function priceIn(basis, productKey) {
   const baseCents = baseCentsOf(basis, productKey);
-  const discountPercent = discountFor(basis.settings, basis.level, productKey);
+  const discountPercent = discountFor(basis.settings, basis, productKey, discountKeyOf(productKey));
   return { baseCents, discountPercent, cents: discountedCents(baseCents, discountPercent), level: basis.level };
 }
 

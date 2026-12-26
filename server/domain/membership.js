@@ -13,23 +13,35 @@ const CONSULTATION = 'consultation';
 const DETAIL = 'detail';
 const productKeys = () => [...CATEGORIES.map((category) => `deep_insights_${category}`), DETAIL, CONSULTATION];
 
+/** Answered by a person: a free trial does not make these cheaper. */
+const TRIAL_LIST_PRICE = ['deep_insights_personal', CONSULTATION];
+
+/** The dearest products. No discount may be so large that a month of membership and one order cost less than the order alone. */
+const DEAR = ['deep_insights_forecast', 'deep_insights_personal', 'deep_insights_relationship', CONSULTATION];
+
 function defaultMembershipSettings() {
-  const discounts = (percent) => Object.fromEntries(productKeys().map((key) => [key, percent]));
+  const discounts = (percent, onDear) => Object.fromEntries(productKeys().map((key) => [key, DEAR.includes(key) ? onDear : percent]));
   return {
     trialDays: 7,
     // A new account reads detailed reports free for this many days; after that each one is paid.
-    detailFreeDays: 30,
+    detailFreeDays: 7,
     trialLevel: 'advanced',
-    consultationCents: 4900,
+    consultationCents: 8900,
     plans: {
-      advanced: { monthlyCents: 899, yearlyCents: 8900 },
-      vip: { monthlyCents: 1499, yearlyCents: 14900 },
+      advanced: { monthlyCents: 900, yearlyCents: 9900 },
+      vip: { monthlyCents: 1900, yearlyCents: 19900 },
     },
     discounts: {
-      advanced: discounts(40),
-      vip: { ...discounts(50), [DETAIL]: 100 },
+      advanced: { ...discounts(25, 10), [DETAIL]: 40 },
+      vip: { ...discounts(50, 20), [DETAIL]: 100 },
     },
   };
+}
+
+/** The percentage a level takes off a product; `trial` when the level is only being tried. */
+function discountFor(settings, { level, trial }, productKey, discountKey = productKey) {
+  if (level === 'normal' || (trial && TRIAL_LIST_PRICE.includes(productKey))) return 0;
+  return settings.discounts[level]?.[discountKey] ?? 0;
 }
 
 /** Rounds up to the cent: a customer is never charged less than the percentage says. */
@@ -72,5 +84,5 @@ const trialReminderDays = (trialDays) => Math.max(1, Math.round(trialDays * 0.3)
 
 module.exports = {
   CATEGORIES, CONSULTATION, DETAIL, LEVELS, PAID_LEVELS, PERIOD_DAYS, PERIODS,
-  defaultMembershipSettings, discountedCents, planPrice, trialReminderDays, productKeys, settingsFromApi, settingsToApi,
+  defaultMembershipSettings, discountFor, discountedCents, planPrice, trialReminderDays, productKeys, settingsFromApi, settingsToApi,
 };

@@ -54,7 +54,7 @@ Calculated:
 
 ## Relationship report
 
-Ticking "Relationship report" on the synastry form makes the reading type `astrology_relationship` (price category `relationship`, US$29 by default).
+Ticking "Relationship report" on the synastry form makes the reading type `astrology_relationship` (price category `relationship`, US$19 for the detailed report and US$39 for Deep Insights by default).
 
 - Same synastry result, plus `timing`: exact contacts of Jupiter to Pluto with each person's Sun, Moon, Venus, Mars and Ascendant over twelve months from `transitDate` (today by default). The Moon and Ascendant need a birth time.
 - The detailed report adds THE NEXT TWELVE MONTHS. Deep Insights is 1300-1700 words about both people.

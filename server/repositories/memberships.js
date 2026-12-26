@@ -25,9 +25,15 @@ const listWithRenewal = (database, userId, limit = 20) => database.all(
   [userId, limit],
 );
 
-/** The period in force at `atIso`; the higher level wins when two overlap. */
+/**
+ * The period in force at `atIso`; the higher level wins when two overlap. `trial_only`
+ * says that it is a trial and nothing was bought or given, for now or for after it.
+ */
 const activeFor = (database, userId, atIso) => database.one(
-  `SELECT * FROM memberships WHERE user_id=$1 AND starts_at<=$2 AND ends_at>$2
+  `SELECT m.*, (m.source='trial' AND NOT EXISTS (
+     SELECT 1 FROM memberships o WHERE o.user_id=m.user_id AND o.source<>'trial' AND o.ends_at>$2
+   )) AS trial_only
+   FROM memberships m WHERE user_id=$1 AND starts_at<=$2 AND ends_at>$2
    ORDER BY ${RANK} DESC, ends_at DESC LIMIT 1`,
   [userId, atIso],
 );

@@ -1238,7 +1238,7 @@ and astrology were repeated with 7 loads.
       (`astrology_relationship`), all sold through the existing orders.
 
 ### Known limitations added by Batch 86
-- The three new prices (US$29, 49, 29) are placeholders, editable in Admin
+- The three new prices (US$29, 49, 29) are placeholders, editable in Admin (set by the owner in Batch 142)
 - No script-source Content-Security-Policy yet (there is one since Batch 121; styles may still be inline)
 - Production still has no payment QR code, SMTP or AI provider configured, as
   last recorded; nothing can be sold there until they are set
@@ -1961,7 +1961,7 @@ and astrology were repeated with 7 loads.
 - When Stripe cannot be reached, plans can still be ordered and paid by QR code; the subscription is then not checked.
 - Known limits: tried only against the stand-in for Stripe. A person with two accounts is not noticed.
 
-## Batch 141 — What counts as using a membership (DONE, not released)
+## Batch 141 — What counts as using a membership (DONE, released)
 - **Repair: a membership was called used when any reading with a report was touched after the payment**, for example by writing a note on an old reading, or when a report ordered before the membership was published after it. The refund hint then said that the order is outside the rule.
 - **A detailed report opened without paying now keeps when and why** (`detail_opened_at`, `detail_free_by`): the membership made it free, the account is new, or it costs nobody anything. Only the first counts as using the membership. Both are in the customer's export.
 - Another paid purchase after the membership still counts as use, as before, at any price.
@@ -1969,11 +1969,19 @@ and astrology were repeated with 7 loads.
 - The rule in the terms did not change, and refunding is still a person's decision.
 - Known limit: other uses, such as looking at the lower prices, are not recorded.
 
+## Batch 142 — Prices and discounts set by the owner (DONE, not released)
+- **Prices set by the owner on 2026-12-27 (US$):** tarot, spreads, natal, transit and synastry: detailed 9, Deep Insights 29. Year ahead and relationship: detailed 19 (it was free), Deep Insights 39. Advanced membership 9 a month or 99 a year; VIP 19 a month or 199 a year. A personal reading and a consultation cost 89 (they were 49).
+- **Discounts:** Advanced 40% on detailed reports, 25% on Deep Insights; VIP reads detailed reports free and pays 50% less for Deep Insights. For the dearest (personal readings, consultations, and the year-ahead and relationship Deep Insights) it is 10% and 20%. A month of membership and one order never cost less than the order alone; `membership.test.js` holds this for every default price.
+- **A free trial lowers the price of reports only.** Personal readings and consultations stay at list price until a plan is bought or given; a plan bought during the trial counts at once, although its period begins after the trial.
+- **New accounts read detailed reports free for 7 days** (it was 30). This goes together with a trial, and the lower price counts; discounts are never added up. A report opened before stays open, but accounts between 8 and 30 days old lose what was left of their free days.
+- A site set up before gets these prices once, at its next start (`server/db/seed/prices.js`, `priceSeedVersion`), and only where the price was still the earlier default; a price an admin chose is kept. Membership prices and discounts follow the defaults only while nobody has saved the membership settings in Admin.
+- Known limits: a trial still takes 25% off a first Deep Insights report, once for each account. A month of VIP costs the same as one detailed year-ahead or relationship report, and VIP members read those free.
+
 ## Release status (2026-12-27)
-- Production (tarawing.com) runs main `e457631`: Batches 95 to 140 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `a0ede3c`: Batches 95 to 141 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
-  default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until
+  `JWT_SECRET` and admin passwords were deliberately left until
   the site is opened to users.
 - Batch H (Chinese interface and content) is not planned. Future ideas, not scheduled: gift readings,
   monthly subscription (needs a payment gateway).

@@ -13,7 +13,7 @@ One question, answered by a person.
 |---|---|
 | Reading type | `personal_reading` |
 | Page | `/ask` |
-| Price category | `personal` (US$49 by default) |
+| Price category | `personal` (US$89 by default) |
 | Inputs | A question (required, up to 500 characters); birth data is optional. |
 
 ## Writing the answer

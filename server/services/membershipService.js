@@ -25,10 +25,14 @@ const planSummary = (settings) => PAID_LEVELS.map((level) => (
   `${LEVEL_NAME[level]}: ${usd(settings.plans[level].monthlyCents)} a month or ${usd(settings.plans[level].yearlyCents)} a year`
 )).join('\n');
 
-async function levelOf(userId, database = db, atIso = now()) {
+/** `{ level, trial }`: `trial` while the level is only being tried and no plan was bought or given. */
+async function standingOf(userId, database = db, atIso = now()) {
   const active = await membershipsRepo.activeFor(database, userId, atIso);
-  return active && LEVELS.includes(active.level) ? active.level : 'normal';
+  return active && LEVELS.includes(active.level)
+    ? { level: active.level, trial: active.trial_only } : { level: 'normal', trial: false };
 }
+
+const levelOf = async (userId, database, atIso) => (await standingOf(userId, database, atIso)).level;
 
 async function getStatus(userId, database = db) {
   const at = now();
@@ -206,5 +210,5 @@ async function getOverviewFor(admin) {
 }
 
 module.exports = {
-  getOverview, getOverviewFor, getStatus, grantByAdmin, grantPurchase, levelOf, maintain, maintainQuietly, startTrial,
+  getOverview, getOverviewFor, getStatus, grantByAdmin, grantPurchase, levelOf, maintain, maintainQuietly, standingOf, startTrial,
 };

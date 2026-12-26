@@ -52,7 +52,7 @@ function sanitizeSmtpForAdmin(smtp = {}) {
 
 function settingsForAdmin(settings = {}) {
   // Kept by the seed for itself; a save that sends it back is refused.
-  const { templateSeedVersion: _seed, ...shown } = settings;
+  const { templateSeedVersion: _templates, priceSeedVersion: _prices, ...shown } = settings;
   return {
     ...shown,
     requireEmailVerification: settings.requireEmailVerification === true,

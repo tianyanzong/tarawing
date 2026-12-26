@@ -42,14 +42,14 @@ dbTest('admins set membership prices and discounts and gift memberships', { time
   await expect(403, 'GET', '/api/admin/membership', { token: nobody });
   await expect(403, 'GET', '/api/admin/membership', { token: usersAdmin });
   const view = await expect(200, 'GET', '/api/admin/membership', { token: settingsAdmin });
-  assert.equal(view.settings.plans.vip.yearlyCents, 14900);
+  assert.equal(view.settings.plans.vip.yearlyCents, 19900);
   assert.equal(view.settings.discounts.length, 10);
-  assert.deepEqual(view.settings.discounts.find((row) => row.product === 'consultation'), { product: 'consultation', advanced: 40, vip: 50 });
+  assert.deepEqual(view.settings.discounts.find((row) => row.product === 'consultation'), { product: 'consultation', advanced: 10, vip: 20 });
   assert.equal(view.products.length, 10);
   const forecast = view.products.find((product) => product.key === 'deep_insights_forecast');
-  assert.equal(forecast.baseCents, 2900);
+  assert.equal(forecast.baseCents, 3900);
   assert.match(forecast.label, /forecast/i);
-  assert.equal(view.products.find((product) => product.key === 'consultation').baseCents, 4900);
+  assert.equal(view.products.find((product) => product.key === 'consultation').baseCents, 8900);
 
   // Saved, audited and used.
   const next = structuredClone(view.settings);

@@ -67,8 +67,8 @@ integrationTest('demo seed, DTOs, and cursor queries work against PostgreSQL', a
   );
   await seedSettings(database);
   const priced = await database.one(`SELECT value FROM settings WHERE key='site'`);
-  assert.deepEqual(priced.value.pricing.transit, { detail: 599, deepInsights: 999 });
-  assert.deepEqual(priced.value.pricing.synastry, { detail: 599, deepInsights: 999 });
+  assert.deepEqual(priced.value.pricing.transit, { detail: 900, deepInsights: 2900 });
+  assert.deepEqual(priced.value.pricing.synastry, { detail: 900, deepInsights: 2900 });
   assert.equal(priced.value.pricing.tarot.detail, 123);
 
   const legacyBrand = ['Tara', 'Wing'].join('');

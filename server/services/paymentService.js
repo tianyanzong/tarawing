@@ -17,7 +17,7 @@ const TIER_LABEL = { detail: 'Detailed Report', deep_insights: 'Deep Insights Re
 // Used only if settings.pricing is somehow missing a category/tier —
 // should never happen once seedSettings has run, but a request shouldn't
 // 500 just because of a partially-edited settings blob.
-const FALLBACK_CENTS = { detail: 299, deep_insights: 499 };
+const FALLBACK_CENTS = { detail: 900, deep_insights: 2900 };
 
 function productCode(category, tier) {
   return `${tier}_${category}`;

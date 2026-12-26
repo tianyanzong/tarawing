@@ -60,7 +60,7 @@ dbTest('detailed reports: visitor preview, free days, price, discount and unlock
   const earlier = await reading(old.token);
   await expect(200, 'POST', `/api/readings/${earlier}/detail`, { token: old.token });
   const later = await reading(old.token);
-  await database.run('UPDATE users SET created_at=$1 WHERE id=$2', [new Date(Date.now() - 31 * DAY).toISOString(), old.id]);
+  await database.run('UPDATE users SET created_at=$1 WHERE id=$2', [new Date(Date.now() - 8 * DAY).toISOString(), old.id]);
   assert.equal((await expect(200, 'GET', `/api/readings/${earlier}`, { token: old.token })).detailedUnlocked, true);
   const blocked = await api.call('POST', `/api/readings/${later}/detail`, { token: old.token });
   assert.equal(blocked.status, 402);
@@ -70,10 +70,10 @@ dbTest('detailed reports: visitor preview, free days, price, discount and unlock
   assert.ok(lateView.pricing.detailCents > 0);
   assert.equal(lateView.detailedReport, null);
 
-  // Day 29 is still free, day 30 is not.
-  await database.run('UPDATE users SET created_at=$1 WHERE id=$2', [new Date(Date.now() - 29 * DAY).toISOString(), old.id]);
+  // Day 6 is still free, day 7 is not.
+  await database.run('UPDATE users SET created_at=$1 WHERE id=$2', [new Date(Date.now() - 6 * DAY).toISOString(), old.id]);
   assert.equal((await expect(200, 'GET', `/api/readings/${later}`, { token: old.token })).pricing.detailFree, true);
-  await database.run('UPDATE users SET created_at=$1 WHERE id=$2', [new Date(Date.now() - 31 * DAY).toISOString(), old.id]);
+  await database.run('UPDATE users SET created_at=$1 WHERE id=$2', [new Date(Date.now() - 8 * DAY).toISOString(), old.id]);
 
   // Buying: the server's price, paid by hand, then the report opens.
   const order = await expect(201, 'POST', '/api/orders', { token: old.token, body: { readingId: later, tier: 'detail' } });
@@ -104,7 +104,7 @@ dbTest('detailed reports: visitor preview, free days, price, discount and unlock
 
   // The admin sets the free days; 0 means charging at once.
   const settings = (await expect(200, 'GET', '/api/admin/membership', { token: root })).settings;
-  assert.equal(settings.detailFreeDays, 30);
+  assert.equal(settings.detailFreeDays, 7);
   await expect(200, 'PUT', '/api/admin/membership', { token: root, body: { ...settings, detailFreeDays: 0 } });
   const newest = await register('newest@example.test');
   const newestReading = await reading(newest.token);

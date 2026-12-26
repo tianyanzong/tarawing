@@ -244,7 +244,8 @@ screenshots included.
   the customer or the reading in it.
 - **Prices are worked out on the server only** (`services/pricingService.js` over
   `domain/membership.js`); no route takes an amount or a discount. Membership prices and
-  discounts live in their own `membership` settings row, never in the site settings. Over HTTP the
+  discounts live in their own `membership` settings row, never in the site settings. A free trial leaves personal readings and
+  consultations at list price (`TRIAL_LIST_PRICE`) until a plan is bought or given. Over HTTP the
   discount table is a list of `{product, advanced, vip}` rows, because the API camel-cases object
   keys. A price of 0 makes a paid order of 0 (`member:free`), not a pending one.
 - **Site settings come two ways:** `recentSiteSettings` (`services/siteSettingsCache.js`, up to 10 seconds old) for pages that only show
@@ -284,7 +285,7 @@ screenshots included.
 - **Tiers:** the simple report is free and shown automatically. A visitor sees
   the first section of the detailed report (`POST /api/readings/:id/detail-preview`,
   cut on the server; the rest is never sent). A signed-in account opens detailed
-  reports free for `detailFreeDays` (default 30) from `users.created_at`
+  reports free for `detailFreeDays` (default 7) from `users.created_at`
   (`services/detailAccessService.js`), or whenever its level's price is 0; after
   that `POST /api/readings/:id/detail` answers 402 and the report is bought with
   an order `detail_<category>` (discount key `detail`). A reading opened before

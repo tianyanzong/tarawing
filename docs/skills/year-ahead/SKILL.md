@@ -13,7 +13,7 @@ When the slower planets meet a birth chart during one year, and in which months.
 |---|---|
 | Reading type | `astrology_yearly` |
 | Page | `/astrology?mode=yearly` |
-| Price category | `forecast` (Deep Insights only; US$29 by default) |
+| Price category | `forecast` (US$19 for the detailed report and US$39 for Deep Insights by default) |
 | Inputs | One person, plus `transitDate` as the first day of the year (today by default). |
 
 ## What is calculated

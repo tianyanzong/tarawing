@@ -249,6 +249,10 @@ screenshots included.
   consultations at list price (`TRIAL_LIST_PRICE`) until a plan is bought or given. Over HTTP the
   discount table is a list of `{product, advanced, vip}` rows, because the API camel-cases object
   keys. A price of 0 makes a paid order of 0 (`member:free`), not a pending one.
+- **A reading row carries up to four reports, each twice.** Ask for the columns a use needs: `findAccess` / `lockById` to decide what somebody
+  may do, `findForView` for the page (a new field in `buildReadingView` needs its column there), `findById` only where the reports are used.
+- **The published library and FAQ are kept for a minute** (`services/contentService.js`, over `utils/shortCache.js`): a new way to change them
+  must call `forget`.
 - **Site settings come two ways:** `recentSiteSettings` (`services/siteSettingsCache.js`, up to 10 seconds old) for pages that only show
   something, `getSiteSettings` for whatever charges, decides or sends. A new way to save them must call `forgetSiteSettings` after the commit.
   Several prices in one request share one `priceBasis`; `tests/server/queryCounts.integration.test.js` holds the number of queries.

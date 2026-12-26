@@ -2001,6 +2001,16 @@ and astrology were repeated with 7 loads.
 - Three days count from the payment being confirmed (`domain/reportDue.js`). A report held up by an open refund request is left out until that is decided. A follow-up question has no promised day.
 - Known limits: there is no second email once a report is overdue. If a refund request is declined after the three days, the report shows as overdue at once.
 
+## Batch 147 — Phase three of the code audit: less work for the same pages (DONE, not released)
+- **The visitor page no longer adds up the past each time it opens.** The timer does that every 6 hours; the page does it itself only when it is the first look after midnight UTC, so yesterday is never missing.
+- **Opening a saved reading asks the server for it once**, not twice.
+- **Checks of whose reading it is, and the row locks, no longer fetch the reports.** The reading page also leaves out drafts, staff notes and birth details.
+- **Notifications are indexed by person and time** (the old index is dropped when the server starts), and the list of audit event kinds steps through its index instead of reading the whole log.
+- **The library, the FAQ and the sitemap share one reading of the published texts for up to a minute.** A change made in Admin shows at once; one made straight in the database shows within the minute.
+- **Typing under a chart no longer draws it again.** Measured with the processor slowed 4 times, a key took 10 ms without a chart and with one 22 (natal), 21 (transits), 29 (synastry) and 52 (year ahead); now 10, 12, 15 and 11.
+- Calculations are not cached: a chart takes 3 ms and a year chart 27 ms.
+- Known limits: the gain in the database was not measured.
+
 ## Release status (2026-12-27)
 - Production (tarawing.com) runs main `42bba1b`: Batches 95 to 146 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

@@ -1909,7 +1909,7 @@ and astrology were repeated with 7 loads.
 - **UAT answers slowly while it is being deployed.** On 2026-12-25 the health check and the home page gave no answer within 20 seconds around 22:30 UTC: the build runs on the same host, the processor waited for the disk 23 to 36% of the time, memory was being swapped, and a database connection timed out. Afterwards the health check took 4 ms. Production has not shown it.
 - README, AGENTS, `docs/AUTO-DEPLOY.md` and the shared method guides (both languages) follow batches 122 to 132: the kept draw number, preview pictures, limits of automatic drafts, AI usage.
 
-## Batch 133 — Security repairs from the code audit (DONE, on UAT, not released)
+## Batch 133 — Security repairs from the code audit (DONE, released)
 - **Email templates** now need a super admin and their password, like the mail server. Before, an admin with only the settings permission could point the link in the password email at another site. The record keeps each template's subject and a hash of its text. Other settings admins can read the email templates; PDF and free templates are theirs to change as before.
 - **Admin accounts:** adding or deleting an admin and resetting their two-step sign-in ask for the super admin's own password, so a sign-in left open is not enough.
 - **Unknown settings** are refused with 400 instead of being stored.
@@ -1919,7 +1919,7 @@ and astrology were repeated with 7 loads.
 - Known limits: which visitor asks for a share picture depends on the reverse proxy setting `X-Forwarded-For` for the site as it does for the API; without it all visitors share one count.
 
 ## Release status (2026-12-25)
-- Production (tarawing.com) runs main `5aa5d59`: Batches 95 to 132 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `302621c`: Batches 95 to 133 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

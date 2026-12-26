@@ -1918,7 +1918,7 @@ and astrology were repeated with 7 loads.
 - **Smaller:** limits on opening an email link, on marking a notification read, and on deleting, noting or unsharing a reading; the request log leaves out share keys and reading ids, takes over only a well-formed `X-Request-Id`, and marks requests that were cut off; `%` and `_` in the admin user search are looked for as written.
 - Known limits: which visitor asks for a share picture depends on the reverse proxy setting `X-Forwarded-For` for the site as it does for the API; without it all visitors share one count.
 
-## Batch 134 — Customers can ask for a refund (DONE, not on production yet)
+## Batch 134 — Customers can ask for a refund (DONE, released)
 - **Repair: membership and consultation payments by QR code could not be verified in Admin > Orders.** The page knew only two of the four waiting statuses, so it showed no Verify or Reject button for them (the server always allowed it). `adminOrders.spec.ts` covers all four.
 - **Repair: the refund question for a card payment said no money moves**, while Stripe refunds it at once. It now says which of the two happens, with the amount.
 - **Orders tab in the dashboard:** every order of the customer, and "Ask for a refund" on a paid one that cost something. The reason is optional. Orders outside the 7-day unused rule can be asked about too, because the terms promise help with something not delivered or faulty. A request can be withdrawn until it is answered; after it was declined the page points to support.
@@ -1928,8 +1928,8 @@ and astrology were repeated with 7 loads.
 - The terms name the new way to ask; the rule did not change. The privacy page says what a request keeps, who reads it and for how long.
 - Known limits: a customer who is suspended has to write to support. Whether a membership was used is still judged broadly (`orderUsage.js`), so an admin should look. Stripe was tried only against the stand-in.
 
-## Release status (2026-12-25)
-- Production (tarawing.com) runs main `302621c`: Batches 95 to 133 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+## Release status (2026-12-26)
+- Production (tarawing.com) runs main `be15e87`: Batches 95 to 134 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

@@ -71,7 +71,7 @@ test('a member sees their periods and whether the card renews them', async ({ pa
 
   await page.goto('/membership');
   await expect(page.getByRole('heading', { name: 'Your membership' })).toBeVisible();
-  await expect(page.getByText('Your card subscription renews this membership automatically.')).toBeVisible();
+  await expect(page.getByText('Your card subscription renews this membership automatically, at the price you subscribed at.')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Free trial' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Bought' })).toBeVisible();
 });
@@ -158,6 +158,8 @@ test('a membership can be paid by card, and a card subscription is managed on St
   await page.getByRole('button', { name: 'Buy Advanced, yearly' }).click();
   // With no QR code set up the card is the way to pay, and it says so.
   await expect(page.getByRole('dialog').getByText('No payment methods')).toHaveCount(0);
+  // A card subscription keeps the price it was bought at.
+  await expect(page.getByRole('dialog')).toContainText('Paid by card, it renews at this same price until you cancel.');
   await page.getByRole('dialog').getByRole('button', { name: 'Pay by card' }).click();
   await expect(page.getByRole('heading', { name: 'Stripe page' })).toBeVisible();
   expect(checkout).toBe(1);
@@ -317,7 +319,7 @@ test('an admin changes a plan price and a discount, and it is still there after 
 });
 
 test('an admin sets up Stripe: keys are sent once and never shown again', async ({ page }) => {
-  let stored = { enabled: false, mode: 'test', hasSecretKey: false, secretKeyLast4: '', hasWebhookSecret: false, ready: false, webhookPath: '/api/stripe/webhook' };
+  let stored = { enabled: false, mode: 'test', hasSecretKey: false, secretKeyLast4: '', hasWebhookSecret: false, ready: false, webhookPath: '/api/stripe/webhook', testEmails: [] as string[] };
   const saves: unknown[] = [];
   await adminSignedIn(page);
   await page.route('**/api/admin/stripe', (route) => {
@@ -325,7 +327,7 @@ test('an admin sets up Stripe: keys are sent once and never shown again', async 
       const body = route.request().postDataJSON();
       saves.push(body);
       stored = {
-        ...stored, enabled: body.enabled, mode: body.mode,
+        ...stored, enabled: body.enabled, mode: body.mode, testEmails: body.testEmails,
         hasSecretKey: stored.hasSecretKey || !!body.secretKey, secretKeyLast4: body.secretKey ? body.secretKey.slice(-4) : stored.secretKeyLast4,
         hasWebhookSecret: stored.hasWebhookSecret || !!body.webhookSecret,
         ready: body.enabled && (stored.hasSecretKey || !!body.secretKey) && (stored.hasWebhookSecret || !!body.webhookSecret),
@@ -341,19 +343,25 @@ test('an admin sets up Stripe: keys are sent once and never shown again', async 
   await page.getByLabel('Take card payments').check();
   await page.getByLabel(/Secret key/).fill('sk_test_abcdefgh1234');
   await page.getByLabel(/Webhook signing secret/).fill('whsec_abc123');
+  await expect(page.getByText('No account can pay by card in Test mode yet.')).toBeVisible();
+  await page.getByLabel(/Accounts that may use test cards/).fill('me@example.test\n you@example.test, ');
   await page.getByRole('button', { name: 'Save Stripe settings' }).click();
 
   await expect(page.getByText('Saved.')).toBeVisible();
   await expect(page.getByText('on and ready')).toBeVisible();
   await expect(page.getByLabel(/Secret key/)).toHaveValue('');
   await expect(page.getByText('saved, ends 1234')).toBeVisible();
-  expect(saves).toEqual([{ enabled: true, mode: 'test', secretKey: 'sk_test_abcdefgh1234', webhookSecret: 'whsec_abc123' }]);
+  const testEmails = ['me@example.test', 'you@example.test'];
+  expect(saves).toEqual([{ enabled: true, mode: 'test', testEmails, secretKey: 'sk_test_abcdefgh1234', webhookSecret: 'whsec_abc123' }]);
   await page.getByRole('button', { name: 'Check the saved key' }).click();
   await expect(page.getByText('the saved key works')).toBeVisible();
   // Saving again without typing the keys keeps them: nothing secret is sent.
   await page.getByRole('button', { name: 'Save Stripe settings' }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
-  expect(saves[1]).toEqual({ enabled: true, mode: 'test' });
+  expect(saves[1]).toEqual({ enabled: true, mode: 'test', testEmails });
+  // In Live mode every account can pay, so the list is not asked for.
+  await page.getByLabel('Mode').selectOption('live');
+  await expect(page.getByLabel(/Accounts that may use test cards/)).toHaveCount(0);
 });
 
 test('a value the server refuses is shown with its reason', async ({ page }) => {

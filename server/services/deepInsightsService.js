@@ -83,8 +83,8 @@ async function queueAfterPayment(tx, reading, userId) {
   await notificationsRepo.insertNotification(tx, {
     id: id('ntf'), userId, type: 'payment',
     message: byHand
-      ? 'Your payment was verified. A reader is preparing your answer.'
-      : 'Your payment was verified. Your Deep Insights report is being prepared.',
+      ? 'Your payment was verified. A reader is preparing your answer; it is ready within three days.'
+      : 'Your payment was verified. Your Deep Insights report is being prepared; it is ready within three days.',
     at: now(),
   });
   if (byHand) {

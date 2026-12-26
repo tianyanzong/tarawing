@@ -56,6 +56,8 @@ export interface Order {
   reviewNote?: string | null;
   paidAt: string | null;
   createdAt: string;
+  /** Stripe's test page was used: no money moved. */
+  testPayment?: boolean;
   /** Paid orders only: whether the refund rule fits now. */
   refundHint?: RefundHint;
   refundRequest?: RefundRequest | null;

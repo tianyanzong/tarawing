@@ -51,6 +51,10 @@ dbTest('card payment safety', { timeout: 600000 }, async (t) => {
       body: { name: 'Card', email: `safety${people}@example.test`, password: 'quiet-harbour-42' },
       headers,
     });
+    // Test mode takes cards only from named accounts.
+    await database.run(
+      "UPDATE settings SET value=jsonb_set(value,'{testUserIds}',COALESCE(value->'testUserIds','[]')||to_jsonb($1::text)) WHERE key='stripe'", [made.user.id],
+    );
     return { token: made.token, id: made.user.id, headers };
   }
   let events = 0;

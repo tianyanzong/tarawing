@@ -342,3 +342,25 @@ test('a follow-up is answered from the admin reading page', async ({ page }) => 
   await expect(page.getByText('Answer published.')).toBeVisible();
   expect(calls).toEqual([['save-manual', { text: 'Look at the first card.' }]]);
 });
+
+for (const [type, wording] of [
+  ['holy_triangle', 'A person checks your report, which is ready within three days of your payment being confirmed.'],
+  ['personal_reading', 'A reader writes your answer, which is ready within three days of your payment being confirmed.'],
+]) {
+  test(`the payment dialog and the wait say when it is ready: ${type}`, async ({ page }) => {
+    let paid = false;
+    await signedIn(page);
+    await mockReading(page, () => view({
+      type, simpleReport: 'Simple.',
+      deepInsights: paid ? { ...NO_DEEP, ordered: true, paid: true, pending: true, orderStatus: 'paid', reference: 'TW-THREEDAY' } : NO_DEEP,
+    }));
+    await page.route('**/api/pricing', (route) => json(route, { membership: {}, cardPayments: true }));
+    await page.route('**/api/orders', (route) => json(route, { id: 'ord_3', amountCents: 599, reference: 'TW-THREEDAY', status: 'pending' }));
+    await page.goto('/readings/rd_report');
+    await page.getByRole('button', { name: /\$5\.99/ }).click();
+    await expect(page.getByRole('dialog')).toContainText(wording);
+    paid = true;
+    await page.reload();
+    await expect(page.getByText(/ready within three days of your payment/)).toBeVisible();
+  });
+}

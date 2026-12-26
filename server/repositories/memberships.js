@@ -1,6 +1,8 @@
 'use strict';
 // A membership row is one period. `ends_at > now` means it is running.
 
+const { TEST_PAYMENT_SQL } = require('../domain/orderStatus');
+
 const RANK = "CASE level WHEN 'vip' THEN 2 WHEN 'advanced' THEN 1 ELSE 0 END";
 
 function insert(database, {
@@ -111,14 +113,14 @@ const recentTrials = (database, limit = 20) => database.all(
    WHERE m.source='trial' ORDER BY m.starts_at DESC, m.id LIMIT $1`,
   [limit],
 );
-/** Paid orders since a day, by kind of product, free ones left out. */
+/** Paid orders since a day, by kind of product, free ones and test payments left out. */
 const paidSince = (database, sinceIso) => database.all(
   `SELECT CASE WHEN LEFT(product_code,11)='membership_' THEN 'membership'
                WHEN LEFT(product_code,7)='detail_' THEN 'detail'
                WHEN LEFT(product_code,14)='deep_insights_' THEN 'deepInsights'
                ELSE 'consultation' END AS kind,
           COUNT(*)::int AS orders, COALESCE(SUM(amount_cents),0)::int AS cents
-   FROM orders WHERE status='paid' AND amount_cents>0 AND paid_at>=$1 GROUP BY 1`,
+   FROM orders WHERE status='paid' AND NOT ${TEST_PAYMENT_SQL} AND amount_cents>0 AND paid_at>=$1 GROUP BY 1`,
   [sinceIso],
 );
 

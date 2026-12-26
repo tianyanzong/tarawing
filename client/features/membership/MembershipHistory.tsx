@@ -14,7 +14,7 @@ export default function MembershipHistory({ status }: { status: MembershipStatus
       {status.level !== 'normal' && (
         <p className="form-note mb-12">
           {status.autoRenews
-            ? 'Your card subscription renews this membership automatically.'
+            ? 'Your card subscription renews this membership automatically, at the price you subscribed at.'
             : 'This membership does not renew by itself. Buy the same level again to continue from the day it ends.'}
         </p>
       )}

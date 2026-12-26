@@ -157,7 +157,7 @@ async function refuseBesideSubmitted(order) {
 
 /** `{ url }` of the Stripe page where this order is paid. */
 async function startCheckout(orderId, userId) {
-  if (!(await cardPaymentsAvailable())) throw new HttpError(400, 'Card payments are not available.');
+  if (!(await cardPaymentsAvailable(userId))) throw new HttpError(400, 'Card payments are not available.');
   const order = await ordersRepo.findForUser(db, orderId, userId);
   if (!order) throw new HttpError(404, 'Order not found.');
   if (!['pending', 'failed'].includes(order.status)) {
@@ -236,7 +236,7 @@ async function startCheckout(orderId, userId) {
 
 /** A membership's own Stripe page: change the card, or cancel (the period already paid for stays). */
 async function openPortal(userId) {
-  if (!(await cardPaymentsAvailable())) throw new HttpError(400, 'Card payments are not available.');
+  if (!(await cardPaymentsAvailable(userId))) throw new HttpError(400, 'Card payments are not available.');
   const customerId = await currentCustomer(userId);
   if (!customerId) throw new HttpError(400, 'You have no card subscription to manage.');
   const session = await stripe.createPortalSession({

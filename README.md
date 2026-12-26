@@ -318,7 +318,8 @@ report" row; VIP is free by default). Reports opened earlier stay open.
 
 Off until a super admin turns it on under Admin > Stripe, so nothing here needs an `.env` entry. Enter
 the secret key (`sk_test_…` in Test mode) and the webhook signing secret; keys are stored encrypted
-and never shown again. In the Stripe dashboard add a webhook endpoint for `/api/stripe/webhook`
+and never shown again. In Test mode only the registered accounts named on that page can pay by card; their
+orders are marked as test payments and left out of the income figures. In the Stripe dashboard add a webhook endpoint for `/api/stripe/webhook`
 (API version 2024-06-20) with the events listed on that page. With it on, the payment dialog offers
 "Pay by card" next to the QR codes, and memberships renew by themselves (Stripe subscription;
 "Manage card subscription" opens Stripe's own page). A card order is paid only when Stripe's webhook

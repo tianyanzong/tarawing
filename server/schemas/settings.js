@@ -163,5 +163,7 @@ module.exports = {
     // Blank keeps the stored key; a key is never sent back.
     secretKey: z.string().trim().max(300).optional(),
     webhookSecret: z.string().trim().max(300).optional(),
+    // The accounts that may pay with test cards; left out, the saved list stays.
+    testEmails: z.array(z.string().trim().toLowerCase().email()).max(20).optional(),
   }).strict(),
 };

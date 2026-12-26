@@ -97,3 +97,9 @@ test('the overview leads to the waiting requests', async ({ page }) => {
   await card.click();
   await expect(page.getByLabel('Status', { exact: true })).toHaveValue('refund_requested');
 });
+
+test('a payment made with a test card is marked', async ({ page }) => {
+  await open(page, [order('dddd0001', { channel: 'stripe', testPayment: true }), order('dddd0002', { channel: 'stripe', testPayment: false })]);
+  await expect(page.getByRole('row', { name: /TW-DDDD0001/ })).toContainText('Test card, no real money');
+  await expect(page.getByRole('row', { name: /TW-DDDD0002/ })).not.toContainText('Test card');
+});

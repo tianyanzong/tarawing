@@ -38,6 +38,16 @@ export default function AdminStripePage() {
             <option value="live">Live (real money)</option>
           </select>
         </div>
+        {draft.mode === 'test' && (
+          <div className="form-field">
+            <label htmlFor="stripe-test-emails">Accounts that may use test cards (registered email addresses, one a line)</label>
+            <textarea id="stripe-test-emails" rows={3} value={draft.testEmails} onChange={(e) => change({ testEmails: e.target.value })} />
+            <p className="form-note mt-8">
+              {draft.testEmails.trim() ? 'Only these accounts see card payment in Test mode.' : 'No account can pay by card in Test mode yet.'}
+              {' '}A test payment opens what was bought without real money. It is marked under Orders and left out of the income figures.
+            </p>
+          </div>
+        )}
         <div className="form-field">
           <label htmlFor="stripe-key">Secret key {view.hasSecretKey ? `(saved, ends ${view.secretKeyLast4})` : '(not set)'}</label>
           <input id="stripe-key" type="password" autoComplete="off" placeholder={draft.mode === 'live' ? 'sk_live_…' : 'sk_test_…'}
@@ -56,7 +66,7 @@ export default function AdminStripePage() {
           <li>In the Stripe dashboard, add a webhook endpoint pointing at <code>{view.webhookPath}</code> on this site, using API version 2024-06-20.</li>
           <li>Send it these events: checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired, invoice.paid, invoice.payment_failed, customer.subscription.deleted, charge.refunded, charge.dispute.created.</li>
           <li>Copy the endpoint&apos;s signing secret and the account&apos;s secret key into the fields above.</li>
-          <li>Try it in Test mode first. Switching Stripe off hides card payment; subscriptions already running keep renewing until they are cancelled in Stripe.</li>
+          <li>Try it in Test mode first, with an account named above. Switching Stripe off hides card payment; subscriptions already running keep renewing until they are cancelled in Stripe.</li>
         </ol>
       </div>
 

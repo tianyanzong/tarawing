@@ -9,9 +9,13 @@ import { useSession } from '@/state/sessionStore';
 
 type Tier = 'detail' | 'deep_insights';
 
+// The Terms promise the same.
+const READY = 'ready within three days of your payment being confirmed.';
+
 const PURCHASE = {
   detail: { product: 'Detailed report', afterwards: 'An admin checks the payment before your detailed report opens.' },
-  deep_insights: { product: 'Deep Insights report', afterwards: 'An admin checks the payment before your report is prepared.' },
+  deep_insights: { product: 'Deep Insights report', afterwards: `A person checks your report, which is ${READY}` },
+  personal: { product: 'Personal reading', afterwards: `A reader writes your answer, which is ${READY}` },
 };
 
 /** Loads one reading's reports and runs the actions on them. */
@@ -126,7 +130,7 @@ export function useReportFlow(readingId: string) {
 
   // Asked every time: the server reuses an unpaid order and gives it today's price.
   const startPayment = (tier: Tier) => payment.open(
-    PURCHASE[tier], () => api.post<NewOrder>('/api/orders', { readingId, tier }),
+    PURCHASE[tier === 'deep_insights' && view?.type === 'personal_reading' ? 'personal' : tier], () => api.post<NewOrder>('/api/orders', { readingId, tier }),
   );
 
   function buyDeepInsights() {

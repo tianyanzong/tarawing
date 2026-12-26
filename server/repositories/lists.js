@@ -1,7 +1,7 @@
 'use strict';
 
 const { DETAIL_OPEN_SQL } = require('../domain/detailStatus');
-const { SUBMITTED_SQL } = require('../domain/orderStatus');
+const { SUBMITTED_SQL, TEST_PAYMENT_SQL } = require('../domain/orderStatus');
 const { buildPage } = require('../utils/pagination');
 
 // The clock as the stored text: the same shape as `new Date().toISOString()`.
@@ -141,7 +141,7 @@ function listAdminOrders(database, { status = '', removed = false, q = '', limit
   }
 
   return queryPage(database, {
-    select: 'o.*,u.email AS user_email',
+    select: `o.*,u.email AS user_email,${TEST_PAYMENT_SQL} AS test_payment`,
     from: 'orders o LEFT JOIN users u ON u.id=o.user_id',
     where,
     params,

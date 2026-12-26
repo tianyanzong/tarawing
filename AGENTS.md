@@ -307,6 +307,11 @@ screenshots included.
   order changes only if that succeeds. Deleting an account deletes its Stripe customer
   first, and is refused if that fails. Tests use a local stand-in for Stripe
   (`STRIPE_API_BASE`, ignored in production), never the real one.
+- **A test card moves no money.** In Test mode only the accounts named in the `stripe` settings row (`testUserIds`) may pay by card: ask
+  `cardPaymentsAvailable(userId)` before offering or starting anything. A new income figure or count of paid orders leaves out
+  `TEST_PAYMENT_SQL` (`domain/orderStatus.js`).
+- **Three days and the renewal price are promises in the Terms**: Deep Insights and personal readings within three days of the confirmed payment,
+  and a card membership renewing at the price it was bought at. Change the Terms, the payment dialog and the notices together.
 - **A Stripe customer number belongs to one mode** (`stripe_customers`, by `livemode`); `users.stripe_customer_id` is only read to move old numbers.
 - **An order takes one card payment and has one open payment page.** `startCheckout` reuses the open page or
   closes it before making another; `claimStripePayment` ties a payment's ids to the order and never replaces

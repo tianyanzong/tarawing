@@ -17,7 +17,7 @@ const orderLimit = limitRequests('order', 30, 10 * 60 * 1000);
 const refundLimit = limitRequests('refund-request', 10, 60 * 60 * 1000);
 
 router.get('/api/pricing', optAuth, ah(async (req, res) => {
-  const [prices, cardPayments] = await Promise.all([getPriceList(req.uid || null), cardPaymentsAvailable()]);
+  const [prices, cardPayments] = await Promise.all([getPriceList(req.uid || null), cardPaymentsAvailable(req.uid || null)]);
   res.json({ data: { ...prices, cardPayments } });
 }));
 

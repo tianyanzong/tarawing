@@ -33,6 +33,7 @@ dbTest('card payments: settings, checkout, webhook, renewal and refund', { timeo
     body: { name: 'Card', email, password: PASSWORD },
   })).token;
   const token = await register('card@example.test');
+  const other = await register('other-card@example.test');
   const user = await database.one("SELECT id FROM users WHERE email='card@example.test'");
 
   /** Plays Stripe: a signed event. */
@@ -61,7 +62,7 @@ dbTest('card payments: settings, checkout, webhook, renewal and refund', { timeo
   });
   await expect(400, 'PUT', '/api/admin/stripe', { token: root, body: { enabled: false, mode: 'test', extra: 1 } });
   const saved = await expect(200, 'PUT', '/api/admin/stripe', {
-    token: root, body: { enabled: true, mode: 'test', secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET },
+    token: root, body: { enabled: true, mode: 'test', testEmails: ['card@example.test', 'other-card@example.test'], secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET },
   });
   assert.deepEqual(
     { ready: saved.ready, hasSecretKey: saved.hasSecretKey, last4: saved.secretKeyLast4, hasWebhookSecret: saved.hasWebhookSecret },
@@ -73,7 +74,7 @@ dbTest('card payments: settings, checkout, webhook, renewal and refund', { timeo
   assert.ok(!JSON.stringify(stored.value).includes('abcdefgh'), 'the key is stored encrypted');
   // Saving again without typing the keys again keeps them.
   assert.equal((await expect(200, 'PUT', '/api/admin/stripe', { token: root, body: { enabled: true, mode: 'test' } })).ready, true);
-  assert.equal((await expect(200, 'GET', '/api/pricing')).cardPayments, true);
+  assert.equal((await expect(200, 'GET', '/api/pricing', { token })).cardPayments, true);
   await expect(200, 'POST', '/api/admin/stripe/check', { token: root });
   assert.equal(stripe.calls.at(-1).auth, `Bearer ${SECRET_KEY}`);
   assert.equal(
@@ -81,7 +82,6 @@ dbTest('card payments: settings, checkout, webhook, renewal and refund', { timeo
   );
 
   // A checkout is for the customer's own order and carries the server's price.
-  const other = await register('other-card@example.test');
   await expect(404, 'POST', `/api/orders/${first.id}/checkout`, { token: other });
   const page = await expect(200, 'POST', `/api/orders/${first.id}/checkout`, { token });
   assert.match(page.url, /^https:\/\/checkout\.stripe\.test\/cs_test_1$/);
@@ -194,7 +194,7 @@ dbTest('a one-time card payment pays a report, and small amounts and a switched-
     body: { name: 'Card', email: 'one@example.test', password: PASSWORD },
   })).token;
   await expect(200, 'PUT', '/api/admin/stripe', {
-    token: root, body: { enabled: true, mode: 'test', secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET },
+    token: root, body: { enabled: true, mode: 'test', testEmails: ['one@example.test'], secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET },
   });
   const reading = (await expect(201, 'POST', '/api/readings', { token, body: { type: 'holy_triangle' } })).id;
   const order = await expect(201, 'POST', '/api/orders', { token, body: { readingId: reading, tier: 'deep_insights' } });
@@ -216,7 +216,7 @@ dbTest('a one-time card payment pays a report, and small amounts and a switched-
 
   // A free-of-charge Stripe: switched off, no new card payments; the webhook still works.
   await expect(200, 'PUT', '/api/admin/stripe', { token: root, body: { enabled: false, mode: 'test' } });
-  assert.equal((await expect(200, 'GET', '/api/pricing')).cardPayments, false);
+  assert.equal((await expect(200, 'GET', '/api/pricing', { token })).cardPayments, false);
   const reading2 = (await expect(201, 'POST', '/api/readings', { token, body: { type: 'holy_triangle' } })).id;
   const order2 = await expect(201, 'POST', '/api/orders', { token, body: { readingId: reading2, tier: 'deep_insights' } });
   await expect(400, 'POST', `/api/orders/${order2.id}/checkout`, { token });

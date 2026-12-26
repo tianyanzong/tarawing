@@ -118,3 +118,9 @@ test('the four main chart points share one row on a desktop screen', async ({ pa
   const tops = await points.evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
   expect(new Set(tops).size).toBe(1);
 });
+
+test('the terms say what a renewal costs and when written work is ready', async ({ page }) => {
+  await page.goto('/terms');
+  await expect(page.getByText(/renews itself at the end of each period at the price you subscribed at/)).toBeVisible();
+  await expect(page.getByText(/ready within three days of your payment being confirmed/)).toBeVisible();
+});

@@ -120,4 +120,6 @@ export interface StripeSettingsView {
   hasWebhookSecret: boolean;
   ready: boolean;
   webhookPath: string;
+  /** The accounts that may pay with test cards in Test mode. */
+  testEmails: string[];
 }

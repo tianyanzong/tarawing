@@ -65,7 +65,7 @@ export function useMembership(signedIn: boolean) {
     setSubmittedFor(null);
     return payment.open({
       product: `${LEVEL_NAME[level]} membership`,
-      afterwards: 'An admin checks the payment before your membership starts.',
+      afterwards: 'An admin checks the payment before your membership starts. Paid by card, it renews at this same price until you cancel.',
     }, () => api.post<NewOrder>('/api/membership/orders', { level, period }));
   };
 

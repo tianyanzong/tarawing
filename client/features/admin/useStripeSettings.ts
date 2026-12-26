@@ -10,6 +10,8 @@ interface StripeDraft {
   mode: 'test' | 'live';
   secretKey: string;
   webhookSecret: string;
+  /** As typed: one address a line, or with commas. */
+  testEmails: string;
 }
 
 /** Loads Stripe's switch and says whether keys are set. A typed key is sent once and never shown again. */
@@ -22,7 +24,7 @@ export function useStripeSettings() {
 
   const adopt = (next: StripeSettingsView) => {
     setView(next);
-    setDraft({ enabled: next.enabled, mode: next.mode, secretKey: '', webhookSecret: '' });
+    setDraft({ enabled: next.enabled, mode: next.mode, secretKey: '', webhookSecret: '', testEmails: (next.testEmails ?? []).join('\n') });
   };
 
   useEffect(() => {
@@ -43,6 +45,7 @@ export function useStripeSettings() {
       const body = {
         enabled: draft.enabled,
         mode: draft.mode,
+        testEmails: draft.testEmails.split(/[\s,;]+/).filter(Boolean),
         secretKey: draft.secretKey.trim() || undefined,
         webhookSecret: draft.webhookSecret.trim() || undefined,
       };

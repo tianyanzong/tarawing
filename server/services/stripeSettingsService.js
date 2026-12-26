@@ -4,6 +4,7 @@
 const { db, now } = require('../db');
 const { keyMatchesMode } = require('../domain/stripe');
 const settingsRepo = require('../repositories/settings');
+const usersRepo = require('../repositories/users');
 const { HttpError } = require('../utils/http');
 const { recordAuditEvent } = require('./auditService');
 const { decryptSecret, encryptSecret } = require('./secretBox');
@@ -17,6 +18,8 @@ function readStored(stored) {
     secretKeyEncrypted: stored.secretKeyEncrypted || null,
     secretKeyLast4: stored.secretKeyLast4 || '',
     webhookSecretEncrypted: stored.webhookSecretEncrypted || null,
+    // Ids, not addresses: an address can be changed, and then taken by somebody else.
+    testUserIds: Array.isArray(stored.testUserIds) ? stored.testUserIds : [],
   };
 }
 
@@ -31,10 +34,25 @@ async function getStripeConfig(database = db) {
   };
 }
 
-/** New card payments may start only with the switch on and both keys in place. */
-async function cardPaymentsAvailable(database = db) {
-  const stored = readStored(await settingsRepo.getStripe(database));
-  return stored.enabled && Boolean(stored.secretKeyEncrypted) && Boolean(stored.webhookSecretEncrypted);
+/**
+ * Whether this account may pay by card: the switch is on and both keys are in place.
+ * A test card pays without money, so in test mode only the accounts an admin named may.
+ */
+async function cardPaymentsAvailable(userId) {
+  const stored = readStored(await settingsRepo.getStripe(db));
+  if (!stored.enabled || !stored.secretKeyEncrypted || !stored.webhookSecretEncrypted) return false;
+  return stored.mode === 'live' || stored.testUserIds.includes(userId);
+}
+
+/** The ids of the accounts with these addresses; every one must exist. */
+async function findTestUsers(emails) {
+  const ids = [];
+  for (const email of new Set(emails)) {
+    const user = await usersRepo.findIdByEmail(db, email);
+    if (!user) throw new HttpError(400, `No account uses ${email}. Register it first, then name it here.`);
+    ids.push(user.id);
+  }
+  return ids;
 }
 
 async function getStripeAdminView(database = db) {
@@ -49,6 +67,7 @@ async function getStripeAdminView(database = db) {
     hasWebhookSecret,
     ready: stored.enabled && hasSecretKey && hasWebhookSecret,
     webhookPath: WEBHOOK_PATH,
+    testEmails: (await usersRepo.listEmails(database, stored.testUserIds)).map((user) => user.email),
   };
 }
 
@@ -71,12 +90,16 @@ async function saveStripeSettings(input, admin) {
   if (next.enabled && (!next.secretKeyEncrypted || !next.webhookSecretEncrypted)) {
     throw new HttpError(400, 'Enter the secret key and the webhook secret before turning card payments on.');
   }
+  if (input.testEmails) next.testUserIds = await findTestUsers(input.testEmails);
   await settingsRepo.saveStripe(db, next, now());
   await recordAuditEvent(db, {
     eventType: 'stripe.settings',
     message: 'Changed the Stripe settings.',
     admin,
-    metadata: { enabled: next.enabled, mode: next.mode, keyChanged: Boolean(newKey), webhookSecretChanged: Boolean(newWebhook) },
+    metadata: {
+      enabled: next.enabled, mode: next.mode, keyChanged: Boolean(newKey), webhookSecretChanged: Boolean(newWebhook),
+      testAccounts: next.testUserIds.length,
+    },
   });
   return getStripeAdminView(db);
 }

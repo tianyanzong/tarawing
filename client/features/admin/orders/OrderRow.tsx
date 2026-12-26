@@ -39,6 +39,7 @@ export default function OrderRow({ order, list }: { order: Order; list: AdminOrd
       <td data-label="Amount">{money(order.amountCents)} {order.currency}</td>
       <td data-label="Payment">
         {order.paymentMethodName || '—'}
+        {order.testPayment && <div className="form-note">Test card, no real money</div>}
         {order.paymentReference && <div className="form-note">Ref. {order.paymentReference}</div>}
       </td>
       <td data-label="Status">

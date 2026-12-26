@@ -1,5 +1,5 @@
 'use strict';
-const { MEMBERSHIP_TOBEPAID, SUBMITTED_SQL } = require('../domain/orderStatus');
+const { MEMBERSHIP_TOBEPAID, SUBMITTED_SQL, TEST_PAYMENT_SQL } = require('../domain/orderStatus');
 
 // A report is owed until it is published, and a follow-up until it is answered.
 const DELIVERED = `(r.deep_insights_report IS NOT NULL
@@ -211,17 +211,18 @@ const countFinancial = (database, userId) => database.one(
    WHERE user_id=$1 AND (status IN ${SUBMITTED_SQL} OR status IN ('paid','refunded'))`,
   [userId],
 );
-/** Paid orders and what they came to (`_cents`): all of them, and since each of three times. */
+/** Paid orders and what they came to (`_cents`): all of them, and since each of three times. Test payments are left out. */
 const paidOverPeriods = (database, [day, week, month]) => database.one(
   `SELECT COUNT(*)::int AS total, COALESCE(SUM(amount_cents),0)::int AS total_cents,
      COUNT(*) FILTER (WHERE paid_at>=$1)::int AS day, COALESCE(SUM(amount_cents) FILTER (WHERE paid_at>=$1),0)::int AS day_cents,
      COUNT(*) FILTER (WHERE paid_at>=$2)::int AS week, COALESCE(SUM(amount_cents) FILTER (WHERE paid_at>=$2),0)::int AS week_cents,
      COUNT(*) FILTER (WHERE paid_at>=$3)::int AS month, COALESCE(SUM(amount_cents) FILTER (WHERE paid_at>=$3),0)::int AS month_cents
-   FROM orders WHERE status='paid'`, [day, week, month],
+   FROM orders WHERE status='paid' AND NOT ${TEST_PAYMENT_SQL}`, [day, week, month],
 );
 /** Paid orders and what they came to, per UTC day of payment. */
 const paidByDaySince = (database, sinceIso) => database.all(
-  "SELECT SUBSTR(paid_at,1,10) AS day, COUNT(*)::int AS c, COALESCE(SUM(amount_cents),0)::int AS s FROM orders WHERE status='paid' AND paid_at>=$1 GROUP BY 1", [sinceIso],
+  `SELECT SUBSTR(paid_at,1,10) AS day, COUNT(*)::int AS c, COALESCE(SUM(amount_cents),0)::int AS s
+   FROM orders WHERE status='paid' AND NOT ${TEST_PAYMENT_SQL} AND paid_at>=$1 GROUP BY 1`, [sinceIso],
 );
 /** What is waiting on an admin right now. */
 const countWaiting = (database) => database.one(`

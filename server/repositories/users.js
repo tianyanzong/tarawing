@@ -5,6 +5,7 @@ const PROFILE_COLUMNS = 'id,name,email,role,email_verified_at,created_at';
 const findById = (database, userId) => database.one('SELECT * FROM users WHERE id=$1', [userId]);
 const findByEmail = (database, email) => database.one('SELECT * FROM users WHERE email=$1', [email]);
 const findIdByEmail = (database, email) => database.one('SELECT id FROM users WHERE email=$1', [email]);
+const listEmails = (database, userIds) => database.all('SELECT id,email FROM users WHERE id=ANY($1) ORDER BY email', [userIds]);
 const findOtherIdByEmail = (database, email, userId) => database.one(
   'SELECT id FROM users WHERE email=$1 AND id<>$2', [email, userId],
 );
@@ -90,6 +91,6 @@ const setDeletingAt = (database, userId, at) => database.run('UPDATE users SET d
 module.exports = {
   lock, setDeletingAt,
   countByDaySince, countOverPeriods, deleteById, endSessions, findByEmail, findById, findContactById, findIdByEmail,
-  findOtherIdByEmail, findProfileByEmail, findProfileById, insertUser,
+  findOtherIdByEmail, findProfileByEmail, findProfileById, insertUser, listEmails,
   markEmailVerified, resetPassword, setRole, touchLastActive, updatePassword, updateProfile,
 };

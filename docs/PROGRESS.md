@@ -1983,6 +1983,13 @@ and astrology were repeated with 7 loads.
 - The statuses that open a detailed report are listed once, in `domain/detailStatus.js`.
 - Known limit: a report is written when it is first opened, so a reading whose report was never opened is found only by its question or note.
 
+## Batch 145 — Test cards, renewal price and three days (DONE, not released)
+- **In Stripe's Test mode only accounts a super admin names can pay by card** (Admin > Stripe, "Accounts that may use test cards"). Before, any visitor could have used Stripe's public test card and got a paid order without money. With nobody named, nobody is offered it. Accounts are kept by id, so a changed address keeps its place and a freed address gives nobody access. Live mode is open to everybody, as before.
+- **A payment made with a test card is marked in Admin > Orders and left out of the income figures** and paid-order counts (overview and membership sales). `TEST_PAYMENT_SQL` in `domain/orderStatus.js` says which orders these are; an order whose test page was opened but that was then paid by QR code is a real payment.
+- **The terms say that a card membership renews at the price it was bought at**, which is what Stripe has charged all along; they said "the price then shown". The payment dialog and the membership page say it too.
+- **Deep Insights and personal readings are ready within three days of the payment being confirmed**: in the terms, the payment dialog, the waiting note and the notification.
+- Known limits: nothing warns an admin when the three days are running out. What a test payment bought (a membership, a report) stays until the order is refunded. Members after a trial ("bought afterwards") still include test purchases. Tried only against the stand-in for Stripe. The terms have not had a legal review.
+
 ## Release status (2026-12-27)
 - Production (tarawing.com) runs main `7f51b89`: Batches 95 to 143 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

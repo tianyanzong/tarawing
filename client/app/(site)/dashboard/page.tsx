@@ -130,6 +130,7 @@ export default function DashboardPage() {
                   <td>
                     {r.question || '—'}
                     {r.foundInNote && <div className="form-note">Found in your note</div>}
+                    {r.foundInReport && <div className="form-note">Found in your report</div>}
                   </td>
                   <td>
                     <span className={`tag ${STATUS_CLASS[r.status] || ''}`}>{readingStatusLabel(r.status)}</span>

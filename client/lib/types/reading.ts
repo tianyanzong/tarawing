@@ -55,6 +55,8 @@ export interface ReadingSummary {
   deepInsightsReady: boolean;
   /** A search found it by the customer's own note, not by its question. */
   foundInNote?: boolean;
+  /** Neither its question nor the note: one of its reports. */
+  foundInReport?: boolean;
   createdAt: string;
 }
 

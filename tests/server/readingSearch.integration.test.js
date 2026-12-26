@@ -65,6 +65,34 @@ dbTest('readings are found by question, type and day', { timeout: 120000 }, asyn
   assert.equal(await found({ q: 'porto', type: 'tarot' }), '');
   assert.equal((await ask({})).items[0].foundInNote, false);
 
+  // Reports are searched as far as this customer may read them now.
+  const inReport = async (q) => (await ask({ q })).items.map((row) => [row.id, row.foundInReport]);
+  await db.run("UPDATE readings SET simple_report='A lantern in Lisbon' WHERE id IN ('a','c','x')");
+  assert.deepEqual(await inReport('LANTERN'), [['c', true], ['a', true]], 'only their own');
+  assert.deepEqual(await inReport('lisbon'), [['c', true], ['a', false]], 'the question shows why already');
+  assert.deepEqual(await inReport('porto'), [['b', false]], 'the note is named before the report');
+  assert.equal((await ask({})).items[0].foundInReport, false);
+
+  await db.run("UPDATE readings SET detailed_report='A harbour at dusk' WHERE id='c'");
+  assert.deepEqual(await inReport('harbour'), [], 'a detailed report that is not open stays unsaid');
+  await db.run("UPDATE readings SET status='detail_unpaid' WHERE id='c'");
+  assert.deepEqual(await inReport('harbour'), [['c', true]]);
+
+  await db.run(`UPDATE readings SET deep_insights_report='An orchard', followup_question='Which pear?', followup_answer='The quince',
+    deep_insights_draft='secretdraft', followup_draft='secretanswer' WHERE id='d'`);
+  const order = (orderId, status, at) => db.run(
+    `INSERT INTO orders (id,user_id,reading_id,product_code,amount_cents,status,created_at,updated_at)
+     VALUES ($1,$2,'d','deep_insights_tarot',2900,$3,$4,$4)`, [orderId, mine, status, at],
+  );
+  assert.deepEqual(await inReport('orchard'), [], 'nothing was paid');
+  await order('o1', 'paid', '2026-12-05T08:00:00.000Z');
+  for (const word of ['orchard', 'pear', 'quince']) assert.deepEqual(await inReport(word), [['d', true]], word);
+  for (const word of ['secretdraft', 'secretanswer']) assert.deepEqual(await inReport(word), [], 'a draft is never searched');
+  await db.run("UPDATE orders SET status='refunded' WHERE id='o1'");
+  assert.deepEqual(await inReport('orchard'), [], 'a refunded report is closed again');
+  await order('o2', 'pending', '2026-12-06T08:00:00.000Z');
+  assert.deepEqual(await inReport('orchard'), []);
+
   await ask({ type: 'nonsense' }, 400);
   await ask({ from: 'yesterday' }, 400);
   await ask({ q: 'x'.repeat(201) }, 400);

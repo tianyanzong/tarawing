@@ -282,6 +282,8 @@ screenshots included.
   windows (24 hours, 7 and 30 days) count back from now, not from midnight.
 - **Memberships are customer data:** they are in the export and go with the account
   (`accountDataService`); payment records stay.
+- **Reading search looks only at what the customer may read now** (`reportContains` in `repositories/lists.js`, the same
+  rules as `buildReadingView`): never at a draft, a report that is not open or paid, or staff notes. Change both together.
 - **Tiers:** the simple report is free and shown automatically. A visitor sees
   the first section of the detailed report (`POST /api/readings/:id/detail-preview`,
   cut on the server; the rest is never sent). A signed-in account opens detailed

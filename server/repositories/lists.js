@@ -1,5 +1,6 @@
 'use strict';
 
+const { DETAIL_OPEN_SQL } = require('../domain/detailStatus');
 const { SUBMITTED_SQL } = require('../domain/orderStatus');
 const { buildPage } = require('../utils/pagination');
 
@@ -43,6 +44,20 @@ async function queryPage(database, {
 /** A LIKE pattern that finds the text as it is written. */
 const containing = (text) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 
+/**
+ * The report texts of a reading that its owner may read now, as `buildReadingView` shows
+ * them: a detailed report once it is open, Deep Insights while its newest order is paid.
+ * Never a draft.
+ */
+const reportContains = (n) => {
+  const has = (columns) => columns.map((column) => `COALESCE(${column},'') ILIKE ${n} ESCAPE '\\'`).join(' OR ');
+  return `(${has(['simple_report'])}
+    OR (status IN ${DETAIL_OPEN_SQL} AND ${has(['detailed_report'])})
+    OR ((${has(['deep_insights_report', 'followup_question', 'followup_answer'])})
+      AND (SELECT o.status FROM orders o WHERE o.reading_id=readings.id AND o.product_code LIKE 'deep_insights%'
+           ORDER BY o.created_at DESC LIMIT 1)='paid'))`;
+};
+
 /** `from` is the first moment that counts and `to` the first that no longer does, as stored times. */
 function listUserReadings(database, userId, limit, cursor = null, { q, type, from, to } = {}) {
   const where = ['user_id=$1'];
@@ -52,20 +67,23 @@ function listUserReadings(database, userId, limit, cursor = null, { q, type, fro
     params.push(value);
     where.push(clause(`$${params.length}`));
   };
-  // A reading that is there only because of the customer's own note says so.
+  // A reading whose question does not show why it is there says so: the note first, then the reports.
   let foundInNote = 'false';
+  let foundInReport = 'false';
   narrow(q && containing(q), (n) => {
     const inNote = `COALESCE(outcome_note,'') ILIKE ${n} ESCAPE '\\'`;
     const inQuestion = `COALESCE(question,'') ILIKE ${n} ESCAPE '\\'`;
     foundInNote = `(${inNote} AND NOT ${inQuestion})`;
-    return `(${inQuestion} OR ${inNote})`;
+    foundInReport = `(NOT ${inQuestion} AND NOT ${inNote})`;
+    return `(${inQuestion} OR ${inNote} OR ${reportContains(n)})`;
   });
   narrow(type, (n) => `type=${n}`);
   narrow(from, (n) => `created_at>=${n}`);
   narrow(to, (n) => `created_at<${n}`);
   return queryPage(database, {
     select: `id,type,question,status,(detailed_report IS NOT NULL) AS detailed_report_ready,
-      (deep_insights_report IS NOT NULL) AS deep_insights_ready,${foundInNote} AS found_in_note,created_at`,
+      (deep_insights_report IS NOT NULL) AS deep_insights_ready,${foundInNote} AS found_in_note,
+      ${foundInReport} AS found_in_report,created_at`,
     from: 'readings',
     where,
     params,

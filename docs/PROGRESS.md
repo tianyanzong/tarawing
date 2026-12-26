@@ -1931,7 +1931,7 @@ and astrology were repeated with 7 loads.
 ## Batch 135 — Search in notes, no lint warnings left (DONE, released)
 - **Reading search** also looks at the customer's own note ("what happened later"). A reading found only by its note says "Found in your note". What staff write about a reading is never searched.
 - **The 14 `set-state-in-effect` warnings are gone** and the rule is an error again. Eleven places were rewritten; three keep the pattern with the reason beside it, because the browser's storage can only be read after the page has loaded (`auth.tsx`, `sessionStore.tsx`) or the next check must start afresh (`authGuards.tsx`).
-- Known limit: reports are still not searched.
+- Known limit: reports are still not searched (they are since Batch 143).
 
 ## Batch 136 — Card payments in the privacy page, support text without cards (DONE, released)
 - **The privacy page describes both ways to pay.** It spoke only of QR codes. It now says that a card is entered at Stripe, what Stripe is sent (email address, kind of product, amount, order number), what is kept here, and what deleting the account does there. It has not had a legal review.
@@ -1969,7 +1969,7 @@ and astrology were repeated with 7 loads.
 - The rule in the terms did not change, and refunding is still a person's decision.
 - Known limit: other uses, such as looking at the lower prices, are not recorded.
 
-## Batch 142 — Prices and discounts set by the owner (DONE, not released)
+## Batch 142 — Prices and discounts set by the owner (DONE, released)
 - **Prices set by the owner on 2026-12-27 (US$):** tarot, spreads, natal, transit and synastry: detailed 9, Deep Insights 29. Year ahead and relationship: detailed 19 (it was free), Deep Insights 39. Advanced membership 9 a month or 99 a year; VIP 19 a month or 199 a year. A personal reading and a consultation cost 89 (they were 49).
 - **Discounts:** Advanced 40% on detailed reports, 25% on Deep Insights; VIP reads detailed reports free and pays 50% less for Deep Insights. For the dearest (personal readings, consultations, and the year-ahead and relationship Deep Insights) it is 10% and 20%. A month of membership and one order never cost less than the order alone; `membership.test.js` holds this for every default price.
 - **A free trial lowers the price of reports only.** Personal readings and consultations stay at list price until a plan is bought or given; a plan bought during the trial counts at once, although its period begins after the trial.
@@ -1977,8 +1977,14 @@ and astrology were repeated with 7 loads.
 - A site set up before gets these prices once, at its next start (`server/db/seed/prices.js`, `priceSeedVersion`), and only where the price was still the earlier default; a price an admin chose is kept. Membership prices and discounts follow the defaults only while nobody has saved the membership settings in Admin.
 - Known limits: a trial still takes 25% off a first Deep Insights report, once for each account. A month of VIP costs the same as one detailed year-ahead or relationship report, and VIP members read those free.
 
+## Batch 143 — Search in reports (DONE, not released)
+- **Reading search** also looks at the reports (`reportContains` in `repositories/lists.js`), as far as the customer may read them now: the simple report, the detailed report once it is open, and Deep Insights with its follow-up while the newest order for it is paid. A draft, a detailed report that is not open and a refunded report are never searched, so a search cannot tell what they say.
+- A reading found only that way says "Found in your report". The text itself is not sent.
+- The statuses that open a detailed report are listed once, in `domain/detailStatus.js`.
+- Known limit: a report is written when it is first opened, so a reading whose report was never opened is found only by its question or note.
+
 ## Release status (2026-12-27)
-- Production (tarawing.com) runs main `a0ede3c`: Batches 95 to 141 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `6050e83`: Batches 95 to 142 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   `JWT_SECRET` and admin passwords were deliberately left until

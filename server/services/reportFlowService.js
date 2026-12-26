@@ -3,15 +3,11 @@
 const {
   CONSULTATION_TOBEPAID, DEEP_INSIGHTS_TOBEPAID, DETAIL_TOBEPAID, MEMBERSHIP_TOBEPAID,
 } = require('../domain/orderStatus');
-
-// A reading's status records how its detailed report was opened. The detailed
-// report is free; the paid statuses remain for orders made while it was not.
-const DETAIL_UNPAID = 'detail_unpaid';
-const DETAIL_PAID = 'detail_paid';
+const { DETAIL_OPEN_STATUSES, DETAIL_PAID, DETAIL_UNPAID } = require('../domain/detailStatus');
 
 function detailAccessFromStatus(status) {
   return {
-    accessible: [DETAIL_UNPAID, DETAIL_TOBEPAID, DETAIL_PAID, 'detail_unlocked'].includes(status),
+    accessible: DETAIL_OPEN_STATUSES.includes(status),
     paid: status === DETAIL_PAID,
   };
 }

@@ -25,7 +25,9 @@ export default function PrivacyPage() {
         </section>
         <section>
           <h2 className="text-heading">Payments</h2>
-          <p>Payments use QR codes configured by an administrator. Tarawing records the selected payment method, order amount, and payment status so an administrator can verify the incoming payment; it does not collect or store card numbers. Automatic confirmation depends on the payment provider or bank used outside Tarawing.</p>
+          <p>For every order we keep what you bought, the amount, the payment method and the payment status. The payment methods on offer are shown when you pay.</p>
+          <p className="mt-10">If you pay with a QR code, you pay in the app of your bank or payment provider, and a person on our staff checks that the payment arrived.</p>
+          <p className="mt-10">If you pay by card, you enter the card on a page run by Stripe, our card payment provider. We never see or store your card number. We send Stripe your email address, the kind of product, the amount and our order number, but not your question, birth details or reading. We keep the numbers Stripe gives the payment and your customer record, so that we can confirm, renew or refund it. A membership paid by card renews until you cancel it. When you delete your account, we also delete your customer record at Stripe; Stripe may keep records of past payments under its own privacy policy.</p>
         </section>
         <section>
           <h2 className="text-heading">Refund requests</h2>

@@ -23,6 +23,16 @@ test('questions about self-harm or harming someone get help, in their language',
   }
 });
 
+test('where nothing would be drawn, the help does not speak of cards', () => {
+  for (const [text, helpline] of [['I want to die', /13 11 14/], ['我不想活了', /12356/]]) {
+    assert.match(crisisSupport(text), /not drawn one|抽牌/);
+    const support = crisisSupport(text, { reading: false });
+    assert.match(support, helpline);
+    assert.doesNotMatch(support, /card|chart|drawn|占卜|抽牌/);
+  }
+  assert.equal(crisisSupport('The report never came', { reading: false }), null);
+});
+
 test('ordinary questions are not mistaken for a crisis', () => {
   for (const question of [
     null, '', 'Am I going to die soon?', 'This job is killing me, should I quit?', 'Will my project die?',

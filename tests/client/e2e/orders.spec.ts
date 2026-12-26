@@ -120,3 +120,12 @@ test('the privacy page says what a refund request keeps and for how long', async
   await expect(section).toContainText('two years after');
   await expect(section).toContainText('delete your account');
 });
+
+test('the privacy page says who handles a card payment and what is kept of it', async ({ page }) => {
+  await page.goto('/privacy');
+  const section = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Payments' }) });
+  await expect(section).toContainText('Stripe');
+  await expect(section).toContainText('never see or store your card number');
+  await expect(section).toContainText('your email address');
+  await expect(section).toContainText('delete your account');
+});

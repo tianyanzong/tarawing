@@ -191,6 +191,7 @@ dbTest('refund requests', { timeout: 120000 }, async (t) => {
     const orderId = await addOrder();
     const { request, support } = await requests.requestRefund(orderId, ann, { reason: 'I want to die' });
     assert.match(support, /emergency/);
+    assert.doesNotMatch(support, /drawn/);
     assert.equal(request.status, 'open');
     assert.equal((await rows(orderId))[0].reason, null);
   });

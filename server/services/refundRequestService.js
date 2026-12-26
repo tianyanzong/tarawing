@@ -24,7 +24,7 @@ const refuse = (earlier) => new HttpError(409, earlier.status === 'open'
 
 /** Returns `{ request, support }`; `support` is where to get help when the reason sounds like a crisis. */
 async function requestRefund(orderId, userId, { reason = '' } = {}) {
-  const support = crisisSupport(reason);
+  const support = crisisSupport(reason, { reading: false });
   const row = await db.tx(async (tx) => {
     // Refunding or removing the order waits here, and so does a second request.
     const order = await ordersRepo.lockForUser(tx, orderId, userId);

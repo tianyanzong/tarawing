@@ -56,29 +56,35 @@ const CHINESE = new RegExp([
   '(吞|吃|服)(下)?(了)?(整瓶|一整瓶|大量|很多)(的)?(安眠)?[药藥]', '烧炭自|燒炭自',
 ].join('|'));
 
-const SUPPORT_EN = [
-  'It sounds like you may be going through something very painful. A card or chart reading is not the right help for this, so we have not drawn one.',
+const NO_READING_EN = ' A card or chart reading is not the right help for this, so we have not drawn one.';
+const NO_READING_ZH = '占卜并不是合适的帮助方式，所以这次没有为你抽牌或起盘。';
+
+const supportEn = (reading) => [
+  `It sounds like you may be going through something very painful.${reading ? NO_READING_EN : ''}`,
   'Please talk to someone now. If you or anyone else is in immediate danger, call your local emergency number.',
   'Australia: Lifeline 13 11 14. United States and Canada: call or text 988. United Kingdom and Ireland: Samaritans 116 123. Elsewhere: findahelpline.com.',
   'You do not have to handle this alone.',
 ].join('\n\n');
 
-const SUPPORT_ZH = [
-  '听起来你正在经历很难受的事情。占卜并不是合适的帮助方式，所以这次没有为你抽牌或起盘。',
+const supportZh = (reading) => [
+  `听起来你正在经历很难受的事情。${reading ? NO_READING_ZH : ''}`,
   '请现在就找人聊一聊。如果你或他人正处于紧急危险中，请立即拨打当地急救或报警电话。',
   '中国大陆：全国心理援助热线 12356。香港：撒玛利亚防止自杀会 2389 2222。台湾：安心专线 1925。澳大利亚：Lifeline 13 11 14。其他地区：findahelpline.com。',
   '你不必一个人扛着。',
 ].join('\n\n');
 
-/** The support message for a crisis question, otherwise null. */
-function crisisSupport(question) {
+/**
+ * The support message for a crisis question, otherwise null. `reading: false` is for
+ * words that did not ask for a reading, such as the reason for a refund.
+ */
+function crisisSupport(question, { reading = true } = {}) {
   // Full-width letters and zero-width characters must not hide a phrase.
   const text = String(question || '')
     .normalize('NFKC')
     .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
     .replace(/[’‘]/g, "'");
-  if (CHINESE.test(text)) return SUPPORT_ZH;
-  return ENGLISH.some((pattern) => pattern.test(text)) ? SUPPORT_EN : null;
+  if (CHINESE.test(text)) return supportZh(reading);
+  return ENGLISH.some((pattern) => pattern.test(text)) ? supportEn(reading) : null;
 }
 
 module.exports = { crisisSupport };

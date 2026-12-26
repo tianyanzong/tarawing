@@ -22,6 +22,7 @@ const { buildDeepInsightsPrompt, reviewAiReport } = require('./deepInsightsPromp
 const { getAiEndpoints, getAiMechanismSettings } = require('./aiSettingsService');
 const { emailAdmin } = require('./paymentNoticeService');
 const { notifyReportReady } = require('./reportNotificationService');
+const { refuseWhileRefundOpen } = require('./refundRequestService');
 
 async function hasPaidDeepInsightsOrder(database, reading) {
   const category = categoryOf(reading.type);
@@ -177,6 +178,7 @@ async function saveDraft(readingId, text) {
 /** Shows `text` to the customer. Only the first publication announces it. */
 async function publishReport(readingId, text, admin) {
   const reading = await paidReading(readingId, 'A verified Deep Insights payment is required before saving the report.');
+  if (!reading.deep_insights_report) await refuseWhileRefundOpen({ readingId: reading.id });
   await readingsRepo.saveDeepInsights(db, reading.id, readReport(text), now());
   await recordAuditEvent(db, {
     eventType: 'report.publish', message: 'Published a Deep Insights report.', admin, target: reading.id,

@@ -56,6 +56,8 @@ const ROUTES = [
   ['POST', '/api/orders', 'active'],
   ['GET', '/api/orders/:id', 'active'],
   ['POST', '/api/orders/:id/submit-payment', 'active'],
+  ['POST', '/api/orders/:id/refund-request', 'active'],
+  ['DELETE', '/api/orders/:id/refund-request', 'active'],
   ['GET', '/api/membership', 'user'],
   ['POST', '/api/membership/orders', 'active'],
   ['POST', '/api/membership/trial', 'active'],
@@ -98,6 +100,7 @@ const ROUTES = [
   ['POST', '/api/admin/orders/:id/verify-payment', 'perm:orders'],
   ['POST', '/api/admin/orders/:id/reject-payment', 'perm:orders'],
   ['POST', '/api/admin/orders/:id/refund', 'perm:orders'],
+  ['POST', '/api/admin/orders/:id/decline-refund', 'perm:orders'],
   ['GET', '/api/admin/readings', 'perm:readings'],
   ['GET', '/api/admin/readings/:id', 'perm:readings'],
   ['GET', '/api/admin/deep-insights-queue', 'perm:readings,orders'],
@@ -572,6 +575,14 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
     await expect(200, 'POST', `/api/admin/orders/${natalDeep.id}/verify-payment`, { token: root });
 
     await expect(404, 'POST', `/api/orders/${order.id}/refund`, { token: aliceToken });
+    const asking = `/api/orders/${order.id}/refund-request`;
+    await expect(400, 'POST', asking, { token: aliceToken, body: { reason: 'x'.repeat(501) } });
+    assert.equal((await expect(201, 'POST', asking, { token: aliceToken, body: { reason: 'Changed my mind' } })).request.status, 'open');
+    await expect(409, 'POST', asking, { token: aliceToken, body: {} });
+    await expect(200, 'DELETE', asking, { token: aliceToken });
+    await expect(201, 'POST', asking, { token: aliceToken, body: {} });
+    await expect(400, 'POST', `/api/admin/orders/${order.id}/decline-refund`, { token: root, body: { reason: '  ' } });
+    await expect(200, 'POST', `/api/admin/orders/${order.id}/decline-refund`, { token: root, body: { reason: 'Already used' } });
     await expect(200, 'POST', `/api/admin/orders/${order.id}/refund`, { token: root });
     await expect(400, 'POST', `/api/admin/orders/${order.id}/refund`, { token: root });
     await expect(404, 'POST', '/api/admin/orders/missing/refund', { token: root });

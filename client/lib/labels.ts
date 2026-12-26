@@ -33,9 +33,18 @@ const ORDER_STATUS: Record<string, string> = {
   paid: 'Paid',
   failed: 'Rejected',
   refunded: 'Refunded',
+  cancelled: 'Cancelled',
 };
 
 export const orderStatusLabel = (status: string) => ORDER_STATUS[status] ?? status;
+
+/** The customer says it is paid and an admin has yet to check, whatever was bought. */
+export const isSubmittedOrder = (status: string) => status.endsWith('_tobepaid');
+
+export const customerOrderStatusLabel = (status: string) => {
+  if (isSubmittedOrder(status)) return 'Payment being checked';
+  return status === 'failed' ? 'Payment not verified' : orderStatusLabel(status);
+};
 
 /** `deep_insights_spreads` -> `Deep Insights · spreads`. */
 export function productLabel(productCode: string) {

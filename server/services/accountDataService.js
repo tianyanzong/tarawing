@@ -15,18 +15,19 @@ const { deleteCustomer, isMissing } = require('./stripeClient');
 const { getStripeConfig } = require('./stripeSettingsService');
 
 async function exportData(user) {
-  const [profile, readings, orders, consultations, memberships, notifications] = await Promise.all([
+  const [profile, readings, orders, consultations, memberships, notifications, refundRequests] = await Promise.all([
     usersRepo.findProfileById(db, user.id),
     accountDataRepo.listReadings(db, user.id),
     accountDataRepo.listOrders(db, user.id),
     accountDataRepo.listConsultations(db, user.id),
     accountDataRepo.listMemberships(db, user.id),
     accountDataRepo.listNotifications(db, user.id),
+    accountDataRepo.listRefundRequests(db, user.id),
   ]);
   // The Stripe customer number only; card details are never held here.
   const [card] = await stripeCustomersRepo.listForUser(db, user.id);
   return {
-    exportedAt: now(), profile, readings, orders, consultations, memberships, notifications,
+    exportedAt: now(), profile, readings, orders, consultations, memberships, notifications, refundRequests,
     cardCustomer: card?.customer_id || null,
   };
 }
@@ -35,6 +36,9 @@ async function exportData(user) {
 function refuseWhileOwed(orders) {
   if (orders.some((o) => o.status.endsWith('_tobepaid'))) {
     throw new HttpError(409, 'A payment is being verified. You can delete your account afterwards.');
+  }
+  if (orders.some((o) => o.refund_requested)) {
+    throw new HttpError(409, 'Your refund request is still open. Withdraw it, or wait for our answer, before you delete your account.');
   }
   if (orders.some((o) => o.status === 'paid' && o.consultation_pending)) {
     throw new HttpError(409, 'Your paid question is still waiting for an answer. You can delete your account once it is answered.');

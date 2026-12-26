@@ -4,6 +4,7 @@ const { requirePerm } = require('../../middlewares/auth');
 const { validate } = require('../../middlewares/validate');
 const { S } = require('../../schemas');
 const payments = require('../../services/paymentVerificationService');
+const refundRequests = require('../../services/refundRequestService');
 const { ah, readPage } = require('../../utils/http');
 
 const router = Router();
@@ -39,6 +40,11 @@ router.post('/api/admin/orders/:id/reject-payment', requirePerm('orders'), valid
 
 router.post('/api/admin/orders/:id/refund', requirePerm('orders'), ah(async (req, res) => {
   res.json({ data: await payments.refundPayment(req.params.id, req.admin) });
+}));
+
+router.post('/api/admin/orders/:id/decline-refund', requirePerm('orders'), validate(S.declineRefund), ah(async (req, res) => {
+  await refundRequests.declineRefund(req.params.id, req.admin, req.body.reason);
+  res.json({ data: { declined: true } });
 }));
 
 module.exports = router;

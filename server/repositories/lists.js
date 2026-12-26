@@ -14,6 +14,7 @@ async function queryPage(database, {
   limit,
   cursor,
   cursorPrefix = '',
+  oldestFirst = false,
 }) {
   const queryParams = [...params];
   const clauses = [...where];
@@ -22,15 +23,16 @@ async function queryPage(database, {
 
   if (cursor) {
     queryParams.push(cursor.createdAt, cursor.id);
-    clauses.push(`(${createdAt},${id}) < ($${queryParams.length - 1},$${queryParams.length})`);
+    clauses.push(`(${createdAt},${id}) ${oldestFirst ? '>' : '<'} ($${queryParams.length - 1},$${queryParams.length})`);
   }
 
+  const direction = oldestFirst ? 'ASC' : 'DESC';
   queryParams.push(limit + 1);
   const rows = await database.all(
     `SELECT ${select}
      FROM ${from}
      ${clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''}
-     ORDER BY ${createdAt} DESC,${id} DESC
+     ORDER BY ${createdAt} ${direction},${id} ${direction}
      LIMIT $${queryParams.length}`,
     queryParams,
   );
@@ -97,8 +99,11 @@ function listAdminUsers(database, { q = '', limit, cursor = null }) {
 function listAdminOrders(database, { status = '', removed = false, q = '', limit, cursor = null }) {
   const where = [removed ? 'o.deleted=true' : 'o.deleted=false'];
   const params = [];
+  const requested = status === 'refund_requested';
   if (status === 'to_verify') {
     where.push(`o.status IN ${SUBMITTED_SQL}`);
+  } else if (requested) {
+    where.push("EXISTS (SELECT 1 FROM refund_requests q WHERE q.order_id=o.id AND q.status='open')");
   } else if (status) {
     params.push(status);
     where.push(`o.status=$${params.length}`);
@@ -117,6 +122,8 @@ function listAdminOrders(database, { status = '', removed = false, q = '', limit
     limit,
     cursor,
     cursorPrefix: 'o.',
+    // Whoever has waited longest is answered first.
+    oldestFirst: requested,
   });
 }
 

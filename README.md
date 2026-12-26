@@ -184,7 +184,7 @@ are on the **Features** settings tab.
 
 How long data is kept: readings nobody claimed 90 days, used email links 7 days after they
 end, read notifications 180 days and all notifications a year, Stripe event numbers 90 days,
-audit entries two years. Audit entries about payments, orders, memberships, Stripe and
+audit entries two years, refund requests two years after they were answered or withdrawn. Audit entries about payments, orders, memberships, Stripe and
 sensitive settings stay.
 
 ## How cards are drawn
@@ -953,8 +953,9 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
 - **Automatic deployment waits for CI.** The server's own run has no
   `TEST_DATABASE_URL` and no browser tests, so it releases a commit only after
   GitHub Actions has passed it. If GitHub cannot be asked, nothing is released.
-- **Refunds are records only.** An admin returns the money by hand; there are no
-  partial refunds or customer refund requests.
+- **A QR refund is a record only:** an admin returns the money by hand. A card payment is
+  refunded through Stripe. Customers can ask for a refund; an admin decides. There are no
+  partial refunds.
 - **SMTP is not configured out of the box.** Mail delivery, password reset,
   email verification, and the Settings test button require a working SMTP
   account. Use the SMTP tab's test-email action after saving the server details.
@@ -1101,6 +1102,14 @@ and shows the method name, submission time and reading link. Rejecting asks for 
 optional reason that the customer sees. Refunding an old detailed-report order
 and a Deep Insights order are independent. "Show removed orders" lists removed
 orders, which can be restored.
+
+A customer sees their orders under **Orders** in the dashboard and can ask for a refund of a
+paid one there, with an optional reason, and withdraw the request until it is answered. Orders
+outside the 7-day unused rule can be asked about too; the page says what the rule means for
+them. The admin finds requests on the overview and with the **Refund requested** filter, and
+refunds the order or declines with a reason the customer sees. A declined order cannot be
+asked about again on the site. While a request is open, the report or answer it is about
+cannot be published.
 
 ### Two-step sign-in
 

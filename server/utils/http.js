@@ -30,6 +30,7 @@ const TAKEN = {
   articles_slug_key: 'Another article already uses this slug.',
   idx_orders_one_pending_report: 'There is already an unpaid order for this report.',
   idx_orders_one_pending_membership: 'There is already an unpaid order for this membership.',
+  idx_refund_requests_order: 'You have already asked for a refund of this order.',
 };
 
 function errorHandler(err, req, res, _next) {

@@ -5,6 +5,8 @@ export interface Waiting {
   oldestSubmittedAt: string | null;
   awaitingReport: number;
   draftsToReview: number;
+  refundRequests?: number;
+  oldestRefundRequestAt?: string | null;
   consultationsToAnswer?: number;
   oldestConsultationAt?: string | null;
 }
@@ -21,6 +23,12 @@ export default function WaitingCards({ waiting }: { waiting: Waiting }) {
       note: waiting.draftsToReview ? `${waiting.draftsToReview} with a draft to review` : '',
     },
   ];
+  if (waiting.refundRequests !== undefined) {
+    cards.push({
+      label: 'Refund requests', value: waiting.refundRequests, href: '/admin/orders?status=refund_requested',
+      note: waiting.oldestRefundRequestAt ? `Oldest since ${new Date(waiting.oldestRefundRequestAt).toLocaleString()}` : '',
+    });
+  }
   if (waiting.consultationsToAnswer !== undefined) {
     cards.push({
       label: 'Consultations to answer', value: waiting.consultationsToAnswer, href: '/admin/consultations',

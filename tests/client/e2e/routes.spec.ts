@@ -574,7 +574,7 @@ test('admin refunds a paid order only after confirming', async ({ page }) => {
   await refundButton.click();
   await expect(page.getByRole('cell', { name: 'Refunded', exact: true })).toBeVisible();
   await expect(refundButton).toHaveCount(0);
-  expect(confirmation).toContain('does not move money');
+  expect(confirmation).toContain('return the payment to the customer yourself');
   expect(refundCalls).toBe(1);
 });
 

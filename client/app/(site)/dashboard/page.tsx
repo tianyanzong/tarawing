@@ -13,6 +13,7 @@ import ReadingSearchForm from '@/features/account/ReadingSearchForm';
 import { useReadingList } from '@/features/account/useReadingList';
 import { useDeleteReading } from '@/features/account/useDeleteReading';
 import QuestionList from '@/features/consult/QuestionList';
+import OrderList from '@/features/orders/OrderList';
 import MembershipBadge from '@/features/membership/MembershipBadge';
 import { useConsultations } from '@/features/consult/useConsultations';
 import { readingStatusLabel, typeLabel } from '@/lib/labels';
@@ -26,7 +27,7 @@ const STATUS_CLASS: Record<string, string> = {
 
 export default function DashboardPage() {
   const { status, error: authError, refresh, signOut } = useUserAuth();
-  const [tab, setTab] = useState<'readings' | 'questions' | 'account'>('readings');
+  const [tab, setTab] = useState<'readings' | 'questions' | 'orders' | 'account'>('readings');
   const questions = useConsultations(status === 'authenticated');
   const list = useReadingList();
   const { readings } = list;
@@ -93,6 +94,7 @@ export default function DashboardPage() {
         {!!questions.rows?.length && (
           <button className={`tab-btn ${tab === 'questions' ? 'is-active' : ''}`} onClick={() => setTab('questions')}>Questions</button>
         )}
+        <button className={`tab-btn ${tab === 'orders' ? 'is-active' : ''}`} onClick={() => setTab('orders')}>Orders</button>
         <button className={`tab-btn ${tab === 'account' ? 'is-active' : ''}`} onClick={() => setTab('account')}>Account settings</button>
       </div>
 
@@ -176,6 +178,8 @@ export default function DashboardPage() {
           )}
         </>
       )}
+
+      {tab === 'orders' && <OrderList />}
 
       {tab === 'account' && <><AccountSettings /><SignOutEverywhere who="user" onDone={signOut} /><AccountData /></>}
     </div>

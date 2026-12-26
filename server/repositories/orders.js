@@ -16,6 +16,11 @@ const findActiveById = (database, orderId) => database.one(
 const findForUser = (database, orderId, userId) => database.one(
   'SELECT * FROM orders WHERE id=$1 AND user_id=$2', [orderId, userId],
 );
+/** The customer's own order as their list shows it, held until the transaction ends. */
+const lockForUser = (database, orderId, userId) => database.one(
+  'SELECT * FROM orders WHERE id=$1 AND user_id=$2 AND deleted=false FOR UPDATE', [orderId, userId],
+);
+const lockById = (database, orderId) => database.one('SELECT * FROM orders WHERE id=$1 FOR UPDATE', [orderId]);
 const findLatest = (database, readingId, productCode) => database.one(
   `SELECT id,status,amount_cents,review_note FROM orders
    WHERE reading_id=$1 AND product_code=$2
@@ -223,13 +228,15 @@ const countWaiting = (database) => database.one(`
       WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND ${AWAITING}) AS awaiting_report,
     (SELECT COUNT(*)::int FROM orders o JOIN readings r ON r.id=o.reading_id
       WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND ${AWAITING}
-        AND ${HAS_DRAFT}) AS drafts_to_review
+        AND ${HAS_DRAFT}) AS drafts_to_review,
+    (SELECT COUNT(*)::int FROM refund_requests WHERE status='open') AS refund_requests,
+    (SELECT MIN(created_at) FROM refund_requests WHERE status='open') AS oldest_refund_request_at
 `);
 
 module.exports = {
   countFinancial, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findOpenForUser, findPaid,
   cancelPending, cancelUnpaidOfReading, claimStripePayment, clearStripeSession, findByStripeIntent, findByStripeInvoice, findByStripeSession, findByStripeSubscription,
   insertFree, insertPending, insertRenewal, setStripeSession, listAwaitingDeepInsights, listUnfinished,
-  listUnpaidOfReading, listUnpaidOfUser, lockUnpaidOfUser, markFailed, markPaid, markRefunded,
+  listUnpaidOfReading, listUnpaidOfUser, lockById, lockForUser, lockUnpaidOfUser, markFailed, markPaid, markRefunded,
   markSubmitted, paidByDaySince, paidOverPeriods, reprice, restore, settleFree, softDelete,
 };

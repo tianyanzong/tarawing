@@ -1,21 +1,26 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import RefundInfo from '@/features/admin/orders/RefundInfo';
 import { api, ApiError } from '@/lib/api';
-import { money, orderReference, orderStatusLabel, productLabel } from '@/lib/labels';
+import { isSubmittedOrder, money, orderReference, orderStatusLabel, productLabel } from '@/lib/labels';
 import type { CursorPage, Order } from '@/lib/types';
 
 const STATUSES = ['pending', 'paid', 'failed', 'refunded'];
-const SUBMITTED = ['detail_tobepaid', 'deep_insights_tobepaid'];
-const REFUND_WARNING = 'Mark this order as refunded? Tarawing does not move money, so return the payment to the customer yourself. This cannot be undone.';
+
+const refundQuestion = (order: Order) => (order.channel === 'stripe'
+  ? `Refund ${money(order.amountCents)} for ${orderReference(order.id)}? Stripe sends the money back now: it goes back to the customer's card. This cannot be undone.`
+  : `Mark ${orderReference(order.id)} (${money(order.amountCents)}) as refunded? No money moves by itself, so return the payment to the customer yourself. This cannot be undone.`);
 
 const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString() : '—');
 
-export default function AdminOrdersPage() {
+function AdminOrdersPageContent() {
+  const params = useSearchParams();
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState('to_verify');
+  const [status, setStatus] = useState(params.get('status') ?? 'to_verify');
   const [removed, setRemoved] = useState(false);
   const [q, setQ] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -72,8 +77,15 @@ export default function AdminOrdersPage() {
     if (reason !== null) post(order.id, 'reject-payment', { reason: reason.trim() });
   }
 
-  function refund(id: string) {
-    if (confirm(REFUND_WARNING)) post(id, 'refund');
+  function refund(order: Order) {
+    if (confirm(refundQuestion(order))) post(order.id, 'refund');
+  }
+
+  function declineRefund(order: Order) {
+    const reason = prompt(`Decline the refund of ${orderReference(order.id)}. Reason shown to the customer:`, '');
+    if (reason === null) return;
+    if (reason.trim()) post(order.id, 'decline-refund', { reason: reason.trim() });
+    else setError('Write a reason: the customer sees it.');
   }
 
   function remove(order: Order) {
@@ -95,6 +107,7 @@ export default function AdminOrdersPage() {
           onChange={(e) => { const next = e.target.value; setStatus(next); load(undefined, next); }}
         >
           <option value="to_verify">Awaiting verification</option>
+          <option value="refund_requested">Refund requested</option>
           <option value="">All statuses</option>
           {STATUSES.map((value) => <option key={value} value={value}>{orderStatusLabel(value)}</option>)}
         </select>
@@ -135,14 +148,7 @@ export default function AdminOrdersPage() {
                 <td data-label="Status">
                   <span className={`tag ${o.status === 'paid' ? 'tag--gold' : ''}`}>{orderStatusLabel(o.status)}</span>
                   {o.reviewNote && <div className="form-note">{o.reviewNote}</div>}
-                  {o.refundHint && (
-                    <div className="form-note" data-refund-hint={o.refundHint.status}>
-                      <span className={`tag ${o.refundHint.status === 'yes' ? 'tag--sky' : o.refundHint.status === 'no' ? 'tag--error' : ''}`}>
-                        {o.refundHint.status === 'yes' ? 'Fits refund rule' : o.refundHint.status === 'no' ? 'Outside refund rule' : 'Check by hand'}
-                      </span>
-                      {' '}{o.refundHint.reason}
-                    </div>
-                  )}
+                  <RefundInfo order={o} />
                 </td>
                 <td data-label="Submitted">
                   {when(o.submittedAt)}
@@ -155,7 +161,7 @@ export default function AdminOrdersPage() {
                         Restore
                       </button>
                     </div>
-                  ) : SUBMITTED.includes(o.status) ? (
+                  ) : isSubmittedOrder(o.status) ? (
                     <div className="table-actions">
                       <button className="btn btn-primary btn-compact" onClick={() => verify(o)} disabled={busyId === o.id}>
                         Verify payment
@@ -167,11 +173,15 @@ export default function AdminOrdersPage() {
                   ) : (
                     <div className="table-actions">
                       {o.status === 'paid' && (
-                        <button className="btn btn-ghost btn-compact" onClick={() => refund(o.id)} disabled={busyId === o.id}>
+                        <button className="btn btn-ghost btn-compact" onClick={() => refund(o)} disabled={busyId === o.id}>
                           Refund
                         </button>
                       )}
-                      <button className="btn btn-ghost btn-compact" onClick={() => remove(o)} disabled={busyId === o.id}>Remove</button>
+                      {o.refundRequest?.status === 'open' ? (
+                        <button className="btn btn-ghost btn-compact" onClick={() => declineRefund(o)} disabled={busyId === o.id}>Decline refund</button>
+                      ) : (
+                        <button className="btn btn-ghost btn-compact" onClick={() => remove(o)} disabled={busyId === o.id}>Remove</button>
+                      )}
                     </div>
                   )}
                 </td>
@@ -189,5 +199,13 @@ export default function AdminOrdersPage() {
         </button>
       )}
     </div>
+  );
+}
+
+export default function AdminOrdersPage() {
+  return (
+    <Suspense fallback={<p className="form-note">Loading orders...</p>}>
+      <AdminOrdersPageContent />
+    </Suspense>
   );
 }

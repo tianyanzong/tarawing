@@ -12,6 +12,7 @@ const { HttpError } = require('../utils/http');
 const { recordAuditEvent } = require('./auditService');
 const { emailAdmin, emailCustomer, inBackground } = require('./paymentNoticeService');
 const { priceFor } = require('./pricingService');
+const { refuseWhileRefundOpen } = require('./refundRequestService');
 
 const isEnabled = async () => Boolean((await settingsRepo.getFeatures(db)).consultationsEnabled);
 const getFeatures = async () => ({ consultationsEnabled: await isEnabled() });
@@ -87,6 +88,7 @@ async function reply(consultationId, text, admin) {
   const consultation = await consultationsRepo.findById(db, consultationId);
   if (!consultation) throw new HttpError(404, 'Question not found.');
   if (consultation.status === 'awaiting_payment') throw new HttpError(409, 'This question has not been paid for yet.');
+  if (consultation.order_id && !consultation.admin_reply) await refuseWhileRefundOpen({ orderId: consultation.order_id });
   await consultationsRepo.saveReply(db, consultationId, text, now());
   await recordAuditEvent(db, {
     eventType: 'consultations.reply', message: 'Consultation answered.', admin, target: consultationId,

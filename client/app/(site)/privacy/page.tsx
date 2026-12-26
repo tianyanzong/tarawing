@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 // Change this when the policy changes; it is not the date the page was built.
-const LAST_UPDATED = 'December 17, 2026';
+const LAST_UPDATED = 'December 26, 2026';
 
 export const metadata: Metadata = { title: 'Privacy', description: 'What Tarawing keeps about you, and why.' };
 
@@ -28,8 +28,13 @@ export default function PrivacyPage() {
           <p>Payments use QR codes configured by an administrator. Tarawing records the selected payment method, order amount, and payment status so an administrator can verify the incoming payment; it does not collect or store card numbers. Automatic confirmation depends on the payment provider or bank used outside Tarawing.</p>
         </section>
         <section>
+          <h2 className="text-heading">Refund requests</h2>
+          <p>When you ask for a refund, we keep the order it is about, the reason you write (you can leave it out), whether the order fitted our refund rule at that moment, the dates, and our answer. Our staff who handle orders read it to decide. If your reason suggests that you may be in danger, we show you where to find help and do not keep what you wrote.</p>
+          <p className="mt-10">A request is deleted two years after it was answered or you withdrew it, or earlier if you delete your account. It is included when you download your data.</p>
+        </section>
+        <section>
           <h2 className="text-heading">Your controls</h2>
-          <p>From your dashboard you can delete any saved reading, download a copy of your data, or delete your account. Deleting the account removes your readings and messages; records of payments are kept for our accounts without your name or email. While a payment is being checked, or a paid report is still to come, the account cannot be deleted.</p>
+          <p>From your dashboard you can delete any saved reading, download a copy of your data, or delete your account. Deleting the account removes your readings and messages; records of payments are kept for our accounts without your name or email. While a payment is being checked, a paid report is still to come, or a refund request is open, the account cannot be deleted.</p>
           <p className="mt-10">A reading made without signing in, and not saved to an account, is deleted after 90 days.</p>
         </section>
         <section>

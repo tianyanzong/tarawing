@@ -297,6 +297,12 @@ const S = {
   rejectPayment: z.object({
     reason: z.string().trim().max(300).optional(),
   }),
+  requestRefund: z.object({
+    reason: z.string().trim().max(500).optional(),
+  }),
+  declineRefund: z.object({
+    reason: z.string().trim().min(1, 'Write a reason: the customer sees it.').max(300),
+  }),
   exportPdfQuery: z.object({
     tier: z.enum(['detail', 'deep_insights']).default('detail'),
   }),

@@ -26,6 +26,10 @@ const listMemberships = (database, userId) => database.all(
 const listNotifications = (database, userId) => database.all(
   'SELECT type,message,created_at FROM notifications WHERE user_id=$1 ORDER BY created_at', [userId],
 );
+const listRefundRequests = (database, userId) => database.all(
+  `SELECT order_id,status,reason,reply,created_at,decided_at FROM refund_requests
+   WHERE user_id=$1 ORDER BY created_at`, [userId],
+);
 const lockReadings = (database, userId) => database.all(
   'SELECT id FROM readings WHERE user_id=$1 FOR UPDATE', [userId],
 );
@@ -35,7 +39,8 @@ const listOrderStates = (database, userId) => database.all(
        AND (r.followup_question IS NULL OR r.followup_answer IS NOT NULL)) AS delivered,
      (r.followup_question IS NOT NULL AND r.followup_answer IS NULL) AS followup_pending,
      (o.product_code='consultation' AND EXISTS (
-       SELECT 1 FROM consultations c WHERE c.order_id=o.id AND c.status='open')) AS consultation_pending
+       SELECT 1 FROM consultations c WHERE c.order_id=o.id AND c.status='open')) AS consultation_pending,
+     EXISTS (SELECT 1 FROM refund_requests q WHERE q.order_id=o.id AND q.status='open') AS refund_requested
    FROM orders o LEFT JOIN readings r ON r.id=o.reading_id
    WHERE o.user_id=$1`,
   [userId],
@@ -47,6 +52,7 @@ const deleteConsultations = (database, userId) => database.run(
 /** Removes all but the orders that record money. */
 async function stripToPayments(database, userId) {
   await database.run("DELETE FROM orders WHERE user_id=$1 AND status NOT IN ('paid','refunded')", [userId]);
+  await database.run('DELETE FROM refund_requests WHERE user_id=$1', [userId]);
   await database.run('DELETE FROM readings WHERE user_id=$1', [userId]);
   await database.run('DELETE FROM memberships WHERE user_id=$1', [userId]);
   await database.run('DELETE FROM notifications WHERE user_id=$1', [userId]);
@@ -64,5 +70,5 @@ const anonymise = (database, userId, passwordHash, at) => database.run(
 
 module.exports = {
   anonymise, deleteConsultations, listConsultations, listMemberships, listNotifications, listOrderStates,
-  listOrders, listReadings, lockReadings, stripToPayments,
+  listOrders, listReadings, listRefundRequests, lockReadings, stripToPayments,
 };

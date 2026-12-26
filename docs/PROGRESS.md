@@ -1213,8 +1213,8 @@ and astrology were repeated with 7 loads.
   positions still indicate roughly when someone was born (accepted by the owner)
 - Payment: manual QR methods with admin verification only; no automatic bank
   or payment-provider confirmation feed
-- Refunds only record what an admin did by hand: no money moves, there are no
-  partial refunds or customer refund requests, and a refund cannot be undone
+- Refunding a QR payment only records what an admin did by hand; a card payment is refunded
+  through Stripe. There are no partial refunds, and a refund cannot be undone
 - An unpaid detailed report is readable (skip payment), so a refunded one is too
 - A removed order still counts as paid, so a removed paid Deep Insights order
   blocks the detail refund until it is restored (Admin > Orders > Show removed)
@@ -1917,6 +1917,16 @@ and astrology were repeated with 7 loads.
 - **Share pictures:** the site's server passes on the visitor's address, so the limit is 120 in ten minutes for each visitor instead of 600 for all together, and a refused visitor gets no picture (429).
 - **Smaller:** limits on opening an email link, on marking a notification read, and on deleting, noting or unsharing a reading; the request log leaves out share keys and reading ids, takes over only a well-formed `X-Request-Id`, and marks requests that were cut off; `%` and `_` in the admin user search are looked for as written.
 - Known limits: which visitor asks for a share picture depends on the reverse proxy setting `X-Forwarded-For` for the site as it does for the API; without it all visitors share one count.
+
+## Batch 134 — Customers can ask for a refund (DONE, not on production yet)
+- **Repair: membership and consultation payments by QR code could not be verified in Admin > Orders.** The page knew only two of the four waiting statuses, so it showed no Verify or Reject button for them (the server always allowed it). `adminOrders.spec.ts` covers all four.
+- **Repair: the refund question for a card payment said no money moves**, while Stripe refunds it at once. It now says which of the two happens, with the amount.
+- **Orders tab in the dashboard:** every order of the customer, and "Ask for a refund" on a paid one that cost something. The reason is optional. Orders outside the 7-day unused rule can be asked about too, because the terms promise help with something not delivered or faulty. A request can be withdrawn until it is answered; after it was declined the page points to support.
+- **Admin:** a "Refund requests" number on the overview, a "Refund requested" filter (oldest order first), the customer's reason, the rule as it applied when they asked, and "Decline refund" with a reason the customer sees (notification and email). Refunding, also in Stripe's own pages, ends the request. No money moves without a person.
+- **While a request is open** the Deep Insights report or consultation answer it is about cannot be published for the first time, the order cannot be removed from the list, and the account cannot be deleted.
+- Kept in `refund_requests`, apart from the order: in the customer's export, removed with the account, and two years after it ended.
+- The terms name the new way to ask; the rule did not change. The privacy page says what a request keeps, who reads it and for how long.
+- Known limits: a customer who is suspended has to write to support. Whether a membership was used is still judged broadly (`orderUsage.js`), so an admin should look. Stripe was tried only against the stand-in.
 
 ## Release status (2026-12-25)
 - Production (tarawing.com) runs main `302621c`: Batches 95 to 133 (109, 112, 113, the admin overview and its alerts, trend, refund hint and renewal prompt included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.

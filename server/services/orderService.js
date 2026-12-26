@@ -15,13 +15,15 @@ const { getMembershipSettings } = require('./membershipSettingsService');
 const { priceFor } = require('./pricingService');
 const { detailTerms } = require('./detailAccessService');
 const { customerOrder } = require('./orderView');
+const { hintFor } = require('./refundHintService');
+const { customerRequest, withRequests } = require('./refundRequestService');
 const { emailAdmin, inBackground } = require('./paymentNoticeService');
 const { isSubmittedOrderStatus, orderReference, verificationStatusForTier } = require('./reportFlowService');
 const { claimReading } = require('./readingService');
 
 async function listOrders(userId, { limit, cursor }) {
   const page = await listUserOrders(db, userId, limit, cursor);
-  return { ...page, items: page.items.map((row) => customerOrder(row)) };
+  return { ...page, items: await withRequests(page.items.map((row) => customerOrder(row)), customerRequest) };
 }
 
 async function findOrder(orderId, userId) {
@@ -30,7 +32,12 @@ async function findOrder(orderId, userId) {
   return order;
 }
 
-const getOrder = async (orderId, userId) => customerOrder(await findOrder(orderId, userId));
+/** One order; a paid one says whether it fits the refund rule now. */
+async function getOrder(orderId, userId) {
+  const order = await findOrder(orderId, userId);
+  const [shown] = await withRequests([customerOrder(order)], customerRequest);
+  return order.status === 'paid' ? { ...shown, refund_hint: await hintFor(db, order) } : shown;
+}
 
 /** Reuses the unfinished order found under a lock, or adds one: `{ existing }` or `{ orderId }`. */
 async function openOrder(tx, existing, values) {

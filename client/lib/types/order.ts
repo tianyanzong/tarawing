@@ -9,6 +9,37 @@ export interface NewOrder {
   productCode?: string;
 }
 
+/** Whether an order fits the refund rule in the terms: within 7 days and unused. */
+export interface RefundHint {
+  status: 'yes' | 'no' | 'check';
+  reason: string;
+}
+
+export interface RefundRequest {
+  status: 'open' | 'approved' | 'declined';
+  reason: string | null;
+  /** What the customer was told when it was declined. */
+  reply: string | null;
+  /** The rule as it applied when the customer asked. */
+  hintStatus: RefundHint['status'];
+  /** Only sent to admins. */
+  hintReason?: string;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+/** An order in the customer's own list. */
+export interface CustomerOrder {
+  id: string;
+  productCode: string;
+  amountCents: number;
+  currency: string;
+  status: string;
+  paidAt: string | null;
+  createdAt: string;
+  refundRequest: RefundRequest | null;
+}
+
 export interface Order {
   id: string;
   userId: string;
@@ -25,8 +56,9 @@ export interface Order {
   reviewNote?: string | null;
   paidAt: string | null;
   createdAt: string;
-  /** Paid orders only: whether the 7-day unused refund rule fits. */
-  refundHint?: { status: 'yes' | 'no' | 'check'; reason: string };
+  /** Paid orders only: whether the refund rule fits now. */
+  refundHint?: RefundHint;
+  refundRequest?: RefundRequest | null;
 }
 
 export interface PaymentMethod {

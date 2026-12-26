@@ -266,6 +266,10 @@ screenshots included.
   `data/defaultTemplates.js`, the schema enum and the client label.
 - **A refund hint is advice, never a rule.** `domain/refundWindow.js` answers the Terms' 7-day unused
   rule for a paid order; `refundPayment` does not read it. Anything it cannot tell is `check`.
+- **A customer asks for a refund, a person decides** (`services/refundRequestService.js`, table `refund_requests`). Asking never changes
+  the order. Every refund goes through `applyRefund`, which ends the request in the same transaction. Asking, refunding and removing an order
+  lock its row first. While a request is open, the first publication of the report or answer it is about is refused (`refuseWhileRefundOpen`),
+  and so is deleting the account. The refund rule is stored as it applied when the customer asked. The reason they wrote stays out of the audit log and emails.
 - **Overview alerts read the audit log.** A new kind of failure that should show on the overview must record
   an `ai.*.error`, `email.*.error` or `payment.*.error` event first (`getAlerts` in `adminOverviewService`).
 - **Revenue is for admins who handle orders** (`domain/revenue.js`). `getStatsFor(admin)` and `getOverviewFor(admin)`

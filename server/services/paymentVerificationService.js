@@ -9,6 +9,7 @@ const { listAdminOrders } = require('../repositories/lists');
 const { HttpError } = require('../utils/http');
 const { recordAuditEvent } = require('./auditService');
 const { withRefundHints } = require('./refundHintService');
+const { withRequests } = require('./refundRequestService');
 const { createRefund } = require('./stripeClient');
 const { stopSubscription } = require('./stripeSubscriptionService');
 const { queueAfterPayment } = require('./deepInsightsService');
@@ -23,11 +24,21 @@ const { notifyReportReady } = require('./reportNotificationService');
 const { detailedReportBundleFor } = require('./reportService');
 
 const membershipsRepo = require('../repositories/memberships');
-const listOrdersForAdmin = async (filters) => withRefundHints(await listAdminOrders(db, filters));
+const requestsRepo = require('../repositories/refundRequests');
+
+async function listOrdersForAdmin(filters) {
+  const page = await withRefundHints(await listAdminOrders(db, filters));
+  return { ...page, items: await withRequests(page.items) };
+}
 
 async function deleteOrder(orderId, admin) {
-  const { rowCount } = await ordersRepo.softDelete(db, orderId, now());
-  if (!rowCount) throw new HttpError(404, 'Order not found.');
+  await db.tx(async (tx) => {
+    if (!(await ordersRepo.lockById(tx, orderId))) throw new HttpError(404, 'Order not found.');
+    if ((await requestsRepo.findForOrder(tx, orderId))?.status === 'open') {
+      throw new HttpError(409, 'The customer has asked for a refund. Refund or decline it first.');
+    }
+    await ordersRepo.softDelete(tx, orderId, now());
+  });
   await recordAuditEvent(db, { eventType: 'order.remove', message: 'Removed an order from the list.', admin, target: orderId });
 }
 
@@ -188,6 +199,7 @@ async function applyRefund(order, { admin = null, source = 'admin' } = {}) {
     if (parsed?.tier === 'detail' && order.reading_id) {
       await revokeDetailPayment(tx, order, at);
     }
+    await requestsRepo.approve(tx, order.id, admin?.id || null, at);
     // Only the period this order bought ends; other sources of membership stand.
     if (parsed?.kind === 'membership') await membershipsRepo.endByOrder(tx, order.id, at);
     await auditLogsRepo.insertAdminAction(tx, {

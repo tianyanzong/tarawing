@@ -101,6 +101,24 @@ async function createPayments(database) {
   await database.run("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_one_pending_membership ON orders(user_id,product_code) WHERE status='pending' AND reading_id IS NULL AND NOT deleted AND product_code LIKE 'membership_%'");
   await database.run('CREATE INDEX IF NOT EXISTS idx_orders_reading ON orders(reading_id) WHERE reading_id IS NOT NULL');
 
+  // A customer's wish to have an order refunded. Kept apart from the order, whose record outlives the account.
+  await database.run(`CREATE TABLE IF NOT EXISTS refund_requests (
+    id           TEXT PRIMARY KEY,
+    order_id     TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status       TEXT NOT NULL,   -- open|approved|declined|withdrawn
+    reason       TEXT,
+    hint_status  TEXT NOT NULL,   -- yes|no|check: the refund rule as it applied when it was asked
+    hint_reason  TEXT NOT NULL,
+    reply        TEXT,
+    decided_by   TEXT,
+    created_at   TEXT NOT NULL,
+    decided_at   TEXT
+  )`);
+  // One for an order, unless it was withdrawn: a declined one is not asked again here.
+  await database.run("CREATE UNIQUE INDEX IF NOT EXISTS idx_refund_requests_order ON refund_requests(order_id) WHERE status<>'withdrawn'");
+  await database.run('CREATE INDEX IF NOT EXISTS idx_refund_requests_user ON refund_requests(user_id)');
+
   // Numbers kept on the account before they were kept by mode: the mode is that of its card orders.
   await database.run(`INSERT INTO stripe_customers (user_id,livemode,customer_id,created_at)
     SELECT u.id, COALESCE(

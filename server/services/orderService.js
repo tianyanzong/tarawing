@@ -20,6 +20,7 @@ const { customerRequest, withRequests } = require('./refundRequestService');
 const { emailAdmin, inBackground } = require('./paymentNoticeService');
 const { isSubmittedOrderStatus, orderReference, verificationStatusForTier } = require('./reportFlowService');
 const { claimReading } = require('./readingService');
+const { leaveCardPage } = require('./stripeCheckoutService');
 
 async function listOrders(userId, { limit, cursor }) {
   const page = await listUserOrders(db, userId, limit, cursor);
@@ -170,6 +171,7 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
     throw new HttpError(400, 'The reading for this order no longer exists.');
   }
 
+  const cardPage = await leaveCardPage(order);
   const status = verificationStatusForTier(forReading ? parsed.tier : parsed.kind);
   const at = now();
   const submitted = await db.tx(async (tx) => {
@@ -178,7 +180,7 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
       throw new HttpError(400, 'The reading for this order no longer exists.');
     }
     const { rowCount } = await ordersRepo.markSubmitted(tx, order.id, {
-      status, channel: `qr:${method.id}`, methodName: method.name, reference: paymentReference || null, at,
+      status, channel: `qr:${method.id}`, methodName: method.name, reference: paymentReference || null, cardPage, at,
     });
     if (!rowCount) return false;
 
@@ -192,6 +194,9 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
   if (!submitted) {
     const current = await findOrder(orderId, userId);
     if (isSubmittedOrderStatus(current.status)) return customerOrder(current, { alreadySubmitted: true });
+    if (['pending', 'failed'].includes(current.status)) {
+      throw new HttpError(409, 'A card payment page was opened meanwhile. Try again.');
+    }
     throw new HttpError(400, 'This order cannot be submitted for payment verification.');
   }
 

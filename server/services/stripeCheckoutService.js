@@ -16,6 +16,7 @@ const { renewingSubscriptions } = require('./stripeSubscriptionService');
 const { cardPaymentsAvailable, getStripeConfig } = require('./stripeSettingsService');
 
 const LEVEL_NAME = { advanced: 'Advanced', vip: 'VIP' };
+const CARD_PAID = 'CARD_PAID';
 const INTERVAL = { monthly: 'month', yearly: 'year' };
 
 async function siteUrl() {
@@ -45,7 +46,7 @@ async function readPage(order) {
     session = {};
   }
   if (session.status === 'complete') {
-    throw new HttpError(409, 'A card payment for this order is being confirmed. Look again in a minute.');
+    throw new HttpError(409, 'A card payment for this order is being confirmed. Look again in a minute.', { code: CARD_PAID });
   }
   return session;
 }
@@ -94,6 +95,23 @@ async function closePaymentPages(orders) {
     // A test page these keys cannot reach takes no real money: it is only let go of.
     const outOfReach = !order.livemode && (mode === 'live' || !secretKey);
     await closePage(order, outOfReach ? {} : await readPage(order));
+  }
+}
+
+/**
+ * Before the customer says they paid another way: closes the order's card page, so it is
+ * not paid twice. Refused when the card was just paid. A page that cannot be closed does
+ * not stop them, since their money may already be on its way; its id is returned, and
+ * paying it later raises an alert. Asks Stripe, so never call it inside a transaction.
+ */
+async function leaveCardPage(order) {
+  try {
+    await closePaymentPages([order]);
+    return null;
+  } catch (err) {
+    if (err.details?.code === CARD_PAID) throw err;
+    logger.warn('A card page stays open beside a submitted payment', { err, orderId: order.id });
+    return order.stripe_session_id;
   }
 }
 
@@ -184,4 +202,4 @@ async function openPortal(userId) {
   return { url: session.url };
 }
 
-module.exports = { closePaymentPages, openPortal, refuseOpenPages, startCheckout };
+module.exports = { closePaymentPages, leaveCardPage, openPortal, refuseOpenPages, startCheckout };

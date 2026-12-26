@@ -94,12 +94,14 @@ const settleFree = (database, orderId, { listPriceCents, discountPercent, at }) 
 
 /*
  * The next three name the status they expect. Of requests that arrive together,
- * only the one that changes the row gets a `rowCount`.
+ * only the one that changes the row gets a `rowCount`. A submitted payment also names
+ * the card page it knows of, so one opened meanwhile stops it.
  */
-const markSubmitted = (database, orderId, { status, channel, methodName, reference, at }) => database.run(
+const markSubmitted = (database, orderId, { status, channel, methodName, reference, cardPage = null, at }) => database.run(
   `UPDATE orders SET status=$1, channel=$2, payment_method_name=$3, payment_reference=$4,
-     submitted_at=$5, review_note=NULL, updated_at=$5 WHERE id=$6 AND status IN ('pending','failed')`,
-  [status, channel, methodName, reference, at, orderId],
+     submitted_at=$5, review_note=NULL, updated_at=$5
+   WHERE id=$6 AND status IN ('pending','failed') AND stripe_session_id IS NOT DISTINCT FROM $7::text`,
+  [status, channel, methodName, reference, at, orderId, cardPage],
 );
 /** An order nobody has paid yet follows the current price. */
 const reprice = (database, orderId, { amountCents, listPriceCents, discountPercent }, at) => database.run(

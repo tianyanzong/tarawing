@@ -1781,7 +1781,7 @@ and astrology were repeated with 7 loads.
 - The report page now says why a card page could not open.
 - Crisis wording: more plain Chinese phrases are caught (想死了, 自尽, 要去死, 离开这个世界, 结束一切 and others), and 不想活在过去 gets a reading.
 - Webhook events: add `checkout.session.async_payment_failed` to the endpoint in Stripe.
-- Known limits: still only tried against the local stand-in, not real Stripe. A second payment is not refunded automatically. Two membership pages opened side by side can both be paid; that raises an alert, and a person cancels one. Submitting a QR payment does not close an open card page; if both are paid, the second raises an alert. Keyword matching still misses things.
+- Known limits: still only tried against the local stand-in, not real Stripe. A second payment is not refunded automatically. Two membership pages opened side by side can both be paid; that raises an alert, and a person cancels one. Submitting a QR payment does not close an open card page (repaired in Batch 137). Keyword matching still misses things.
 
 ## Batch 117 — Access and abuse guards (DONE, released to production 2026-12-24)
 - **Payment methods and email server settings** (site address included) are changed only by a super admin who enters the password again; other admins with the settings permission see them read-only. Each change is in the audit log as `settings.sensitive_change`, with before and after (a QR image as its hash), and is emailed to the notify address that was set before the change. Admin accounts have no email address, so there is no separate mail to each super admin.
@@ -1936,6 +1936,12 @@ and astrology were repeated with 7 loads.
 ## Batch 136 — Card payments in the privacy page, support text without cards (DONE, released)
 - **The privacy page describes both ways to pay.** It spoke only of QR codes. It now says that a card is entered at Stripe, what Stripe is sent (email address, kind of product, amount, order number), what is kept here, and what deleting the account does there. It has not had a legal review.
 - **A refund reason that sounds like a crisis is answered without speaking of cards.** The text said "we have not drawn one" where nobody had asked for a reading: `crisisSupport(text, { reading: false })`. The helplines are the same.
+
+## Batch 137 — One order, one way to pay (DONE, not released)
+- **Submitting a QR payment closes the order's open card page** (`leaveCardPage` in `stripeCheckoutService.js`), so the same order cannot be paid by card afterwards. If the card was just paid, the submission is refused and the customer is told that the card payment is being confirmed. If a card page is opened at the same moment, the customer is asked to try again.
+- **When Stripe cannot close the page the submission is still taken**, because the customer's money may already be on its way.
+- **Repair: a card payment for an order with a submitted QR payment raised no alert** unless an admin had already verified the QR payment. The order became paid and left the list, and nobody looked for the other payment. It now raises `payment.both_ways.error`, on the overview and by email.
+- Known limits: tried only against the stand-in for Stripe. A customer who sent money by QR code but never submits it here can still pay by card; nothing tells us of the first payment.
 
 ## Release status (2026-12-26)
 - Production (tarawing.com) runs main `8119045`: Batches 95 to 136 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.

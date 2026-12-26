@@ -35,14 +35,23 @@ dbTest('card payment safety', { timeout: 600000 }, async (t) => {
     token: root, body: { enabled: true, mode: 'test', secretKey: 'sk_test_abcdefgh1234', webhookSecret: WEBHOOK_SECRET },
   });
 
+  await expect(200, 'PUT', '/api/admin/settings', {
+    token: root,
+    body: {
+      currentPassword: SUPER_ADMIN.password, paymentMethods: [{ id: 'qr1', name: 'Test QR', enabled: true, qrImage: 'data:image/png;base64,iVBORw0KGgo=', order: 1 }],
+    },
+  });
+
   let people = 0;
   async function customer() {
     people += 1;
+    // Each customer has an address of their own, because requests are limited per address.
+    const headers = { 'X-Forwarded-For': `198.51.100.${people}` };
     const made = await expect(201, 'POST', '/api/auth/register', {
       body: { name: 'Card', email: `safety${people}@example.test`, password: 'quiet-harbour-42' },
-      headers: { 'X-Forwarded-For': `198.51.100.${people}` }, // registration is limited per address
+      headers,
     });
-    return { token: made.token, id: made.user.id };
+    return { token: made.token, id: made.user.id, headers };
   }
   let events = 0;
   function send(type, object) {
@@ -57,15 +66,15 @@ dbTest('card payment safety', { timeout: 600000 }, async (t) => {
     'SELECT meta FROM audit_logs WHERE action=$1 AND target=$2', [action, target],
   )).map((row) => (typeof row.meta === 'string' ? JSON.parse(row.meta) : row.meta));
   const sessionOf = (url) => url.split('/').at(-1);
-  const checkout = async (order, who) => sessionOf((await expect(200, 'POST', `/api/orders/${order.id}/checkout`, { token: who.token })).url);
+  const checkout = async (order, who) => sessionOf((await expect(200, 'POST', `/api/orders/${order.id}/checkout`, { token: who.token, headers: who.headers })).url);
   const cancels = (id) => stripe.calls.filter((call) => call.method === 'DELETE' && call.path === `/v1/subscriptions/${id}`).length;
 
   async function reportOrder(who) {
-    const reading = await expect(201, 'POST', '/api/readings', { token: who.token, body: { type: 'holy_triangle' } });
-    return expect(201, 'POST', '/api/orders', { token: who.token, body: { readingId: reading.id, tier: 'deep_insights' } });
+    const reading = await expect(201, 'POST', '/api/readings', { token: who.token, headers: who.headers, body: { type: 'holy_triangle' } });
+    return expect(201, 'POST', '/api/orders', { token: who.token, headers: who.headers, body: { readingId: reading.id, tier: 'deep_insights' } });
   }
   const membershipOrder = (who, level = 'vip', period = 'yearly') => expect(201, 'POST', '/api/membership/orders', {
-    token: who.token, body: { level, period },
+    token: who.token, headers: who.headers, body: { level, period },
   });
   const paidSession = (order, id, extra) => ({
     id, client_reference_id: order.id, payment_status: 'paid', amount_total: order.amountCents, ...extra,
@@ -144,6 +153,76 @@ dbTest('card payment safety', { timeout: 600000 }, async (t) => {
     const urls = both.filter((r) => r.status === 200).map((r) => sessionOf(r.body.data.url));
     assert.ok(urls.length > 0);
     assert.deepEqual([...new Set(urls)], [(await orderRow(order.id)).stripe_session_id]);
+  });
+
+  const submitQr = (order, who) => api.call('POST', `/api/orders/${order.id}/submit-payment`, {
+    token: who.token, headers: who.headers, body: { paymentMethodId: 'qr1' },
+  });
+
+  await t.test('submitting a QR payment closes the open card page', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    const page = await checkout(order, who);
+    const submitted = await submitQr(order, who);
+    assert.equal(submitted.status, 200, JSON.stringify(submitted.body));
+    assert.equal(stripe.sessions.get(page).status, 'expired');
+    // Stripe reports the closed page; the submitted payment still waits for an admin.
+    await send('checkout.session.expired', { id: page });
+    const row = await orderRow(order.id);
+    assert.equal(row.status, 'deep_insights_tobepaid');
+    assert.equal(row.channel, 'qr:qr1');
+    assert.equal(row.stripe_session_id, null);
+  });
+
+  await t.test('a QR payment is refused while a card payment is being confirmed', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    const page = await checkout(order, who);
+    Object.assign(stripe.sessions.get(page), { status: 'complete', payment_status: 'paid' });
+    const refused = await submitQr(order, who);
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+    assert.match(refused.body.error, /being confirmed/);
+    assert.equal((await orderRow(order.id)).status, 'pending');
+    await send('checkout.session.completed', paidSession(order, page, { payment_intent: `pi_${page}` }));
+    assert.equal((await orderRow(order.id)).status, 'paid');
+  });
+
+  await t.test('a QR payment is still taken when Stripe cannot close the page', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    const page = await checkout(order, who);
+    stripe.failing.add(`POST /v1/checkout/sessions/${page}/expire`);
+    const submitted = await submitQr(order, who);
+    stripe.failing.clear();
+    assert.equal(submitted.status, 200, JSON.stringify(submitted.body));
+    const row = await orderRow(order.id);
+    assert.equal(row.status, 'deep_insights_tobepaid');
+    assert.equal(row.stripe_session_id, page, 'the page is still known to belong to this order');
+    // The card is charged after all, before an admin looked for the other payment.
+    await send('checkout.session.completed', paidSession(order, page, { payment_intent: `pi_${page}` }));
+    assert.equal((await orderRow(order.id)).status, 'paid');
+    const alerts = await alertsFor('payment.both_ways.error', order.id);
+    assert.equal(alerts.length, 1, 'somebody has to look for the QR payment');
+  });
+
+  await t.test('a card page opened while a QR payment is submitted stops it', async () => {
+    const who = await customer();
+    const order = await reportOrder(who);
+    const page = await checkout(order, who);
+    let second;
+    stripe.meanwhile.set(`POST /v1/checkout/sessions/${page}/expire`, async () => {
+      // Another amount, or the same minute would give the same page.
+      await database.run('UPDATE orders SET amount_cents=779 WHERE id=$1', [order.id]);
+      second = await checkout(order, who);
+    });
+    const refused = await submitQr(order, who);
+    stripe.meanwhile.clear();
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+    const row = await orderRow(order.id);
+    assert.equal(row.status, 'pending');
+    assert.equal(row.stripe_session_id, second);
+    assert.equal((await submitQr(order, who)).status, 200);
+    assert.equal(stripe.sessions.get(second).status, 'expired');
   });
 
   await t.test('a second payment of one order keeps the first ids and raises an alert', async () => {

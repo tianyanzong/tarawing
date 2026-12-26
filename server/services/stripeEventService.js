@@ -14,7 +14,7 @@ const { grantPurchase } = require('./membershipService');
 const { emailAdmin, emailCustomer, inBackground } = require('./paymentNoticeService');
 const { applyRefund, settleOrder } = require('./paymentVerificationService');
 const { parseProductCode } = require('./paymentService');
-const { orderReference } = require('./reportFlowService');
+const { isSubmittedOrderStatus, orderReference } = require('./reportFlowService');
 const { raisePaymentAlert } = require('./paymentAlertService');
 const { renewingSubscriptions, stopSubscription } = require('./stripeSubscriptionService');
 
@@ -125,6 +125,15 @@ async function onSessionPaid(session) {
     // An admin confirmed a QR payment while the card payment was on its way.
     if (settled.order.channel !== 'stripe') await reportExtraPayment(settled.order, ids);
     return;
+  }
+  if (isSubmittedOrderStatus(order.status)) {
+    // The order leaves the list of payments to verify, so nobody would look for the other one.
+    await raisePaymentAlert(order, 'both_ways', {
+      subject: 'An order may have been paid twice',
+      message: `The customer submitted a payment by ${order.payment_method_name || 'QR code'}, and then the card was charged. `
+        + 'Look for the first payment; if it arrived, return one of the two.',
+      metadata: ids,
+    });
   }
   if (Number.isInteger(session.amount_total) && session.amount_total !== order.amount_cents) {
     await raisePaymentAlert(order, 'amount', {

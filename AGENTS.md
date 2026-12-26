@@ -306,7 +306,8 @@ screenshots included.
 - **A Stripe customer number belongs to one mode** (`stripe_customers`, by `livemode`); `users.stripe_customer_id` is only read to move old numbers.
 - **An order takes one card payment and has one open payment page.** `startCheckout` reuses the open page or
   closes it before making another; `claimStripePayment` ties a payment's ids to the order and never replaces
-  them. Money an order cannot take raises an alert (`services/paymentAlertService.js`) and stops its
+  them. Submitting a QR payment closes the card page first (`leaveCardPage`), and is refused if the card was just paid.
+  Money an order cannot take raises an alert (`services/paymentAlertService.js`) and stops its
   subscription; giving money back is a person's decision. A refund of any membership payment stops its
   subscription (`services/stripeSubscriptionService.js`), before the refund when an admin does it. Whether a
   subscription still renews is asked of Stripe, never kept here.

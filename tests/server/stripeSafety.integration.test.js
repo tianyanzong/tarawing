@@ -344,6 +344,61 @@ dbTest('card payment safety', { timeout: 600000 }, async (t) => {
     await checkout(next, who);
   });
 
+  await t.test('opening the page of another plan closes the first one', async () => {
+    const who = await customer();
+    const yearly = await membershipOrder(who);
+    const monthly = await membershipOrder(who, 'advanced', 'monthly');
+    const report = await reportOrder(who);
+    const reportPage = await checkout(report, who);
+    const first = await checkout(yearly, who);
+    const second = await checkout(monthly, who);
+    assert.equal(stripe.sessions.get(first).status, 'expired');
+    assert.equal(stripe.sessions.get(second).status, 'open');
+    assert.equal(stripe.sessions.get(reportPage).status, 'open', 'a report is another purchase');
+    // Stripe reports the closed page; the first plan can still be chosen again.
+    await send('checkout.session.expired', { id: first });
+    const row = await orderRow(yearly.id);
+    assert.equal(row.status, 'pending');
+    assert.equal(row.stripe_session_id, null);
+    // Back to it within the same minute: a page that works, not the closed one again.
+    const third = await checkout(yearly, who);
+    assert.notEqual(third, first);
+    assert.equal(stripe.sessions.get(third).status, 'open');
+    assert.equal(stripe.sessions.get(second).status, 'expired');
+  });
+
+  await t.test('no page opens for a plan while another was just paid or cannot be closed', async () => {
+    const who = await customer();
+    const yearly = await membershipOrder(who);
+    const monthly = await membershipOrder(who, 'advanced', 'monthly');
+    const first = await checkout(yearly, who);
+    const open = () => api.call('POST', `/api/orders/${monthly.id}/checkout`, { token: who.token, headers: who.headers });
+    stripe.failing.add(`POST /v1/checkout/sessions/${first}/expire`);
+    assert.equal((await open()).status, 502);
+    stripe.failing.clear();
+    Object.assign(stripe.sessions.get(first), { status: 'complete', payment_status: 'paid' });
+    const refused = await open();
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+    assert.match(refused.body.error, /another membership/);
+    assert.equal((await orderRow(monthly.id)).stripe_session_id, null);
+  });
+
+  await t.test('of two plans opened at the same moment at most one page stays open', async () => {
+    const who = await customer();
+    const yearly = await membershipOrder(who);
+    const monthly = await membershipOrder(who, 'advanced', 'monthly');
+    let other;
+    stripe.meanwhile.set('POST /v1/checkout/sessions', async () => {
+      stripe.meanwhile.clear();
+      other = await checkout(monthly, who);
+    });
+    const refused = await api.call('POST', `/api/orders/${yearly.id}/checkout`, { token: who.token, headers: who.headers });
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+    assert.equal(stripe.sessions.get(other).status, 'open');
+    assert.equal(stripe.sessions.get(`cs_test_${stripe.sessions.size}`).status, 'expired');
+    assert.equal((await orderRow(yearly.id)).stripe_session_id, null);
+  });
+
   await t.test('two subscriptions paid from pages opened side by side raise an alert', async () => {
     const who = await customer();
     const yearly = await membershipOrder(who);

@@ -125,6 +125,20 @@ function refuseOpenPages(orders) {
 /** The account's customer in the mode the keys belong to. */
 const currentCustomer = async (userId) => stripeCustomersRepo.find(db, userId, (await getStripeConfig()).mode === 'live');
 
+/** The customer's unpaid orders for other membership plans that have a payment page. */
+const otherPlansWithPage = async (order) => (await ordersRepo.listUnpaidOfUser(db, order.user_id))
+  .filter((other) => other.id !== order.id && other.stripe_session_id && parseProductCode(other.product_code)?.kind === 'membership');
+
+/** Each plan paid by card is a subscription of its own, so only one plan has a page at a time. */
+async function closeOtherPlans(order) {
+  try {
+    await closePaymentPages(await otherPlansWithPage(order));
+  } catch (err) {
+    if (err.details?.code !== CARD_PAID) throw err;
+    throw new HttpError(409, 'A card payment for another membership is being confirmed. Look again in a minute.', { code: CARD_PAID });
+  }
+}
+
 /** `{ url }` of the Stripe page where this order is paid. */
 async function startCheckout(orderId, userId) {
   if (!(await cardPaymentsAvailable())) throw new HttpError(400, 'Card payments are not available.');
@@ -143,12 +157,13 @@ async function startCheckout(orderId, userId) {
   if (parsed.kind === 'membership' && (await renewingSubscriptions(customerId)).length) {
     throw new HttpError(409, 'You already have a card subscription that renews. Cancel it under "Manage card subscription" first; the period you paid for stays.');
   }
+  const subscription = parsed.kind === 'membership';
+  if (subscription) await closeOtherPlans(order);
   const open = await openPageFor(order);
   if (open) return { url: open.url };
 
   const base = await siteUrl();
   const path = pathFor(order, parsed);
-  const subscription = parsed.kind === 'membership';
 
   const params = {
     mode: subscription ? 'subscription' : 'payment',
@@ -171,9 +186,10 @@ async function startCheckout(orderId, userId) {
   if (customerId) params.customer = customerId;
   else params.customer_email = user.email;
 
-  // The same order and amount within the minute is the same session, if the page is submitted twice.
+  // Asked twice within the minute, the same unchanged order gives the same session. Closing
+  // a page changes the order, so a new request never gets the closed page back.
   const session = await stripe.createCheckoutSession(
-    params, `checkout:${order.id}:${order.amount_cents}:${Math.floor(Date.now() / 60000)}`,
+    params, `checkout:${order.id}:${order.amount_cents}:${order.updated_at}:${Math.floor(Date.now() / 60000)}`,
   );
   const { rowCount } = await ordersRepo.setStripeSession(db, order.id, {
     sessionId: session.id, livemode: Boolean(session.livemode), at: now(),
@@ -186,6 +202,11 @@ async function startCheckout(orderId, userId) {
         .catch((err) => logger.warn('Could not close an unused payment page', { err, orderId: order.id }));
       throw new HttpError(409, 'This order changed while the payment page was opening. Try again.');
     }
+  }
+  // Two plans opened at the same moment did not see each other above.
+  if (subscription && (await otherPlansWithPage(order)).length) {
+    await closePaymentPages([await ordersRepo.findById(db, order.id)]);
+    throw new HttpError(409, 'A payment page for another membership was opened meanwhile. Try again.');
   }
   return { url: session.url };
 }

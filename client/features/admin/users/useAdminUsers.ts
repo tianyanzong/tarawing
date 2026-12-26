@@ -9,27 +9,29 @@ const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.mes
 export function useAdminUsers() {
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  async function load(cursor?: string) {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({ q });
-      if (cursor) params.set('cursor', cursor);
-      const page = await api.get<CursorPage<AdminUser>>(`/api/admin/users?${params}`, true);
-      setUsers((current) => cursor ? [...(current || []), ...page.items] : page.items);
-      setNextCursor(page.nextCursor);
-    } catch (e) {
-      setError(message(e, 'Could not load users.'));
-    } finally {
-      setLoading(false);
-    }
+  function fetchUsers(cursor?: string) {
+    const params = new URLSearchParams({ q });
+    if (cursor) params.set('cursor', cursor);
+    return api.get<CursorPage<AdminUser>>(`/api/admin/users?${params}`, true)
+      .then((page) => {
+        setUsers((current) => cursor ? [...(current || []), ...page.items] : page.items);
+        setNextCursor(page.nextCursor);
+      })
+      .catch((e) => setError(message(e, 'Could not load users.')))
+      .finally(() => setLoading(false));
   }
 
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  function load(cursor?: string) {
+    setLoading(true);
+    setError(null);
+    return fetchUsers(cursor);
+  }
+
+  useEffect(() => { fetchUsers(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function setRole(id: string, role: string) {
     try {

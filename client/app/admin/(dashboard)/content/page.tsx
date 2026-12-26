@@ -14,8 +14,8 @@ export default function AdminContentPage() {
   const [faqForm, setFaqForm] = useState(emptyFaq);
   const [error, setError] = useState<string | null>(null);
 
-  async function loadArticles() { setArticles(await api.get<Article[]>('/api/admin/articles', true)); }
-  async function loadFaqs() { setFaqs(await api.get<FaqItem[]>('/api/admin/faq', true)); }
+  const loadArticles = () => api.get<Article[]>('/api/admin/articles', true).then(setArticles);
+  const loadFaqs = () => api.get<FaqItem[]>('/api/admin/faq', true).then(setFaqs);
   useEffect(() => { loadArticles().catch(() => setError('Could not load articles.')); loadFaqs().catch(() => setError('Could not load FAQ.')); }, []);
 
   async function saveArticle(e: React.FormEvent) {

@@ -18,7 +18,7 @@ export default function AdminAccountsPage() {
   // What waits for this admin's password.
   const [asking, setAsking] = useState<Omit<ComponentProps<typeof PasswordDialog>, 'onClose'> | null>(null);
 
-  async function load() { setRows(await api.get<AdminAccount[]>('/api/admin/admins', true)); }
+  const load = () => api.get<AdminAccount[]>('/api/admin/admins', true).then(setRows);
   useEffect(() => { load().catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load admins.')); }, []);
 
   async function change(request: Promise<unknown>) {

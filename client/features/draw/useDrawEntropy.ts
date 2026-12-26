@@ -1,19 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { RITUAL_TARGET, createEntropyCollector, type EntropyCollector } from './entropy/collector';
+
+const neverChanges = () => () => {};
 
 /** One gesture per draw: collecting the digest also clears the gesture. */
 export function useDrawEntropy() {
   const collectorRef = useRef<EntropyCollector | null>(null);
   const [samples, setSamples] = useState(0);
-  // Assumed available for the first render; corrected after mount, so the
-  // server and client markup match.
-  const [supported, setSupported] = useState(true);
-
-  useEffect(() => {
-    setSupported(!!globalThis.crypto?.subtle);
-  }, []);
+  // The server assumes it is available, so its markup and the first of the client match.
+  const supported = useSyncExternalStore(neverChanges, () => !!globalThis.crypto?.subtle, () => true);
 
   const collector = () => (collectorRef.current ??= createEntropyCollector());
 

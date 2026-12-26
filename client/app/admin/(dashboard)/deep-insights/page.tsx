@@ -9,14 +9,11 @@ export default function DeepInsightsQueuePage() {
   const [rows, setRows] = useState<DeepInsightsQueueItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function load() {
-    try {
-      setRows(await api.get<DeepInsightsQueueItem[]>('/api/admin/deep-insights-queue', true));
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not load the queue.');
-    }
-  }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    api.get<DeepInsightsQueueItem[]>('/api/admin/deep-insights-queue', true)
+      .then(setRows)
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load the queue.'));
+  }, []);
 
   return (
     <div>

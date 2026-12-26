@@ -9,14 +9,9 @@ export default function AdminConsultationsPage() {
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
 
-  async function load() {
-    try {
-      const data = await api.get<Consultation[]>('/api/admin/consultations', true);
-      setRows(data);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not load consultations.');
-    }
-  }
+  const load = () => api.get<Consultation[]>('/api/admin/consultations', true)
+    .then(setRows)
+    .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load consultations.'));
   useEffect(() => { load(); }, []);
 
   async function reply(id: string, text: string) {

@@ -11,7 +11,7 @@ interface Props {
   onSearch: (search: ReadingSearch) => void;
 }
 
-/** Finds saved readings by question, type and day. */
+/** Finds saved readings by question, note, type and day. */
 export default function ReadingSearchForm({ searching, loading, onSearch }: Props) {
   const [form, setForm] = useState(NO_SEARCH);
   const change = (patch: Partial<ReadingSearch>) => setForm((current) => ({ ...current, ...patch }));
@@ -27,7 +27,7 @@ export default function ReadingSearchForm({ searching, loading, onSearch }: Prop
       }}
     >
       <div className="form-field">
-        <label htmlFor="reading-q">Question contains</label>
+        <label htmlFor="reading-q">Question or note contains</label>
         <input id="reading-q" type="search" maxLength={200} value={form.q} onChange={(e) => change({ q: e.target.value })} />
       </div>
       <div className="form-field">

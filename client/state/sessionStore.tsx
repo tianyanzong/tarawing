@@ -43,6 +43,7 @@ export function SessionStoreProvider({ children }: { children: React.ReactNode }
     }
     // An unverifiable session is neither signed in nor signed out: leave it be.
     if (status !== 'error') dispatch({ type: 'owner', userId });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- saved drafts can only be read after mount
     setReady(true);
   }, [status, userId]);
 

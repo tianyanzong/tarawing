@@ -19,36 +19,35 @@ function AdminOrdersPageContent() {
   const params = useSearchParams();
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState(params.get('status') ?? 'to_verify');
   const [removed, setRemoved] = useState(false);
   const [q, setQ] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function load(cursor?: string, nextStatus = status, nextRemoved = removed) {
+  function fetchOrders(cursor?: string, nextStatus = status, nextRemoved = removed) {
+    const params = new URLSearchParams();
+    if (nextStatus) params.set('status', nextStatus);
+    if (nextRemoved) params.set('removed', 'true');
+    if (q.trim()) params.set('q', q.trim());
+    if (cursor) params.set('cursor', cursor);
+    const query = params.toString();
+    return api.get<CursorPage<Order>>(`/api/admin/orders${query ? `?${query}` : ''}`, true)
+      .then((page) => {
+        setOrders((current) => cursor ? [...(current || []), ...page.items] : page.items);
+        setNextCursor(page.nextCursor);
+      })
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load orders.'))
+      .finally(() => setLoading(false));
+  }
+
+  function load(...wanted: Parameters<typeof fetchOrders>) {
     setLoading(true);
     setError(null);
-    try {
-      const params = new URLSearchParams();
-      if (nextStatus) params.set('status', nextStatus);
-      if (nextRemoved) params.set('removed', 'true');
-      if (q.trim()) params.set('q', q.trim());
-      if (cursor) params.set('cursor', cursor);
-      const query = params.toString();
-      const page = await api.get<CursorPage<Order>>(
-        `/api/admin/orders${query ? `?${query}` : ''}`,
-        true,
-      );
-      setOrders((current) => cursor ? [...(current || []), ...page.items] : page.items);
-      setNextCursor(page.nextCursor);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not load orders.');
-    } finally {
-      setLoading(false);
-    }
+    return fetchOrders(...wanted);
   }
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { fetchOrders(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function act(id: string, request: () => Promise<unknown>) {
     setBusyId(id);

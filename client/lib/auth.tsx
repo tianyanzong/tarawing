@@ -76,6 +76,7 @@ function useSession<T>(who: Who): AuthContextValue<T> {
   }, [who]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the browser's storage can only be read after mount
     void refresh();
 
     function handleStorage(event: StorageEvent) {

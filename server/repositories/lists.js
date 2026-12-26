@@ -52,12 +52,20 @@ function listUserReadings(database, userId, limit, cursor = null, { q, type, fro
     params.push(value);
     where.push(clause(`$${params.length}`));
   };
-  narrow(q && containing(q), (n) => `question ILIKE ${n} ESCAPE '\\'`);
+  // A reading that is there only because of the customer's own note says so.
+  let foundInNote = 'false';
+  narrow(q && containing(q), (n) => {
+    const inNote = `COALESCE(outcome_note,'') ILIKE ${n} ESCAPE '\\'`;
+    const inQuestion = `COALESCE(question,'') ILIKE ${n} ESCAPE '\\'`;
+    foundInNote = `(${inNote} AND NOT ${inQuestion})`;
+    return `(${inQuestion} OR ${inNote})`;
+  });
   narrow(type, (n) => `type=${n}`);
   narrow(from, (n) => `created_at>=${n}`);
   narrow(to, (n) => `created_at<${n}`);
   return queryPage(database, {
-    select: 'id,type,question,status,(detailed_report IS NOT NULL) AS detailed_report_ready,(deep_insights_report IS NOT NULL) AS deep_insights_ready,created_at',
+    select: `id,type,question,status,(detailed_report IS NOT NULL) AS detailed_report_ready,
+      (deep_insights_report IS NOT NULL) AS deep_insights_ready,${foundInNote} AS found_in_note,created_at`,
     from: 'readings',
     where,
     params,

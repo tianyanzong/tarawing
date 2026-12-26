@@ -47,6 +47,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (adminStatus === 'authenticated') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- starts the next check afresh after signing out
       setCrossRoleStatus('idle');
       if (pathname === '/admin/login') router.replace('/admin');
       return;

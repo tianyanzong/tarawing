@@ -17,28 +17,25 @@ function AdminReadingsPageContent() {
   const [promptCopied, setPromptCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function load(cursor?: string) {
-    setLoadingMore(!!cursor);
-    try {
-      const page = await api.get<CursorPage<AdminReadingSummary>>(
-        `/api/admin/readings${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
-        true,
-      );
+  const load = (cursor?: string) => api
+    .get<CursorPage<AdminReadingSummary>>(`/api/admin/readings${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, true)
+    .then((page) => {
       setRows((current) => cursor ? [...(current || []), ...page.items] : page.items);
       setNextCursor(page.nextCursor);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not load readings.');
-    } finally {
-      setLoadingMore(false);
-    }
+    })
+    .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load readings.'))
+    .finally(() => setLoadingMore(false));
+
+  function loadMore(cursor: string) {
+    setLoadingMore(true);
+    load(cursor);
   }
 
-  async function open(id: string) {
-    const r = await api.get<AdminReadingDetail>(`/api/admin/readings/${id}`, true);
+  const open = (id: string) => api.get<AdminReadingDetail>(`/api/admin/readings/${id}`, true).then((r) => {
     setSelected(r);
     setNotes(r.adminNotes || '');
     setPromptCopied(false);
-  }
+  });
 
   useEffect(() => {
     load();
@@ -78,7 +75,7 @@ function AdminReadingsPageContent() {
           </tbody>
         </table>
         {nextCursor && (
-          <button className="btn btn-ghost mt-16" onClick={() => load(nextCursor)} disabled={loadingMore}>
+          <button className="btn btn-ghost mt-16" onClick={() => loadMore(nextCursor)} disabled={loadingMore}>
             {loadingMore ? 'Loading…' : 'Load more readings'}
           </button>
         )}

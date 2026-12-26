@@ -1888,7 +1888,7 @@ and astrology were repeated with 7 loads.
 - A draw whose answer was lost keeps its number in the tab's store (`draws` in `client/state/reducer.ts`), so asking again after a reload gives the same cards. It goes with the session at sign-out, and with the tab.
 - The dashboard finds saved readings by words in the question, type and day (`GET /api/readings?q=&type=&from=&to=`). Days are the visitor's own; the list and its search live in `features/account/useReadingList.ts`.
 - The dashboard now says when a PDF could not be downloaded or a list not loaded; before, the message was hidden once readings were on the page.
-- Known limits: the search looks at the question only, not at reports or notes. The draw number is lost if the tab is closed.
+- Known limits: the search looks at the question only, not at reports or notes (notes: see Batch 135). The draw number is lost if the tab is closed.
 - `stripe.integration.test.js` (account deletion) failed twice in a row with `ECONNRESET` on a call to the test API, then passed 6 times out of 6, as did the code before this batch. The cause was not found.
 
 ## Batch 130 — AI usage page, pictures for share links (DONE, released)
@@ -1927,6 +1927,11 @@ and astrology were repeated with 7 loads.
 - Kept in `refund_requests`, apart from the order: in the customer's export, removed with the account, and two years after it ended.
 - The terms name the new way to ask; the rule did not change. The privacy page says what a request keeps, who reads it and for how long.
 - Known limits: a customer who is suspended has to write to support. Whether a membership was used is still judged broadly (`orderUsage.js`), so an admin should look. Stripe was tried only against the stand-in.
+
+## Batch 135 — Search in notes, no lint warnings left (DONE, not released)
+- **Reading search** also looks at the customer's own note ("what happened later"). A reading found only by its note says "Found in your note". What staff write about a reading is never searched.
+- **The 14 `set-state-in-effect` warnings are gone** and the rule is an error again. Eleven places were rewritten; three keep the pattern with the reason beside it, because the browser's storage can only be read after the page has loaded (`auth.tsx`, `sessionStore.tsx`) or the next check must start afresh (`authGuards.tsx`).
+- Known limit: reports are still not searched.
 
 ## Release status (2026-12-26)
 - Production (tarawing.com) runs main `be15e87`: Batches 95 to 134 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.

@@ -360,8 +360,9 @@ screenshots included.
 - **Build both:** from the repo root, `npm run build`
 - **Type-check frontend:** `cd client && npx tsc --noEmit`
 - **Lint:** `npm run lint` from the root, or in `server/` or `client/` (ESLint,
-  configured in each folder's `eslint.config.*`). Errors fail CI. The
-  `set-state-in-effect` warnings are older code; do not add more.
+  configured in each folder's `eslint.config.*`). Errors fail CI.
+  Keep it free of warnings: load data in an effect with `.then(setRows)`, set "loading" in
+  the event that asks, and work out in the render what can be.
 - **Deployment:** pushing `main` deploys to the UAT server within a few
   minutes (`scripts/pm2-auto-deploy.mjs`, see `docs/AUTO-DEPLOY.md`).
   Production, tarawing.com, deploys the `release` branch

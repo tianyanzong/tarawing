@@ -1,5 +1,5 @@
 'use strict';
-// A customer finds their own readings by question, type and day.
+// A customer finds their own readings by question, note, type and day.
 const { serverRequire, useServiceDatabase } = require('./support/serviceDatabase');
 serverRequire('dotenv').config({ quiet: true });
 
@@ -52,6 +52,18 @@ dbTest('readings are found by question, type and day', { timeout: 120000 }, asyn
   const first = await ask({ type: 'tarot', limit: '2' });
   assert.deepEqual(first.items.map((row) => row.id), ['d', 'c']);
   assert.equal(await found({ type: 'tarot', limit: '2', cursor: first.nextCursor }), 'a', 'the next page keeps the search');
+
+  // What they wrote about it later is searched too, and the list says that is why it is there.
+  await db.run("UPDATE readings SET outcome_note='We went to Porto, 50% cheaper' WHERE id IN ('b','x')");
+  await db.run("UPDATE readings SET outcome_note='Lisbon it was', admin_notes='staffword' WHERE id='a'");
+  const reasons = async (q) => (await ask({ q })).items.map((row) => [row.id, row.foundInNote]);
+  assert.deepEqual(await reasons('porto'), [['b', true]], 'only their own note');
+  assert.deepEqual(await reasons('50%'), [['b', true]]);
+  assert.deepEqual(await reasons('100%'), [['b', false]]);
+  assert.deepEqual(await reasons('lisbon'), [['a', false]], 'the question shows why already');
+  assert.deepEqual(await reasons('staffword'), [], 'what staff wrote is never searched');
+  assert.equal(await found({ q: 'porto', type: 'tarot' }), '');
+  assert.equal((await ask({})).items[0].foundInNote, false);
 
   await ask({ type: 'nonsense' }, 400);
   await ask({ from: 'yesterday' }, 400);

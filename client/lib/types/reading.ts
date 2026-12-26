@@ -53,6 +53,8 @@ export interface ReadingSummary {
   status: string;
   detailedReportReady: boolean;
   deepInsightsReady: boolean;
+  /** A search found it by the customer's own note, not by its question. */
+  foundInNote?: boolean;
   createdAt: string;
 }
 

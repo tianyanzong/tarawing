@@ -11,13 +11,8 @@ function VerifyEmailContent() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (started.current) return;
+    if (!token || started.current) return;
     started.current = true;
-    if (!token) {
-      setError('This verification link is missing its token.');
-      setState('error');
-      return;
-    }
     api.post('/api/auth/verify-email', { token })
       .then(() => setState('success'))
       .catch((e) => {
@@ -26,6 +21,7 @@ function VerifyEmailContent() {
       });
   }, [token]);
 
+  if (!token) return <p className="form-error">This verification link is missing its token.</p>;
   if (state === 'loading') return <p className="form-note">Verifying your email...</p>;
   if (state === 'error') return <p className="form-error">{error}</p>;
   return (

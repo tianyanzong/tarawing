@@ -37,13 +37,9 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (status === 'authenticated') {
-      setError(null);
       list.reload();
     } else if (status === 'anonymous') {
       list.clear();
-      setError('Please sign in to view your dashboard.');
-    } else if (status === 'error') {
-      setError(authError || 'Could not verify your session.');
     }
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -66,7 +62,12 @@ export default function DashboardPage() {
     return <div className="container page-top"><p className="form-note">Checking your session...</p></div>;
   }
 
-  const problem = error || list.error;
+  const signInProblem = {
+    anonymous: 'Please sign in to view your dashboard.',
+    error: authError || 'Could not verify your session.',
+    authenticated: null,
+  }[status];
+  const problem = signInProblem || error || list.error;
   if (problem && !readings) {
     return (
       <div className="container container--narrow page-body--roomy">
@@ -126,7 +127,10 @@ export default function DashboardPage() {
               {readings?.map((r) => (
                 <tr key={r.id}>
                   <td>{typeLabel(r.type)}</td>
-                  <td>{r.question || '—'}</td>
+                  <td>
+                    {r.question || '—'}
+                    {r.foundInNote && <div className="form-note">Found in your note</div>}
+                  </td>
                   <td>
                     <span className={`tag ${STATUS_CLASS[r.status] || ''}`}>{readingStatusLabel(r.status)}</span>
                     {r.detailedReportReady && <span className="tag tag--sky tag--after">detail ready</span>}

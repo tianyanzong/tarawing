@@ -36,7 +36,7 @@ async function open(page: Page) {
 test('readings are found by question, type and day, and all come back', async ({ page }) => {
   const asked = await open(page);
   const form = page.getByRole('search', { name: 'Your readings' });
-  await form.getByLabel('Question contains').fill(' Lisbon ');
+  await form.getByLabel('Question or note contains').fill(' Lisbon ');
   await form.getByLabel('Type').selectOption('tarot');
   await form.getByLabel('From date').fill('2026-12-01');
   await form.getByLabel('To date').fill('2026-12-01');
@@ -48,28 +48,39 @@ test('readings are found by question, type and day, and all come back', async ({
   expect(Object.fromEntries(asked.at(-1)!)).toEqual(wanted);
 
   // More of what is shown, not of what has been typed since.
-  await form.getByLabel('Question contains').fill('something else');
+  await form.getByLabel('Question or note contains').fill('something else');
   await page.getByRole('button', { name: 'Load more readings' }).click();
   await expect(page.getByText('An older Lisbon one')).toBeVisible();
   expect(Object.fromEntries(asked.at(-1)!)).toEqual({ ...wanted, cursor: 'next' });
 
   await form.getByRole('button', { name: 'Show all' }).click();
   await expect(page.getByText('What about work?')).toBeVisible();
-  await expect(form.getByLabel('Question contains')).toHaveValue('');
+  await expect(form.getByLabel('Question or note contains')).toHaveValue('');
   await expect(form.getByRole('button', { name: 'Show all' })).toHaveCount(0);
 });
 
 test('nothing found is said so, and a failed search keeps the list', async ({ page }) => {
   await open(page);
   const form = page.getByRole('search', { name: 'Your readings' });
-  await form.getByLabel('Question contains').fill('broken');
+  await form.getByLabel('Question or note contains').fill('broken');
   await form.getByRole('button', { name: 'Search' }).click();
   await expect(page.getByText('Internal server error.')).toBeVisible();
   await expect(page.getByText('What about work?')).toBeVisible();
-  await form.getByLabel('Question contains').fill('nowhere');
+  await form.getByLabel('Question or note contains').fill('nowhere');
   await form.getByRole('button', { name: 'Search' }).click();
   await expect(page.getByText('No readings match this search.')).toBeVisible();
   await expect(form).toBeVisible();
+});
+
+test('a reading found by its note says so', async ({ page }) => {
+  await open(page);
+  await page.route(/\/api\/readings\?.*q=Porto/, (route) => json(route, 200, {
+    data: { items: [{ ...ALL[1], foundInNote: true }], nextCursor: null },
+  }));
+  await expect(page.getByText('Found in your note')).toHaveCount(0);
+  await page.getByLabel('Question or note contains').fill('Porto');
+  await page.getByRole('button', { name: 'Search' }).click();
+  await expect(page.getByRole('row', { name: /What about work\?/ }).getByText('Found in your note')).toBeVisible();
 });
 
 test('the search fits a phone', async ({ page }, info) => {

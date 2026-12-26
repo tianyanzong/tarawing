@@ -29,29 +29,31 @@ export default function MonitorPage() {
   const [eventType, setEventType] = useState('');
   const [logs, setLogs] = useState<MonitorLog[] | null>(null);
   const [eventTypes, setEventTypes] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function load() {
+  function fetchLogs() {
+    const params = new URLSearchParams({ limit: '200' });
+    if (from) params.set('from', localDayStart(from));
+    if (to) params.set('to', localDayEndExclusive(to));
+    if (eventType) params.set('eventType', eventType);
+    return api.get<MonitorResult>(`/api/admin/monitor?${params}`, true)
+      .then((result) => {
+        setLogs(result.items);
+        setEventTypes(result.eventTypes);
+      })
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load monitor logs.'))
+      .finally(() => setLoading(false));
+  }
+
+  function search() {
     setLoading(true);
     setError(null);
-    try {
-      const params = new URLSearchParams({ limit: '200' });
-      if (from) params.set('from', localDayStart(from));
-      if (to) params.set('to', localDayEndExclusive(to));
-      if (eventType) params.set('eventType', eventType);
-      const result = await api.get<MonitorResult>(`/api/admin/monitor?${params}`, true);
-      setLogs(result.items);
-      setEventTypes(result.eventTypes);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not load monitor logs.');
-    } finally {
-      setLoading(false);
-    }
+    void fetchLogs();
   }
 
   useEffect(() => {
-    void load();
+    void fetchLogs();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -65,7 +67,7 @@ export default function MonitorPage() {
         className="monitor-filters"
         onSubmit={(event) => {
           event.preventDefault();
-          void load();
+          search();
         }}
       >
         <div className="form-field">

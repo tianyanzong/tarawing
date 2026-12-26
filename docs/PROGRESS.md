@@ -1977,14 +1977,14 @@ and astrology were repeated with 7 loads.
 - A site set up before gets these prices once, at its next start (`server/db/seed/prices.js`, `priceSeedVersion`), and only where the price was still the earlier default; a price an admin chose is kept. Membership prices and discounts follow the defaults only while nobody has saved the membership settings in Admin.
 - Known limits: a trial still takes 25% off a first Deep Insights report, once for each account. A month of VIP costs the same as one detailed year-ahead or relationship report, and VIP members read those free.
 
-## Batch 143 — Search in reports (DONE, not released)
+## Batch 143 — Search in reports (DONE, released)
 - **Reading search** also looks at the reports (`reportContains` in `repositories/lists.js`), as far as the customer may read them now: the simple report, the detailed report once it is open, and Deep Insights with its follow-up while the newest order for it is paid. A draft, a detailed report that is not open and a refunded report are never searched, so a search cannot tell what they say.
 - A reading found only that way says "Found in your report". The text itself is not sent.
 - The statuses that open a detailed report are listed once, in `domain/detailStatus.js`.
 - Known limit: a report is written when it is first opened, so a reading whose report was never opened is found only by its question or note.
 
 ## Release status (2026-12-27)
-- Production (tarawing.com) runs main `6050e83`: Batches 95 to 142 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `7f51b89`: Batches 95 to 143 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   `JWT_SECRET` and admin passwords were deliberately left until

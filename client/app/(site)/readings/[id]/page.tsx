@@ -37,7 +37,7 @@ export default function ReadingDetailPage() {
 
       {view.resultBasic && 'cards' in view.resultBasic && <ShareImageButton type={view.type} cards={view.resultBasic.cards} />}
 
-      <ReportFlow readingId={view.id} />
+      <ReportFlow key={view.id} readingId={view.id} loaded={view} />
 
       {status === 'authenticated' && view.mine && <OutcomeNote readingId={view.id} initial={view.outcomeNote} />}
 

@@ -1,15 +1,17 @@
 'use client';
 import { useUserAuth } from '@/lib/auth';
 import PaymentDialog from '@/features/payment/PaymentDialog';
+import type { ReadingView } from '@/lib/types';
 import DeepInsights from './DeepInsights';
 import { DetailedReport, DetailedReportOffer } from './DetailedReport';
 import ReportText from './ReportText';
 import VisitorOffer from './VisitorOffer';
 import { useReportFlow } from './useReportFlow';
 
-export default function ReportFlow({ readingId }: { readingId: string }) {
+/** `loaded` saves asking again for a reading the page already has. */
+export default function ReportFlow({ readingId, loaded }: { readingId: string; loaded?: ReadingView }) {
   const { status } = useUserAuth();
-  const flow = useReportFlow(readingId);
+  const flow = useReportFlow(readingId, loaded);
   const {
     view, simpleReport: simpleReportText, simpleReportDoc, busy, error, payment, preview, paidReturn, refresh, generateSimpleReport, openDetail, exportPdf,
   } = flow;

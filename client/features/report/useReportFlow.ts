@@ -18,11 +18,11 @@ const PURCHASE = {
   personal: { product: 'Personal reading', afterwards: `A reader writes your answer, which is ${READY}` },
 };
 
-/** Loads one reading's reports and runs the actions on them. */
-export function useReportFlow(readingId: string) {
+/** Loads one reading's reports and runs the actions on them. `loaded` is the reading when the page has just asked for it. */
+export function useReportFlow(readingId: string, loaded?: ReadingView) {
   const { status } = useUserAuth();
-  const { state, dispatch } = useSession();
-  const [view, setView] = useState<ReadingView | null>(null);
+  const { state, ready, dispatch } = useSession();
+  const [view, setView] = useState<ReadingView | null>(loaded ?? null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [followUpText, setFollowUpText] = useState('');
@@ -59,8 +59,14 @@ export function useReportFlow(readingId: string) {
   }
 
   useEffect(() => {
-    refresh();
+    if (!loaded) refresh();
   }, [readingId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The tab's copy can only be dropped once it has been restored.
+  const notTheirs = !!loaded && !loaded.owned;
+  useEffect(() => {
+    if (ready && notTheirs) dispatch({ type: 'forgot', id: readingId });
+  }, [ready, notTheirs, readingId, dispatch]);
 
   function generateSimpleReport() {
     const { epoch } = state;

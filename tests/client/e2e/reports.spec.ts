@@ -34,6 +34,16 @@ async function signedIn(page: Page) {
   await page.route('**/api/auth/me', (route) => json(route, USER));
 }
 
+test('opening a saved reading asks for it once', async ({ page }) => {
+  let asked = 0;
+  await signedIn(page);
+  await mockReading(page, () => { asked += 1; return view({ mine: true, simpleReport: 'Saved before.' }); });
+  await page.goto('/readings/rd_report');
+  await expect(page.getByText('Saved before.')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(asked).toBe(1);
+});
+
 test('the free report appears without being asked for', async ({ page }) => {
   let asked = 0;
   await mockReading(page, () => view());

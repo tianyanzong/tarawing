@@ -1928,13 +1928,13 @@ and astrology were repeated with 7 loads.
 - The terms name the new way to ask; the rule did not change. The privacy page says what a request keeps, who reads it and for how long.
 - Known limits: a customer who is suspended has to write to support. Whether a membership was used is still judged broadly (`orderUsage.js`), so an admin should look. Stripe was tried only against the stand-in.
 
-## Batch 135 — Search in notes, no lint warnings left (DONE, not released)
+## Batch 135 — Search in notes, no lint warnings left (DONE, released)
 - **Reading search** also looks at the customer's own note ("what happened later"). A reading found only by its note says "Found in your note". What staff write about a reading is never searched.
 - **The 14 `set-state-in-effect` warnings are gone** and the rule is an error again. Eleven places were rewritten; three keep the pattern with the reason beside it, because the browser's storage can only be read after the page has loaded (`auth.tsx`, `sessionStore.tsx`) or the next check must start afresh (`authGuards.tsx`).
 - Known limit: reports are still not searched.
 
 ## Release status (2026-12-26)
-- Production (tarawing.com) runs main `be15e87`: Batches 95 to 134 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `25d7998`: Batches 95 to 135 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   default prices and discounts confirmed. `JWT_SECRET` and admin passwords were deliberately left until

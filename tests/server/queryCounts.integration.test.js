@@ -15,7 +15,7 @@ const RESULT = { cards: [{ position: 'Draw', card: { id: 0, name: 'The Fool' }, 
 
 dbTest('questions to the database', { timeout: 120000 }, async (t) => {
   const { db, addUser, now } = await useServiceDatabase(t, connectionString);
-  const { signUserToken } = serverRequire('./middlewares/auth');
+  const { signUserToken } = serverRequire('./utils/signInTokens');
   const { updateSettings, getAdminSettings } = serverRequire('./services/settingsService');
   const { createApp } = serverRequire('./app');
   const server = createApp().listen(0, '127.0.0.1');

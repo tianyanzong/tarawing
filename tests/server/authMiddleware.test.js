@@ -10,7 +10,7 @@ process.env.JWT_SECRET ||= 'unit-test-jwt-secret';
 const assert = require('node:assert/strict');
 const jwt = serverRequire('jsonwebtoken');
 
-const { signAdminToken, signUserToken } = serverRequire('./middlewares/auth');
+const { signAdminToken, signUserToken } = serverRequire('./utils/signInTokens');
 const { createApp } = serverRequire('./app');
 const { db } = serverRequire('./db');
 

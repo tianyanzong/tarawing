@@ -6,29 +6,18 @@
  * mailRateLimit                       — links sent to one mailbox.
  */
 'use strict';
-const jwt = require('jsonwebtoken');
 const { db } = require('../db');
 const settingsRepo = require('../repositories/settings');
 const { ah } = require('../utils/http');
 const { addressKey } = require('../utils/proxy');
 const { sessionToken } = require('../utils/sessionCookie');
-const { jwtSecret } = require('../utils/environment');
+const { readClaims } = require('../utils/signInTokens');
+const { parsePerms } = require('../domain/adminPermissions');
 const { attemptDelayMs } = require('../domain/signInDelay');
 const { allow: rateLimit, count, forget } = require('../services/rateLimitService');
 
-const ADMIN_PERMS = ['users', 'orders', 'readings', 'consults', 'settings', 'content'];
 const now = () => new Date().toISOString();
 
-function parsePerms(raw) {
-  try { const a = JSON.parse(raw || '[]'); return Array.isArray(a) ? a.filter((x) => ADMIN_PERMS.includes(x)) : []; }
-  catch { return []; }
-}
-
-function signUserToken(user) {
-  return jwt.sign(
-    { kind: 'user', id: user.id, ver: user.token_version || 0 }, jwtSecret(), { expiresIn: '30d' },
-  );
-}
 /** False once the password has changed. Tokens without a version count as 0. */
 const isCurrent = (claims, user) => (claims.ver || 0) === (user.token_version || 0);
 // Longer than a deletion takes. One cut off by a restart leaves the mark, which then no longer counts.
@@ -38,22 +27,6 @@ const isBeingDeleted = (user) => Boolean(user.deleting_at) && Date.now() - Date.
 const SEEN_LATELY_MS = 5 * 60 * 1000;
 const wasSeenLately = (user) => Date.now() - Date.parse(user.last_active) < SEEN_LATELY_MS;
 const isSuspended = (user) => ['banned_temp', 'banned_perm'].includes(user.role);
-/** `twoFactor` marks a sign-in that also proved a one-time code. */
-function signAdminToken(admin, { twoFactor = false } = {}) {
-  return jwt.sign({
-    kind: 'admin', id: admin.id, username: admin.username, role: admin.role, ver: admin.token_version || 0,
-    ...(twoFactor ? { mfa: true } : {}),
-  }, jwtSecret(), { expiresIn: '12h' });
-}
-
-/** The claims of a valid token of this kind, else null. */
-function readClaims(token, kind) {
-  const secret = jwtSecret();
-  try {
-    const claims = jwt.verify(token, secret);
-    return claims?.kind === kind ? claims : null;
-  } catch { return null; }
-}
 
 // In every check below only the token or the account itself can refuse a
 // sign-in. A failed database call rejects and is answered as a server error.
@@ -200,7 +173,7 @@ const mailRateLimit = ah(async (req, res, next) => {
 });
 
 module.exports = {
-  signUserToken, signAdminToken, requireUser, requireActive, optAuth,
+  requireUser, requireActive, optAuth,
   requireAdmin, requirePerm, requireSuper, resolveAdmin, authRateLimit, clearAttempts,
-  mailRateLimit, rateLimit, parsePerms, ADMIN_PERMS,
+  mailRateLimit, rateLimit,
 };

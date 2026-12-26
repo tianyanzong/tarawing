@@ -1,7 +1,7 @@
 'use strict';
 const { db, id, now } = require('../db');
 const usersRepo = require('../repositories/users');
-const { signUserToken } = require('../middlewares/auth');
+const { signUserToken } = require('../utils/signInTokens');
 const { HttpError } = require('../utils/http');
 const { comparePassword, hashPassword, passwordMatches } = require('../utils/passwords');
 const { queueAfterResponse, sendUserVerificationEmail } = require('./accountMailService');

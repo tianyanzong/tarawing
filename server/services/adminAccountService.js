@@ -4,9 +4,10 @@ const adminsRepo = require('../repositories/admins');
 const twoFactor = require('./adminTwoFactorService');
 const { recordAuditEvent } = require('./auditService');
 const { allow, forget } = require('./rateLimitService');
-const { parsePerms, signAdminToken } = require('../middlewares/auth');
+const { parsePerms } = require('../domain/adminPermissions');
 const { HttpError } = require('../utils/http');
 const { comparePassword, hashPassword, passwordMatches } = require('../utils/passwords');
+const { signAdminToken } = require('../utils/signInTokens');
 
 const CONFIRM_ATTEMPTS = 10;
 const CONFIRM_WINDOW_MS = 15 * 60 * 1000;

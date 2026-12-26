@@ -11,7 +11,7 @@ const dbTest = connectionString ? test : test.skip;
 
 dbTest('readings are found by question, type and day', { timeout: 120000 }, async (t) => {
   const { db, addUser } = await useServiceDatabase(t, connectionString);
-  const { signUserToken } = serverRequire('./middlewares/auth');
+  const { signUserToken } = serverRequire('./utils/signInTokens');
   const server = serverRequire('./app').createApp().listen(0, '127.0.0.1');
   t.after(() => server.close());
   await new Promise((resolve) => { server.once('listening', resolve); });

@@ -32,8 +32,8 @@ test('routes only talk HTTP: no database, repositories or SQL', () => {
   }
 });
 
-test('services know nothing about Express or routes', () => {
-  assertNoRequire('services', /^express$|(^|\/)routes(\/|$)/);
+test('services know nothing about Express, routes or middlewares', () => {
+  assertNoRequire('services', /^express$|(^|\/)(routes|middlewares)(\/|$)/);
 });
 
 test('services keep SQL in repositories', () => {

@@ -108,7 +108,8 @@ dbTest('queued work', { timeout: 120000 }, async (t) => {
 
   await t.test('a Deep Insights draft survives a restart, and a hand-written one is kept', async (sub) => {
     const aiReading = serverRequire('./services/aiReading');
-    let answer = () => new Promise(() => {});
+    let writing = false;
+    let answer = () => { writing = true; return new Promise(() => {}); };
     sub.mock.method(aiReading, 'generateAiReading', () => answer());
     const deep = serverRequire('./services/deepInsightsService');
     const { handlers } = serverRequire('./services/jobHandlers');
@@ -121,15 +122,19 @@ dbTest('queued work', { timeout: 120000 }, async (t) => {
     const reading = await db.one('SELECT * FROM readings WHERE id=$1', [readingId]);
     const start = () => {
       const made = createRunner({ lanes: [{ kinds: ['deep_insights'], width: 1 }], handlers, database: db, pollMs: 40, leaseMs: 300 });
+      // Killed, not waited for: after a failure here, its work may never end.
+      sub.after(() => made.kill());
       made.start();
       return made;
     };
     await db.tx((tx) => deep.queueAfterPayment(tx, reading, userId));
     const killed = start();
-    await eventually(async () => (await db.one("SELECT status FROM jobs WHERE kind='deep_insights'"))?.status === 'running', 'the draft was started');
+    // Not only claimed: a killed runner still on its way to the AI would take an answer meant for the next one.
+    await eventually(() => writing, 'the writing was started');
+    assert.equal((await db.one("SELECT status FROM jobs WHERE kind='deep_insights'")).status, 'running');
     killed.kill();
     answer = async () => ({ ok: true, text: 'Written after the restart', providerName: 'Stub' });
-    runners.push(start());
+    start();
     const draft = () => db.one('SELECT deep_insights_draft AS text, deep_insights_report AS report FROM readings WHERE id=$1', [readingId]);
     await eventually(async () => (await draft()).text, 'the draft was written');
     assert.deepEqual(await draft(), { text: 'Written after the restart', report: null });

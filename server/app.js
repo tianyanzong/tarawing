@@ -6,6 +6,7 @@ const { httpLogger } = require('./utils/logger');
 const { dtoResponse } = require('./utils/dto');
 const { errorHandler } = require('./utils/http');
 const routes = require('./routes');
+const { countRequests } = require('./middlewares/requestStats');
 const { rejectNul } = require('./middlewares/rejectNul');
 const { trustedProxyHops } = require('./utils/proxy');
 
@@ -21,6 +22,7 @@ const SECURITY_HEADERS = {
 function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  app.use(countRequests);
   app.use((_req, res, next) => { res.set(SECURITY_HEADERS); next(); });
   // `req.ip` (sign-in limits, page-view codes) must be the visitor, not the proxy.
   app.set('trust proxy', trustedProxyHops(process.env.TRUST_PROXY));

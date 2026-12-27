@@ -90,6 +90,7 @@ const ROUTES = [
   ['DELETE', '/api/admin/admins/:id', 'super'],
   ['GET', '/api/admin/stats', 'admin'],
   ['GET', '/api/admin/setup', 'perm:settings'],
+  ['GET', '/api/admin/request-stats', 'perm:settings'],
   ['GET', '/api/admin/users', 'perm:users'],
   ['POST', '/api/admin/users/:id/role', 'perm:users'],
   ['DELETE', '/api/admin/users/:id', 'perm:users'],
@@ -693,6 +694,11 @@ routeTest('API routes keep their guards and behaviour', { timeout: 600000 }, asy
 
     await expect(200, 'GET', '/api/admin/readings?type=holy_triangle', { token: root });
     await expect(400, 'GET', '/api/admin/readings?cursor=broken', { token: root });
+    await expect(400, 'GET', '/api/admin/readings?type=unknown', { token: root });
+    await expect(400, 'GET', `/api/admin/readings?q=${'x'.repeat(201)}`, { token: root });
+    assert.equal((await expect(200, 'GET', `/api/admin/readings?q=${spreadId}`, { token: root })).items[0].id, spreadId);
+    assert.ok((await expect(200, 'GET', '/api/admin/request-stats?days=7', { token: root })).total);
+    await expect(400, 'GET', '/api/admin/request-stats?days=31', { token: root });
     await expect(404, 'GET', '/api/admin/readings/missing', { token: root });
     await expect(200, 'POST', `/api/admin/readings/${spreadId}/notes`, { token: root, body: { notes: 'Checked' } });
     await expect(200, 'GET', `/api/admin/readings/${spreadId}`, { token: root });

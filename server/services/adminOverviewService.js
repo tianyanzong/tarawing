@@ -1,6 +1,7 @@
 'use strict';
 const { db, now } = require('../db');
 const { dueLimits } = require('../domain/reportDue');
+const { isSlowNotable } = require('../domain/requestHealth');
 const { seesRevenue } = require('../domain/revenue');
 const auditLogsRepo = require('../repositories/auditLogs');
 const consultationsRepo = require('../repositories/consultations');
@@ -9,6 +10,7 @@ const settingsRepo = require('../repositories/settings');
 const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const usersRepo = require('../repositories/users');
+const { totalOfLastDay } = require('./requestStatsService');
 const { getStripeAdminView } = require('./stripeSettingsService');
 
 const HOUR_MS = 3600 * 1000;
@@ -70,13 +72,14 @@ async function computeStats(atIso) {
     consults: () => consultationsRepo.countOpen(db, ago(OVERDUE_HOURS)),
     levels: () => membershipsRepo.countMembersByLevel(db, atIso),
     trials: () => membershipsRepo.countActiveTrials(db, atIso),
+    requests: () => totalOfLastDay(atIso),
     failures: () => auditLogsRepo.countFailuresSince(db, ago(7 * 24)),
     usersByDay: () => usersRepo.countByDaySince(db, trendFrom),
     readingsByDay: () => readingsRepo.countByDaySince(db, trendFrom),
     ordersByDay: () => ordersRepo.paidByDaySince(db, trendFrom),
     readingsByType: () => readingsRepo.countByType(db),
   });
-  const { users, readings, orders, consults, failures } = found;
+  const { users, readings, orders, consults, failures, requests } = found;
   const { reports_overdue: reportsOverdue, reports_due_soon: reportsDueSoon, ...waiting } = found.waiting;
   const members = (level) => found.levels.find((row) => row.level === level)?.c || 0;
   return {
@@ -93,6 +96,8 @@ async function computeStats(atIso) {
       aiFailures: failures.ai, emailFailures: failures.email, paymentProblems: failures.payment,
       consultationsOverdue: consults.overdue, overdueHours: OVERDUE_HOURS,
       reportsOverdue, reportsDueSoon,
+      requests: requests.requests, serverErrors: requests.errors,
+      slowRequests: requests.slow, slowNotable: isSlowNotable(requests),
     },
     trend: trendOf(firstDay, found),
     readingsByType: found.readingsByType,

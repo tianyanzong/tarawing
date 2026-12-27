@@ -46,6 +46,10 @@ const listEventTypes = (database) => database.all(
    ) SELECT action FROM kinds WHERE action IS NOT NULL ORDER BY action`,
 );
 
+const lastOf = (database, action) => database.one(
+  'SELECT created_at FROM audit_logs WHERE action=$1 ORDER BY created_at DESC LIMIT 1', [action],
+);
+
 /** Failed AI reports, failed emails (not the one-off SMTP test) and payments that need a person, since a time. */
 const countFailuresSince = (database, sinceIso) => database.one(
   `SELECT
@@ -63,4 +67,4 @@ const deleteBefore = (database, beforeIso) => database.run(
   [beforeIso],
 );
 
-module.exports = { countFailuresSince, deleteBefore, insertAdminAction, listEventTypes, listRecent, search };
+module.exports = { countFailuresSince, deleteBefore, insertAdminAction, lastOf, listEventTypes, listRecent, search };

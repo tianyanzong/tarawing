@@ -112,7 +112,7 @@ test('claims, order answers and retention', { skip }, async (t) => {
     t.mock.method(db, 'all', count(database.all));
     const [first, second] = await Promise.all([overview.getStats(), overview.getStats()]);
     assert.deepEqual(first, second);
-    assert.ok(all <= 12, `${all} questions for two people at once`);
+    assert.ok(all <= 13, `${all} questions for two people at once`);
     assert.ok(most <= 3, `${most} at the same time`);
     const viaApi = await call('GET', '/api/admin/stats', { token: (await call('POST', '/api/admin/login', { body: SUPER_ADMIN })).body.data.token });
     assert.equal(viaApi.body.data.totalUsers, first.totalUsers);

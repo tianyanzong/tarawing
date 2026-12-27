@@ -31,6 +31,7 @@ const { createRunner } = require('./services/jobRunner');
 const { handlers, lanes } = require('./services/jobHandlers');
 const { maintainQuietly: maintainMembershipsQuietly } = require('./services/membershipService');
 const { remindQuietly } = require('./services/reportDeadlineService');
+const requestStats = require('./services/requestStatsService');
 
 // ── Startup guard ────────────────────────────────────────────────
 const problems = environmentProblems(process.env);
@@ -70,6 +71,8 @@ const PORT = process.env.PORT || 3301;
   // Paid reports in the last of their three days are looked for at start and every hour.
   await remindQuietly();
   setInterval(remindQuietly, 60 * 60 * 1000).unref();
+  // Request counts are written every minute, and looked at for errors and slowness.
+  setInterval(requestStats.keepQuietly, 60 * 1000).unref();
   // Emails and AI drafts, with whatever the last process left unfinished.
   const runner = createRunner({ lanes, handlers });
   const server = app.listen(PORT, (err) => {
@@ -82,7 +85,7 @@ const PORT = process.env.PORT || 3301;
     warmPlaces();
     runner.start();
   });
-  const shutdown = createShutdown({ server, steps: [runner.stop, closeWorkers, closePasswordWorkers, closeDb], timeoutMs: STOP_WITHIN_MS });
+  const shutdown = createShutdown({ server, steps: [requestStats.flush, runner.stop, closeWorkers, closePasswordWorkers, closeDb], timeoutMs: STOP_WITHIN_MS });
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
 })().catch((err) => {

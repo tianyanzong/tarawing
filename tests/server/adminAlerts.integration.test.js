@@ -53,7 +53,10 @@ dbTest('the overview counts recent failures and overdue consultations, and lays 
   await paid(buyer, 900, ago(at, 45));
 
   const { alerts, trend } = await overview.getStats(now());
-  assert.deepEqual(alerts, { aiFailures: 2, emailFailures: 2, paymentProblems: 2, consultationsOverdue: 1, overdueHours: 48, reportsOverdue: 0, reportsDueSoon: 0 });
+  assert.deepEqual(alerts, {
+    aiFailures: 2, emailFailures: 2, paymentProblems: 2, consultationsOverdue: 1, overdueHours: 48, reportsOverdue: 0, reportsDueSoon: 0,
+    requests: 0, serverErrors: 0, slowRequests: 0, slowNotable: false,
+  });
 
   assert.equal(trend.length, 30);
   const today = new Date().toISOString().slice(0, 10);

@@ -32,7 +32,8 @@ async function adminSignedIn(page: Page) {
 test('the overview shows failures and overdue consultations, and 30 days of bars', async ({ page }) => {
   await adminSignedIn(page);
   await page.route('**/api/admin/stats', (route) => json(route, stats(
-    { aiFailures: 2, emailFailures: 0, paymentProblems: 3, consultationsOverdue: 1, overdueHours: 48, reportsOverdue: 1, reportsDueSoon: 2 },
+    { aiFailures: 2, emailFailures: 0, paymentProblems: 3, consultationsOverdue: 1, overdueHours: 48, reportsOverdue: 1, reportsDueSoon: 2,
+      requests: 900, serverErrors: 4, slowRequests: 3, slowNotable: false },
   )));
   await page.goto('/admin');
   const alerts = page.getByRole('region', { name: 'Alerts' });
@@ -41,10 +42,59 @@ test('the overview shows failures and overdue consultations, and 30 days of bars
   await expect(alerts.getByRole('link', { name: /Emails not sent.*0.*All clear/ })).toBeVisible();
   await expect(alerts.getByRole('link', { name: /Payments to check.*3.*Last 7 days/ })).toHaveAttribute('href', '/admin/monitor');
   await expect(alerts.getByRole('link', { name: /Consultations overdue.*1.*48 hours/ })).toHaveAttribute('href', '/admin/consultations');
+  await expect(alerts.getByRole('link', { name: /Server errors.*4.*Of 900 requests in 24 hours/ })).toHaveAttribute('data-alert', 'on');
+  await expect(alerts.getByRole('link', { name: /Slow requests.*3.*Of 900 requests/ })).toHaveAttribute('data-alert', 'off');
   const trend = page.getByRole('region', { name: 'Last 30 days' });
   await expect(trend.getByRole('img', { name: 'Revenue per day, last 30 days' })).toBeVisible();
   await expect(trend.locator('[data-trend="revenueCents"] rect')).toHaveCount(30);
   await expect(trend.locator('[data-trend="paidOrders"] .stat-value')).toHaveText(String(TREND.reduce((n, d) => n + d.paidOrders, 0)));
+});
+
+test('the monitor shows how the server answers, and where it fails', async ({ page }) => {
+  await adminSignedIn(page);
+  await page.route('**/api/admin/monitor?*', (route) => json(route, { items: [], eventTypes: [] }));
+  await page.route('**/api/admin/request-stats?*', (route) => {
+    const days = Number(new URL(route.request().url()).searchParams.get('days'));
+    return json(route, days === 1
+      ? { days, slowMs: 2000, total: { requests: 200, errors: 5, slow: 1 }, routes: [
+        { route: 'POST /api/readings', requests: 40, errors: 5, slow: 1, averageMs: 310, slowestMs: 4200 },
+      ] }
+      : { days, slowMs: 2000, total: { requests: 0, errors: 0, slow: 0 }, routes: [] });
+  });
+  await page.goto('/admin/monitor');
+  const requests = page.getByRole('region', { name: 'Requests' });
+  await expect(requests).toContainText('2.5% of requests');
+  await expect(requests.locator('tbody tr')).toHaveText('POST /api/readings40510.31 s4.2 s');
+  await requests.getByLabel('Period').selectOption('7');
+  await expect(requests).toContainText('No errors and nothing slow.');
+});
+
+test('staff search the readings, and more of them come from the same search', async ({ page }) => {
+  const asked: string[] = [];
+  const row = (id: string, question: string | null) => ({ id, userId: null, userEmail: null, type: 'tarot', question, status: 'new', createdAt: '2026-12-20T09:00:00.000Z' });
+  await adminSignedIn(page);
+  await page.route('**/api/admin/readings?*', (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    asked.push(query.toString());
+    if (query.get('type')) return json(route, { items: [], nextCursor: null });
+    if (query.get('cursor')) return json(route, { items: [row('rd_3', 'A later move')], nextCursor: null });
+    if (query.get('q')) return json(route, { items: [row('rd_2', 'Shall I move?')], nextCursor: 'next' });
+    return json(route, { items: [row('rd_1', null)], nextCursor: null });
+  });
+  await page.goto('/admin/readings');
+  const rows = page.locator('tbody tr');
+  await expect(rows).toContainText('Anonymous');
+  const field = page.getByLabel('Search readings');
+  await field.fill(' move ');
+  await field.press('Enter');
+  await expect(rows).toContainText('Shall I move?');
+  await field.fill('something else');
+  await page.getByRole('button', { name: 'Load more readings' }).click();
+  await expect(rows).toHaveCount(2);
+  await field.fill('move');
+  await page.getByLabel('Type', { exact: true }).selectOption('tarot');
+  await expect(page.getByText('No readings match this search.')).toBeVisible();
+  expect(asked).toEqual(['', 'q=move', 'q=move&cursor=next', 'q=move&type=tarot']);
 });
 
 test('the Deep Insights queue says when each report is due', async ({ page }) => {
@@ -76,7 +126,8 @@ test('the overview fits a phone with the alerts and charts', async ({ page }) =>
   await page.setViewportSize({ width: 375, height: 800 });
   await adminSignedIn(page);
   await page.route('**/api/admin/stats', (route) => json(route, stats(
-    { aiFailures: 0, emailFailures: 0, paymentProblems: 0, consultationsOverdue: 0, overdueHours: 48, reportsOverdue: 0, reportsDueSoon: 0 },
+    { aiFailures: 0, emailFailures: 0, paymentProblems: 0, consultationsOverdue: 0, overdueHours: 48, reportsOverdue: 0, reportsDueSoon: 0,
+      requests: 0, serverErrors: 0, slowRequests: 0, slowNotable: false },
   )));
   await page.goto('/admin');
   await expect(page.getByRole('region', { name: 'Last 30 days' })).toBeVisible();

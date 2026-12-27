@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import RequestHealth from '@/features/admin/RequestHealth';
 import { api, ApiError } from '@/lib/api';
 import type { MonitorLog, MonitorResult } from '@/lib/types';
 
@@ -60,9 +61,12 @@ export default function MonitorPage() {
     <div>
       <h1 className="page-title mb-8">Monitor</h1>
       <p className="form-note mb-20">
-        Recent administrative events and system errors, including email delivery failures.
+        How the server answers, and recent administrative events and system errors, including email delivery failures.
       </p>
 
+      <RequestHealth />
+
+      <h2 className="section-title">Events</h2>
       <form
         className="monitor-filters"
         onSubmit={(event) => {

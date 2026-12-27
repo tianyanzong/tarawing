@@ -192,6 +192,20 @@ export interface DashboardAlerts {
   /** Paid reports not published within the promised three days, and those in the last of them. */
   reportsOverdue: number;
   reportsDueSoon: number;
+  /** Requests of the last 24 hours, those that failed on the server, and those that were slow. */
+  requests: number;
+  serverErrors: number;
+  slowRequests: number;
+  /** More of them were slow than a few PDFs explain. */
+  slowNotable: boolean;
+}
+
+export interface RequestStats {
+  days: number;
+  slowMs: number;
+  total: { requests: number; errors: number; slow: number };
+  /** Only routes that failed or were slow, the worst first. */
+  routes: { route: string; requests: number; errors: number; slow: number; averageMs: number; slowestMs: number }[];
 }
 
 export interface DashboardTrendDay {

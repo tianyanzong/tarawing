@@ -63,6 +63,18 @@ async function createOperations(database) {
   )`);
   await database.run('CREATE INDEX IF NOT EXISTS idx_ai_calls_at ON ai_calls(at)');
 
+  // Requests, server errors and slow answers of each route in each hour, for 30 days.
+  await database.run(`CREATE TABLE IF NOT EXISTS request_stats (
+    hour      TEXT NOT NULL,   -- 2026-12-27T04, UTC
+    route     TEXT NOT NULL,   -- as in the code: GET /api/readings/:id
+    requests  INTEGER NOT NULL,
+    errors    INTEGER NOT NULL,
+    slow      INTEGER NOT NULL,
+    total_ms  BIGINT NOT NULL,
+    max_ms    INTEGER NOT NULL,
+    PRIMARY KEY (hour, route)
+  )`);
+
   // Visitor statistics: raw rows are pruned after 30 days, daily totals stay.
   await database.run(`CREATE TABLE IF NOT EXISTS page_views (
     id         TEXT PRIMARY KEY,

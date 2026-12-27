@@ -39,6 +39,9 @@ module.exports = {
   aiUsageQuery: z.object({
     days: z.coerce.number().int().min(1).max(365).default(30),
   }),
+  requestStatsQuery: z.object({
+    days: z.coerce.number().int().min(1).max(30).default(1),
+  }),
   monitorQuery: z.object({
     from: z.string().datetime({ offset: true }).optional(),
     to: z.string().datetime({ offset: true }).optional(),

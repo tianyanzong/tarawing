@@ -6,6 +6,7 @@ const { validate } = require('../../middlewares/validate');
 const { S } = require('../../schemas');
 const overview = require('../../services/adminOverviewService');
 const aiUsage = require('../../services/aiUsageService');
+const requestStats = require('../../services/requestStatsService');
 const { ah } = require('../../utils/http');
 
 const router = Router();
@@ -28,6 +29,10 @@ router.get('/api/admin/audit-logs', requirePerm('settings'), ah(async (_req, res
 
 router.get('/api/admin/monitor', requirePerm('settings'), validate(S.monitorQuery, 'query'), ah(async (req, res) => {
   res.json({ data: await overview.getMonitor(req.validQuery) });
+}));
+
+router.get('/api/admin/request-stats', requirePerm('settings'), validate(S.requestStatsQuery, 'query'), ah(async (req, res) => {
+  res.json({ data: await requestStats.getRequestStats(req.validQuery.days) });
 }));
 
 module.exports = router;

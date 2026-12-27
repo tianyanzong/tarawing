@@ -43,6 +43,10 @@ module.exports = {
     from: storedTime.optional(),
     to: storedTime.optional(),
   }),
+  adminReadingsQuery: z.object({
+    q: z.string().trim().max(200).optional(),
+    type: z.enum(Object.keys(READING_TYPES)).optional(),
+  }),
   dailyCardQuery: z.object({ date: calendarDate }),
   drawDailyCard: z.object({
     date: calendarDate,

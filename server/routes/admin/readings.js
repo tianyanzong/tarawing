@@ -12,9 +12,8 @@ const { ah, readPage } = require('../../utils/http');
 const router = Router();
 const canWriteReports = requirePerm(['readings', 'orders']);
 
-router.get('/api/admin/readings', requirePerm('readings'), ah(async (req, res) => {
-  const { limit, cursor } = readPage(req);
-  res.json({ data: await readings.listReadingsForAdmin({ type: req.query.type || '', limit, cursor }) });
+router.get('/api/admin/readings', requirePerm('readings'), validate(S.adminReadingsQuery, 'query'), ah(async (req, res) => {
+  res.json({ data: await readings.listReadingsForAdmin({ ...req.validQuery, ...readPage(req) }) });
 }));
 
 router.get('/api/admin/readings/:id', requirePerm('readings'), ah(async (req, res) => {

@@ -422,6 +422,7 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
 }
 .monitor-filters .form-field { margin-bottom: 0; }
 .monitor-event-filter { min-width: 180px; }
+.question-excerpt { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .monitor-message { min-width: 240px; max-width: 420px; }
 
 /* Search form of the saved readings (dashboard) */

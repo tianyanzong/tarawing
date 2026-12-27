@@ -3,33 +3,18 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import DeepInsightsEditor from '@/features/admin/DeepInsightsEditor';
 import FollowUpEditor from '@/features/admin/FollowUpEditor';
+import ReadingFilters from '@/features/admin/ReadingFilters';
+import { useAdminReadings } from '@/features/admin/useAdminReadings';
 import ReportText from '@/features/report/ReportText';
-import { api, ApiError } from '@/lib/api';
-import type { AdminReadingDetail, AdminReadingSummary, CursorPage } from '@/lib/types';
+import { api } from '@/lib/api';
+import type { AdminReadingDetail } from '@/lib/types';
 
 function AdminReadingsPageContent() {
   const params = useSearchParams();
-  const [rows, setRows] = useState<AdminReadingSummary[] | null>(null);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const list = useAdminReadings();
   const [selected, setSelected] = useState<AdminReadingDetail | null>(null);
   const [notes, setNotes] = useState('');
   const [promptCopied, setPromptCopied] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = (cursor?: string) => api
-    .get<CursorPage<AdminReadingSummary>>(`/api/admin/readings${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, true)
-    .then((page) => {
-      setRows((current) => cursor ? [...(current || []), ...page.items] : page.items);
-      setNextCursor(page.nextCursor);
-    })
-    .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load readings.'))
-    .finally(() => setLoadingMore(false));
-
-  function loadMore(cursor: string) {
-    setLoadingMore(true);
-    load(cursor);
-  }
 
   const open = (id: string) => api.get<AdminReadingDetail>(`/api/admin/readings/${id}`, true).then((r) => {
     setSelected(r);
@@ -38,7 +23,6 @@ function AdminReadingsPageContent() {
   });
 
   useEffect(() => {
-    load();
     const deepLinkId = params.get('id');
     if (deepLinkId) open(deepLinkId);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -59,24 +43,29 @@ function AdminReadingsPageContent() {
     <div className={selected ? 'split split--detail' : undefined}>
       <div>
         <h1 className="page-title">Readings</h1>
-        {error && <p className="form-error">{error}</p>}
+        <ReadingFilters list={list} />
+        {list.error && <p className="form-error">{list.error}</p>}
         <table className="data-table">
-          <thead><tr><th>Type</th><th>User</th><th>Status</th><th>Created</th><th></th></tr></thead>
+          <thead><tr><th>Type</th><th>Question</th><th>User</th><th>Status</th><th>Created</th><th></th></tr></thead>
           <tbody>
-            {rows?.map((r) => (
+            {list.rows?.map((r) => (
               <tr key={r.id}>
                 <td>{r.type.replace(/_/g, ' ')}</td>
+                <td className="question-excerpt">{r.question || '—'}</td>
                 <td>{r.userEmail || r.userId || 'Anonymous'}</td>
                 <td><span className={`tag ${['detail_paid', 'detail_unlocked'].includes(r.status) ? 'tag--gold' : ''}`}>{r.status}</span></td>
                 <td>{new Date(r.createdAt).toLocaleDateString()}</td>
                 <td><button className="btn btn-ghost" onClick={() => open(r.id)}>View</button></td>
               </tr>
             ))}
+            {list.rows?.length === 0 && (
+              <tr><td colSpan={6} className="form-note">{list.searching ? 'No readings match this search.' : 'No readings yet.'}</td></tr>
+            )}
           </tbody>
         </table>
-        {nextCursor && (
-          <button className="btn btn-ghost mt-16" onClick={() => loadMore(nextCursor)} disabled={loadingMore}>
-            {loadingMore ? 'Loading…' : 'Load more readings'}
+        {list.nextCursor && (
+          <button className="btn btn-ghost mt-16" onClick={list.loadMore} disabled={list.loading}>
+            {list.loading ? 'Loading…' : 'Load more readings'}
           </button>
         )}
       </div>

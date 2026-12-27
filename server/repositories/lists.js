@@ -153,12 +153,22 @@ function listAdminOrders(database, { status = '', removed = false, q = '', limit
   });
 }
 
-function listAdminReadings(database, { type = '', limit, cursor = null }) {
+/**
+ * `q` matches the question or the follow-up, the customer's name or email, the staff notes
+ * or the reading's number. Not the reports: that would read every text of every reading.
+ * Nor the customer's own note, which staff do not see.
+ */
+function listAdminReadings(database, { type = '', q = '', limit, cursor = null }) {
   const where = [];
   const params = [];
   if (type) {
     params.push(type);
     where.push(`r.type=$${params.length}`);
+  }
+  if (q) {
+    params.push(containing(q));
+    const columns = ['r.question', 'r.followup_question', 'u.name', 'u.email', 'r.admin_notes', 'r.id'];
+    where.push(`(${columns.map((column) => `${column} ILIKE $${params.length} ESCAPE '\\'`).join(' OR ')})`);
   }
 
   return queryPage(database, {

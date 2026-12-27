@@ -103,6 +103,34 @@ test('an order that a coupon makes free is confirmed without paying', async ({ p
   expect(sent).toEqual(['PUT code', 'POST confirm-free']);
 });
 
+/** Opens a page with `?promo=` and waits until the tab remembers what it should. */
+async function openedLink(page: Page, address: string, kept: string) {
+  await signedIn(page);
+  await page.goto(address);
+  await expect.poll(() => page.evaluate(
+    () => JSON.parse(window.sessionStorage.getItem('tarawing_session_v1') ?? '{}').state?.drafts?.promotion?.code,
+  )).toBe(kept);
+}
+
+test('the code of a link waits in the payment dialog, and is used only when asked', async ({ page }) => {
+  await openedLink(page, '/faq?promo=xmas5', 'XMAS5');
+  const sent = await buying(page);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('textbox', { name: 'Discount code' })).toHaveValue('XMAS5');
+  await expect(dialog.getByText('This code is from the link you opened.')).toBeVisible();
+  await expect(dialog.locator('.payment-dialog__amount')).toHaveText('$99.00');
+  expect(sent).toEqual([]);
+  await dialog.getByRole('button', { name: 'Use code' }).click();
+  await expect(dialog.locator('.payment-dialog__amount')).toHaveText('$94.00');
+  await expect(dialog.getByText('This code is from the link you opened.')).toHaveCount(0);
+});
+
+test('a link with something that is no code is ignored', async ({ page }) => {
+  await openedLink(page, '/faq?promo=%3Cb%3Ehello%20there%3C%2Fb%3E', '');
+  await buying(page);
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Discount code' })).toHaveValue('');
+});
+
 test('the invitation of a link is kept while looking around, and sent with the account', async ({ page }) => {
   let body: Record<string, unknown> = {};
   await page.route('**/api/auth/me', (route) => json(route, { error: 'Sign in.' }, 401));
@@ -205,6 +233,27 @@ test('an admin creates codes, pauses one, and sees what each channel brought', a
   await christmas.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByRole('row', { name: /XMAS5.*Paused/ })).toBeVisible();
   expect(sent[1]).toEqual({ what: 'PUT', body: { status: 'paused' } });
+});
+
+test('an admin copies the link of a code, and the links of codes that are still free', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await promotionsPage(page);
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  const origin = new URL(page.url()).origin;
+  const christmas = page.getByRole('row', { name: /XMAS5/ });
+  await christmas.getByRole('button', { name: 'Copy link' }).click();
+  await expect(christmas.getByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(await clipboard()).toBe(`${origin}/?promo=XMAS5`);
+
+  await page.getByLabel('Name (customers see it)').fill('Partners');
+  await page.getByLabel('Who can use it').selectOption('single');
+  await page.getByLabel(/How many codes/).fill('2');
+  await page.getByRole('button', { name: 'Create promotion' }).click();
+  await page.getByRole('button', { name: 'Codes', exact: true }).click();
+  const links = page.getByRole('button', { name: 'Copy links of free codes' });
+  await links.click();
+  await expect(links).toHaveCount(0);
+  expect(await clipboard()).toBe(`${origin}/?promo=AAAA2222`);
 });
 
 test('an admin without revenue sees the counts and no amounts', async ({ page }) => {

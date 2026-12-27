@@ -12,7 +12,8 @@ export default function AdminPromotionsPage() {
     <div>
       <ProductTabs />
       <h1 className="page-title mb-8">Promotions</h1>
-      <p className="form-note mb-20">Discount codes for everybody, codes for one person each, and what they bring in. Coupons of one customer are under Users.</p>
+      <p className="form-note mb-20">Discount codes for everybody, codes for one person each, and what they bring in. Coupons of one customer are under Users.
+        A copied link opens the home page and brings the code along to the payment; <code>?promo=CODE</code> works at the end of any page address.</p>
       {error && <p className="form-error" role="alert">{error}</p>}
       {!view && !error && <p className="form-note">Loading…</p>}
       {view && (

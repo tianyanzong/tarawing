@@ -7,6 +7,8 @@ import type { OrderOffer } from '@/lib/types';
 export interface DiscountCodeProps {
   /** The code the order has now. */
   applied: string | null;
+  /** The code of the link the customer came with, or empty. */
+  linked: string;
   savedCents: number;
   offers: OrderOffer[];
   busy: boolean;
@@ -17,8 +19,8 @@ export interface DiscountCodeProps {
 }
 
 /** Choosing, typing and taking off a discount code, inside the payment dialog. */
-export default function DiscountCode({ applied, savedCents, offers, busy, error, onApply, onRemove }: DiscountCodeProps) {
-  const [typed, setTyped] = useState('');
+export default function DiscountCode({ applied, linked, savedCents, offers, busy, error, onApply, onRemove }: DiscountCodeProps) {
+  const [typed, setTyped] = useState(linked === applied ? '' : linked);
   const others = offers.filter((offer) => offer.code !== applied);
 
   async function submit(event: React.FormEvent) {
@@ -50,6 +52,7 @@ export default function DiscountCode({ applied, savedCents, offers, busy, error,
           onChange={(event) => setTyped(event.target.value)} />
         <button className="btn btn-ghost btn-compact" type="submit" disabled={busy || !typed.trim()}>Use code</button>
       </form>
+      {typed !== '' && typed === linked && <p className="form-note mb-0">This code is from the link you opened.</p>}
       {error && <p className="form-error mt-16 mb-0" role="alert">{error}</p>}
     </section>
   );

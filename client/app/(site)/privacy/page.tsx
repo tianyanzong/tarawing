@@ -51,7 +51,7 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-heading">Cookies & sessions</h2>
           <p>A cookie keeps you signed in; it is needed for that and used for nothing else. We don&apos;t use third-party advertising trackers.</p>
-          <p className="mt-10">What you type into the reading forms (including birth details), the readings you make and any free report shown without an account, and the code of an invitation link you opened, are also kept in this browser tab, so a refresh does not lose them. They are removed when you close the tab or sign out; reopening a closed tab can bring them back.</p>
+          <p className="mt-10">What you type into the reading forms (including birth details), the readings you make and any free report shown without an account, and the code of an invitation or discount link you opened, are also kept in this browser tab, so a refresh does not lose them. They are removed when you close the tab or sign out; reopening a closed tab can bring them back.</p>
         </section>
         <section>
           <h2 className="text-heading">Changes</h2>

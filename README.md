@@ -333,7 +333,8 @@ months unless another end is chosen, with a channel to compare what they bring i
 coupons when paying; it is not added to a member discount, and on a membership it lowers the first payment only. New accounts get
 a coupon for their first order, and customers get one for inviting a friend who pays. An admin gives or cancels a customer's
 coupons under Admin > Users. A code keeps its price on an unpaid order for a day, and a refund or a cancelled order gives the
-use back. The amounts of the welcome and invitation coupons, and how many one customer can earn, are set on the Promotions page.
+use back. "Copy link" gives a link that brings a code along to the payment (`?promo=CODE` works on any
+public page). The amounts of the welcome and invitation coupons, and how many one customer can earn, are set on the Promotions page.
 
 ## What the browser tab remembers
 
@@ -960,7 +961,7 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
   payment in Orders before Deep Insights can be written.
 - **Paid services**: the default prices of the year-ahead report, the personal
   reading and the relationship report are not market-researched. A personal
-  reading is written by hand; no response time is promised or tracked.
+  reading is written by hand; three days are promised, and the admin is reminded a day before and once overdue.
 - **Integration tests require configuration.** The PostgreSQL suites are skipped
   unless `TEST_DATABASE_URL` is set. The test database is protected by the
   `_test` name requirement and uses isolated temporary schemas.
@@ -973,12 +974,11 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
 - **SMTP is not configured out of the box.** Mail delivery, password reset,
   email verification, and the Settings test button require a working SMTP
   account. Use the SMTP tab's test-email action after saving the server details.
-- **Security headers** do not restrict script sources (that needs nonces).
-  Rate limits are per address and are no defence against a distributed flood.
-- **Sign-ins end only on a password or two-step change.** Changing or resetting
+- **Rate limits** are per address and account, and are no defence against a distributed flood.
+- **There is no list of sign-ins.** Changing or resetting
   a password signs out that account's other sessions, and so does setting up,
-  resetting or requiring two-step sign-in for admins. There is no list of
-  sessions and no "sign out everywhere" control; admin tokens last 12 hours.
+  resetting or requiring two-step sign-in for admins. "Sign out on every device" ends all of them at
+  once; one alone cannot be ended. Admin tokens last 12 hours.
 - **Two-step sign-in** is for admins only and shows a setup key rather than a QR
   code.
 - **AI generation:** it has not been tried against a real provider since the

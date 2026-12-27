@@ -53,6 +53,8 @@ export interface Drafts {
   consult: { question: string };
   /** From an invitation link, until an account is opened. */
   register: { invite: string };
+  /** The discount code of a link, offered when paying. */
+  promotion: { code: string };
 }
 
 export interface SessionState {
@@ -91,6 +93,7 @@ export const EMPTY_STATE: SessionState = {
     personal: { question: '' },
     consult: { question: '' },
     register: { invite: '' },
+    promotion: { code: '' },
   },
   results: {},
   history: [],

@@ -3,12 +3,22 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { refusalText } from '@/features/admin/useMembershipSettings';
+import { promoLink } from '@/features/coupons/promoLink';
 import { couponStateLabel, money, offerLabel, productKindsLabel } from '@/lib/labels';
 import type { Promotion, PromotionCode } from '@/lib/types';
+import { useCopy } from '@/lib/useCopy';
 import { endOfDay } from './offer';
 import type { PromotionChange } from './usePromotions';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString();
+
+/** Copies links that bring a code along. Where the browser refuses, they are shown to be copied by hand. */
+function CopyLinks({ codes, label }: { codes: string[]; label: string }) {
+  const { copied, copy } = useCopy();
+  const links = codes.map(promoLink).join('\n');
+  if (copied === false) return <textarea aria-label={label} readOnly rows={Math.min(6, codes.length + 1)} value={links} onFocus={(event) => event.target.select()} />;
+  return <button className="btn btn-ghost btn-compact" onClick={() => { void copy(links); }}>{copied ? 'Copied' : label}</button>;
+}
 
 /** The codes of one promotion, to copy and hand out. */
 function Codes({ promotion, onClose }: { promotion: Promotion; onClose: () => void }) {
@@ -18,6 +28,7 @@ function Codes({ promotion, onClose }: { promotion: Promotion; onClose: () => vo
     api.get<PromotionCode[]>(`/api/admin/promotions/${promotion.id}/codes`, true)
       .then(setCodes).catch((e) => setError(refusalText(e, 'Could not load the codes.')));
   }, [promotion.id]);
+  const free = (codes ?? []).filter((code) => !code.claimed && !code.used).map((code) => code.code);
   const state = (code: PromotionCode) => (code.used ? 'used' : code.claimed ? 'taken, not used' : 'free');
   return (
     <div className="panel mb-20">
@@ -28,10 +39,11 @@ function Codes({ promotion, onClose }: { promotion: Promotion; onClose: () => vo
       {error && <p className="form-error">{error}</p>}
       {codes && (
         <div className="form-field mb-0">
-          <label htmlFor="promotion-codes">{codes.filter((code) => !code.claimed && !code.used).length} of {codes.length} still free</label>
+          <label htmlFor="promotion-codes">{free.length} of {codes.length} still free</label>
           <textarea id="promotion-codes" readOnly rows={Math.min(12, codes.length + 1)} value={codes.map((code) => `${code.code}  ${state(code)}`).join('\n')} />
         </div>
       )}
+      {free.length > 0 && <div className="table-actions mt-16"><CopyLinks codes={free} label="Copy links of free codes" /></div>}
     </div>
   );
 }
@@ -90,6 +102,7 @@ export default function PromotionTable({ promotions, busy, onChange }: {
                     <td data-label="Status"><span className={`tag ${promotion.state === 'running' ? 'tag--gold' : ''}`}>{couponStateLabel(promotion.state)}</span></td>
                     <td>
                       <div className="table-actions">
+                        {promotion.kind === 'site' && promotion.state !== 'ended' && <CopyLinks codes={[promotion.code]} label="Copy link" />}
                         {promotion.kind === 'single' && <button className="btn btn-ghost btn-compact" onClick={() => setOpen(promotion)}>Codes</button>}
                         {promotion.status !== 'ended' && (
                           <>

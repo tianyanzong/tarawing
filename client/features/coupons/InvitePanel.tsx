@@ -1,25 +1,16 @@
 'use client';
 
-import { useState } from 'react';
 import { money } from '@/lib/labels';
 import type { Invitation } from '@/lib/types';
+import { useCopy } from '@/lib/useCopy';
 
 const REWARD = { waiting: 'No reward yet', rewarded: 'Coupon given', over_limit: 'Over the yearly limit' } as const;
 const day = (iso: string) => new Date(iso).toLocaleDateString();
 
 /** The customer's own invitation link, and what came of it. */
 export default function InvitePanel({ invite }: { invite: Invitation }) {
-  const [copied, setCopied] = useState<boolean | null>(null);
+  const { copied, copy } = useCopy();
   const link = `${window.location.origin}/register?invite=${invite.code}`;
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
 
   return (
     <section className="panel mb-20">
@@ -33,7 +24,7 @@ export default function InvitePanel({ invite }: { invite: Invitation }) {
         <label htmlFor="invite-link">Your invitation link</label>
         <input id="invite-link" readOnly value={link} onFocus={(event) => event.target.select()} />
       </div>
-      <button className="btn btn-primary" onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
+      <button className="btn btn-primary" onClick={() => { void copy(link); }}>{copied ? 'Copied' : 'Copy link'}</button>
       {copied === false && <p className="form-note mt-16" role="alert">Could not copy it. Select the link and copy it yourself.</p>}
       {invite.joined > 0 && (
         <>

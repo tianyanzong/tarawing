@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { orderReference } from '@/lib/labels';
 import type { NewOrder, PaymentMethod } from '@/lib/types';
+import { useDraft } from '@/state/sessionStore';
 import type { PaymentDialogProps } from './PaymentDialog';
 import { useCardCheckout } from './useCardCheckout';
 import { useOrderCode } from './useOrderCode';
@@ -50,6 +51,7 @@ export function usePaymentFlow({ onSubmitted, onPaid }: PaymentFlowOptions) {
   const [busy, setBusy] = useState<Step | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const card = useCardCheckout();
+  const [{ code: linkedCode }] = useDraft('promotion');
   const code = useOrderCode((order) => setSession((current) => (
     current?.orderId === order.id ? { ...current, ...priceOf(order) } : current
   )));
@@ -119,7 +121,7 @@ export function usePaymentFlow({ onSubmitted, onPaid }: PaymentFlowOptions) {
     amountCents: session.amountCents,
     renewsAtCents: session.renews ? session.listPriceCents : null,
     discount: {
-      applied: session.promoCode, savedCents: session.listPriceCents - session.amountCents, offers: code.offers, busy: code.busy, error: code.error,
+      applied: session.promoCode, linked: linkedCode, savedCents: session.listPriceCents - session.amountCents, offers: code.offers, busy: code.busy, error: code.error,
       onApply: (text) => code.apply(session.orderId, text), onRemove: () => { void code.remove(session.orderId); },
     },
     reference: session.reference,

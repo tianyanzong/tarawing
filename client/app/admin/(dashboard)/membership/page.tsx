@@ -1,5 +1,6 @@
 'use client';
 import MembershipOverview from '@/features/admin/MembershipOverview';
+import ProductTabs from '@/features/admin/ProductTabs';
 import PriceInput from '@/features/admin/PriceInput';
 import { useMembershipSettings } from '@/features/admin/useMembershipSettings';
 import { LEVEL_NAME, money } from '@/lib/labels';
@@ -13,6 +14,7 @@ export default function AdminMembershipPage() {
   if (!view || !draft) {
     return (
       <div>
+        <ProductTabs />
         <h1 className="page-title">Membership</h1>
         {error ? <p className="form-error">{error}</p> : <p className="form-note">Loading…</p>}
       </div>
@@ -31,6 +33,7 @@ export default function AdminMembershipPage() {
 
   return (
     <div>
+      <ProductTabs />
       <h1 className="page-title mb-8">Membership</h1>
       <p className="form-note mb-20">
         Plan prices, the free trial and what each level saves. Prices of the reports themselves are set under

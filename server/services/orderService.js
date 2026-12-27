@@ -13,6 +13,7 @@ const { queueAfterPayment } = require('./deepInsightsService');
 const { getPaymentMethodById, parseProductCode } = require('./paymentService');
 const { getMembershipSettings } = require('./membershipSettingsService');
 const { priceFor } = require('./pricingService');
+const { keepCode, pricedAgain } = require('./promoHoldService');
 const { detailTerms } = require('./detailAccessService');
 const { customerOrder } = require('./orderView');
 const { hintFor } = require('./refundHintService');
@@ -49,12 +50,15 @@ async function openOrder(tx, existing, values) {
     return { orderId };
   }
   // Until the customer says they paid, the order costs what is asked now.
-  if (!isSubmittedOrderStatus(existing.status)) {
-    const { amountCents, listPriceCents, discountPercent } = values;
-    await ordersRepo.reprice(tx, existing.id, { amountCents, listPriceCents, discountPercent }, now());
-    Object.assign(existing, { amount_cents: amountCents, list_price_cents: listPriceCents, discount_percent: discountPercent });
-  }
-  return { existing };
+  const current = await ordersRepo.lockById(tx, existing.id);
+  if (!['pending', 'failed'].includes(current.status)) return { existing: current };
+  const at = now();
+  // A discount code the order has stays on it for as long as it can be used.
+  const priced = await pricedAgain(tx, current, {
+    baseCents: values.listPriceCents, cents: values.amountCents, discountPercent: values.discountPercent,
+  }, at);
+  await ordersRepo.reprice(tx, current.id, priced, at);
+  return { existing: await ordersRepo.findById(tx, current.id) };
 }
 
 /** Returns `{ created, order }`; an unfinished order for the same report is reused. */
@@ -157,6 +161,7 @@ async function createFreeOrder({ reading, productCode, tier, category, price, us
 async function submitPayment(orderId, userId, { paymentMethodId, paymentReference }) {
   const order = await findOrder(orderId, userId);
   if (order.status === 'paid') throw new HttpError(400, 'This payment is already verified.');
+  if (order.amount_cents === 0) throw new HttpError(400, 'This order costs nothing: there is no payment to submit.');
   if (isSubmittedOrderStatus(order.status)) return customerOrder(order, { alreadySubmitted: true });
   if (!['pending', 'failed'].includes(order.status)) {
     throw new HttpError(400, 'This order cannot be submitted for payment verification.');
@@ -174,6 +179,8 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
   }
 
   const cardPage = await leaveCardPage(order);
+  // A code that ran out meanwhile may be somebody else's by now: the customer is told of the price first.
+  await keepCode(order);
   const status = verificationStatusForTier(forReading ? parsed.tier : parsed.kind);
   const at = now();
   const submitted = await db.tx(async (tx) => {

@@ -5,6 +5,7 @@ const aiCallsRepo = require('../repositories/aiCalls');
 const auditLogsRepo = require('../repositories/auditLogs');
 const jobsRepo = require('../repositories/jobs');
 const notificationsRepo = require('../repositories/notifications');
+const promosRepo = require('../repositories/promos');
 const refundRequestsRepo = require('../repositories/refundRequests');
 const requestStatsRepo = require('../repositories/requestStats');
 const readingsRepo = require('../repositories/readings');
@@ -23,6 +24,7 @@ const RECORD_DAYS = {
   requestStats: 30,
   auditLogs: 730, // records about money are kept
   refundRequests: 730, // after they were decided or withdrawn
+  promoCodes: 730, // after they ended; one that a payment names is kept
 };
 
 const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
@@ -39,7 +41,7 @@ async function purgeEndedJobs(database = db) {
   await jobsRepo.deleteEndedBefore(database, daysAgo(ENDED_JOB_DAYS));
 }
 
-/** Removes old email links, notifications, Stripe event numbers, AI call records, request counts, audit entries and ended refund requests. */
+/** Removes old email links, notifications, Stripe event numbers, AI call records, request counts, audit entries, old discount codes and ended refund requests. */
 async function purgeRecords(database = db) {
   await deleteExpiredBefore(database, daysAgo(RECORD_DAYS.emailLinks));
   await notificationsRepo.deleteBefore(database, { read: daysAgo(RECORD_DAYS.readNotifications), any: daysAgo(RECORD_DAYS.notifications) });
@@ -47,6 +49,7 @@ async function purgeRecords(database = db) {
   await aiCallsRepo.deleteBefore(database, daysAgo(RECORD_DAYS.aiCalls));
   await requestStatsRepo.deleteBefore(database, daysAgo(RECORD_DAYS.requestStats).slice(0, 13));
   await auditLogsRepo.deleteBefore(database, daysAgo(RECORD_DAYS.auditLogs));
+  await promosRepo.deleteEndedBefore(database, daysAgo(RECORD_DAYS.promoCodes));
   await refundRequestsRepo.deleteEndedBefore(database, daysAgo(RECORD_DAYS.refundRequests));
 }
 

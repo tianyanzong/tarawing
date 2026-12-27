@@ -7,6 +7,7 @@ function fakeStripe() {
   const calls = [];
   const sessions = new Map();
   const subscriptions = new Map();
+  const coupons = new Map();
   const byKey = new Map();
   /** Paths (`METHOD /path`) that fail until the test takes them out. */
   const failing = new Set();
@@ -22,11 +23,19 @@ function fakeStripe() {
       const id = `cs_test_${sessions.size + 1}`;
       const session = {
         id, url: `https://checkout.stripe.test/${id}`, livemode: false, status: 'open', payment_status: 'unpaid',
-        amount_total: Number(params['line_items[0][price_data][unit_amount]']),
+        amount_total: Number(params['line_items[0][price_data][unit_amount]'])
+          - (coupons.get(params['discounts[0][coupon]']) || 0),
       };
       sessions.set(id, session);
       byKey.set(key, session);
       return [200, session];
+    }
+    if (method === 'POST' && path === '/v1/coupons') {
+      if (byKey.has(key)) return [200, byKey.get(key)];
+      const coupon = { id: `co_${coupons.size + 1}`, amount_off: Number(params.amount_off) };
+      coupons.set(coupon.id, coupon.amount_off);
+      byKey.set(key, coupon);
+      return [200, coupon];
     }
     const page = /^\/v1\/checkout\/sessions\/([^/]+)(\/expire)?$/.exec(path);
     if (page) {

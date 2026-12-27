@@ -13,13 +13,17 @@ import { useReadingList } from '@/features/account/useReadingList';
 import { useDeleteReading } from '@/features/account/useDeleteReading';
 import { useReportDownload } from '@/features/account/useReportDownload';
 import QuestionList from '@/features/consult/QuestionList';
+import CouponsPanel from '@/features/coupons/CouponsPanel';
 import OrderList from '@/features/orders/OrderList';
 import MembershipBadge from '@/features/membership/MembershipBadge';
 import { useConsultations } from '@/features/consult/useConsultations';
 
 export default function DashboardPage() {
   const { status, error: authError, refresh, signOut } = useUserAuth();
-  const [tab, setTab] = useState<'readings' | 'questions' | 'orders' | 'account'>('readings');
+  const [tab, setTab] = useState<'readings' | 'questions' | 'orders' | 'coupons' | 'account'>(
+    // Emails about a coupon link to its tab.
+    () => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'coupons' ? 'coupons' : 'readings'),
+  );
   const questions = useConsultations(status === 'authenticated');
   const list = useReadingList();
   const { readings } = list;
@@ -66,12 +70,13 @@ export default function DashboardPage() {
 
       <MembershipBadge />
 
-      <div className="row mb-28">
+      <div className="row row--wrap mb-28">
         <button className={`tab-btn ${tab === 'readings' ? 'is-active' : ''}`} onClick={() => setTab('readings')}>Readings</button>
         {!!questions.rows?.length && (
           <button className={`tab-btn ${tab === 'questions' ? 'is-active' : ''}`} onClick={() => setTab('questions')}>Questions</button>
         )}
         <button className={`tab-btn ${tab === 'orders' ? 'is-active' : ''}`} onClick={() => setTab('orders')}>Orders</button>
+        <button className={`tab-btn ${tab === 'coupons' ? 'is-active' : ''}`} onClick={() => setTab('coupons')}>Coupons</button>
         <button className={`tab-btn ${tab === 'account' ? 'is-active' : ''}`} onClick={() => setTab('account')}>Account settings</button>
       </div>
 
@@ -104,6 +109,8 @@ export default function DashboardPage() {
       )}
 
       {tab === 'orders' && <OrderList />}
+
+      {tab === 'coupons' && <CouponsPanel />}
 
       {tab === 'account' && <><AccountSettings /><SignOutEverywhere who="user" onDone={signOut} /><AccountData /></>}
     </div>

@@ -54,6 +54,8 @@ const createCheckoutSession = (params, idempotencyKey) => call('POST', '/v1/chec
 const getCheckoutSession = (sessionId) => call('GET', `/v1/checkout/sessions/${encodeURIComponent(sessionId)}`);
 /** Closes a payment page that is still open; one already paid or closed is refused. */
 const expireCheckoutSession = (sessionId) => call('POST', `/v1/checkout/sessions/${encodeURIComponent(sessionId)}/expire`);
+/** A price reduction for one use, made for one order. */
+const createCoupon = (params, idempotencyKey) => call('POST', '/v1/coupons', params, { idempotencyKey });
 const createPortalSession = (params) => call('POST', '/v1/billing_portal/sessions', params);
 const createRefund = (params, idempotencyKey) => call('POST', '/v1/refunds', params, { idempotencyKey });
 const listSubscriptions = (customerId) => call('GET', '/v1/subscriptions', { customer: customerId, limit: 100 });
@@ -65,6 +67,6 @@ const checkConnection = () => call('GET', '/v1/balance');
 const isMissing = (err) => err?.stripeCode === 'resource_missing';
 
 module.exports = {
-  cancelSubscription, checkConnection, createCheckoutSession, createPortalSession, createRefund, deleteCustomer,
+  cancelSubscription, checkConnection, createCheckoutSession, createCoupon, createPortalSession, createRefund, deleteCustomer,
   expireCheckoutSession, getCheckoutSession, isMissing, listSubscriptions,
 };

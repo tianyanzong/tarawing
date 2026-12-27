@@ -535,6 +535,18 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
   border-top: 1px solid var(--hairline);
 }
 
+/* A discount code: choosing one, typing one, taking it off */
+.discount-code { border: 1px dashed var(--hairline); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 18px; }
+.discount-code > * + * { margin-top: 10px; }
+.discount-code__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; font-size: 14px; }
+.discount-code__row > :first-child { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.discount-code__row .btn { flex-shrink: 0; }
+.discount-code__row input {
+  background: var(--ink-panel); border: 1px solid var(--hairline); color: var(--parchment);
+  padding: 9px 11px; border-radius: var(--radius); font-size: 16px; font-family: var(--sans);
+}
+.plain-list { list-style: none; padding: 0; margin: 0; }
+
 /* ── Footer — coral band, screenshot-inspired ── */
 .site-footer { background: var(--coral); color: #fff; padding: 30px 0; font-size: 13.5px; }
 .site-footer a:hover { text-decoration: underline; }

@@ -159,7 +159,7 @@ test('a membership can be paid by card, and a card subscription is managed on St
   // With no QR code set up the card is the way to pay, and it says so.
   await expect(page.getByRole('dialog').getByText('No payment methods')).toHaveCount(0);
   // A card subscription keeps the price it was bought at.
-  await expect(page.getByRole('dialog')).toContainText('Paid by card, it renews at this same price until you cancel.');
+  await expect(page.getByRole('dialog')).toContainText('Paid by card, it renews at $89.00 until you cancel.');
   await page.getByRole('dialog').getByRole('button', { name: 'Pay by card' }).click();
   await expect(page.getByRole('heading', { name: 'Stripe page' })).toBeVisible();
   expect(checkout).toBe(1);
@@ -417,7 +417,7 @@ test.describe('on a phone', () => {
     await page.route('**/api/admin/stats', (route) => json(route, { totalUsers: 0, totalReadings: 0, paidOrders: 0, revenueCents: 0, readingsByType: [] }));
     await page.route('**/api/admin/membership', (route) => json(route, { settings: ADMIN_SETTINGS, products: PRODUCTS }));
     await page.goto('/admin');
-    const link = page.getByRole('link', { name: 'Membership', exact: true });
+    const link = page.getByRole('link', { name: 'Products', exact: true });
     await expect(link).toBeHidden();
     await page.getByRole('button', { name: /Menu$/ }).click();
     await link.click();

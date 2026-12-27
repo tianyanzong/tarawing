@@ -36,7 +36,7 @@ export default function OrderRow({ order, list }: { order: Order; list: AdminOrd
         {order.readingId && <Link href={`/admin/readings?id=${order.readingId}`} className="form-note">Open reading</Link>}
       </td>
       <td data-label="User">{order.userEmail || order.userId}</td>
-      <td data-label="Amount">{money(order.amountCents)} {order.currency}</td>
+      <td data-label="Amount">{money(order.amountCents)} {order.currency}{order.promoCode && <div className="form-note">Code {order.promoCode}</div>}</td>
       <td data-label="Payment">
         {order.paymentMethodName || '—'}
         {order.testPayment && <div className="form-note">Test card, no real money</div>}

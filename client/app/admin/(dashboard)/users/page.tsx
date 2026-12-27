@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import ContactUserDialog from '@/features/admin/users/ContactUserDialog';
+import CouponsDialog from '@/features/admin/users/CouponsDialog';
 import GiftMembershipDialog from '@/features/admin/users/GiftMembershipDialog';
 import { useAdminUsers } from '@/features/admin/users/useAdminUsers';
 import { LEVEL_NAME } from '@/lib/labels';
@@ -9,6 +10,7 @@ import type { AdminUser } from '@/lib/types';
 export default function AdminUsersPage() {
   const { users, nextCursor, loading, q, setQ, error, load, setRole, remove } = useAdminUsers();
   const [contactTarget, setContactTarget] = useState<AdminUser | null>(null);
+  const [couponTarget, setCouponTarget] = useState<AdminUser | null>(null);
   const [giftTarget, setGiftTarget] = useState<AdminUser | null>(null);
 
   return (
@@ -50,6 +52,7 @@ export default function AdminUsersPage() {
                   <button className="btn btn-ghost" onClick={() => remove(u.id)}>Delete</button>
                   <button className="btn btn-ghost" onClick={() => setContactTarget(u)}>Contact</button>
                   <button className="btn btn-ghost" onClick={() => setGiftTarget(u)}>Give membership</button>
+                  <button className="btn btn-ghost" onClick={() => setCouponTarget(u)}>Coupons</button>
                 </div>
               </td>
             </tr>
@@ -69,6 +72,7 @@ export default function AdminUsersPage() {
           onGiven={() => { setGiftTarget(null); load(); }}
         />
       )}
+      {couponTarget && <CouponsDialog user={couponTarget} onClose={() => setCouponTarget(null)} />}
       {contactTarget && <ContactUserDialog user={contactTarget} onClose={() => setContactTarget(null)} />}
     </div>
   );

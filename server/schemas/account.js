@@ -17,6 +17,8 @@ module.exports = {
     name: z.string().min(1).max(80),
     email: z.string().email(),
     password: newPassword,
+    // From an invitation link; one nobody knows is passed over.
+    invite: z.string().trim().max(40).optional(),
   }),
   login: z.object({
     email: z.string().email(),

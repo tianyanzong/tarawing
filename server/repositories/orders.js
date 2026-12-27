@@ -102,7 +102,7 @@ function insertFree(database, {
 /** An unpaid order that has become free: only one that nobody has submitted. */
 const settleFree = (database, orderId, { listPriceCents, discountPercent, at }) => database.run(
   `UPDATE orders SET status='paid', amount_cents=0, list_price_cents=$1, discount_percent=$2,
-     channel='member:free', paid_at=$3, updated_at=$3
+     promo_id=NULL, promo_code=NULL, promo_held_until=NULL, channel='member:free', paid_at=$3, updated_at=$3
    WHERE id=$4 AND status IN ('pending','failed')`,
   [listPriceCents, discountPercent, at, orderId],
 );
@@ -118,11 +118,19 @@ const markSubmitted = (database, orderId, { status, channel, methodName, referen
    WHERE id=$6 AND status IN ('pending','failed') AND stripe_session_id IS NOT DISTINCT FROM $7::text`,
   [status, channel, methodName, reference, at, orderId, cardPage],
 );
-/** An order nobody has paid yet follows the current price. */
-const reprice = (database, orderId, { amountCents, listPriceCents, discountPercent }, at) => database.run(
-  `UPDATE orders SET amount_cents=$1, list_price_cents=$2, discount_percent=$3, updated_at=$4
+/** An order nobody has paid yet follows the current price, with the discount code it has now (or none). */
+const reprice = (database, orderId, {
+  amountCents, listPriceCents, discountPercent, promoId = null, promoCode = null, promoHeldUntil = null,
+}, at) => database.run(
+  `UPDATE orders SET amount_cents=$1, list_price_cents=$2, discount_percent=$3, updated_at=$4,
+     promo_id=$6, promo_code=$7, promo_held_until=$8
    WHERE id=$5 AND status IN ('pending','failed')`,
-  [amountCents, listPriceCents, discountPercent, at, orderId],
+  [amountCents, listPriceCents, discountPercent, at, orderId, promoId, promoCode, promoHeldUntil],
+);
+/** Keeps the code of an unpaid order a while longer. `updated_at` stays: it names the payment page. */
+const holdPromo = (database, orderId, until) => database.run(
+  `UPDATE orders SET promo_held_until=GREATEST(promo_held_until,$1)
+   WHERE id=$2 AND promo_id IS NOT NULL AND status IN ('pending','failed')`, [until, orderId],
 );
 /** Orders nobody has paid yet, of a reading or of an account. */
 const listUnpaidOfReading = (database, readingId) => database.all(
@@ -151,11 +159,15 @@ const listUnfinished = (database, readingId) => database.all(
    WHERE o.reading_id=$1 AND (o.status IN ${SUBMITTED_SQL} OR o.status='paid')`,
   [readingId],
 );
-/** An admin pays a submitted order; a verified card payment (`gateway`) pays one that is still pending. */
-const markPaid = (database, orderId, at, { gateway = false, channel = null } = {}) => database.run(
+/**
+ * An admin pays a submitted order; a verified card payment (`gateway`) pays one that is still pending.
+ * With `amountCents` only an order that still costs that is paid.
+ */
+const markPaid = (database, orderId, at, { gateway = false, channel = null, amountCents = null } = {}) => database.run(
   `UPDATE orders SET status='paid', paid_at=$1, updated_at=$1, channel=COALESCE($3, channel)
-   WHERE id=$2 AND (status IN ${SUBMITTED_SQL} OR ($4 AND status IN ('pending','failed')))`,
-  [at, orderId, channel, gateway],
+   WHERE id=$2 AND (status IN ${SUBMITTED_SQL} OR ($4 AND status IN ('pending','failed')))
+     AND ($5::int IS NULL OR amount_cents=$5)`,
+  [at, orderId, channel, gateway, amountCents],
 );
 
 // Card payments. The session, intent, subscription and invoice are Stripe's ids.
@@ -205,10 +217,12 @@ const insertRenewal = (database, {
    VALUES ($1,$2,$3,$4,$4,0,'USD','stripe','paid',$5,$5,$5,$6,$7,$8,$9)`,
   [id, userId, productCode, amountCents, at, subscriptionId, invoiceId, paymentIntent, livemode],
 );
-const markFailed = (database, orderId, reason, at) => database.run(
-  `UPDATE orders SET status='failed', review_note=$1, updated_at=$2
+/** The customer can submit it again, so its code is kept until `holdUntil`. */
+const markFailed = (database, orderId, reason, at, holdUntil) => database.run(
+  `UPDATE orders SET status='failed', review_note=$1, updated_at=$2,
+     promo_held_until=CASE WHEN promo_id IS NULL THEN NULL ELSE $4 END
    WHERE id=$3 AND status IN ${SUBMITTED_SQL}`,
-  [reason, at, orderId],
+  [reason, at, orderId, holdUntil],
 );
 /** Only a paid order changes, so `rowCount` tells whether this call refunded it. */
 const markRefunded = (database, orderId, at) => database.run(
@@ -261,7 +275,7 @@ const countWaiting = (database, due) => database.one(`
 
 module.exports = {
   countFinancial, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findOpenForUser, findPaid,
-  cancelPending, cancelUnpaidOfReading, claimStripePayment, clearStripeSession, findByStripeIntent, findByStripeInvoice, findByStripeSession, findByStripeSubscription,
+  cancelPending, cancelUnpaidOfReading, claimStripePayment, clearStripeSession, findByStripeIntent, findByStripeInvoice, findByStripeSession, findByStripeSubscription, holdPromo,
   insertFree, insertPending, insertRenewal, setStripeSession, listAwaitingDeepInsights, listUnfinished,
   listSubmittedMemberships, listUnpaidOfReading, listUnpaidOfUser, lockById, lockForUser, lockReportsToRemind, lockUnpaidOfUser, markFailed, markPaid, markRefunded,
   markReportsReminded, markSubmitted, paidByDaySince, paidOverPeriods, reprice, restore, settleFree, softDelete,

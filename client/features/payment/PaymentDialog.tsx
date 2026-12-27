@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { imageUrl } from '@/lib/api';
 import { money } from '@/lib/labels';
 import type { PaymentMethod } from '@/lib/types';
+import DiscountCode, { type DiscountCodeProps } from './DiscountCode';
 
 export interface PaymentDialogProps {
   /** What is being bought, named above the title. */
@@ -10,6 +11,9 @@ export interface PaymentDialogProps {
   /** What happens once an admin has checked the payment. */
   afterwards: string;
   amountCents: number;
+  /** A membership paid by card: what it renews at, which a discount code does not lower. */
+  renewsAtCents: number | null;
+  discount: DiscountCodeProps;
   reference: string;
   methods: PaymentMethod[];
   selectedMethodId: string;
@@ -22,12 +26,16 @@ export interface PaymentDialogProps {
   onComplete: () => void;
   /** Paying by card on Stripe's page, when the site takes cards. */
   card: { available: boolean; busy: boolean; onPay: () => void };
+  /** Finishes an order that a discount code made free. */
+  onConfirmFree: () => void;
 }
 
 export default function PaymentDialog({
   product,
   afterwards,
   amountCents,
+  renewsAtCents,
+  discount,
   reference,
   methods,
   selectedMethodId,
@@ -39,6 +47,7 @@ export default function PaymentDialog({
   onClose,
   onComplete,
   card,
+  onConfirmFree,
 }: PaymentDialogProps) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -47,6 +56,9 @@ export default function PaymentDialog({
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
+
+  const free = amountCents === 0;
+  const waiting = busy || discount.busy;
 
   return (
     <div className="payment-dialog-backdrop" onMouseDown={(event) => {
@@ -66,21 +78,32 @@ export default function PaymentDialog({
           Order reference: <strong>{reference}</strong>
         </p>
         <p className="form-note mb-18">
-          Scan a QR code and pay this amount, writing the order reference in the payment note.
-          Then submit it here. {afterwards}
+          {free ? 'There is nothing to pay. Confirm the order to finish it.' : (
+            <>
+              Scan a QR code and pay this amount, writing the order reference in the payment note.
+              Then submit it here. {afterwards}
+            </>
+          )}
         </p>
+        <DiscountCode {...discount} />
+        {!free && card.available && renewsAtCents !== null && (
+          <p className="form-note mb-18">
+            {renewsAtCents !== amountCents && 'The code lowers the first payment only. '}
+            Paid by card, it renews at {money(renewsAtCents)} until you cancel.
+          </p>
+        )}
         {error && <p className="form-error">{error}</p>}
 
-        {card.available && (
+        {!free && card.available && (
           <div className="payment-card-option">
-            <button className="btn btn-primary" onClick={card.onPay} disabled={busy || card.busy}>
+            <button className="btn btn-primary" onClick={card.onPay} disabled={waiting || card.busy}>
               {card.busy ? 'Opening…' : 'Pay by card'}
             </button>
             <p className="form-note">You pay on Stripe&apos;s page and this is settled at once, with no admin check.{methods.length > 0 ? ' Or pay by QR code below.' : ''}</p>
           </div>
         )}
 
-        {methods.length === 0 ? (
+        {free ? null : methods.length === 0 ? (
           card.available ? null : <div className="payment-empty">No payment methods are currently available. Please try again later.</div>
         ) : (
           <>
@@ -115,13 +138,19 @@ export default function PaymentDialog({
         )}
 
         <div className="payment-dialog__actions">
-          <button
-            className="btn btn-primary"
-            onClick={onComplete}
-            disabled={busy || !selectedMethodId || methods.length === 0}
-          >
-            {busy ? 'Submitting...' : 'I have paid — submit'}
-          </button>
+          {free ? (
+            <button className="btn btn-primary" onClick={onConfirmFree} disabled={waiting}>
+              {busy ? 'Confirming...' : 'Confirm order'}
+            </button>
+          ) : (
+            <button
+              className="btn btn-primary"
+              onClick={onComplete}
+              disabled={waiting || !selectedMethodId || methods.length === 0}
+            >
+              {busy ? 'Submitting...' : 'I have paid — submit'}
+            </button>
+          )}
         </div>
       </section>
     </div>

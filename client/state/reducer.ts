@@ -51,6 +51,8 @@ export interface Drafts {
   yearly: { start: string | null; question: string };
   personal: { question: string };
   consult: { question: string };
+  /** From an invitation link, until an account is opened. */
+  register: { invite: string };
 }
 
 export interface SessionState {
@@ -88,6 +90,7 @@ export const EMPTY_STATE: SessionState = {
     yearly: { start: null, question: '' },
     personal: { question: '' },
     consult: { question: '' },
+    register: { invite: '' },
   },
   results: {},
   history: [],

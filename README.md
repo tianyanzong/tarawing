@@ -288,7 +288,7 @@ shared.
 
 ## Memberships and prices
 
-Three levels: Normal, Advanced and VIP (`/membership`). Under Admin > Membership an admin
+Three levels: Normal, Advanced and VIP (`/membership`). Under Admin > Products > Membership an admin
 sets the plan prices (monthly and yearly), the free trial (default 7 days of Advanced, once for each
 account), the consultation price and, for each level, a discount percentage on every Deep Insights
 category and on a consultation (100 makes it free). Report list prices stay under Admin > Settings >
@@ -300,7 +300,7 @@ subscription renews the current one. Every six hours, members are told in the ap
 SMTP is set up) that a membership ends within 7 days, a trial within about a third of its length (2 days
 of 7), or either has ended; card subscriptions renew themselves and get no ending notice. These four
 emails are worded in Admin > Settings > Templates (the built-in text is used until a template is enabled).
-The membership page counts down a running trial. Admin > Membership also shows members by level, trials
+The membership page counts down a running trial. Admin > Products > Membership also shows members by level, trials
 (with who had them and who bought afterwards), and what was paid in the last 30 days. Consultations (when a super admin opens them) are paid before an admin sees them. Prices are
 worked out on the server only; the data export lists a customer's membership periods and removing
 the account deletes them.
@@ -326,6 +326,12 @@ orders are marked as test payments and left out of the income figures. In the St
 says so. Refunds from Admin > Orders are made at Stripe first. The public site address (Settings >
 email) must be the real one, because Stripe sends the customer back to it. The server cannot reach
 Stripe's webhook from inside a private network: use a tunnel or the Stripe CLI to test on UAT.
+
+Discount codes are made under Admin > Products > Promotions: one code for everybody or codes that work once each, for three
+months unless another end is chosen, with a channel to compare what they bring in. A customer applies a code or one of their own
+coupons when paying; it is not added to a member discount, and on a membership it lowers the first payment only. New accounts get
+a coupon for their first order, and customers get one for inviting a friend who pays. An admin gives or cancels a customer's
+coupons under Admin > Users.
 
 ## What the browser tab remembers
 

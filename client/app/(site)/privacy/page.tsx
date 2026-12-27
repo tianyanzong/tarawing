@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 // Change this when the policy changes; it is not the date the page was built.
-const LAST_UPDATED = 'December 26, 2026';
+const LAST_UPDATED = 'December 27, 2026';
 
 export const metadata: Metadata = { title: 'Privacy', description: 'What Tarawing keeps about you, and why.' };
 
@@ -30,6 +30,11 @@ export default function PrivacyPage() {
           <p className="mt-10">If you pay by card, you enter the card on a page run by Stripe, our card payment provider. We never see or store your card number. We send Stripe your email address, the kind of product, the amount and our order number, but not your question, birth details or reading. We keep the numbers Stripe gives the payment and your customer record, so that we can confirm, renew or refund it. A membership paid by card renews until you cancel it. When you delete your account, we also delete your customer record at Stripe; Stripe may keep records of past payments under its own privacy policy.</p>
         </section>
         <section>
+          <h2 className="text-heading">Coupons and invitations</h2>
+          <p>We keep the coupons in your account and which order used a discount code, so that each is used only as often as it may be and we can see which offers work. If you open an account with a friend&apos;s invitation link, we keep that they invited you. Your friend sees that somebody joined, on which day, and whether a coupon was given for it: not your name, your email or what you bought. Our staff can see who invited whom.</p>
+          <p className="mt-10">When either of you deletes the account, that link between you is deleted. Coupons no payment used are deleted with the account; one that a payment used is kept for our accounts without your name. Your coupons and invitations are included when you download your data.</p>
+        </section>
+        <section>
           <h2 className="text-heading">Refund requests</h2>
           <p>When you ask for a refund, we keep the order it is about, the reason you write (you can leave it out), whether the order fitted our refund rule at that moment, the dates, and our answer. Our staff who handle orders read it to decide. If your reason suggests that you may be in danger, we show you where to find help and do not keep what you wrote.</p>
           <p className="mt-10">A request is deleted two years after it was answered or you withdrew it, or earlier if you delete your account. It is included when you download your data.</p>
@@ -46,7 +51,7 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-heading">Cookies & sessions</h2>
           <p>A cookie keeps you signed in; it is needed for that and used for nothing else. We don&apos;t use third-party advertising trackers.</p>
-          <p className="mt-10">What you type into the reading forms (including birth details), the readings you make and any free report shown without an account are also kept in this browser tab, so a refresh does not lose them. They are removed when you close the tab or sign out; reopening a closed tab can bring them back.</p>
+          <p className="mt-10">What you type into the reading forms (including birth details), the readings you make and any free report shown without an account, and the code of an invitation link you opened, are also kept in this browser tab, so a refresh does not lose them. They are removed when you close the tab or sign out; reopening a closed tab can bring them back.</p>
         </section>
         <section>
           <h2 className="text-heading">Changes</h2>

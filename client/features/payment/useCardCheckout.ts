@@ -24,14 +24,17 @@ export function useCardCheckout() {
     }
   }, []);
 
+  /** Answers false when the page could not be opened. */
   const pay = useCallback(async (orderId: string) => {
     setBusy(true); setError(null);
     try {
       const { url } = await api.post<{ url: string }>(`/api/orders/${orderId}/checkout`);
       window.location.assign(url);
+      return true;
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Could not open the card payment page.');
       setBusy(false);
+      return false;
     }
   }, []);
 

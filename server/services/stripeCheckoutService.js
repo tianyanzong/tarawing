@@ -9,6 +9,8 @@ const usersRepo = require('../repositories/users');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { parseProductCode, TIER_LABEL } = require('./paymentService');
+const { CARD_HOLD_MS } = require('../domain/promo');
+const { keepCode } = require('./promoHoldService');
 const { getSiteSettings } = require('./settingsService');
 const stripe = require('./stripeClient');
 const { RENEWS_ALREADY, currentCustomer, renewingSubscriptions } = require('./stripeSubscriptionService');
@@ -155,11 +157,28 @@ async function refuseBesideSubmitted(order) {
   }
 }
 
+/**
+ * A discount code lowers only the first payment of a subscription: Stripe is told the list
+ * price, which it renews at, and takes the difference off once.
+ */
+async function firstPaymentDiscount(order) {
+  const offCents = order.list_price_cents - order.amount_cents;
+  if (!order.promo_id || offCents <= 0) return null;
+  const coupon = await stripe.createCoupon({
+    amount_off: offCents, currency: 'usd', duration: 'once', max_redemptions: 1, name: `Code ${order.promo_code}`,
+    metadata: { order_id: order.id },
+  }, `coupon:${order.id}:${order.list_price_cents}:${order.amount_cents}`);
+  return { unitCents: order.list_price_cents, discounts: [{ coupon: coupon.id }] };
+}
+
 /** `{ url }` of the Stripe page where this order is paid. */
 async function startCheckout(orderId, userId) {
   if (!(await cardPaymentsAvailable(userId))) throw new HttpError(400, 'Card payments are not available.');
-  const order = await ordersRepo.findForUser(db, orderId, userId);
-  if (!order) throw new HttpError(404, 'Order not found.');
+  const found = await ordersRepo.findForUser(db, orderId, userId);
+  if (!found) throw new HttpError(404, 'Order not found.');
+  // The page can be paid for a day, so the order keeps its discount code that long.
+  await keepCode(found, CARD_HOLD_MS);
+  const order = await ordersRepo.findById(db, orderId);
   if (!['pending', 'failed'].includes(order.status)) {
     throw new HttpError(400, order.status === 'paid' ? 'This order is already paid.' : 'This order cannot be paid by card now.');
   }
@@ -184,6 +203,7 @@ async function startCheckout(orderId, userId) {
   const base = await siteUrl();
   const path = pathFor(order, parsed);
 
+  const reduced = subscription ? await firstPaymentDiscount(order) : null;
   const params = {
     mode: subscription ? 'subscription' : 'payment',
     client_reference_id: order.id,
@@ -192,7 +212,7 @@ async function startCheckout(orderId, userId) {
       quantity: 1,
       price_data: {
         currency: 'usd',
-        unit_amount: order.amount_cents,
+        unit_amount: reduced ? reduced.unitCents : order.amount_cents,
         product_data: { name: describe(order, parsed) },
         ...(subscription ? { recurring: { interval: INTERVAL[parsed.period] } } : {}),
       },
@@ -200,6 +220,7 @@ async function startCheckout(orderId, userId) {
     success_url: new URL(`${path}?paid=1`, base).toString(),
     cancel_url: new URL(path, base).toString(),
   };
+  if (reduced) params.discounts = reduced.discounts;
   if (subscription) params.subscription_data = { metadata: { order_id: order.id } };
   else params.payment_intent_data = { metadata: { order_id: order.id } };
   if (customerId) params.customer = customerId;

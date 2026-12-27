@@ -15,7 +15,7 @@ const { deleteCustomer, isMissing } = require('./stripeClient');
 const { getStripeConfig } = require('./stripeSettingsService');
 
 async function exportData(user) {
-  const [profile, readings, orders, consultations, memberships, notifications, refundRequests] = await Promise.all([
+  const [profile, readings, orders, consultations, memberships, notifications, refundRequests, coupons, invitations] = await Promise.all([
     usersRepo.findProfileById(db, user.id),
     accountDataRepo.listReadings(db, user.id),
     accountDataRepo.listOrders(db, user.id),
@@ -23,11 +23,13 @@ async function exportData(user) {
     accountDataRepo.listMemberships(db, user.id),
     accountDataRepo.listNotifications(db, user.id),
     accountDataRepo.listRefundRequests(db, user.id),
+    accountDataRepo.listCoupons(db, user.id),
+    accountDataRepo.listInvitations(db, user.id),
   ]);
   // The Stripe customer number only; card details are never held here.
   const [card] = await stripeCustomersRepo.listForUser(db, user.id);
   return {
-    exportedAt: now(), profile, readings, orders, consultations, memberships, notifications, refundRequests,
+    exportedAt: now(), profile, readings, orders, consultations, memberships, notifications, refundRequests, coupons, invitations,
     cardCustomer: card?.customer_id || null,
   };
 }

@@ -4,6 +4,10 @@
 export interface NewOrder {
   id: string;
   amountCents: number;
+  /** Before any discount. */
+  listPriceCents?: number | null;
+  /** The discount code it has. */
+  promoCode?: string | null;
   reference?: string;
   status: string;
   productCode?: string;
@@ -33,6 +37,7 @@ export interface CustomerOrder {
   id: string;
   productCode: string;
   amountCents: number;
+  promoCode?: string | null;
   currency: string;
   status: string;
   paidAt: string | null;
@@ -46,6 +51,7 @@ export interface Order {
   readingId: string | null;
   productCode: string;
   amountCents: number;
+  promoCode?: string | null;
   currency: string;
   channel: string | null;
   status: string;

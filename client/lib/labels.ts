@@ -1,4 +1,5 @@
 // Display names for the codes the server stores.
+import type { CouponState, Offer, ProductKind } from './types/promotion';
 import { READING_CATEGORIES, readingType, type ReadingCategory } from './readingTypes';
 
 export const typeLabel = (type: string) => readingType(type)?.name ?? type.replace(/_/g, ' ');
@@ -57,6 +58,23 @@ export function productLabel(productCode: string) {
 }
 
 export const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
+/** What a code or coupon takes off. */
+export const offerLabel = ({ percentOff, amountOffCents }: Offer) => (
+  percentOff ? `${percentOff}% off` : `${money(amountOffCents ?? 0)} off`
+);
+
+export const PRODUCT_KIND_NAME: Record<ProductKind, string> = {
+  detail: 'Detailed reports', deep_insights: 'Deep Insights', personal: 'Personal readings', consultation: 'Consultations', membership: 'Memberships',
+};
+export const productKindsLabel = (kinds: ProductKind[] | null) => (
+  kinds?.length ? kinds.map((kind) => PRODUCT_KIND_NAME[kind]).join(', ') : 'Everything'
+);
+
+const COUPON_STATE: Record<CouponState, string> = {
+  running: 'Can be used', scheduled: 'Not started', paused: 'Paused', ended: 'Ended', on_order: 'On an order', used: 'Used',
+};
+export const couponStateLabel = (state: CouponState) => COUPON_STATE[state];
 
 /** The short code a customer writes on a payment; matches the server's. */
 export const orderReference = (orderId: string) => `TW-${orderId.slice(-8).toUpperCase()}`;

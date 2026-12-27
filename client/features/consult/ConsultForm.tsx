@@ -33,7 +33,7 @@ export default function ConsultForm() {
   const [sent, setSent] = useState<NewConsultation | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const payment = usePaymentFlow({ onSubmitted: async () => { setSubmitted(true); await reload(); } });
+  const payment = usePaymentFlow({ onSubmitted: async () => { setSubmitted(true); await reload(); }, onPaid: reload });
 
   async function send() {
     if (!question.trim()) { setError('Write the question you want to ask.'); return; }

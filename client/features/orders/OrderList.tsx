@@ -42,7 +42,7 @@ export default function OrderList() {
                     <strong>{orderReference(order.id)}</strong>
                     <div className="form-note">{productLabel(order.productCode)}</div>
                   </td>
-                  <td data-label="Amount">{money(order.amountCents)} {order.currency}</td>
+                  <td data-label="Amount">{money(order.amountCents)} {order.currency}{order.promoCode && <div className="form-note">Code {order.promoCode}</div>}</td>
                   <td data-label="Date">{day(order.paidAt || order.createdAt)}</td>
                   <td data-label="Status">
                     <span className={`tag ${order.status === 'paid' ? 'tag--gold' : ''}`}>{customerOrderStatusLabel(order.status)}</span>

@@ -325,7 +325,17 @@ screenshots included.
   `cardPaymentsAvailable(userId)` before offering or starting anything. A new income figure or count of paid orders leaves out
   `TEST_PAYMENT_SQL` (`domain/orderStatus.js`).
 - **Three days and the renewal price are promises in the Terms**: Deep Insights and personal readings within three days of the confirmed payment,
-  and a card membership renewing at the price it was bought at. Change the Terms, the payment dialog and the notices together.
+  and a card membership renewing at the price it was bought at, before any discount code. Change the Terms, the payment dialog and the notices together.
+- **A discount code is used by the order that names it** (`orders.promo_id`), there is no list of uses: a paid or submitted order uses it, an unpaid one
+  until `promo_held_until` (24 hours, 25 with a card page), and a cancelled or refunded one gives it back. Whatever sets or takes off a code locks
+  the customer, then their orders, then the code (`services/promoHoldService.js`); the lock on the code decides who gets the last use. `moving` is
+  for a first look only, never under the locks. A code works from the list price and never adds to a member discount: the lower price counts
+  (`domain/promo.js`). An order that already keeps a code is honoured after the promotion ends. Its end needs no job: every use compares the time.
+- **A code lowers the first payment of a membership only**: Stripe gets the list price and a coupon that applies once. An order of 0 is
+  finished by `confirm-free`, never by a QR payment or a card.
+- **Somebody else's coupon is answered like an unknown code**, and an inviter never learns who joined. The invitation reward is given by
+  `referralService.giveDueRewards` seven days after the friend's first real payment, once (`decide`), to the inviter only.
+- **Results of promotions** (`repositories/promos.js`) count an order for the code it names, leave out test payments and show amounts only where `seesRevenue`.
 - **A Stripe customer number belongs to one mode** (`stripe_customers`, by `livemode`); `users.stripe_customer_id` is only read to move old numbers.
 - **An order takes one card payment and has one open payment page.** `startCheckout` reuses the open page or
   closes it before making another; `claimStripePayment` ties a payment's ids to the order and never replaces

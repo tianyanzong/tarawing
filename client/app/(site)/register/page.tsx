@@ -1,20 +1,29 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import { useUserAuth } from '@/lib/auth';
 import type { User } from '@/lib/types';
+import { useDraft, useSession } from '@/state/sessionStore';
 
 export default function RegisterPage() {
   const router = useRouter();
   const { signIn } = useUserAuth();
+  const { ready } = useSession();
+  const [{ invite }, setDraft] = useDraft('register');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [createdMessage, setCreatedMessage] = useState<string | null>(null);
+
+  // Kept in this tab, so looking around first does not lose the invitation.
+  useEffect(() => {
+    const given = new URLSearchParams(window.location.search).get('invite');
+    if (ready && given) setDraft({ invite: given.slice(0, 40) });
+  }, [ready, setDraft]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -25,7 +34,8 @@ export default function RegisterPage() {
         expiresAt?: number;
         verificationRequired?: boolean;
         verificationEmailSent?: boolean;
-      }>('/api/auth/register', { name, email, password }, false, { startsSession: true });
+      }>('/api/auth/register', { name, email, password, invite: invite || undefined }, false, { startsSession: true });
+      setDraft({ invite: '' });
       if (res.expiresAt) {
         await signIn(res.expiresAt, res.user);
         router.push('/dashboard');
@@ -45,6 +55,7 @@ export default function RegisterPage() {
     <div className="container container--narrow page-body--roomy">
       <div className="auth-form">
         <h1 className="page-title--form">Create your account</h1>
+        {invite && <p className="form-note mb-20" role="status">A friend invited you to Tarawing.</p>}
         <form onSubmit={submit}>
           <div className="form-field">
             <label htmlFor="register-name">Name</label>

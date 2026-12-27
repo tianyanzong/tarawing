@@ -6,6 +6,8 @@ const { HttpError } = require('../utils/http');
 const { comparePassword, hashPassword, passwordMatches } = require('../utils/passwords');
 const { queueAfterResponse, sendUserVerificationEmail } = require('./accountMailService');
 const { consumeAuthToken, invalidateAuthTokens } = require('./authTokenService');
+const { giveWelcome } = require('./couponService');
+const { recordInvitation } = require('./referralService');
 const { getSiteSettings } = require('./settingsService');
 
 function withoutPassword(user) {
@@ -13,14 +15,19 @@ function withoutPassword(user) {
   return safe;
 }
 
-async function register({ name, email, password }) {
+async function register({ name, email, password, invite }) {
   const normalizedEmail = email.toLowerCase();
   if (await usersRepo.findIdByEmail(db, normalizedEmail)) {
     throw new HttpError(409, 'An account with this email already exists.');
   }
   const passwordHash = await hashPassword(password);
   const userId = id('usr');
-  await usersRepo.insertUser(db, { id: userId, name, email: normalizedEmail, passwordHash, at: now() });
+  const at = now();
+  await db.tx(async (tx) => {
+    await usersRepo.insertUser(tx, { id: userId, name, email: normalizedEmail, passwordHash, at });
+    await giveWelcome(tx, userId, at);
+    await recordInvitation(tx, { friendId: userId, invite, at });
+  });
   const user = await usersRepo.findProfileById(db, userId);
   const settings = await getSiteSettings();
   // On its way: a slow mail server never holds up a registration.

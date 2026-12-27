@@ -73,7 +73,21 @@ function saveStripe(database, value, at) {
   );
 }
 
+/** The terms of the new-customer coupon and the invitation reward: their own row, like the prices. */
+async function getPromotions(database) {
+  const row = await database.one("SELECT value FROM settings WHERE key='promotions'");
+  return row?.value || null;
+}
+
+function savePromotions(database, value, at) {
+  return database.run(
+    "INSERT INTO settings (key,value,updated_at) VALUES ('promotions',$1,$2) ON CONFLICT (key) DO UPDATE SET value=$1, updated_at=$2",
+    [JSON.stringify(value), at],
+  );
+}
+
 module.exports = {
+  getPromotions, savePromotions,
   getAdminSecurity, getFeatures, getMembership, getSite, getSiteValue, getStripe, saveAdminSecurity, saveFeatures,
   saveMembership, saveSiteValue, saveStripe,
 };

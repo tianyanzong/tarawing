@@ -16,6 +16,8 @@ const { queueAfterPayment } = require('./deepInsightsService');
 const { activateByOrder, noticeToAdmin } = require('./consultationService');
 const { grantPurchase } = require('./membershipService');
 const { parseProductCode } = require('./paymentService');
+const { HOLD_MS } = require('../domain/promo');
+const { later } = require('./promoHoldService');
 const { emailCustomer, inBackground } = require('./paymentNoticeService');
 const {
   DETAIL_PAID, DETAIL_TOBEPAID, DETAIL_UNPAID, isSubmittedOrderStatus, orderReference,
@@ -58,22 +60,25 @@ async function findActiveOrder(orderId) {
  * Marks an order paid and does what paying earns: opens the membership, the
  * consultation or the report. An admin does it for a QR payment (the order is
  * submitted); a verified Stripe webhook does it with `gateway` (the order is
- * still pending). Only the request that changes the row does the rest.
+ * still pending). An order a code made free is finished by the customer, with `amountCents` 0
+ * and an `action` of its own for the audit log. Only the request that changes the row does the rest.
  */
-async function settleOrder(order, parsed, { admin = null, gateway = false, channel = null } = {}) {
+async function settleOrder(order, parsed, {
+  admin = null, gateway = false, channel = null, amountCents = null, action = gateway ? 'payment.stripe' : 'payment.verify',
+} = {}) {
   const forReading = parsed?.kind === 'report';
   const at = now();
   let granted = null;
   let opened = false;
   const settledElsewhere = await db.tx(async (tx) => {
-    const { rowCount } = await ordersRepo.markPaid(tx, order.id, at, { gateway, channel });
+    const { rowCount } = await ordersRepo.markPaid(tx, order.id, at, { gateway, channel, amountCents });
     // Another request settled it after it was read above.
     if (!rowCount) return ordersRepo.findById(tx, order.id);
     if (parsed.kind === 'membership') granted = await grantPurchase(tx, order);
     if (parsed.kind === 'consultation') opened = await activateByOrder(tx, order);
     if (!forReading) {
       await auditLogsRepo.insertAdminAction(tx, {
-        id: id('log'), admin, action: gateway ? 'payment.stripe' : 'payment.verify', target: order.id,
+        id: id('log'), admin, action, target: order.id,
         meta: { productCode: order.product_code, amountCents: order.amount_cents, userId: order.user_id },
         at,
       });
@@ -92,7 +97,7 @@ async function settleOrder(order, parsed, { admin = null, gateway = false, chann
     }
 
     await auditLogsRepo.insertAdminAction(tx, {
-      id: id('log'), admin, action: gateway ? 'payment.stripe' : 'payment.verify', target: order.id,
+      id: id('log'), admin, action, target: order.id,
       meta: { productCode: order.product_code, amountCents: order.amount_cents, userId: order.user_id },
       at,
     });
@@ -142,7 +147,7 @@ async function rejectPayment(orderId, admin, reason = '') {
   const at = now();
 
   await db.tx(async (tx) => {
-    const { rowCount } = await ordersRepo.markFailed(tx, order.id, reason || null, at);
+    const { rowCount } = await ordersRepo.markFailed(tx, order.id, reason || null, at, later(at, HOLD_MS));
     if (!rowCount) throw new HttpError(400, 'Only submitted QR payments can be rejected.');
     if (parsed?.tier === 'detail' && order.reading_id) {
       await readingsRepo.changeStatus(tx, order.reading_id, { from: DETAIL_TOBEPAID, to: DETAIL_UNPAID, at });

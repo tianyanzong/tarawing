@@ -47,7 +47,7 @@ export function useMembership(signedIn: boolean) {
     }
   }
 
-  const payment = usePaymentFlow({ onSubmitted: (order) => setSubmittedFor(order.reference) });
+  const payment = usePaymentFlow({ onSubmitted: (order) => setSubmittedFor(order.reference), onPaid: load });
 
   async function startTrial() {
     setTrialBusy(true); setError(null);
@@ -65,7 +65,8 @@ export function useMembership(signedIn: boolean) {
     setSubmittedFor(null);
     return payment.open({
       product: `${LEVEL_NAME[level]} membership`,
-      afterwards: 'An admin checks the payment before your membership starts. Paid by card, it renews at this same price until you cancel.',
+      afterwards: 'An admin checks the payment before your membership starts.',
+      renews: true,
     }, () => api.post<NewOrder>('/api/membership/orders', { level, period }));
   };
 

@@ -2034,14 +2034,14 @@ and astrology were repeated with 7 loads.
 - Why it happens on UAT: that machine (4 cores, 3.7 GB, shared by several projects) also runs their builds and tests, and most of these errors fall in such minutes. None were seen in the production logs that were looked at.
 - Known limits: there is no third email, and the customer is not told that a report is late. The 503 makes the message better, not the machine faster. A request that lost the database halfway may have done part of its work, as before.
 
-## Batch 151 — Links that bring a discount code along (DONE, not released)
+## Batch 151 — Links that bring a discount code along (DONE, released to production 2026-12-28)
 - **A link such as `https://tarawing.com/?promo=XMAS5` keeps its code in the browser tab** until the customer pays for something; the payment dialog then has it filled in and says where it came from. It is used only when they press "Use code", and the server decides as before. It works at the end of any public page address and survives a refresh, looking around and signing in.
 - **Admin > Products > Promotions has "Copy link"** for a code for everybody, and "Copy links of free codes" for codes that work once each.
 - Anything that does not look like a code (4 to 24 letters, digits or hyphens) is ignored. The address of a page view is counted without its query, so the code is not stored there. The privacy page says that the tab keeps it.
 - Known limits: the code is lost when the tab is closed, when somebody signs out, or when they go on in another tab, such as the one their confirmation email opens. Opening a link is not counted; the results still count paid orders by the code they used.
 
 ## Release status (2026-12-28)
-- Production (tarawing.com) runs main `ff853da`: Batches 95 to 150 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `f015241`: Batches 95 to 151 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode (a membership bought with a discount code included), then one small real payment and refund;
   `JWT_SECRET` and admin passwords were deliberately left until

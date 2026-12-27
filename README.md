@@ -866,7 +866,11 @@ Admin > Settings: SMTP on the Features tab, the address on the General tab, then
 send a test. To try it, stop the frontend for five minutes
 (`docker compose stop client`, then `docker compose start client`).
 
-It runs on the same machine, so it cannot report the VPS, Traefik, Nginx or
+The API itself also mails that address when, within ten minutes, at least 5 requests
+and 5% of all fail with a server error, or at least 10 and 20% take 2 seconds or longer;
+at most once in six hours for each. Admin > Monitor shows the counts and the routes.
+
+The `monitor` service runs on the same machine, so it cannot report the VPS, Traefik, Nginx or
 Cloudflare being down.
 
 ## After going live

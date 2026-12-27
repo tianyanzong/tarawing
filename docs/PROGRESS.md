@@ -2011,6 +2011,13 @@ and astrology were repeated with 7 loads.
 - Calculations are not cached: a chart takes 3 ms and a year chart 27 ms.
 - Known limits: the gain in the database was not measured.
 
+## Batch 148 — Phase four of the code audit: sending again, request counts, searching readings (DONE, not released)
+- **A draw or chart asked for without a connection is sent by itself once there is one**, under the same number, so a draw that did arrive gives the same cards. The visitor is told so. It is not sent if the form was changed, the page left or reloaded, or the person signed out; pressing the button again works as before.
+- **Requests, server errors and slow answers (2 seconds or longer) are counted for each route and hour**, kept for 30 days, without address, account or reading. The overview shows the last 24 hours, Admin > Monitor 1, 7 or 30 days with the routes that failed or were slow. Health checks are left out.
+- **The admin is mailed** when, within ten minutes, at least 5 requests and 5% fail, or at least 10 and 20% are slow; at most once in six hours for each. The monitor records it also while the site cannot send email.
+- **Admin > Readings can be searched** by question, follow-up, customer name or email, staff notes or reading number, and narrowed to one type; the list shows the question. The reports are not searched, nor the customer's own note.
+- Known limits: the limits for the notices are a first guess and were not tried against real traffic. Up to a minute of counts is lost if the process is killed. Counts are of the API only, not of the pages the frontend makes. A browser that does not notice its lost connection says "could not be reached" and may not send again by itself.
+
 ## Release status (2026-12-27)
 - Production (tarawing.com) runs main `5d94e95`: Batches 95 to 147 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

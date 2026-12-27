@@ -219,6 +219,8 @@ screenshots included.
   while one is waiting for the database.
 - **An email is queued** through `queueEmail` or `paymentNoticeService`; only the SMTP test, an admin's message to a customer and the
   settings-change notice (which must use the old mail settings) send directly.
+- **A request that got no answer is sent again when the browser is back online** (`useReadingRequest.ts`), under the same number, once for each
+  return, and only while the form is as it was and the person the same. Not after a timeout. A page that builds its own request does not get this.
 - **A draw carries the browser's `requestId`**: the same number gives the stored reading. Only its owner gets it, and only for the same input.
 - **A settings save carries the `version` it was made to**; an older one answers 409. Send only the parts that changed.
 - **A payment QR image is stored once** in `payment_images` under its hash; settings hold only its address
@@ -279,6 +281,9 @@ screenshots included.
   and so is deleting the account. The refund rule is stored as it applied when the customer asked. The reason they wrote stays out of the audit log and emails.
 - **A paid report is promised within three days** (`domain/reportDue.js`, the Terms and the payment dialog say it too: change them together).
   `REPORT_DUE` in `repositories/orders.js` says which orders that is about; the overview and the hourly reminder (`services/reportDeadlineService.js`) both use it.
+- **Requests are counted by route** (`services/requestStatsService.js`, table `request_stats`): in memory, written once a minute. A row names
+  the route as the code writes it (`GET /api/readings/:id`), never the address asked for. What counts as slow and when an admin is told is in
+  `domain/requestHealth.js`. The ten minutes that are judged are those of this process: a second API process would need them in the database.
 - **Overview alerts read the audit log.** A new kind of failure that should show on the overview must record
   an `ai.*.error`, `email.*.error` or `payment.*.error` event first (`getAlerts` in `adminOverviewService`).
 - **Revenue is for admins who handle orders** (`domain/revenue.js`). `getStatsFor(admin)` and `getOverviewFor(admin)`
@@ -289,6 +294,8 @@ screenshots included.
   windows (24 hours, 7 and 30 days) count back from now, not from midnight.
 - **Memberships are customer data:** they are in the export and go with the account
   (`accountDataService`); payment records stay.
+- **The admin search of readings** (`listAdminReadings`) looks at the question, follow-up, customer, staff notes and number. Leave the reports out
+  (it would read every text of every reading) and the customer's own note, which staff do not see.
 - **Reading search looks only at what the customer may read now** (`reportContains` in `repositories/lists.js`, the same
   rules as `buildReadingView`): never at a draft, a report that is not open or paid, or staff notes. Change both together.
 - **Tiers:** the simple report is free and shown automatically. A visitor sees

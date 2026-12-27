@@ -2028,14 +2028,14 @@ and astrology were repeated with 7 loads.
 - Export, account removal, retention (codes two years after they ended, unless a payment names them), Terms and Privacy cover all of this.
 - Known limits: tried only against the stand-in for Stripe. Accounts from before this batch get no new-customer coupon. Somebody who opens a second account with another email address gets another new-customer coupon and can invite themselves; the 7 days, the confirmed email and the need for a real payment make it cost more than it brings, but nothing detects it. A percentage leaving less than $0.50 makes the order free, because a card cannot be charged less. An order counts for the code it was paid with only; somebody who came through a channel and used no code is not seen.
 
-## Batch 150 — A second reminder, and an honest answer when the database is busy (DONE, not released)
+## Batch 150 — A second reminder, and an honest answer when the database is busy (DONE, released to production 2026-12-28)
 - **A paid report that is overdue is told of once more** (`needsTelling` in `domain/reportDue.js`). The subject says how many are overdue. A report that was overdue when it was first told of gets no second email. Nothing changed in the tables: `orders.report_reminded_at` holds the last time, and whether that was before the report was due says if the second email is still to send.
 - **When no database connection can be had within 5 seconds the API answers 503** with "The site is very busy right now. Please try again in a moment." and `Retry-After`, instead of 500 "Internal server error". It is logged and counted as a failure as before.
 - Why it happens on UAT: that machine (4 cores, 3.7 GB, shared by several projects) also runs their builds and tests, and most of these errors fall in such minutes. None were seen in the production logs that were looked at.
 - Known limits: there is no third email, and the customer is not told that a report is late. The 503 makes the message better, not the machine faster. A request that lost the database halfway may have done part of its work, as before.
 
-## Release status (2026-12-27)
-- Production (tarawing.com) runs main `b268f41`: Batches 95 to 149 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+## Release status (2026-12-28)
+- Production (tarawing.com) runs main `ff853da`: Batches 95 to 150 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode (a membership bought with a discount code included), then one small real payment and refund;
   `JWT_SECRET` and admin passwords were deliberately left until

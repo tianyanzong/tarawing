@@ -35,7 +35,7 @@ dbTest('request counts, and the notice when they look bad', { timeout: 120000 },
       if (c >= 3) break;
       await new Promise((resolve) => { setTimeout(resolve, 20); });
     }
-    const rows = await db.all('SELECT hour,route,requests,errors FROM request_stats ORDER BY route');
+    const rows = await db.all('SELECT hour,route,requests,errors FROM request_stats ORDER BY route COLLATE "C"');
     assert.deepEqual(rows, [
       { hour: '2026-12-20T04', route: '(no route)', requests: 1, errors: 0 },
       { hour: '2026-12-20T04', route: 'GET /api/readings/:id', requests: 2, errors: 0 },

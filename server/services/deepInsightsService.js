@@ -8,6 +8,7 @@ const notificationsRepo = require('../repositories/notifications');
 const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const { categoryOf, isWrittenByPerson } = require('../domain/readingTypes');
+const { dueStatus, reportDueAt } = require('../domain/reportDue');
 const { crisisSupport } = require('../domain/safety/crisis');
 const { readReport } = require('../domain/reportDoc');
 const { HttpError } = require('../utils/http');
@@ -125,9 +126,15 @@ const deepInsightsHandler = {
   },
 };
 
-async function listQueue() {
+/** What is owed. Only the report has a promised day, not the follow-up. */
+async function listQueue(at = now()) {
   const rows = await ordersRepo.listAwaitingDeepInsights(db);
-  return rows.map((row) => ({ ...row, category: categoryOf(row.type) }));
+  return rows.map((row) => ({
+    ...row,
+    category: categoryOf(row.type),
+    due_at: row.follow_up ? null : reportDueAt(row.paid_at),
+    due_status: row.follow_up ? null : dueStatus(row.paid_at, at),
+  }));
 }
 
 async function paidReading(readingId, message) {

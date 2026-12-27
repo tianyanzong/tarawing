@@ -1,5 +1,6 @@
 'use strict';
 const { db, now } = require('../db');
+const { dueLimits } = require('../domain/reportDue');
 const { seesRevenue } = require('../domain/revenue');
 const auditLogsRepo = require('../repositories/auditLogs');
 const consultationsRepo = require('../repositories/consultations');
@@ -65,7 +66,7 @@ async function computeStats(atIso) {
     users: () => usersRepo.countOverPeriods(db, since),
     readings: () => readingsRepo.countOverPeriods(db, since),
     orders: () => ordersRepo.paidOverPeriods(db, since),
-    waiting: () => ordersRepo.countWaiting(db),
+    waiting: () => ordersRepo.countWaiting(db, dueLimits(atIso)),
     consults: () => consultationsRepo.countOpen(db, ago(OVERDUE_HOURS)),
     levels: () => membershipsRepo.countMembersByLevel(db, atIso),
     trials: () => membershipsRepo.countActiveTrials(db, atIso),
@@ -76,13 +77,14 @@ async function computeStats(atIso) {
     readingsByType: () => readingsRepo.countByType(db),
   });
   const { users, readings, orders, consults, failures } = found;
+  const { reports_overdue: reportsOverdue, reports_due_soon: reportsDueSoon, ...waiting } = found.waiting;
   const members = (level) => found.levels.find((row) => row.level === level)?.c || 0;
   return {
     totalUsers: users.total,
     totalReadings: readings.total,
     paidOrders: orders.total,
     revenueCents: orders.total_cents,
-    waiting: { ...found.waiting, consultationsToAnswer: consults.c, oldestConsultationAt: consults.oldest },
+    waiting: { ...waiting, consultationsToAnswer: consults.c, oldestConsultationAt: consults.oldest },
     periods: Object.fromEntries(PERIODS.map(([key, , period]) => [key, {
       users: users[period], readings: readings[period], paidOrders: orders[period], revenueCents: orders[`${period}_cents`],
     }])),
@@ -90,6 +92,7 @@ async function computeStats(atIso) {
     alerts: {
       aiFailures: failures.ai, emailFailures: failures.email, paymentProblems: failures.payment,
       consultationsOverdue: consults.overdue, overdueHours: OVERDUE_HOURS,
+      reportsOverdue, reportsDueSoon,
     },
     trend: trendOf(firstDay, found),
     readingsByType: found.readingsByType,

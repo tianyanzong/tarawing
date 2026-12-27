@@ -8,6 +8,10 @@ const AWAITING = `(r.deep_insights_report IS NULL
   OR (r.followup_question IS NOT NULL AND r.followup_answer IS NULL))`;
 const HAS_DRAFT = `(CASE WHEN r.deep_insights_report IS NULL
   THEN r.deep_insights_draft IS NOT NULL ELSE r.followup_draft IS NOT NULL END)`;
+const REFUND_OPEN = "EXISTS (SELECT 1 FROM refund_requests q WHERE q.order_id=o.id AND q.status='open')";
+// Its three days run: paid, not published, and not held up by a refund decision.
+const REPORT_DUE = `o.product_code LIKE 'deep_insights_%' AND o.status='paid'
+  AND r.deep_insights_report IS NULL AND NOT ${REFUND_OPEN}`;
 
 const findById = (database, orderId) => database.one('SELECT * FROM orders WHERE id=$1', [orderId]);
 const findActiveById = (database, orderId) => database.one(
@@ -54,13 +58,24 @@ const listAwaitingDeepInsights = (database) => database.all(`
   SELECT o.id AS order_id, o.product_code, o.amount_cents, o.paid_at,
          r.id AS reading_id, r.type, r.question, r.created_at AS reading_created_at,
          ${HAS_DRAFT} AS has_draft, (r.deep_insights_report IS NOT NULL) AS follow_up,
-         u.email AS user_email
+         u.email AS user_email, ${REFUND_OPEN} AS refund_requested
   FROM orders o
   JOIN readings r ON r.id = o.reading_id
   JOIN users u ON u.id = o.user_id
   WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND ${AWAITING}
   ORDER BY o.paid_at ASC
 `);
+
+/** Held until the transaction ends, so that two looks at once tell of an order only once. */
+const lockReportsToRemind = (database, soon) => database.all(
+  `SELECT o.id AS order_id, o.paid_at, r.id AS reading_id, r.type, ${HAS_DRAFT} AS has_draft
+   FROM orders o JOIN readings r ON r.id=o.reading_id
+   WHERE ${REPORT_DUE} AND o.paid_at<=$1 AND o.report_reminded_at IS NULL
+   ORDER BY o.paid_at, o.id FOR UPDATE OF o`, [soon],
+);
+const markReportsReminded = (database, orderIds, at) => database.run(
+  'UPDATE orders SET report_reminded_at=$1 WHERE id=ANY($2::text[])', [at, orderIds],
+);
 
 function insertPending(database, {
   id, userId, readingId = null, productCode, amountCents, listPriceCents = amountCents, discountPercent = 0, at,
@@ -224,8 +239,8 @@ const paidByDaySince = (database, sinceIso) => database.all(
   `SELECT SUBSTR(paid_at,1,10) AS day, COUNT(*)::int AS c, COALESCE(SUM(amount_cents),0)::int AS s
    FROM orders WHERE status='paid' AND NOT ${TEST_PAYMENT_SQL} AND paid_at>=$1 GROUP BY 1`, [sinceIso],
 );
-/** What is waiting on an admin right now. */
-const countWaiting = (database) => database.one(`
+/** What is waiting on an admin right now; `due` holds the moments of `dueLimits`. */
+const countWaiting = (database, due) => database.one(`
   SELECT
     (SELECT COUNT(*)::int FROM orders
       WHERE deleted=false AND status IN ${SUBMITTED_SQL}) AS awaiting_verification,
@@ -236,14 +251,18 @@ const countWaiting = (database) => database.one(`
     (SELECT COUNT(*)::int FROM orders o JOIN readings r ON r.id=o.reading_id
       WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND ${AWAITING}
         AND ${HAS_DRAFT}) AS drafts_to_review,
+    (SELECT COUNT(*)::int FROM orders o JOIN readings r ON r.id=o.reading_id
+      WHERE ${REPORT_DUE} AND o.paid_at<=$1) AS reports_overdue,
+    (SELECT COUNT(*)::int FROM orders o JOIN readings r ON r.id=o.reading_id
+      WHERE ${REPORT_DUE} AND o.paid_at>$1 AND o.paid_at<=$2) AS reports_due_soon,
     (SELECT COUNT(*)::int FROM refund_requests WHERE status='open') AS refund_requests,
     (SELECT MIN(created_at) FROM refund_requests WHERE status='open') AS oldest_refund_request_at
-`);
+`, [due.overdue, due.soon]);
 
 module.exports = {
   countFinancial, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findOpenForUser, findPaid,
   cancelPending, cancelUnpaidOfReading, claimStripePayment, clearStripeSession, findByStripeIntent, findByStripeInvoice, findByStripeSession, findByStripeSubscription,
   insertFree, insertPending, insertRenewal, setStripeSession, listAwaitingDeepInsights, listUnfinished,
-  listSubmittedMemberships, listUnpaidOfReading, listUnpaidOfUser, lockById, lockForUser, lockUnpaidOfUser, markFailed, markPaid, markRefunded,
-  markSubmitted, paidByDaySince, paidOverPeriods, reprice, restore, settleFree, softDelete,
+  listSubmittedMemberships, listUnpaidOfReading, listUnpaidOfUser, lockById, lockForUser, lockReportsToRemind, lockUnpaidOfUser, markFailed, markPaid, markRefunded,
+  markReportsReminded, markSubmitted, paidByDaySince, paidOverPeriods, reprice, restore, settleFree, softDelete,
 };

@@ -21,6 +21,8 @@ async function createPayments(database) {
   for (const column of ['payment_reference', 'payment_method_name', 'submitted_at', 'review_note']) {
     await database.run(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS ${column} TEXT`);
   }
+  // When an admin was told that the report of this order is due.
+  await database.run('ALTER TABLE orders ADD COLUMN IF NOT EXISTS report_reminded_at TEXT');
   // What the product cost before the customer's membership discount, for the books.
   await database.run('ALTER TABLE orders ADD COLUMN IF NOT EXISTS list_price_cents INTEGER');
   await database.run('ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_percent INTEGER');

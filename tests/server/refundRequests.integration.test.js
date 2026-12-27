@@ -199,7 +199,7 @@ dbTest('refund requests', { timeout: 120000 }, async (t) => {
   await t.test('the overview counts what is waiting', async () => {
     const { countWaiting } = serverRequire('./repositories/orders');
     const open = (await db.one("SELECT COUNT(*)::int AS c FROM refund_requests WHERE status='open'")).c;
-    const waiting = await countWaiting(db);
+    const waiting = await countWaiting(db, serverRequire('./domain/reportDue').dueLimits(now()));
     assert.ok(open > 0);
     assert.equal(waiting.refund_requests, open);
     assert.ok(waiting.oldest_refund_request_at);

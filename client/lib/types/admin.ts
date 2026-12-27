@@ -85,6 +85,11 @@ export interface DeepInsightsQueueItem {
   hasDraft?: boolean;
   /** The report is out; what is waiting is the customer's follow-up. */
   followUp?: boolean;
+  /** When the report was promised; null for a follow-up. */
+  dueAt: string | null;
+  dueStatus: 'overdue' | 'soon' | 'later' | null;
+  /** The customer asked for a refund: nothing is published until that is decided. */
+  refundRequested?: boolean;
 }
 
 /** How an AI draft an admin asked for is getting on; the drafts come once it is done. */
@@ -184,6 +189,9 @@ export interface DashboardAlerts {
   paymentProblems: number;
   consultationsOverdue: number;
   overdueHours: number;
+  /** Paid reports not published within the promised three days, and those in the last of them. */
+  reportsOverdue: number;
+  reportsDueSoon: number;
 }
 
 export interface DashboardTrendDay {

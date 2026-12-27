@@ -30,6 +30,7 @@ const { closePasswordWorkers } = require('./utils/passwords');
 const { createRunner } = require('./services/jobRunner');
 const { handlers, lanes } = require('./services/jobHandlers');
 const { maintainQuietly: maintainMembershipsQuietly } = require('./services/membershipService');
+const { remindQuietly } = require('./services/reportDeadlineService');
 
 // ── Startup guard ────────────────────────────────────────────────
 const problems = environmentProblems(process.env);
@@ -66,6 +67,9 @@ const PORT = process.env.PORT || 3301;
   // Memberships that end soon or have ended are noticed at start and every six hours.
   await maintainMembershipsQuietly();
   setInterval(maintainMembershipsQuietly, 6 * 60 * 60 * 1000).unref();
+  // Paid reports in the last of their three days are looked for at start and every hour.
+  await remindQuietly();
+  setInterval(remindQuietly, 60 * 60 * 1000).unref();
   // Emails and AI drafts, with whatever the last process left unfinished.
   const runner = createRunner({ lanes, handlers });
   const server = app.listen(PORT, (err) => {

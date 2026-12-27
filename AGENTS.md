@@ -273,6 +273,8 @@ screenshots included.
   the order. Every refund goes through `applyRefund`, which ends the request in the same transaction. Asking, refunding and removing an order
   lock its row first. While a request is open, the first publication of the report or answer it is about is refused (`refuseWhileRefundOpen`),
   and so is deleting the account. The refund rule is stored as it applied when the customer asked. The reason they wrote stays out of the audit log and emails.
+- **A paid report is promised within three days** (`domain/reportDue.js`, the Terms and the payment dialog say it too: change them together).
+  `REPORT_DUE` in `repositories/orders.js` says which orders that is about; the overview and the hourly reminder (`services/reportDeadlineService.js`) both use it.
 - **Overview alerts read the audit log.** A new kind of failure that should show on the overview must record
   an `ai.*.error`, `email.*.error` or `payment.*.error` event first (`getAlerts` in `adminOverviewService`).
 - **Revenue is for admins who handle orders** (`domain/revenue.js`). `getStatsFor(admin)` and `getOverviewFor(admin)`

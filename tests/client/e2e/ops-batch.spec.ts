@@ -32,10 +32,11 @@ async function adminSignedIn(page: Page) {
 test('the overview shows failures and overdue consultations, and 30 days of bars', async ({ page }) => {
   await adminSignedIn(page);
   await page.route('**/api/admin/stats', (route) => json(route, stats(
-    { aiFailures: 2, emailFailures: 0, paymentProblems: 3, consultationsOverdue: 1, overdueHours: 48 },
+    { aiFailures: 2, emailFailures: 0, paymentProblems: 3, consultationsOverdue: 1, overdueHours: 48, reportsOverdue: 1, reportsDueSoon: 2 },
   )));
   await page.goto('/admin');
   const alerts = page.getByRole('region', { name: 'Alerts' });
+  await expect(alerts.getByRole('link', { name: /Reports due.*3.*1 overdue, 2 due within 24 hours/ })).toHaveAttribute('href', '/admin/deep-insights');
   await expect(alerts.getByRole('link', { name: /AI reports failed.*2.*Last 7 days/ })).toHaveAttribute('href', '/admin/monitor');
   await expect(alerts.getByRole('link', { name: /Emails not sent.*0.*All clear/ })).toBeVisible();
   await expect(alerts.getByRole('link', { name: /Payments to check.*3.*Last 7 days/ })).toHaveAttribute('href', '/admin/monitor');
@@ -46,11 +47,36 @@ test('the overview shows failures and overdue consultations, and 30 days of bars
   await expect(trend.locator('[data-trend="paidOrders"] .stat-value')).toHaveText(String(TREND.reduce((n, d) => n + d.paidOrders, 0)));
 });
 
+test('the Deep Insights queue says when each report is due', async ({ page }) => {
+  const row = (type: string, extra: object) => ({
+    orderId: `ord_${type}`, productCode: 'deep_insights_tarot', amountCents: 2900, paidAt: '2026-12-20T10:00:00.000Z', readingId: `rd_${type}`,
+    type, question: null, readingCreatedAt: '2026-12-20T09:00:00.000Z', category: 'tarot', userEmail: 'reader@tarawing.app',
+    hasDraft: false, followUp: false, refundRequested: false, dueAt: '2026-12-23T10:00:00.000Z', dueStatus: 'later', ...extra,
+  });
+  await adminSignedIn(page);
+  await page.route('**/api/admin/deep-insights-queue', (route) => json(route, [
+    row('personal_reading', { dueStatus: 'overdue' }),
+    row('single_card', { dueStatus: 'soon' }),
+    row('three_card', {}),
+    row('natal_chart', { followUp: true, dueAt: null, dueStatus: null }),
+    row('lenormand', { refundRequested: true }),
+  ]));
+  await page.goto('/admin/deep-insights');
+  const rows = page.locator('tbody tr');
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(0)).toContainText('Overdue');
+  await expect(rows.nth(1)).toContainText('Due soon');
+  await expect(rows.nth(2)).toContainText('2026');
+  await expect(rows.nth(2)).not.toContainText(/Overdue|Due soon/);
+  await expect(rows.nth(3).locator('td').nth(5)).toHaveText('—');
+  await expect(rows.nth(4)).toContainText('Refund requested');
+});
+
 test('the overview fits a phone with the alerts and charts', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await adminSignedIn(page);
   await page.route('**/api/admin/stats', (route) => json(route, stats(
-    { aiFailures: 0, emailFailures: 0, paymentProblems: 0, consultationsOverdue: 0, overdueHours: 48 },
+    { aiFailures: 0, emailFailures: 0, paymentProblems: 0, consultationsOverdue: 0, overdueHours: 48, reportsOverdue: 0, reportsDueSoon: 0 },
   )));
   await page.goto('/admin');
   await expect(page.getByRole('region', { name: 'Last 30 days' })).toBeVisible();

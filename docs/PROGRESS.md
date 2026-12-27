@@ -1995,14 +1995,14 @@ and astrology were repeated with 7 loads.
 - **Deep Insights and personal readings are ready within three days of the payment being confirmed**: in the terms, the payment dialog, the waiting note and the notification.
 - Known limits: what a test payment bought (a membership, a report) stays until the order is refunded. Members after a trial ("bought afterwards") still include test purchases. Tried only against the stand-in for Stripe. The terms have not had a legal review.
 
-## Batch 146 — A reminder before the three days run out (DONE, not released)
+## Batch 146 — A reminder before the three days run out (DONE, released)
 - **An email to the notified address when a paid report has a day left** (`services/reportDeadlineService.js`, looked for at start and every hour): one email for all that came due, naming the reading, its type, when it is due and whether a draft waits, never the question or the customer. Each order is told of once (`orders.report_reminded_at`), and only once the site can send email.
 - **The overview shows "Reports due"** (overdue, and due within 24 hours), and Admin > Deep Insights has a "Due" column. Both work without email.
 - Three days count from the payment being confirmed (`domain/reportDue.js`). A report held up by an open refund request is left out until that is decided. A follow-up question has no promised day.
 - Known limits: there is no second email once a report is overdue. If a refund request is declined after the three days, the report shows as overdue at once.
 
 ## Release status (2026-12-27)
-- Production (tarawing.com) runs main `c1c8640`: Batches 95 to 145 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `42bba1b`: Batches 95 to 146 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
   `JWT_SECRET` and admin passwords were deliberately left until

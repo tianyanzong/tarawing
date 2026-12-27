@@ -79,7 +79,7 @@ dbTest('paid reports whose three days run out', { timeout: 120000 }, async (t) =
     assert.equal(sent.length, 1, JSON.stringify(sent));
     assert.equal(sent[0].type, 'admin');
     assert.equal(sent[0].path, '/admin/deep-insights');
-    assert.equal(sent[0].subject, '2 paid reports must be ready soon');
+    assert.equal(sent[0].subject, '2 paid reports need you, 1 is overdue');
     const text = sent[0].lines.join('\n');
     assert.match(text, /rd_late.*overdue/);
     assert.match(text, /rd_soon.*draft/);
@@ -94,10 +94,22 @@ dbTest('paid reports whose three days run out', { timeout: 120000 }, async (t) =
     assert.match(sent[1].lines.join('\n'), /rd_new/);
   });
 
+  await t.test('once the three days are over there is a second email, and no third', async () => {
+    const overdueAt = new Date(Date.parse(at) + 24 * HOUR).toISOString();
+    await Promise.all([remind(overdueAt), remind(overdueAt)]);
+    await remind(new Date(Date.parse(at) + 200 * HOUR).toISOString());
+    const sent = (await emails()).slice(2);
+    assert.equal(sent.length, 2, JSON.stringify(sent));
+    assert.equal(sent[0].subject, 'A paid report is overdue');
+    assert.match(sent[0].lines.join('\n'), /rd_soon.*overdue/);
+    assert.doesNotMatch(sent[0].lines.join('\n'), /rd_late/, 'its first email said so already');
+    assert.match(sent[1].lines.join('\n'), /rd_new.*overdue/);
+  });
+
   await t.test('once a refund is declined the report counts again', async () => {
     await db.run("UPDATE refund_requests SET status='declined' WHERE id='rfr_1'");
     await remind(at);
-    assert.match((await emails())[2].lines.join('\n'), /rd_asked/);
+    assert.match((await emails())[4].lines.join('\n'), /rd_asked/);
     assert.equal((await getStats(at)).alerts.reportsDueSoon, 2);
   });
 });

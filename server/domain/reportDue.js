@@ -23,4 +23,11 @@ function dueStatus(paidAt, at) {
   return paid <= Date.parse(limits.soon) ? 'soon' : 'later';
 }
 
-module.exports = { dueLimits, dueStatus, reportDueAt };
+/** Somebody is told once when a report is due soon, and once more when it is overdue. */
+function needsTelling({ paidAt, toldAt }, at) {
+  const status = dueStatus(paidAt, at);
+  if (status === 'later') return false;
+  return !toldAt || (status === 'overdue' && Date.parse(toldAt) < Date.parse(reportDueAt(paidAt)));
+}
+
+module.exports = { dueLimits, dueStatus, needsTelling, reportDueAt };

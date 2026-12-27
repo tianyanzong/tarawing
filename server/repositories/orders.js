@@ -67,11 +67,12 @@ const listAwaitingDeepInsights = (database) => database.all(`
 `);
 
 /** Held until the transaction ends, so that two looks at once tell of an order only once. */
-const lockReportsToRemind = (database, soon) => database.all(
-  `SELECT o.id AS order_id, o.paid_at, r.id AS reading_id, r.type, ${HAS_DRAFT} AS has_draft
+/** Not told of yet, or overdue by now: whether that was said already is for `needsTelling`. */
+const lockReportsToRemind = (database, { soon, overdue }) => database.all(
+  `SELECT o.id AS order_id, o.paid_at, o.report_reminded_at, r.id AS reading_id, r.type, ${HAS_DRAFT} AS has_draft
    FROM orders o JOIN readings r ON r.id=o.reading_id
-   WHERE ${REPORT_DUE} AND o.paid_at<=$1 AND o.report_reminded_at IS NULL
-   ORDER BY o.paid_at, o.id FOR UPDATE OF o`, [soon],
+   WHERE ${REPORT_DUE} AND o.paid_at<=$1 AND (o.report_reminded_at IS NULL OR o.paid_at<=$2)
+   ORDER BY o.paid_at, o.id FOR UPDATE OF o`, [soon, overdue],
 );
 const markReportsReminded = (database, orderIds, at) => database.run(
   'UPDATE orders SET report_reminded_at=$1 WHERE id=ANY($2::text[])', [at, orderIds],

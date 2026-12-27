@@ -1999,7 +1999,7 @@ and astrology were repeated with 7 loads.
 - **An email to the notified address when a paid report has a day left** (`services/reportDeadlineService.js`, looked for at start and every hour): one email for all that came due, naming the reading, its type, when it is due and whether a draft waits, never the question or the customer. Each order is told of once (`orders.report_reminded_at`), and only once the site can send email.
 - **The overview shows "Reports due"** (overdue, and due within 24 hours), and Admin > Deep Insights has a "Due" column. Both work without email.
 - Three days count from the payment being confirmed (`domain/reportDue.js`). A report held up by an open refund request is left out until that is decided. A follow-up question has no promised day.
-- Known limits: there is no second email once a report is overdue. If a refund request is declined after the three days, the report shows as overdue at once.
+- Known limits: there is no second email once a report is overdue (Batch 150 adds one). If a refund request is declined after the three days, the report shows as overdue at once.
 
 ## Batch 147 — Phase three of the code audit: less work for the same pages (DONE, released)
 - **The visitor page no longer adds up the past each time it opens.** The timer does that every 6 hours; the page does it itself only when it is the first look after midnight UTC, so yesterday is never missing.
@@ -2027,6 +2027,12 @@ and astrology were repeated with 7 loads.
 - **Results by channel and by promotion:** paid, free and refunded orders, and the money for admins who may see revenue. Test cards and renewals are left out.
 - Export, account removal, retention (codes two years after they ended, unless a payment names them), Terms and Privacy cover all of this.
 - Known limits: tried only against the stand-in for Stripe. Accounts from before this batch get no new-customer coupon. Somebody who opens a second account with another email address gets another new-customer coupon and can invite themselves; the 7 days, the confirmed email and the need for a real payment make it cost more than it brings, but nothing detects it. A percentage leaving less than $0.50 makes the order free, because a card cannot be charged less. An order counts for the code it was paid with only; somebody who came through a channel and used no code is not seen.
+
+## Batch 150 — A second reminder, and an honest answer when the database is busy (DONE, not released)
+- **A paid report that is overdue is told of once more** (`needsTelling` in `domain/reportDue.js`). The subject says how many are overdue. A report that was overdue when it was first told of gets no second email. Nothing changed in the tables: `orders.report_reminded_at` holds the last time, and whether that was before the report was due says if the second email is still to send.
+- **When no database connection can be had within 5 seconds the API answers 503** with "The site is very busy right now. Please try again in a moment." and `Retry-After`, instead of 500 "Internal server error". It is logged and counted as a failure as before.
+- Why it happens on UAT: that machine (4 cores, 3.7 GB, shared by several projects) also runs their builds and tests, and most of these errors fall in such minutes. None were seen in the production logs that were looked at.
+- Known limits: there is no third email, and the customer is not told that a report is late. The 503 makes the message better, not the machine faster. A request that lost the database halfway may have done part of its work, as before.
 
 ## Release status (2026-12-27)
 - Production (tarawing.com) runs main `b268f41`: Batches 95 to 149 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.

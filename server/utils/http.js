@@ -34,6 +34,9 @@ const TAKEN = {
   idx_refund_requests_order: 'You have already asked for a refund of this order.',
 };
 
+// What `pg` says when no connection could be had in time. It gives these no code.
+const NO_CONNECTION = new Set(['timeout exceeded when trying to connect', 'Connection terminated due to connection timeout']);
+
 function errorHandler(err, req, res, _next) {
   if (err instanceof HttpError) {
     const body = { error: err.message };
@@ -53,6 +56,9 @@ function errorHandler(err, req, res, _next) {
     return res.status(err.status).json({ error: message });
   }
   logger.error('Unhandled error', { err, reqId: req.reqId, path: loggedPath(req.path) });
+  if (NO_CONNECTION.has(err.message)) {
+    return res.status(503).set('Retry-After', '5').json({ error: 'The site is very busy right now. Please try again in a moment.' });
+  }
   res.status(500).json({ error: 'Internal server error.' });
 }
 

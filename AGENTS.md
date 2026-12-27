@@ -280,7 +280,7 @@ screenshots included.
   lock its row first. While a request is open, the first publication of the report or answer it is about is refused (`refuseWhileRefundOpen`),
   and so is deleting the account. The refund rule is stored as it applied when the customer asked. The reason they wrote stays out of the audit log and emails.
 - **A paid report is promised within three days** (`domain/reportDue.js`, the Terms and the payment dialog say it too: change them together).
-  `REPORT_DUE` in `repositories/orders.js` says which orders that is about; the overview and the hourly reminder (`services/reportDeadlineService.js`) both use it.
+  `REPORT_DUE` in `repositories/orders.js` says which orders that is about; the overview and the hourly reminder (`services/reportDeadlineService.js`) both use it. The admin is mailed twice at most: a day before, and once overdue (`needsTelling`).
 - **Requests are counted by route** (`services/requestStatsService.js`, table `request_stats`): in memory, written once a minute. A row names
   the route as the code writes it (`GET /api/readings/:id`), never the address asked for. What counts as slow and when an admin is told is in
   `domain/requestHealth.js`. The ten minutes that are judged are those of this process: a second API process would need them in the database.

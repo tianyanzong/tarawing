@@ -61,14 +61,42 @@ test('a draw whose answer was lost is asked for again after a reload', async ({ 
   expect(sent[2].requestId).not.toBe(sent[1].requestId);
 });
 
-test('a visitor without a connection is told so', async ({ page, context }) => {
+test('a draw made without a connection is sent by itself once there is one', async ({ page, context }) => {
   await page.goto('/tarot');
   const draw = page.getByRole('button', { name: 'Draw', exact: true });
   await expect(draw).toBeEnabled();
   await page.waitForLoadState('networkidle');
   await context.setOffline(true);
   await draw.click();
-  await expect(page.getByText('You are offline. Check your connection, then try again.')).toBeVisible();
+  await expect(page.getByText('You are offline. This will be sent by itself once you are connected again.')).toBeVisible();
+
+  const sent = await draws(page, [drawn('rd_1', 'The Sun')]);
+  await context.setOffline(false);
+  await expect(page.locator('.tarot-card')).toContainText('The Sun');
+  await expect(page.getByText(/you are offline/i)).toHaveCount(0);
+  expect(sent).toHaveLength(1);
+});
+
+test('a draw cut off on the way is sent again under its number, but not once the question has changed', async ({ page }) => {
+  const sent = await draws(page, [(route) => route.abort(), (route) => route.abort(), drawn('rd_1', 'The Sun')]);
+  const cameBack = () => page.evaluate(() => { window.dispatchEvent(new Event('online')); });
+  await page.goto('/tarot');
+  const draw = page.getByRole('button', { name: 'Draw', exact: true });
+  await draw.click();
+  const unreachable = page.getByText(/server could not be reached/i);
+  await expect(unreachable).toBeVisible();
+  await cameBack();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toEqual(sent[0]);
+  await expect(unreachable).toBeVisible();
+
+  await page.locator('#tarot-question').fill('Something else');
+  await cameBack();
+  await draw.click();
+  await expect(page.locator('.tarot-card')).toContainText('The Sun');
+  expect(sent).toHaveLength(3);
+  expect(sent[2].question).toBe('Something else');
+  expect(sent[2].requestId).not.toBe(sent[1].requestId);
 });
 
 test('an AI draft is waited for, and a failure is shown', async ({ page }) => {

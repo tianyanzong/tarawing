@@ -98,7 +98,7 @@
 ## 会员价格与咨询
 
 Deep Insights（按类别）、详细报告（所有类别共用一行折扣）和人工咨询有会员折扣；简单报告对所有人免费。详细报告在账号注册后的免费天数内（`detailFreeDays`）免费，价格为 0 的等级也免费；访客只能从 `getDetailPreview` 拿到它的第一部分。免费试用期间，个人解读和人工咨询仍按标价。
-客户付的价格是标价减去其等级在后台设置的折扣（`server/services/pricingService.js`），订单上同时保存标价。价格为 0 时不走付款：订单记为已付 0 元，报告照常进入待写队列。
+客户付的价格是标价减去其等级在后台设置的折扣（`server/services/pricingService.js`），订单上同时保存标价。优惠码和优惠券按标价计算，不与会员折扣叠加，取较低的价格（`server/domain/promo.js`、`server/services/promoOrderService.js`）。价格为 0 时不走付款（用码后变成免费的订单，要先由客户点按钮确认）：订单记为已付 0 元，报告照常进入待写队列。
 咨询是付费产品：问题先以 `awaiting_payment` 保存并生成订单，付款核对通过后才会出现在管理员面前。
 
 ## 追问

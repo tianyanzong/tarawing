@@ -185,7 +185,8 @@ are on the **Features** settings tab.
 
 How long data is kept: readings nobody claimed 90 days, used email links 7 days after they
 end, read notifications 180 days and all notifications a year, Stripe event numbers 90 days,
-audit entries two years, refund requests two years after they were answered or withdrawn. Audit entries about payments, orders, memberships, Stripe and
+audit entries two years, refund requests two years after they were answered or withdrawn, request counts 30 days, and
+discount codes two years after they ended unless a payment names them. Audit entries about payments, orders, memberships, Stripe and
 sensitive settings stay.
 
 ## How cards are drawn
@@ -308,7 +309,7 @@ the account deletes them.
 ### Detailed reports
 
 A visitor sees the first section of a detailed report as a preview. A new account reads detailed
-reports free for its first 7 days (Admin > Membership, "days a new account reads detailed reports
+reports free for its first 7 days (Admin > Products > Membership, "days a new account reads detailed reports
 free"; 0 charges at once). While the site can send email, that and the free trial wait until
 the account's email address is confirmed. After that each new detailed report costs its category's price under
 Admin > Settings > Report pricing, less the member discount in the discount table (the "Detailed
@@ -331,7 +332,8 @@ Discount codes are made under Admin > Products > Promotions: one code for everyb
 months unless another end is chosen, with a channel to compare what they bring in. A customer applies a code or one of their own
 coupons when paying; it is not added to a member discount, and on a membership it lowers the first payment only. New accounts get
 a coupon for their first order, and customers get one for inviting a friend who pays. An admin gives or cancels a customer's
-coupons under Admin > Users.
+coupons under Admin > Users. A code keeps its price on an unpaid order for a day, and a refund or a cancelled order gives the
+use back. The amounts of the welcome and invitation coupons, and how many one customer can earn, are set on the Promotions page.
 
 ## What the browser tab remembers
 
@@ -985,8 +987,7 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
   automatic generation leaves the order in the Deep Insights queue.
 - **Wide admin tables on phones** (users, readings, content, visitors, monitor)
   scroll sideways inside the page. Orders and admin accounts show as cards.
-- **Lint** reports no errors but 16 `set-state-in-effect` warnings in older
-  pages. Tests and `scripts/` are not linted, and the deployment does not lint.
+- **Lint** covers `server/` and `client/`, not the tests or `scripts/`.
 - **Dependency audit:** `npm audit` reported no known vulnerabilities for the
   lockfiles on 2026-12-01.
 - **Card meanings**: all 78 tarot, 36 Lenormand and 52 playing cards have their
@@ -1094,11 +1095,11 @@ guessable, whoever can read the database can reverse the codes.
 ## Admin portal
 
 `/admin/login` → `/admin` (Overview, Users, Orders, Readings, Deep Insights
-Queue, Consultations, Content & FAQ, Settings, Visitors, AI usage, Monitor, and — super-admin only —
+Queue, Consultations, Content & FAQ, Settings, Products (Membership and Promotions), Visitors, AI usage, Monitor, and — super-admin only —
 Admin accounts). Permissions are domain-scoped (`users`, `orders`,
 `readings`, `consults`, `settings`, `content`) and enforced both in the API
 (`requirePerm`) and hidden from the nav client-side for admins who lack them.
-Monitor, AI usage and Visitors, like the audit log behind the first, need `settings`.
+Products, Monitor, AI usage and Visitors, like the audit log behind Monitor, need `settings`; giving a customer a coupon needs `users`.
 
 Settings has six tabs: General, Report pricing, AI mechanism, Payment methods,
 Features, and Templates. AI providers can be added, enabled, reordered, and

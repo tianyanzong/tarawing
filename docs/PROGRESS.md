@@ -2031,7 +2031,7 @@ and astrology were repeated with 7 loads.
 ## Release status (2026-12-27)
 - Production (tarawing.com) runs main `b268f41`: Batches 95 to 149 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
-  one full paid order on production; Stripe tried in Test mode, then one small real payment and refund;
+  one full paid order on production; Stripe tried in Test mode (a membership bought with a discount code included), then one small real payment and refund;
   `JWT_SECRET` and admin passwords were deliberately left until
   the site is opened to users.
 - Batch H (Chinese interface and content) is not planned. Future ideas, not scheduled: gift readings,

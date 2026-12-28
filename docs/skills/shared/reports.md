@@ -35,8 +35,11 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
 ## Writing a Deep Insights report
 
 - Roughly 700 to 900 words.
-- Begin with a direct answer to the question, then the central pattern, the main choices,
-  a seven-day plan and several reflective questions.
+- Four parts: a one-sentence summary that answers the question, three to five dimensions,
+  three to five concrete steps (what, with whom, when) and one blind spot to check.
+- Build it around the few tensions that stand out; do not go through every card or planet.
+  Read each card in its position against another, each planet with its house and an aspect.
+- Restrained and concrete: no fatalism, no alarm, no general encouragement.
 - Deepen the detailed report; do not repeat it line by line.
 - Be specific to the question and to these cards or chart points. Warm, grounded language.
 - Separate insight from certainty.
@@ -60,7 +63,9 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
 | Simple and detailed text | `reportService.js`, `natalReport.js` (birth charts), `reportGuidance.js` (topic, guidance and section order) |
 | Card wording by position | `cardReport.js`, with `server/data/spreadText.js` |
 | How cards connect, and the card action | `cardConnections.js`, with `server/data/cardTones.js` and `lenormandPhrases.js` |
-| AI prompt and reply checks | `deepInsightsPrompt.js` |
+| What stands out (`core_focus`) | `featureExtractor.js` |
+| AI prompt | `deepInsightsPrompt.js` |
+| Parts of an AI report: schema, check and layout | `deepInsightsFormat.js` |
 | Fallback order between providers | `aiReading.js` |
 | Provider calls, token and time limits | `aiProviders.js` |
 | Daily limits of automatic drafts, and the record of AI calls | `aiUsageService.js` |
@@ -77,8 +82,8 @@ that topic (`server/data/*Topics.js`); other questions use the card's general me
   Triangle and Hexagram describe movement through time. A position the code does not
   know, or a layout missing one, gets neutral wording.
 - The prompt is built when generation runs: rules in the system prompt (language of the
-  question, plain text, safety) and the reading in one JSON data block.
-- The AI request allows 4000 output tokens (16000 for the OpenAI format) and 55 seconds per
+  question, method, tone, safety) and the reading in one JSON data block, `core_focus` first.
+- The AI request allows 5000 output tokens (16000 for the OpenAI format) and 55 seconds per
   provider. Refused,
   filtered, cut-off or very short replies are not kept, Markdown marks are removed and
   failures are recorded in Admin > Monitor.

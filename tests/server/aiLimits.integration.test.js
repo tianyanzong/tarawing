@@ -8,7 +8,12 @@ const test = require('node:test');
 
 const connectionString = process.env.TEST_DATABASE_URL;
 const dbTest = connectionString ? test : test.skip;
-const REPORT = 'A calm and specific sentence about the cards. '.repeat(20);
+const REPORT = JSON.stringify({
+  summary: 'The matter is still open.',
+  dimension_analysis: [{ title: 'What is open', basis: ['The Star'], analysis: 'A line of the report. '.repeat(30) }],
+  actionable_advice: { title: 'This week', steps: ['Ask one person on Monday.'] },
+  caution: { title: 'Worth checking', text: 'You may be in a hurry.' },
+});
 
 dbTest('daily limits and usage of AI drafts', { timeout: 120000 }, async (t) => {
   const { db, id, now, addUser } = await useServiceDatabase(t, connectionString);
@@ -47,6 +52,8 @@ dbTest('daily limits and usage of AI drafts', { timeout: 120000 }, async (t) => 
     await draft(await addUser('One'));
     const [row, ...others] = await db.all('SELECT * FROM ai_calls');
     assert.equal(others.length, 0);
+    const { deep_insights_draft_doc: doc } = await db.one('SELECT deep_insights_draft_doc FROM readings');
+    assert.deepEqual(doc.sections.map(({ heading }) => heading), ['', 'What is open', 'This week', 'Worth checking']);
     const { id: callId, at, ...rest } = row;
     assert.ok(callId && at);
     assert.deepEqual(rest, { provider_id: 'ai', model: 'm', outcome: 'used', input_tokens: 100, output_tokens: 200 });

@@ -109,4 +109,6 @@ const readingDataLines = (result) => (
   result.kind ? pairedDataLines(result) : chartDataLines(result)
 );
 
-module.exports = { PAIRED_TYPES, pairedAnalysis, pairedSummaryLines, readingDataLines };
+module.exports = {
+  PAIRED_TYPES, aspectPhrase, pairedAnalysis, pairedSummaryLines, readingDataLines, whose,
+};

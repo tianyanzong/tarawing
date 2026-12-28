@@ -109,5 +109,5 @@ const yearDataLines = (result) => [
 ];
 
 module.exports = {
-  pairTimingLines, yearAnalysis, yearDataLines, yearSummaryLines,
+  contactName, dayName, pairTimingLines, themes, yearAnalysis, yearDataLines, yearSummaryLines,
 };

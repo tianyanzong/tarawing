@@ -140,6 +140,33 @@ test('returns a redacted aggregate error when every provider fails', async () =>
   assert.equal(result.error.includes('sk-test-secret'), false);
 });
 
+test('a report is held to its schema where the provider can do so, and to JSON elsewhere', () => {
+  const format = { name: 'report', schema: { type: 'object' } };
+  const body = (adapter, prompt) => buildProviderRequest(
+    endpoint({ adapter, baseUrl: adapter === 'openai_compatible' ? BACKUP : '' }), prompt, 'sk',
+  ).body;
+  const asked = { ...PROMPT, format };
+  assert.deepEqual(body('anthropic', asked).output_config, { format: { type: 'json_schema', schema: format.schema } });
+  assert.deepEqual(body('openai', asked).response_format, {
+    type: 'json_schema', json_schema: { name: 'report', strict: true, schema: format.schema },
+  });
+  for (const adapter of ['deepseek', 'openai_compatible']) {
+    assert.deepEqual(body(adapter, asked).response_format, { type: 'json_object' }, adapter);
+  }
+  for (const adapter of ['anthropic', 'openai', 'deepseek', 'openai_compatible']) {
+    assert.equal('response_format' in body(adapter, PROMPT) || 'output_config' in body(adapter, PROMPT), false, adapter);
+  }
+});
+
+test('a reply that missed the schema is not accepted', async () => {
+  const result = await generateAiReading(PROMPT, {
+    fetchImpl: async () => reply({ content: [{ type: 'text', text: '{"summary":"Half' }], stop_reason: 'schema_enforcement_failed' }),
+    logger: silentLogger,
+    loadEndpoints: async () => [endpoint({ adapter: 'anthropic' })],
+  });
+  assert.equal(result.ok, false);
+});
+
 test('sends the rules apart from the reading data', () => {
   const openai = buildProviderRequest(endpoint({ adapter: 'openai' }), { system: 'Rules', user: 'Data' }, 'sk');
   assert.deepEqual(openai.body.messages, [{ role: 'system', content: 'Rules' }, { role: 'user', content: 'Data' }]);
@@ -333,7 +360,7 @@ test('limits OpenAI replies with the field its current models accept', () => {
   // Reasoning models spend part of this before writing, hence the larger room.
   assert.equal(openai.max_completion_tokens, 16000);
   assert.equal('max_tokens' in openai, false);
-  assert.equal(other.max_tokens, 4000);
+  assert.equal(other.max_tokens, 5000);
   assert.equal(limitOf('openai_compatible', { ...PROMPT, long: true }), 8000);
 });
 

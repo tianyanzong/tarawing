@@ -241,6 +241,9 @@ screenshots included.
   (`reviewAiReport`), and a question that `domain/safety/crisis.js` flags gets
   no automatic report. The prompt is always rebuilt from
   `services/deepInsightsPrompt.js`, never read from a stored copy.
+- **A Deep Insights prompt starts from `core_focus`** (`services/featureExtractor.js`: rules over the reading's own data, never a guess; nothing on the Moon
+  without a birth time), and the reply has the fixed parts of `services/deepInsightsFormat.js`, which sets headings and lists. A new part changes the
+  schema, the shape in words, the check and `reportText` together. The prompt an admin copies (`byHand`) asks for marked text, not JSON.
 - **An automatic AI draft counts against a daily limit** (`services/aiUsageService.js`: 20 attempts an account, 200 the
   site); over it, or when the AI answers `[[NEEDS_REVIEW]]`, the job ends for good and the admin is told. A draft an
   admin asks for is not counted (`manual`). Every provider call leaves a row in `ai_calls` with its tokens; never put

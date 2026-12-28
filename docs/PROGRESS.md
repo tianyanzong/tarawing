@@ -2059,6 +2059,13 @@ and astrology were repeated with 7 loads.
 - The refund dialog shows the customer the reason for each of the three answers. The hint stays advice: a person decides, and no money moves by itself. The terms did not change.
 - Known limits: a detailed report is written when it is opened, so one that was never opened is not counted as undelivered. Requests made before this version keep the rule as it was stored then. The late notice still does not mention a refund.
 
+## Batch 155 — Deep Insights built around what stands out, in fixed parts (DONE, not deployed)
+- **Rules pick the core tensions before the AI is asked** (`services/featureExtractor.js`): up to four ranked entries, sent first in the data as `core_focus`. Cards: opposed positions, many major arcana or reversals, missing or ruling elements. Charts: T-squares, grand crosses, close hard aspects, four planets in one sign or house, Mercury, Venus or Mars retrograde in house 1, 4, 7 or 10, missing elements, and the like for transits, two charts and a year. Without a birth time nothing is built on the Moon.
+- **The reply has fixed parts** (`services/deepInsightsFormat.js`): `summary`, `dimension_analysis`, `actionable_advice`, `caution`. Anthropic and OpenAI are held to the schema; DeepSeek and OpenAI-compatible services are asked for a JSON object, and the server checks the parts. Headings and lists are set by the server; a reply with a part missing goes to the next provider.
+- The rules ask for cross-reading, a restrained tone, no fatalism or alarm, and steps that say what, with whom and when. Reflection questions and the closing sentence are gone; the seven-day plan is now the advice.
+- The prompt an admin copies still asks for text with `== Heading ==` lines, so the answer can be pasted as a draft. Follow-up answers are as before.
+- Known limits: not tried against a real AI provider. The thresholds are our own choice. The server checks that the parts are there, not how good they are: an admin still reads every draft. An OpenAI model older than GPT-4o refuses the schema, and the next provider is asked.
+
 ## Release status (2026-12-28)
 - Production (tarawing.com) runs main `50c3dc4`: Batches 95 to 154 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

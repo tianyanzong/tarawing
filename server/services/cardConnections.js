@@ -186,6 +186,14 @@ function cardAction(type, cards, options = {}) {
   return found ? found.rule.action(found.ordered, options) : null;
 }
 
+/** The one or two dealt cards, with their positions, that a reading starts from. */
+function keyCards(type, cards, options = {}) {
+  const found = ruleFor(type, cards);
+  if (!found) return [];
+  const keys = found.rule.key(found.ordered, options);
+  return cards.filter(({ card }) => keys.includes(card));
+}
+
 /** Where the free report says to begin. */
 function keyLine(type, cards, options = {}) {
   const found = ruleFor(type, cards);
@@ -196,4 +204,6 @@ function keyLine(type, cards, options = {}) {
   return `${lead} ${parts.join(', and ')}.`;
 }
 
-module.exports = { SUIT_THEMES, cardAction, connectionLines, keyLine, pairPhrase };
+module.exports = {
+  SUIT_THEMES, cardAction, connectionLines, keyCards, keyLine, named, pairPhrase, score, suitOf,
+};

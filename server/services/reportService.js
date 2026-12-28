@@ -85,9 +85,9 @@ function detailedYearReport(reading, asOf) {
   });
 }
 
-/** Both halves of the Deep Insights prompt, for an admin to read or copy. */
+/** Both halves of the Deep Insights prompt, for an admin to read or copy; its answer can be pasted as a draft. */
 function buildDetailedAiPrompt(reading, options) {
-  const { system, user } = buildDeepInsightsPrompt(reading, options);
+  const { system, user } = buildDeepInsightsPrompt(reading, { ...options, byHand: true });
   return `${system}\n\n${user}`;
 }
 

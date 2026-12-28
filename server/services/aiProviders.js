@@ -9,8 +9,9 @@ const DEFAULT_BASE_URL = {
 };
 
 // Output tokens for a report of each length (`long` is set by deepInsightsPrompt.js).
-// Chinese can take two tokens a character, so 3,200 characters need about 6,500.
-const OUTPUT_TOKENS = { standard: 4000, long: 8000 };
+// Chinese can take two tokens a character, so 3,200 characters need about 6,500, and the
+// JSON around a report some hundreds more.
+const OUTPUT_TOKENS = { standard: 5000, long: 8000 };
 // Current Claude models and OpenAI's reasoning models think first, and that counts
 // against the same limit. Only what is used is paid for.
 const THINKING_OUTPUT_TOKENS = 16_000;
@@ -50,6 +51,21 @@ function providerUrl(endpoint) {
   return url.toString();
 }
 
+/**
+ * Holds the reply to the prompt's schema, where it has one. Anthropic and OpenAI enforce it.
+ * DeepSeek, and the services that copy OpenAI's API, are only sure to know "some JSON object":
+ * the prompt describes the shape and the review checks it.
+ */
+function replyFormat(adapter, { format }) {
+  if (!format) return {};
+  if (adapter === 'anthropic') return { output_config: { format: { type: 'json_schema', schema: format.schema } } };
+  return {
+    response_format: adapter === 'openai'
+      ? { type: 'json_schema', json_schema: { name: format.name, strict: true, schema: format.schema } }
+      : { type: 'json_object' },
+  };
+}
+
 function buildProviderRequest(endpoint, prompt, apiKey) {
   const { system, user } = prompt;
   const url = providerUrl(endpoint);
@@ -66,6 +82,7 @@ function buildProviderRequest(endpoint, prompt, apiKey) {
         max_tokens: THINKING_OUTPUT_TOKENS,
         system,
         messages: [{ role: 'user', content: user }],
+        ...replyFormat(endpoint.adapter, prompt),
       },
     };
   }
@@ -82,6 +99,7 @@ function buildProviderRequest(endpoint, prompt, apiKey) {
         ? { max_completion_tokens: THINKING_OUTPUT_TOKENS }
         : { max_tokens: OUTPUT_TOKENS[lengthOf(prompt)] }),
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      ...replyFormat(endpoint.adapter, prompt),
       // DeepSeek thinks before answering unless told not to, which risks running
       // past TIMEOUT_MS or OUTPUT_TOKENS.
       ...(endpoint.adapter === 'deepseek' && { thinking: { type: 'disabled' } }),
@@ -103,12 +121,12 @@ function extractProviderText(adapter, responseBody) {
 // Stop reasons that mean the text is partial or withheld. Any other reason, such
 // as the "end_turn" or "eos" some gateways send, is taken as a finished reply.
 const UNFINISHED = {
-  anthropic: ['max_tokens', 'refusal', 'model_context_window_exceeded'],
+  anthropic: ['max_tokens', 'refusal', 'model_context_window_exceeded', 'schema_enforcement_failed'],
   // The last one is DeepSeek's.
   openai: ['length', 'content_filter', 'insufficient_system_resource'],
 };
 
-/** True when the provider ran out of tokens, refused or filtered the reply. */
+/** True when the provider ran out of tokens, refused or filtered the reply, or missed the schema. */
 function didNotFinish(adapter, responseBody) {
   if (adapter === 'anthropic') return UNFINISHED.anthropic.includes(responseBody.stop_reason);
   return UNFINISHED.openai.includes(responseBody.choices?.[0]?.finish_reason);

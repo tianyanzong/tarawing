@@ -54,7 +54,7 @@ description: "在为 Tarawing 解读单张塔罗牌，或修改网站对它的�
 
 ## 开发
 
-- 单张抽取：`readingService.js` 的 `computeResult` 从 `tarot` 抽一张，放在牌位 `Draw`。
+- 单张抽取：`cardService.js` 的 `drawSingle` 从 `tarot` 抽一张，放在牌位 `Draw`。
 - 界面：`client/app/(site)/tarot/page.tsx` 的 `DECKS`。
 - 修改牌位、牌组或牌义时先改代码，再同步本页的中英文两版。
 

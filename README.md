@@ -200,12 +200,19 @@ Every draw happens on the server (`server/domain/shuffle/`):
    Indices come from rejection sampling, so a Fisher-Yates shuffle is unbiased;
    Tarot reversals come from the same stream.
 
-The server bytes stay secret, so a client cannot predict or steer the cards.
+A client cannot predict or steer the cards: the seed exists only once the server draws,
+and is shown only after the cards are dealt.
 The gesture adds participation, not measurably better randomness. It is
 optional: drawing works without it, by keyboard, and over plain HTTP (where
 Web Crypto is unavailable and the ritual is hidden). The digest is used once
 and not stored. Each draw carries a number from the browser, so a request sent twice
 gives the same cards. Each spread's deck is fixed on the server.
+
+**Repeating a draw.** The seed of a draw is kept (`readings.draw_proof`) and shown to whoever
+may open the reading, under "How these cards were drawn". The button there deals the cards
+again in the browser with separate code (`client/features/draw/proof/replay.ts`) and compares
+them; it needs HTTPS or localhost. This shows that the cards fit the seed, not that the server
+did not choose the seed. The seed is never in a share link, and older readings have none.
 
 ## How natal charts are calculated
 
@@ -213,9 +220,12 @@ All calculation is on the server (`server/domain/astrology/`):
 
 - **Birth time:** a manual UTC offset wins, then a chosen IANA time zone, then
   the zone of the birthplace ([tz-lookup](https://github.com/photostructure/tz-lookup),
-  CC0). Daylight saving and historical offsets come from Node's time zone data;
-  skipped or repeated clock times are flagged. With none of these the time is
-  read as UTC and the chart says so.
+  CC0). Daylight saving and offsets come from Node's time zone data, except for 111 zones
+  whose clocks before 1972 it merges with a neighbour's: those come from
+  `server/domain/astrology/data/historicalZones.json`, built from the tz database by
+  `scripts/build-historical-zones.mjs`. Skipped or repeated clock times are flagged, and so
+  are a birthplace on Xinjiang time (was it Beijing time?) and coordinates near a border
+  with another clock. With no zone at all the time is read as UTC and the chart says so.
 - **Birthplace search:** every birth form can look a city up by name, in English or
   Chinese (`GET /api/places`). The list is GeoNames `cities5000` (about 70,000 places,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credited on the form),
@@ -224,9 +234,12 @@ All calculation is on the server (`server/domain/astrology/`):
   latitude and longitude can still be typed.
 - **Planets:** apparent geocentric longitudes (true ecliptic of date) for the Sun
   through Pluto from [astronomy-engine](https://github.com/cosinekitty/astronomy)
-  (MIT), with retrograde motion; the Moon's mean north node; and Chiron for
+  (MIT), with retrograde motion; the Moon's mean north node, with the south and the true
+  north node listed beside it; and Chiron for
   1900–2100, interpolated from a NASA JPL Horizons table
-  (`server/domain/astrology/data/chiron.json`).
+  (`server/domain/astrology/data/chiron.json`). Since 1972 the difference between clock
+  time and the planets' time follows the leap seconds (`deltaT.js`). Longitudes are
+  stored with six decimals; the page shows two.
 - **Ascendant, Midheaven and houses:** only when both birth time and location are
   given. Houses are Placidus; inside the polar circles, where Placidus is
   undefined, whole-sign houses are used and the chart says so.
@@ -259,8 +272,8 @@ existed keep their three-point shape and are shown without a wheel.
 - The last two, and every PDF, are calculated in worker threads, so they do not hold up
   other visitors.
 - A share link for any birth chart (natal, transit or synastry) omits every
-  birth instant and time zone. Planet positions are still shown, and they
-  indicate roughly when someone was born.
+  birth instant and time zone, and gives longitudes to 0.01° only. Planet positions are
+  still shown, and they indicate roughly when someone was born.
 - Chats and social sites show a picture beside a share link: the layout's name and its
   cards, or only the kind of chart. It never has the question or birth details.
 

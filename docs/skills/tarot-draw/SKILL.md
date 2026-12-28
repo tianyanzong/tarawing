@@ -54,7 +54,7 @@ Question: "Will I get the job offer next week?"
 
 ## Developing
 
-- A single card: `computeResult` in `readingService.js` draws one card from `tarot` into the position `Draw`.
+- A single card: `drawSingle` in `cardService.js` deals one card from `tarot` into the position `Draw`.
 - Interface: `DECKS` in `client/app/(site)/tarot/page.tsx`.
 - Change positions, deck or meanings in the code first, then this page in both languages.
 

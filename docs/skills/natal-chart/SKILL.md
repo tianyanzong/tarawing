@@ -28,6 +28,7 @@ The sky at one person's birth, read as tendencies to reflect on.
 
 - Reading an Ascendant or house when there is none.
 - Treating the noon Moon as certain.
+- Reading the south or true north node: they are listed for comparison only, and the reports use the mean north node.
 - Turning a tendency into a fixed trait or a diagnosis.
 
 ## Worked example

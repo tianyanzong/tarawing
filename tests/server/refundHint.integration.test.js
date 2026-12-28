@@ -46,11 +46,23 @@ dbTest('the order list says which paid orders still fit the 7-day unused refund 
   const oldReport = await order(ann, 'detail_tarot', ago(at, 9), { readingId: await reading(ann) });
   const deepUnpublished = await order(ann, 'deep_insights_tarot', ago(at, 1), { readingId: await reading(ann) });
   const deepPublished = await order(ann, 'deep_insights_tarot', ago(at, 1), { readingId: await reading(ann, { deep: 'text' }) });
+  const deepOwed = await order(ann, 'deep_insights_tarot', ago(at, 9), { readingId: await reading(ann) });
+  const deepOld = await order(ann, 'deep_insights_tarot', ago(at, 9), { readingId: await reading(ann, { deep: 'text' }) });
+  const followUp = async (askedDaysAgo, answer = null) => {
+    const readingId = await reading(ann, { deep: 'text' });
+    await db.run('UPDATE readings SET followup_question=$1, followup_asked_at=$2, followup_answer=$3 WHERE id=$4', ['And then?', ago(at, askedDaysAgo), answer, readingId]);
+    return order(ann, 'deep_insights_tarot', ago(at, 9), { readingId });
+  };
+  const answerLate = await followUp(4);
+  const answerInTime = await followUp(2);
+  const answered = await followUp(4, 'So.');
   const pending = await order(ann, 'detail_tarot', ago(at, 1), { status: 'pending' });
   const odd = await order(ann, 'mystery_code', ago(at, 1));
 
   const consultOrder = await order(ann, 'consultation', ago(at, 1));
   await consultations.insertConsultation(db, { id: id('con'), userId: ann, name: 'Ann', contact: 'a@x', question: 'q', orderId: consultOrder, at });
+  const consultOwed = await order(ann, 'consultation', ago(at, 9));
+  await consultations.insertConsultation(db, { id: id('con'), userId: ann, name: 'Ann', contact: 'a@x', question: 'q3', orderId: consultOwed, at });
   const consultAnswered = await order(ann, 'consultation', ago(at, 1));
   await consultations.insertConsultation(db, { id: id('con'), userId: ann, name: 'Ann', contact: 'a@x', question: 'q2', orderId: consultAnswered, at });
   await db.run("UPDATE consultations SET status='answered' WHERE order_id=$1", [consultAnswered]);
@@ -75,6 +87,13 @@ dbTest('the order list says which paid orders still fit the 7-day unused refund 
   assert.equal(hint(oldReport).status, 'no');
   assert.equal(hint(deepUnpublished).status, 'yes');
   assert.equal(hint(deepPublished).status, 'no');
+  assert.equal(hint(deepOwed).status, 'yes', 'paid 9 days ago and never delivered');
+  assert.match(hint(deepOwed).reason, /not delivered/i);
+  assert.equal(hint(deepOld).status, 'no');
+  assert.equal(hint(answerLate).status, 'check', 'the answer to the follow-up is late');
+  assert.equal(hint(answerInTime).status, 'no');
+  assert.equal(hint(answered).status, 'no');
+  assert.equal(hint(consultOwed).status, 'yes');
   assert.equal(hint(odd).status, 'check');
   assert.equal(hint(consultOrder).status, 'yes');
   assert.equal(hint(consultAnswered).status, 'no');

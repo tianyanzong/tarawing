@@ -13,10 +13,11 @@ interface RefundDialogProps {
 }
 
 function ruleText(hint: RefundHint | null) {
-  if (hint?.status === 'yes') return 'This order fits our refund rule: it was paid within the last 7 days and has not been used.';
+  if (hint?.status === 'yes') return `This order fits our refund rule. ${hint.reason}`;
   if (hint?.status === 'no') {
     return `${hint.reason} We do not usually refund such an order. If something was not delivered or did not work, tell us below and we will look into it.`;
   }
+  if (hint) return `${hint.reason} We will check this order. If something was not delivered or did not work, tell us below.`;
   return 'You can ask for a full refund within 7 days of paying if you have not used what you paid for. We will check this order. If something was not delivered or did not work, tell us below.';
 }
 

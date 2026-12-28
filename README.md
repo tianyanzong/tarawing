@@ -1121,7 +1121,8 @@ orders, which can be restored.
 A customer sees their orders under **Orders** in the dashboard and can ask for a refund of a
 paid one there, with an optional reason, and withdraw the request until it is answered. Orders
 outside the 7-day unused rule can be asked about too; the page says what the rule means for
-them. The admin finds requests on the overview and with the **Refund requested** filter, and
+them. A Deep Insights report, personal reading or consultation that was not delivered fits the
+rule however old the order is. The admin finds requests on the overview and with the **Refund requested** filter, and
 refunds the order or declines with a reason the customer sees. A declined order cannot be
 asked about again on the site. While a request is open, the report or answer it is about
 cannot be published.

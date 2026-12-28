@@ -93,13 +93,22 @@ dbTest('refund requests', { timeout: 120000 }, async (t) => {
     assert.equal((await orders.getOrder(late, ann)).refund_hint.status, 'no');
     assert.equal((await requests.requestRefund(late, ann, {})).request.hint_status, 'no');
 
-    const intime = await addOrder({ days: 6, product: 'consultation' });
-    await requests.requestRefund(intime, ann, {});
+    const cat = await addUser('Cat');
+    const intime = await addOrder({ days: 6, userId: cat });
+    await requests.requestRefund(intime, cat, {});
     await db.run('UPDATE orders SET paid_at=$1 WHERE id=$2', [daysAgo(30), intime]);
     const { items } = await payments.listOrdersForAdmin({ status: 'refund_requested', limit: 50 });
     const order = items.find((o) => o.id === intime);
     assert.equal(order.refund_request.hint_status, 'yes', 'as it was when it was asked');
     assert.equal(order.refund_hint.status, 'no', 'as it is now');
+  });
+
+  await t.test('a report that was never delivered fits the rule however long ago it was paid', async () => {
+    const orderId = await addOrder({ days: 9, product: 'deep_insights_tarot', readingId: await addReading() });
+    const { refund_hint: hint } = await orders.getOrder(orderId, ann);
+    assert.equal(hint.status, 'yes');
+    assert.match(hint.reason, /not delivered/i);
+    assert.equal((await requests.requestRefund(orderId, ann, {})).request.hint_status, 'yes');
   });
 
   await t.test('two requests together make one', async () => {

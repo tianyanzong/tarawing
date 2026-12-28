@@ -1,9 +1,13 @@
 'use strict';
 // What an account did after paying: the facts the refund rule asks about.
 
-/** A detailed report is used once it exists; a Deep Insights report once it is published. */
+/**
+ * A detailed report is used once it exists; a Deep Insights report once it is published.
+ * `unanswered_since`: when the follow-up question was asked that has no answer yet.
+ */
 const reportUsed = (database, readingId, tier) => database.one(
-  `SELECT (${tier === 'deep_insights' ? 'deep_insights_report' : 'detailed_report'} IS NOT NULL) AS used
+  `SELECT (${tier === 'deep_insights' ? 'deep_insights_report' : 'detailed_report'} IS NOT NULL) AS used,
+     CASE WHEN followup_question IS NOT NULL AND followup_answer IS NULL THEN followup_asked_at END AS unanswered_since
    FROM readings WHERE id=$1`,
   [readingId],
 );

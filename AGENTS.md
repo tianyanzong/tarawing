@@ -273,7 +273,8 @@ screenshots included.
   `TEMPLATE_SEED_VERSION` (`withMissingSystemEmails`). A new notice kind needs its built-in text in
   `data/defaultTemplates.js`, the schema enum and the client label.
 - **A refund hint is advice, never a rule.** `domain/refundWindow.js` answers the Terms' 7-day unused
-  rule for a paid order; `refundPayment` does not read it. Anything it cannot tell is `check`.
+  rule for a paid order, and says yes to what a person still owes the customer (a Deep Insights report, a consultation) however old it is;
+  the customer reads its reasons too. `refundPayment` does not read it. Anything it cannot tell, and a late follow-up answer, is `check`.
   Whether a membership was used comes from what it gave (`repositories/orderUsage.js`: later purchases, and `readings.detail_free_by`), never from `updated_at`.
 - **A customer asks for a refund, a person decides** (`services/refundRequestService.js`, table `refund_requests`). Asking never changes
   the order. Every refund goes through `applyRefund`, which ends the request in the same transaction. Asking, refunding and removing an order

@@ -2053,6 +2053,12 @@ and astrology were repeated with 7 loads.
 - **The reading page stops promising three days once they are over** (`deepInsights.late`, `followUp.late`) and says that it takes longer instead, until the report is published.
 - Known limits: only somebody who opens the site sees the notice. It does not name a new date or mention a refund. When this version first starts, reports and answers that are late already are told of at once, questions asked before this promise included.
 
+## Batch 154 — What was not delivered fits the refund rule (not released)
+- **Repair: a Deep Insights report, personal reading or consultation that was paid but never delivered was called "Outside refund rule" from the eighth day on**, and the customer who asked read that such an order is not usually refunded. The terms say the opposite: what was not delivered is put right or refunded. It now fits the rule however long ago it was paid, with the reason "Paid more than 7 days ago, but not delivered yet." (`domain/refundWindow.js`).
+- When the report was delivered but the answer to its follow-up question is late (three days), the hint is "Check by hand" instead of "Outside refund rule".
+- The refund dialog shows the customer the reason for each of the three answers. The hint stays advice: a person decides, and no money moves by itself. The terms did not change.
+- Known limits: a detailed report is written when it is opened, so one that was never opened is not counted as undelivered. Requests made before this version keep the rule as it was stored then. The late notice still does not mention a refund.
+
 ## Release status (2026-12-28)
 - Production (tarawing.com) runs main `849b65b`: Batches 95 to 153 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

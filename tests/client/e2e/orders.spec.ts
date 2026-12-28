@@ -57,6 +57,21 @@ test('a paid order can be asked back and the request withdrawn', async ({ page }
   expect(sent).toEqual([{ what: 'POST', body: { reason: 'Bought by mistake' } }, { what: 'DELETE', body: null }]);
 });
 
+test('an order that was not delivered fits the rule after 7 days, and the dialog says why', async ({ page }) => {
+  await open(page, [order('dddd0010', { productCode: 'deep_insights_tarot' })], { status: 'yes', reason: 'Paid more than 7 days ago, but not delivered yet.' });
+  await page.getByRole('button', { name: 'Ask for a refund' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(/fits our refund rule/)).toBeVisible();
+  await expect(dialog.getByText(/not delivered yet/)).toBeVisible();
+  await expect(dialog.getByText(/within the last 7 days/)).toHaveCount(0);
+});
+
+test('an order that needs a look says why', async ({ page }) => {
+  await open(page, [order('dddd0011', { productCode: 'deep_insights_tarot' })], { status: 'check', reason: 'The answer to its follow-up question is late.' });
+  await page.getByRole('button', { name: 'Ask for a refund' }).click();
+  await expect(page.getByRole('dialog').getByText(/follow-up question is late/)).toBeVisible();
+});
+
 test('an order outside the rule says so and can still be asked about', async ({ page }) => {
   const sent = await open(page, [order('dddd0002')], { status: 'no', reason: 'Paid more than 7 days ago.' });
   await page.getByRole('button', { name: 'Ask for a refund' }).click();

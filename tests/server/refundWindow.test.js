@@ -27,6 +27,22 @@ test('once used it is a no, with the reason for that product', () => {
   assert.equal(refundHint({ paidAt: ago(1), at: AT, kind: 'membership', used: true }).status, 'no');
 });
 
+test('what we still owe can be refunded after 7 days too', () => {
+  const hint = refundHint({ paidAt: ago(8), at: AT, kind: 'report', used: false, owed: true });
+  assert.equal(hint.status, 'yes');
+  assert.match(hint.reason, /not delivered/i);
+  assert.equal(refundHint({ paidAt: ago(30), at: AT, kind: 'consultation', used: false, owed: true }).status, 'yes');
+  assert.match(refundHint({ paidAt: ago(2), at: AT, kind: 'report', used: false, owed: true }).reason, /Within 7 days/);
+});
+
+test('a published report whose follow-up answer is late is left to a person', () => {
+  for (const days of [4, 20]) {
+    const hint = refundHint({ paidAt: ago(days), at: AT, kind: 'report', used: true, answerLate: true });
+    assert.equal(hint.status, 'check');
+    assert.match(hint.reason, /follow-up/);
+  }
+});
+
 test('what cannot be known is left to a person', () => {
   assert.equal(refundHint({ paidAt: ago(1), at: AT, kind: 'report', used: null }).status, 'check');
   assert.equal(refundHint({ paidAt: ago(1), at: AT, kind: null, used: false }).status, 'check');

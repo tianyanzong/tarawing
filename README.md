@@ -333,7 +333,7 @@ months unless another end is chosen, with a channel to compare what they bring i
 coupons when paying; it is not added to a member discount, and on a membership it lowers the first payment only. New accounts get
 a coupon for their first order, and customers get one for inviting a friend who pays. An admin gives or cancels a customer's
 coupons under Admin > Users. A code keeps its price on an unpaid order for a day, and a refund or a cancelled order gives the
-use back. "Copy link" gives a link that brings a code along to the payment (`?promo=CODE` works on any
+use back. A customer is told in the app, once, when a coupon they can still use ends within seven days. "Copy link" gives a link that brings a code along to the payment (`?promo=CODE` works on any
 public page). The amounts of the welcome and invitation coupons, and how many one customer can earn, are set on the Promotions page.
 
 ## What the browser tab remembers

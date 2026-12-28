@@ -2040,6 +2040,12 @@ and astrology were repeated with 7 loads.
 - Anything that does not look like a code (4 to 24 letters, digits or hyphens) is ignored. The address of a page view is counted without its query, so the code is not stored there. The privacy page says that the tab keeps it.
 - Known limits: the code is lost when the tab is closed, when somebody signs out, or when they go on in another tab, such as the one their confirmation email opens. Opening a link is not counted; the results still count paid orders by the code they used.
 
+## Batch 152 — Telling a customer that a coupon is about to end (DONE, not released)
+- **A customer gets one notice in the app when a coupon of theirs ends within seven days**; coupons that come due together share it. No email is sent.
+- Nothing is said of a coupon that is used, kept by an unpaid order, paused, cancelled or not started, of the first-order coupon of somebody who has bought, or of one given less than seven days ago. A code taken into an account is told of like a coupon; codes nobody owns are not.
+- The server looks once an hour and when it starts. When a promotion gets another end date, its codes can be told of again.
+- Known limits: only somebody who opens the site sees the notice. A coupon given with less than a week left gets no reminder besides the notice that it was given. The day is the UTC date.
+
 ## Release status (2026-12-28)
 - Production (tarawing.com) runs main `f015241`: Batches 95 to 151 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

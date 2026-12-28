@@ -31,6 +31,7 @@ const { createRunner } = require('./services/jobRunner');
 const { handlers, lanes } = require('./services/jobHandlers');
 const { maintainQuietly: maintainMembershipsQuietly } = require('./services/membershipService');
 const { giveDueRewardsQuietly } = require('./services/referralService');
+const { tellQuietly: tellOfEndingCouponsQuietly } = require('./services/couponExpiryService');
 const { remindQuietly } = require('./services/reportDeadlineService');
 const requestStats = require('./services/requestStatsService');
 
@@ -77,6 +78,9 @@ const PORT = process.env.PORT || 3301;
   // Friends whose payment has passed its seven days are looked for at start and every hour: whoever invited them gets a coupon.
   await giveDueRewardsQuietly();
   setInterval(giveDueRewardsQuietly, 60 * 60 * 1000).unref();
+
+  await tellOfEndingCouponsQuietly();
+  setInterval(tellOfEndingCouponsQuietly, 60 * 60 * 1000).unref();
   // Emails and AI drafts, with whatever the last process left unfinished.
   const runner = createRunner({ lanes, handlers });
   const server = app.listen(PORT, (err) => {

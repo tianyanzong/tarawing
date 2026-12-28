@@ -28,6 +28,8 @@ async function createPromotions(database) {
     updated_at       TEXT NOT NULL,
     CHECK ((percent_off IS NULL) <> (amount_off_cents IS NULL))
   )`);
+  // When its owner was told that it is about to end.
+  await database.run('ALTER TABLE promo_codes ADD COLUMN IF NOT EXISTS expiry_told_at TEXT');
   await database.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_promo_codes_code ON promo_codes(code)');
   await database.run('CREATE INDEX IF NOT EXISTS idx_promo_codes_batch ON promo_codes(batch_id)');
   await database.run('CREATE INDEX IF NOT EXISTS idx_promo_codes_user ON promo_codes(user_id) WHERE user_id IS NOT NULL');

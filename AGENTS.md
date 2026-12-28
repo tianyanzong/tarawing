@@ -335,6 +335,8 @@ screenshots included.
   finished by `confirm-free`, never by a QR payment or a card.
 - **A link brings a code along** (`?promo=CODE`, `client/features/coupons/promoLink.ts`): it waits in the tab's `promotion` draft and fills in the payment
   dialog. Never apply it without the customer's click, and never show it as valid before the server said so.
+- **A coupon that is about to end is told of once** (`services/couponExpiryService.js`): `markEnding` marks and selects in one statement
+  (`expiry_told_at`), so two processes never tell twice. Changing the end of a code must clear the mark.
 - **Somebody else's coupon is answered like an unknown code**, and an inviter never learns who joined. The invitation reward is given by
   `referralService.giveDueRewards` seven days after the friend's first real payment, once (`decide`), to the inviter only.
 - **Results of promotions** (`repositories/promos.js`) count an order for the code it names, leave out test payments and show amounts only where `seesRevenue`.

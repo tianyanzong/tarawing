@@ -14,6 +14,8 @@ const HOLD_MS = 24 * HOUR_MS;
 const CARD_HOLD_MS = 25 * HOUR_MS;
 /** The payment of a friend earns the reward once the refund period of the Terms is over. */
 const REWARD_WAIT_DAYS = 7;
+/** How long before the end of a coupon its owner is told. */
+const EXPIRY_NOTICE_DAYS = 7;
 
 function defaultPromotionSettings() {
   return {
@@ -82,6 +84,6 @@ function promoRefusal(promo, {
 }
 
 module.exports = {
-  CARD_HOLD_MS, HOLD_MS, PRODUCT_KINDS, REWARD_WAIT_DAYS, codeRefusal, defaultPromotionSettings, monthsLater, newCode,
+  CARD_HOLD_MS, EXPIRY_NOTICE_DAYS, HOLD_MS, PRODUCT_KINDS, REWARD_WAIT_DAYS, codeRefusal, defaultPromotionSettings, monthsLater, newCode,
   normaliseCode, productKindOf, promoPrice, promoRefusal,
 };

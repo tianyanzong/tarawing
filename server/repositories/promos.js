@@ -39,10 +39,11 @@ const listHeldElsewhere = (database, promoId, { userId, orderId, at }) => databa
      AND o.status IN ('pending','failed') AND o.promo_held_until>$4 ORDER BY o.id`,
   [promoId, userId, orderId, at],
 );
-/** Whether the customer has paid real money before, or says so; a refunded order does not count. */
+/** For SQL: an order of real money that is paid, or said to be; a refunded one does not count. */
+const BOUGHT_SQL = `amount_cents>0 AND (status='paid' OR status IN ${SUBMITTED_SQL}) AND NOT ${TEST_PAYMENT_SQL}`;
+/** Whether the customer has bought something before. */
 const hasBought = (database, userId, exceptOrderId) => database.one(
-  `SELECT EXISTS (SELECT 1 FROM orders WHERE user_id=$1 AND id<>$2 AND amount_cents>0
-     AND (status='paid' OR status IN ${SUBMITTED_SQL}) AND NOT ${TEST_PAYMENT_SQL}) AS bought`,
+  `SELECT EXISTS (SELECT 1 FROM orders WHERE user_id=$1 AND id<>$2 AND ${BOUGHT_SQL}) AS bought`,
   [userId, exceptOrderId],
 );
 
@@ -70,6 +71,21 @@ const endForUser = (database, promoId, userId, at) => database.run(
   "UPDATE promo_codes SET status='ended', updated_at=$1 WHERE id=$2 AND user_id=$3 AND status<>'ended'", [at, promoId, userId],
 );
 
+/**
+ * Marks the coupons that end by `until`, can be used now and were given by `givenBy`, and answers
+ * with them. Each once: of two that ask together, the second finds them marked.
+ */
+const markEnding = (database, { at, until, givenBy }) => database.all(
+  `UPDATE promo_codes SET expiry_told_at=$1 WHERE expiry_told_at IS NULL AND id IN (
+     SELECT p.id FROM promo_codes p
+     WHERE p.user_id IS NOT NULL AND p.status='active' AND p.starts_at<=$1 AND p.ends_at>$1 AND p.ends_at<=$2
+       AND p.created_at<=$3 AND p.expiry_told_at IS NULL
+       AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.promo_id=p.id AND ${usesCodeAt(1)})
+       AND NOT (p.source='welcome' AND EXISTS (SELECT 1 FROM orders WHERE user_id=p.user_id AND ${BOUGHT_SQL}))
+   ) RETURNING user_id, percent_off, amount_off_cents, ends_at`,
+  [at, until, givenBy],
+);
+
 // What the promotions page works with: codes made together count as one promotion.
 const listPromotions = (database, at) => database.all(
   `SELECT p.batch_id AS id, MIN(p.code) AS code, MIN(p.kind) AS kind, MIN(p.name) AS name, MIN(p.channel) AS channel,
@@ -93,7 +109,8 @@ const listCodes = (database, batchId, at) => database.all(
 const changePromotion = (database, batchId, { name, channel, endsAt, showAtCheckout, status, at }) => database.run(
   `UPDATE promo_codes SET name=COALESCE($2,name), channel=CASE WHEN $3::boolean THEN $4 ELSE channel END,
      ends_at=COALESCE($5,ends_at), show_at_checkout=COALESCE($6,show_at_checkout) AND kind='site',
-     status=COALESCE($7,status), updated_at=$8
+     status=COALESCE($7,status), updated_at=$8,
+     expiry_told_at=CASE WHEN $5::text IS NULL THEN expiry_told_at END
    WHERE batch_id=$1 AND kind<>'personal' AND status<>'ended'`,
   [batchId, name ?? null, channel !== undefined, channel ?? null, endsAt ?? null, showAtCheckout ?? null, status ?? null, at],
 );
@@ -126,5 +143,5 @@ const deleteEndedBefore = (database, before) => database.run(
 
 module.exports = {
   changePromotion, claim, countUses, deleteEndedBefore, endForUser, findByCode, findById, hasBought, insert, listCodes,
-  listForCheckout, listForUser, listHeldElsewhere, listPromotions, lock, results,
+  listForCheckout, listForUser, listHeldElsewhere, listPromotions, lock, markEnding, results,
 };

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 // Change this when the policy changes; it is not the date the page was built.
-const LAST_UPDATED = 'December 27, 2026';
+const LAST_UPDATED = 'December 28, 2026';
 
 export const metadata: Metadata = { title: 'Privacy', description: 'What Tarawing keeps about you, and why.' };
 
@@ -51,6 +51,7 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-heading">Cookies & sessions</h2>
           <p>A cookie keeps you signed in; it is needed for that and used for nothing else. We don&apos;t use third-party advertising trackers.</p>
+          <p className="mt-10">For each sign-in we keep the kind of browser and device (such as Chrome on Windows), when you signed in and when it was last used, so that you can see where you are signed in and end it. We do not keep an IP address with it. It is deleted when you sign out, with your account, or 30 days after you signed in, and is included when you download your data.</p>
           <p className="mt-10">What you type into the reading forms (including birth details), the readings you make and any free report shown without an account, and the code of an invitation or discount link you opened, are also kept in this browser tab, so a refresh does not lose them. They are removed when you close the tab or sign out; reopening a closed tab can bring them back.</p>
         </section>
         <section>

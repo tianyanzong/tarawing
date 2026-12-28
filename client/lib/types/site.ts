@@ -61,6 +61,15 @@ export interface NewConsultation {
   status: 'awaiting_payment' | 'open';
 }
 
+/** One sign-in of the customer; `current` is the browser asking. */
+export interface SignedInDevice {
+  id: string;
+  device: string;
+  createdAt: string;
+  lastSeenAt: string;
+  current: boolean;
+}
+
 export interface Notification {
   id: string;
   userId: string;

@@ -28,10 +28,21 @@ const SEEN_LATELY_MS = 5 * 60 * 1000;
 const wasSeenLately = (user) => Date.now() - Date.parse(user.last_active) < SEEN_LATELY_MS;
 const isSuspended = (user) => ['banned_temp', 'banned_perm'].includes(user.role);
 
+// The list of devices shows a day, so an hour is close enough.
+const SESSION_SEEN_MS = 60 * 60 * 1000;
+
+/** The account a token names and, when it names a sign-in, when that was last used. */
+const findSignedIn = (columns, claims) => db.one(
+  `SELECT ${columns}, s.last_seen_at AS session_seen_at
+   FROM users u LEFT JOIN user_sessions s ON s.id=$2 AND s.user_id=u.id WHERE u.id=$1`, [claims.id, claims.sid || null],
+);
+/** A token without a sign-in is from before they were kept, and works until it runs out. */
+const isEnded = (claims, user) => Boolean(claims.sid) && !user.session_seen_at;
+
 // In every check below only the token or the account itself can refuse a
 // sign-in. A failed database call rejects and is answered as a server error.
 
-/** The user named by the request's token, or null after answering 401. */
+/** The user named by the request's token, or null after answering 401. Notes the sign-in as `req.session`. */
 async function readUser(req, res) {
   const token = sessionToken(req, 'user');
   if (!token) {
@@ -44,12 +55,15 @@ async function readUser(req, res) {
   };
   const claims = readClaims(token, 'user');
   if (!claims) return expired();
-  const user = await db.one('SELECT * FROM users WHERE id=$1', [claims.id]);
-  if (!user) {
+  const found = await findSignedIn('u.*', claims);
+  if (!found) {
     res.status(401).json({ error: 'Account not found.' });
     return null;
   }
-  return isCurrent(claims, user) ? user : expired();
+  if (!isCurrent(claims, found) || isEnded(claims, found)) return expired();
+  const { session_seen_at: seenAt, ...user } = found;
+  req.session = { id: claims.sid || null, seenAt };
+  return user;
 }
 
 const requireUser = ah(async (req, res, next) => {
@@ -72,6 +86,10 @@ const requireActive = ah(async (req, res, next) => {
     return;
   }
   if (!wasSeenLately(user)) await db.run('UPDATE users SET last_active=$1 WHERE id=$2', [now(), user.id]);
+  const { id: sessionId, seenAt } = req.session;
+  if (sessionId && Date.now() - Date.parse(seenAt) >= SESSION_SEEN_MS) {
+    await db.run('UPDATE user_sessions SET last_seen_at=$1 WHERE id=$2', [now(), sessionId]);
+  }
   next();
 });
 
@@ -80,8 +98,8 @@ const requireActive = ah(async (req, res, next) => {
 const optAuth = ah(async (req, _res, next) => {
   const claims = readClaims(sessionToken(req, 'user'), 'user');
   if (claims) {
-    const user = await db.one('SELECT id, token_version, role FROM users WHERE id=$1', [claims.id]);
-    if (user && isCurrent(claims, user) && !isSuspended(user)) req.uid = claims.id;
+    const user = await findSignedIn('u.id, u.token_version, u.role', claims);
+    if (user && isCurrent(claims, user) && !isEnded(claims, user) && !isSuspended(user)) req.uid = claims.id;
   }
   next();
 });

@@ -10,12 +10,13 @@ const usersRepo = require('../repositories/users');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
 const { comparePassword, hashPassword } = require('../utils/passwords');
+const { openSessions } = require('./sessionService');
 const { closePaymentPages, refuseOpenPages } = require('./stripeCheckoutService');
 const { deleteCustomer, isMissing } = require('./stripeClient');
 const { getStripeConfig } = require('./stripeSettingsService');
 
 async function exportData(user) {
-  const [profile, readings, orders, consultations, memberships, notifications, refundRequests, coupons, invitations] = await Promise.all([
+  const [profile, readings, orders, consultations, memberships, notifications, refundRequests, coupons, invitations, sessions] = await Promise.all([
     usersRepo.findProfileById(db, user.id),
     accountDataRepo.listReadings(db, user.id),
     accountDataRepo.listOrders(db, user.id),
@@ -25,11 +26,13 @@ async function exportData(user) {
     accountDataRepo.listRefundRequests(db, user.id),
     accountDataRepo.listCoupons(db, user.id),
     accountDataRepo.listInvitations(db, user.id),
+    openSessions(user.id),
   ]);
   // The Stripe customer number only; card details are never held here.
   const [card] = await stripeCustomersRepo.listForUser(db, user.id);
   return {
     exportedAt: now(), profile, readings, orders, consultations, memberships, notifications, refundRequests, coupons, invitations,
+    signIns: sessions.map(({ id: _id, ...session }) => session),
     cardCustomer: card?.customer_id || null,
   };
 }

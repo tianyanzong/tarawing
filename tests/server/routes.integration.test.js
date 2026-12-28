@@ -155,6 +155,8 @@ const ROUTES = [
   ['GET', '/api/admin/faq', 'perm:content'],
   ['POST', '/api/admin/faq', 'perm:content'],
   ['DELETE', '/api/admin/faq/:id', 'perm:content'],
+  ['GET', '/api/auth/sessions', 'user'],
+  ['DELETE', '/api/auth/sessions/:id', 'user'],
   // Last, because they end the sign-ins the guard checks share.
   ['POST', '/api/auth/logout-everywhere', 'user'],
   ['POST', '/api/admin/logout-everywhere', 'admin'],

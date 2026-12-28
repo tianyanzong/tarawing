@@ -1222,8 +1222,8 @@ and astrology were repeated with 7 loads.
   to a separate database whose name ends in `_test`
 - SMTP delivery requires a configured provider; automated tests use an injected
   transport and do not send external email
-- There is no list of signed-in devices. All sign-ins end together, by a password change
-  or "Sign out on every device" (Batch 123); plain signing out ends only that browser's
+- Customers see their signed-in devices and can end one (Batch 156); admins cannot, theirs all end
+  together, by a password change or "Sign out on every device" (Batch 123)
 
 ## Batch 86 — Abuse limits, account safety and three paid services (DONE, released 2026-12-15)
 - [x] Anonymous draws are limited to 30 per 10 minutes and consultations to 5
@@ -2059,7 +2059,7 @@ and astrology were repeated with 7 loads.
 - The refund dialog shows the customer the reason for each of the three answers. The hint stays advice: a person decides, and no money moves by itself. The terms did not change.
 - Known limits: a detailed report is written when it is opened, so one that was never opened is not counted as undelivered. Requests made before this version keep the rule as it was stored then. The late notice still does not mention a refund.
 
-## Batch 155 — Deep Insights built around what stands out, in fixed parts (DONE, not deployed)
+## Batch 155 — Deep Insights built around what stands out, in fixed parts (DONE, released to production 2026-12-28)
 - **Rules pick the core tensions before the AI is asked** (`services/featureExtractor.js`): up to four ranked entries, sent first in the data as `core_focus`. Cards: opposed positions, many major arcana or reversals, missing or ruling elements. Charts: T-squares, grand crosses, close hard aspects, four planets in one sign or house, Mercury, Venus or Mars retrograde in house 1, 4, 7 or 10, missing elements, and the like for transits, two charts and a year. Without a birth time nothing is built on the Moon.
 - **The reply has fixed parts** (`services/deepInsightsFormat.js`): `summary`, `dimension_analysis`, `actionable_advice`, `caution`. Anthropic and OpenAI are held to the schema; DeepSeek and OpenAI-compatible services are asked for a JSON object, and the server checks the parts. Headings and lists are set by the server; a reply with a part missing goes to the next provider.
 - The rules ask for cross-reading, a restrained tone, no fatalism or alarm, and steps that say what, with whom and when. Reflection questions and the closing sentence are gone; the seven-day plan is now the advice.
@@ -2074,8 +2074,15 @@ and astrology were repeated with 7 loads.
 - **A birthplace on Xinjiang time asks whether the record used Beijing time**, with a button on the form; coordinates near a border with another clock are flagged.
 - Known limits: saved charts are not recalculated, so casting one again can give slightly other positions, and another Ascendant where the time zone was corrected. A share link still gives longitudes to 0.01° only, and leaves out every caveat about a time zone. About a third of the cities that get a neighbour's zone from their coordinates are not flagged. Planets are still within about 30 arcseconds, not one; orbs by planet, applying and separating aspects and the `houseSystemFallback` mark are not done.
 
+## Batch 156 — Customers see where they are signed in (DONE, released to production 2026-12-28)
+- **Account settings lists every sign-in**: the browser and device ("Chrome on Windows"), the day it began and the day it was last used, and which one is this browser. Any other can be signed out by itself; it is signed out at its next request.
+- Each sign-in is a row in `user_sessions`, named in its token (`sid`); without the row the token stops working (`middlewares/auth.js`). **Plain signing out now ends the sign-in on the server too**, so a copied cookie is worth nothing afterwards; before, it only left the browser.
+- Kept: our own name for the browser (`domain/deviceName.js`), the two times, no IP address and not the string the browser sent. Rows go when somebody signs out, with the account, or after 30 days; they are in the customer's export. The privacy page says so.
+- Nobody is signed out by the release. A sign-in from before it works until it runs out (30 days at most) but is not listed, and the page says that.
+- Known limits: customers only, not admins. No notice of a new sign-in is sent. Two alike browsers can only be told apart by their days. A browser that hides what it is shows as "Unknown browser". Going back to an earlier version makes an ended sign-in work again until it runs out.
+
 ## Release status (2026-12-28)
-- Production (tarawing.com) runs main `50c3dc4`: Batches 95 to 154 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `78d67a1`: Batches 95 to 156 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode (a membership bought with a discount code included), then one small real payment and refund;
   `JWT_SECRET` and admin passwords were deliberately left until

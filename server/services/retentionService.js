@@ -10,8 +10,10 @@ const refundRequestsRepo = require('../repositories/refundRequests');
 const requestStatsRepo = require('../repositories/requestStats');
 const readingsRepo = require('../repositories/readings');
 const stripeEventsRepo = require('../repositories/stripeEvents');
+const userSessionsRepo = require('../repositories/userSessions');
 const { deleteExpiredBefore } = require('./authTokenService');
 const { logger } = require('../utils/logger');
+const { SESSION_DAYS } = require('../utils/signInTokens');
 
 const ANONYMOUS_READING_DAYS = 90;
 const ENDED_JOB_DAYS = 7;
@@ -41,9 +43,10 @@ async function purgeEndedJobs(database = db) {
   await jobsRepo.deleteEndedBefore(database, daysAgo(ENDED_JOB_DAYS));
 }
 
-/** Removes old email links, notifications, Stripe event numbers, AI call records, request counts, audit entries, old discount codes and ended refund requests. */
+/** Removes old email links, sign-ins that ran out, notifications, Stripe event numbers, AI call records, request counts, audit entries, old discount codes and ended refund requests. */
 async function purgeRecords(database = db) {
   await deleteExpiredBefore(database, daysAgo(RECORD_DAYS.emailLinks));
+  await userSessionsRepo.deleteBefore(database, daysAgo(SESSION_DAYS));
   await notificationsRepo.deleteBefore(database, { read: daysAgo(RECORD_DAYS.readNotifications), any: daysAgo(RECORD_DAYS.notifications) });
   await stripeEventsRepo.deleteBefore(database, daysAgo(RECORD_DAYS.stripeEvents));
   await aiCallsRepo.deleteBefore(database, daysAgo(RECORD_DAYS.aiCalls));

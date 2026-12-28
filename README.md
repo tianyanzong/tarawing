@@ -184,7 +184,7 @@ are on the **Features** settings tab.
   refuses.
 
 How long data is kept: readings nobody claimed 90 days, used email links 7 days after they
-end, read notifications 180 days and all notifications a year, Stripe event numbers 90 days,
+end, a customer's sign-ins 30 days, read notifications 180 days and all notifications a year, Stripe event numbers 90 days,
 audit entries two years, refund requests two years after they were answered or withdrawn, request counts 30 days, and
 discount codes two years after they ended unless a payment names them. Audit entries about payments, orders, memberships, Stripe and
 sensitive settings stay.
@@ -977,10 +977,11 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
   email verification, and the Settings test button require a working SMTP
   account. Use the SMTP tab's test-email action after saving the server details.
 - **Rate limits** are per address and account, and are no defence against a distributed flood.
-- **There is no list of sign-ins.** Changing or resetting
+- **Sign-ins:** customers see their signed-in devices under Account settings and can end one;
+  admins have no such list. Changing or resetting
   a password signs out that account's other sessions, and so does setting up,
   resetting or requiring two-step sign-in for admins. "Sign out on every device" ends all of them at
-  once; one alone cannot be ended. Admin tokens last 12 hours.
+  once. Admin tokens last 12 hours.
 - **Two-step sign-in** is for admins only and shows a setup key rather than a QR
   code.
 - **AI generation:** it has not been tried against a real provider since the

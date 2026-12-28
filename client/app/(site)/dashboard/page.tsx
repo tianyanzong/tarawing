@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useUserAuth } from '@/lib/auth';
 import AccountSettings from '@/features/account/AccountSettings';
 import AccountData from '@/features/account/AccountData';
+import DeviceList from '@/features/account/DeviceList';
 import SignOutEverywhere from '@/features/account/SignOutEverywhere';
 import Notices from '@/features/account/Notices';
 import DailyCardPanel from '@/features/daily/DailyCardPanel';
@@ -112,7 +113,7 @@ export default function DashboardPage() {
 
       {tab === 'coupons' && <CouponsPanel />}
 
-      {tab === 'account' && <><AccountSettings /><SignOutEverywhere who="user" onDone={signOut} /><AccountData /></>}
+      {tab === 'account' && <><AccountSettings /><SignOutEverywhere who="user" onDone={signOut}><DeviceList /></SignOutEverywhere><AccountData /></>}
     </div>
   );
 }

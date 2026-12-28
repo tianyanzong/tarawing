@@ -1,13 +1,13 @@
 'use strict';
 const { db, id, now } = require('../db');
 const usersRepo = require('../repositories/users');
-const { signUserToken } = require('../utils/signInTokens');
 const { HttpError } = require('../utils/http');
 const { comparePassword, hashPassword, passwordMatches } = require('../utils/passwords');
 const { queueAfterResponse, sendUserVerificationEmail } = require('./accountMailService');
 const { consumeAuthToken, invalidateAuthTokens } = require('./authTokenService');
 const { giveWelcome } = require('./couponService');
 const { recordInvitation } = require('./referralService');
+const { beginSession } = require('./sessionService');
 const { getSiteSettings } = require('./settingsService');
 
 function withoutPassword(user) {
@@ -15,7 +15,7 @@ function withoutPassword(user) {
   return safe;
 }
 
-async function register({ name, email, password, invite }) {
+async function register({ name, email, password, invite }, userAgent) {
   const normalizedEmail = email.toLowerCase();
   if (await usersRepo.findIdByEmail(db, normalizedEmail)) {
     throw new HttpError(409, 'An account with this email already exists.');
@@ -36,10 +36,10 @@ async function register({ name, email, password, invite }) {
   if (settings.requireEmailVerification === true) {
     return { user, verificationRequired: true, verificationEmailSent };
   }
-  return { user, token: signUserToken(user), verificationRequired: false, verificationEmailSent };
+  return { user, token: await beginSession(user, userAgent), verificationRequired: false, verificationEmailSent };
 }
 
-async function login({ email, password }) {
+async function login({ email, password }, userAgent) {
   const user = await usersRepo.findByEmail(db, email.toLowerCase());
   if (!(await passwordMatches(password, user))) {
     throw new HttpError(401, 'Incorrect email or password.');
@@ -52,7 +52,7 @@ async function login({ email, password }) {
     throw new HttpError(403, 'Verify your email before signing in.', { code: 'EMAIL_NOT_VERIFIED' });
   }
   await usersRepo.touchLastActive(db, user.id, now());
-  return { user: withoutPassword(user), token: signUserToken(user) };
+  return { user: withoutPassword(user), token: await beginSession(user, userAgent) };
 }
 
 async function updateProfile(user, { name, email, currentPassword }) {
@@ -80,14 +80,14 @@ async function updateProfile(user, { name, email, currentPassword }) {
   return updated;
 }
 
-async function changePassword(user, { currentPassword, newPassword }) {
+async function changePassword(user, { currentPassword, newPassword }, userAgent) {
   if (!(await comparePassword(currentPassword, user.password))) {
     throw new HttpError(401, 'Current password is incorrect.');
   }
   const updated = await usersRepo.updatePassword(db, user.id, await hashPassword(newPassword), now());
   await invalidateAuthTokens(db, user.id, 'password_reset');
   // The session making the change carries on with a token for the new password.
-  return { token: signUserToken(updated) };
+  return { token: await beginSession(updated, userAgent) };
 }
 
 /** Ends every sign-in, the one asking included: a device that was lost cannot carry on. */

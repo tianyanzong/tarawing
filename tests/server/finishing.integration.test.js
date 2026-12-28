@@ -86,6 +86,11 @@ test('claims, order answers and retention', { skip }, async (t) => {
     );
     await link('tok_old', 8); await link('tok_new', 1);
 
+    const signIn = (id, days) => database.run(
+      "INSERT INTO user_sessions (id,user_id,token_version,device,created_at,last_seen_at) VALUES ($1,$2,0,'x',$3,$3)", [id, ann.id, day(days)],
+    );
+    await signIn('ses_old', 31); await signIn('ses_new', 29);
+
     const { purgeRecords } = serverRequire('./services/retentionService');
     await purgeRecords(database);
 
@@ -97,6 +102,7 @@ test('claims, order answers and retention', { skip }, async (t) => {
     assert.deepEqual(await ids('notifications', 'ntf\\_read%'), ['ntf_read_new']);
     assert.deepEqual(await ids('notifications', 'ntf\\_unread%'), ['ntf_unread']);
     assert.deepEqual(await ids('stripe_events', 'evt%'), ['evt_new']);
+    assert.deepEqual((await ids('user_sessions', 'ses\\_%')).filter((id) => ['ses_old', 'ses_new'].includes(id)), ['ses_new']);
     assert.deepEqual((await ids('auth_tokens', 'tok\\_%')).filter((id) => ['tok_old', 'tok_new'].includes(id)), ['tok_new']);
   });
 

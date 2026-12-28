@@ -2073,14 +2073,14 @@ and astrology were repeated with 7 loads.
 - Nobody is signed out by the release. A sign-in from before it works until it runs out (30 days at most) but is not listed, and the page says that.
 - Known limits: customers only, not admins. No notice of a new sign-in is sent. Two alike browsers can only be told apart by their days. A browser that hides what it is shows as "Unknown browser". Going back to an earlier version makes an ended sign-in work again until it runs out.
 
-## Batch 157 — A draw its owner can repeat (DONE, not deployed)
+## Batch 157 — A draw its owner can repeat (DONE, released to production 2026-12-28)
 - **Every card draw goes through `dealCards`** (`domain/shuffle/deal.js`): shuffle, optional cut, top cards, each with its orientation, all from the one secure stream of the reading. The chance of a reversal can be set (0.5 by default); only tarot has reversals. No route uses a cut or another chance yet.
 - **Each card in `resultBasic.cards` also has `cardId`, `isReversed`, `positionIndex` and `positionMeaning`**; `position` and `card` stay as they were.
 - **The seed of a draw is kept in `readings.draw_proof` and shown to whoever may see the reading, once the cards are dealt** (`drawProof`: version, seed, its SHA-256, chance of reversal, cut), daily cards included. It is in the account export; share links, admin pages and the AI prompt do not carry it. The visitor's gesture is still not stored, and the seed does not reveal it.
 - **"How these cards were drawn" under the cards** shows the seed and its hash and deals the draw again in the browser (`client/features/draw/proof/replay.ts`, written apart from the server's code).
 - Known limits: this shows that the cards fit the seed, not that the server did not choose the seed; that would need a promise shown before the gesture. Readings from before this have no seed. An anonymous reading shows its seed, like its cards, to anybody who has its number, until an account takes it. The check needs HTTPS or localhost, as the gesture does. Several packs at once are not supported.
 
-## Batch 158 — Chart precision and historical time zones (DONE, not deployed)
+## Batch 158 — Chart precision and historical time zones (DONE, released to production 2026-12-28)
 - **Longitudes are stored with six decimals.** They were cut to 0.01° (up to 36 arcseconds) and later calculations started from the cut value: of 1585 year-ahead dates sampled, 5.4% were off by a day or two. What the pages show is unchanged.
 - **Terrestrial time follows the leap seconds since 1972** (`domain/astrology/deltaT.js`); the library's formula was 6.5 s too high by 2026, about 3.6 arcseconds of the Moon.
 - **The mean node includes nutation** (it was up to 17 arcseconds off Swiss Ephemeris, now under 1). Charts also carry the south node and the true north node (within 12 arcseconds of Swiss Ephemeris in six charts), listed under the chart. Reports do not use them.
@@ -2089,7 +2089,7 @@ and astrology were repeated with 7 loads.
 - Known limits: saved charts are not recalculated, so casting one again can give slightly other positions, and another Ascendant where the time zone was corrected. A share link still gives longitudes to 0.01° only, and leaves out every caveat about a time zone. About a third of the cities that get a neighbour's zone from their coordinates are not flagged. Planets are still within about 30 arcseconds, not one; orbs by planet, applying and separating aspects and the `houseSystemFallback` mark are not done.
 
 ## Release status (2026-12-28)
-- Production (tarawing.com) runs main `78d67a1`: Batches 95 to 156 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `d86c2e7`: Batches 95 to 158 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode (a membership bought with a discount code included), then one small real payment and refund;
   `JWT_SECRET` and admin passwords were deliberately left until

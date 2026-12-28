@@ -45,3 +45,15 @@ test('a failed search leaves the form usable', async ({ page }) => {
   await page.getByLabel(/Latitude/).fill('51.5');
   await expect(page.getByLabel(/Latitude/)).toHaveValue('51.5');
 });
+
+test('a city on Xinjiang time offers Beijing time in one click', async ({ page }) => {
+  await page.goto('/astrology');
+  const zone = page.getByLabel(/Time zone/);
+  const beijing = page.getByRole('button', { name: 'Use Beijing time' });
+  await expect(beijing).toHaveCount(0);
+  await zone.fill('Asia/Urumqi');
+  await expect(page.getByText(/Many records in Xinjiang use Beijing time/)).toBeVisible();
+  await beijing.click();
+  await expect(zone).toHaveValue('Asia/Shanghai');
+  await expect(beijing).toHaveCount(0);
+});

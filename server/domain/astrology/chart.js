@@ -2,9 +2,9 @@
 const { chartAngles } = require('./angles');
 const { findAspects } = require('./aspects');
 const { chironLongitude } = require('./chiron');
-const { isRetrograde, julianCenturiesTT, planetLongitudes, skyFrame } = require('./ephemeris');
+const { isRetrograde, planetLongitudes, skyFrame } = require('./ephemeris');
 const { houseCusps, houseOf } = require('./houses');
-const { meanNodeLongitude } = require('./lunarNode');
+const { lunarNodes } = require('./lunarNode');
 const { resolveBirthInstant } = require('./timezone');
 const { norm360, zodiacPoint } = require('./zodiac');
 
@@ -34,8 +34,19 @@ function chartBodies(utcDate) {
   }));
   const chiron = chironPoint(utcDate);
   // The mean node always moves backwards.
-  const node = { body: NODE, longitude: meanNodeLongitude(julianCenturiesTT(utcDate)), retrograde: true };
+  const node = { body: NODE, longitude: lunarNodes(utcDate).mean, retrograde: true };
   return [...planets, ...(chiron ? [chiron] : []), node];
+}
+
+/** The mean node of the planet list with its opposite, and the true node for comparison. */
+function nodePoints(utcDate) {
+  const nodes = lunarNodes(utcDate);
+  return {
+    type: 'mean',
+    north: zodiacPoint(nodes.mean),
+    south: zodiacPoint(nodes.mean + 180),
+    trueNorth: zodiacPoint(nodes.true),
+  };
 }
 
 /** Bodies as stored, each in its house when cusps are known. */
@@ -85,6 +96,7 @@ function chartAt(utcDate, place) {
     ascendant: sky ? zodiacPoint(sky.ascendant) : null,
     midheaven: sky ? zodiacPoint(sky.midheaven) : null,
     planets: placeBodies(bodies, sky?.cusps),
+    nodes: nodePoints(utcDate),
     houses: sky ? {
       system: sky.system,
       cusps: sky.cusps.map((cusp, index) => ({ house: index + 1, ...zodiacPoint(cusp) })),

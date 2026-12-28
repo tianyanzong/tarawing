@@ -1,6 +1,10 @@
 'use strict';
 // The only place that talks to the ephemeris library (MIT, no data files).
 const Astronomy = require('astronomy-engine');
+const { deltaTSeconds } = require('./deltaT');
+
+// The library's own formula is about 6 s too high by 2026.
+Astronomy.SetDeltaTFunction((days) => deltaTSeconds(days, Astronomy.DeltaT_EspenakMeeus));
 
 const BODIES = [
   'Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto',
@@ -38,4 +42,15 @@ function skyFrame(date) {
   };
 }
 
-module.exports = { BODIES, isRetrograde, julianCenturiesTT, planetLongitudes, skyFrame };
+/** Nutation in longitude: from the mean to the true equinox of date, in degrees. */
+const nutationDeg = (date) => Astronomy.e_tilt(Astronomy.MakeTime(date)).dpsi / 3600;
+
+/** The Moon's position and velocity on the true ecliptic and equinox of date. */
+function moonState(date) {
+  const time = Astronomy.MakeTime(date);
+  return Astronomy.RotateState(Astronomy.Rotation_EQJ_ECT(time), Astronomy.GeoMoonState(time));
+}
+
+module.exports = {
+  BODIES, isRetrograde, julianCenturiesTT, moonState, nutationDeg, planetLongitudes, skyFrame,
+};

@@ -8,6 +8,11 @@ export default function ChartTables({ chart }: { chart: NatalChartResult }) {
   const planets = chart.planets ?? [];
   const aspects = chart.aspects ?? [];
   const houses = chart.houses;
+  const nodes = chart.nodes && [
+    { name: 'North Node (mean)', point: chart.nodes.north },
+    { name: 'South Node (mean)', point: chart.nodes.south },
+    { name: 'True North Node', point: chart.nodes.trueNorth },
+  ];
 
   return (
     <div className="chart-tables">
@@ -59,6 +64,19 @@ export default function ChartTables({ chart }: { chart: NatalChartResult }) {
           </tbody>
         </table>
       </div>
+      {nodes && (
+        <div>
+          <table className="data-table">
+            <caption>Lunar nodes</caption>
+            <thead><tr><th>Node</th><th>Sign</th><th>Degree</th></tr></thead>
+            <tbody>
+              {nodes.map(({ name, point }) => (
+                <tr key={name}><td>{name}</td><td>{point.sign}</td><td>{point.degreeInSign}°</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

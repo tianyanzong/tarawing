@@ -5,7 +5,7 @@ const serverRequire = require('node:module').createRequire(
 );
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { norm360, signFromLongitude } = serverRequire('./domain/astrology/zodiac');
+const { norm360, signFromLongitude, zodiacPoint } = serverRequire('./domain/astrology/zodiac');
 const { toUtcDate } = serverRequire('./domain/astrology/time');
 const { BODIES, planetLongitudes, skyFrame } = serverRequire('./domain/astrology/ephemeris');
 
@@ -54,4 +54,9 @@ test('longitudes map to signs without ever reporting 30 degrees in a sign', () =
   assert.deepEqual(signFromLongitude(0), { sign: 'Aries', degreeInSign: 0 });
   assert.deepEqual(signFromLongitude(-0.5), { sign: 'Pisces', degreeInSign: 29.5 });
   assert.deepEqual(signFromLongitude(59.999), { sign: 'Taurus', degreeInSign: 29.99 });
+});
+
+test('a stored longitude keeps the precision it was calculated with, the shown degree stays short', () => {
+  assert.deepEqual(zodiacPoint(123.4567891), { sign: 'Leo', degreeInSign: 3.45, longitude: 123.456789 });
+  assert.deepEqual(zodiacPoint(359.99999999), { sign: 'Pisces', degreeInSign: 29.99, longitude: 359.999999 });
 });

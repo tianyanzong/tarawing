@@ -2,7 +2,7 @@
  * server/services/astrologyService.js
  *
  * Entry point for natal charts. The calculation is in domain/astrology/:
- * planet positions (Sun through Pluto, accurate to about an arcminute) come
+ * planet positions (Sun through Pluto, within about 30 arcseconds) come
  * from the MIT-licensed astronomy-engine library; the Ascendant, Midheaven,
  * Placidus or whole-sign houses and major aspects are computed here.
  *

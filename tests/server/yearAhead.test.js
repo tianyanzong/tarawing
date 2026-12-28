@@ -92,3 +92,13 @@ test('two people share the sky of their year instead of having it worked out twi
   assert.equal(new Set(asked).size, asked.length, 'a position was calculated twice');
   assert.ok(!asked.some((entry) => entry.startsWith('Mars')), 'Mars is not part of a pair\'s timing');
 });
+
+test('dates are found from the birth positions as calculated, not from shortened ones', () => {
+  const start = new Date('2027-01-01T00:00:00Z');
+  for (const birthDate of ['1955-06-15', '1968-03-12', '1977-09-08', '1990-06-15']) {
+    const { natal, events } = computeYearChart({ ...BIRTH, birthDate, transitDate: '2027-01-01' });
+    const exact = new Map(planetLongitudes(new Date(natal.utcDate)).map((planet) => [planet.body, planet.longitude]));
+    const planets = natal.planets.map((planet) => ({ ...planet, longitude: exact.get(planet.body) ?? planet.longitude }));
+    assert.deepEqual(events, yearlyEvents({ ...natal, planets }, start, { timeKnown: true }), birthDate);
+  }
+});

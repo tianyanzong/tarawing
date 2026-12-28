@@ -54,6 +54,14 @@ export default function BirthFields({ idPrefix, value, onChange }: BirthFieldsPr
             {zones.map((zone) => <option key={zone} value={zone} />)}
           </datalist>
           <span className="form-note">Daylight saving for the birth date is applied automatically.</span>
+          {value.timeZone === 'Asia/Urumqi' && (
+            <div className="mt-8">
+              <p className="form-note mb-8">Many records in Xinjiang use Beijing time, two hours ahead of Asia/Urumqi. Which one does yours use?</p>
+              <button type="button" className="btn btn-ghost btn-compact" onClick={() => onChange({ ...value, timeZone: 'Asia/Shanghai' })}>
+                Use Beijing time
+              </button>
+            </div>
+          )}
         </div>
         <div className="form-field">
           {label('utcOffset', 'UTC offset in minutes (optional manual override)')}

@@ -16,12 +16,20 @@ The clock time is converted with the offset if given, else the chosen zone, else
 birthplace's zone (historical daylight saving included), else it is read as UTC. A clock
 time that was skipped or repeated by a clock change is flagged in `caveats`.
 
+Before 1972 Node gives some countries the history of a neighbour (the Netherlands that of
+Belgium, Sweden that of Germany); `data/historicalZones.json` corrects those zones. Two more
+questions are put in `caveats` when a birth time is given: a birthplace on `Asia/Urumqi`
+(many records there use Beijing time), and coordinates without a chosen zone within about
+25 km of a zone whose clocks showed another time that day.
+
 ## What is calculated
 
-- Sun through Pluto, apparent geocentric longitude in the tropical zodiac, within about
-  1.5 arcminutes of NASA JPL and Swiss Ephemeris references.
+- Sun through Pluto, apparent geocentric longitude in the tropical zodiac, within
+  about 30 arcseconds of NASA JPL from 1800 to 2200 (Neptune and Pluto are the least exact).
 - Chiron (1900 to 2100 only) and the mean North Node. The mean node always moves
   backwards, so its retrograde flag carries no meaning.
+- `nodes`: the mean north and south nodes and, for comparison, the true north node, up to
+  2° away. Reports, houses and aspects never use the south or the true node.
 - Ascendant, Midheaven and houses **only when both birth time and place are given**.
 - Placidus houses; whole-sign houses inside the polar circles.
 - Major aspects between bodies and angles (not the node, and not angle to angle),
@@ -51,8 +59,8 @@ time that was skipped or repeated by a clock change is flagged in `caveats`.
 
 | Part | Files |
 |---|---|
-| Time and zone | `server/domain/astrology/time.js`, `timezone.js`, `zoneLookup.js` |
-| Positions | `ephemeris.js` (only user of `astronomy-engine`), `chiron.js`, `lunarNode.js` |
+| Time and zone | `server/domain/astrology/time.js`, `timezone.js`, `historicalOffsets.js`, `zoneLookup.js`; data from `scripts/build-historical-zones.mjs` |
+| Positions | `ephemeris.js` (only user of `astronomy-engine`), `deltaT.js`, `chiron.js`, `lunarNode.js` |
 | Angles, houses, aspects | `angles.js`, `houses/`, `aspects.js` |
 | Chart assembly | `chart.js`, `transit.js`, `synastry.js`, `composite.js`, `forecast.js`, `yearAhead.js` |
 | Year charts off the main thread | `server/services/computeService.js`, `server/workers/compute.js` |
@@ -67,20 +75,24 @@ time that was skipped or repeated by a clock change is flagged in `caveats`.
 - Year and relationship charts are calculated in a worker thread, because each takes a large
   part of a second. What goes in and comes out must survive a structured clone. When the queue
   is full or a calculation takes over 30 seconds the visitor is asked to try again.
+- `longitude` is stored with six decimals and is what later calculations start from;
+  `degreeInSign` has two and is only for showing.
 - Charts saved in older shapes (Sun, Moon and Ascendant only) must stay readable.
 - Anything a share link returns for a chart goes through `shareService.js`: no birth
   instant and no time zone. Its preview picture names only the kind of chart.
 
 ### Known limits
 
-- Time zone boundaries are approximate near borders.
+- Time zone boundaries are approximate near borders; the 25 km warning finds about two
+  thirds of the listed cities that would get another time.
+- The tz project itself calls the history before 1970 less reliable.
 - A shared chart's planet positions still show roughly when someone was born.
 - Returns are cast for the birthplace; there are no progressed angles or composite houses.
 
 ### Tests
 
 `tests/server/astrologyService.test.js`, `aspects.test.js`, `houses.test.js`,
-`ephemeris.test.js`, `swissReference.test.js`, `timezone.test.js`,
+`ephemeris.test.js`, `deltaT.test.js`, `swissReference.test.js`, `timezone.test.js`,
 `pairedCharts.test.js`, `pairedChartReport.test.js`, `forecast.test.js`,
 `yearAhead.test.js`, `wheel.test.js`, `computeService.test.js`, `places.test.js`;
 `tests/client/wheelGeometry.test.ts`; browser: `tests/client/e2e/chart.spec.ts`,

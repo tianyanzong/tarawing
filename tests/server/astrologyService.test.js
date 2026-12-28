@@ -145,6 +145,18 @@ test('outside the Chiron table the chart leaves Chiron out and says so', () => {
 test('the chart records which time zone it used', () => {
   const { timezoneOffsetMinutes: _manual, ...detected } = BIRTH;
   const chart = computeNatalChart(detected);
-  assert.deepEqual(chart.time, { timeZone: 'Australia/Sydney', offsetMinutes: 600, source: 'birthplace' });
+  assert.deepEqual(chart.time, {
+    timeZone: 'Australia/Sydney', offsetMinutes: 600, utcOffsetSeconds: 36000, source: 'birthplace',
+  });
   assert.equal(chart.utcDate, '1992-04-17T22:30:00.000Z');
+});
+
+test('a chart gives the mean node with its opposite, and the true node beside it', () => {
+  const chart = computeNatalChart(BIRTH);
+  const { type, north, south, trueNorth } = chart.nodes;
+  assert.equal(type, 'mean');
+  assert.equal(north.longitude, chart.planets.find((planet) => planet.body === 'North Node').longitude);
+  assert.ok(Math.abs(Math.abs(north.longitude - south.longitude) - 180) < 1e-5);
+  // Swiss Ephemeris: 272.72375 for this instant.
+  assert.ok(Math.abs(trueNorth.longitude - 272.72375) < 0.02, String(trueNorth.longitude));
 });

@@ -106,6 +106,8 @@ apiTest('a share link shows the draw, never the question, and can be stopped', {
     { type: 'holy_triangle', question },
     { type: 'astrology_natal', question, ...birth },
     { type: 'astrology_yearly', question, ...birth },
+    // Its caveats, which the simple report repeats, name the zone of the birthplace.
+    { type: 'astrology_natal', question, ...birth, latitude: 43.825, longitude: 87.6 },
     { type: 'astrology_synastry', question, ...birth, partner: { ...birth, birthDate: '1990-11-02' } },
   ]) {
     const reading = await expect(201, 'POST', '/api/readings', { token: alice, body });
@@ -117,7 +119,7 @@ apiTest('a share link shows the draw, never the question, and can be stopped', {
     const shared = await expect(200, 'GET', `/api/share/${shareKey}`);
     assert.deepEqual(Object.keys(shared).sort(), ['createdAt', 'resultBasic', 'simpleReport', 'simpleReportDoc', 'type'], body.type);
     assert.ok(shared.simpleReport.length > 40, body.type);
-    assert.doesNotMatch(JSON.stringify(shared), /Zanzibar|1992-04|1990-11|utcDate|Australia/, body.type);
+    assert.doesNotMatch(JSON.stringify(shared), /Zanzibar|1992-04|1990-11|utcDate|Australia|Asia\//, body.type);
 
     // The picture beside the link: the layout and its cards, nothing else.
     const picture = await expect(200, 'GET', `/api/share/${shareKey}/picture`);

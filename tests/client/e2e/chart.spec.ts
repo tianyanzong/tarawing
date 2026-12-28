@@ -120,6 +120,24 @@ test('the wheel marks Chiron, the node, retrograde bodies and aspects to the ang
   expect(end[1]).toBeCloseTo(220 - 88 * Math.sin(angle), 1);
 });
 
+test('the lunar nodes are listed, the true one included, and older charts go without', async ({ page }) => {
+  const at = (sign: string, degreeInSign: number) => ({ sign, degreeInSign, longitude: 0 });
+  await mockCast(page, {
+    ...charts.full,
+    nodes: { type: 'mean', north: at('Capricorn', 4.09), south: at('Cancer', 4.09), trueNorth: at('Capricorn', 2.72) },
+  });
+  await cast(page);
+  const nodes = page.getByRole('table', { name: 'Lunar nodes' });
+  await expect(nodes.getByRole('row', { name: /South Node \(mean\).*Cancer.*4\.09°/ })).toBeVisible();
+  await expect(nodes.getByRole('row', { name: /True North Node.*Capricorn.*2\.72°/ })).toBeVisible();
+
+  await page.unrouteAll();
+  await mockCast(page, charts.full);
+  await cast(page);
+  await expect(wheel(page)).toBeVisible();
+  await expect(nodes).toHaveCount(0);
+});
+
 test('on a phone the wheel text stays readable', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await mockCast(page, charts.full);

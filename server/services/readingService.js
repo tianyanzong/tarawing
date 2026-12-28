@@ -290,11 +290,13 @@ async function unshareReading(readingId, userId) {
 async function getSharedReading(shareKey) {
   const reading = await readingsRepo.findShared(db, shareKey);
   if (!reading) throw new HttpError(404, 'Shared reading not found.');
-  const report = simpleReportBundle({ ...reading, question: null });
+  // From what may be shown: a chart's caveats can name the zone of the birthplace.
+  const shown = shareableResult(reading.type, reading.result_basic);
+  const report = simpleReportBundle({ ...reading, question: null, result_basic: shown });
   return {
     type: reading.type,
     created_at: reading.created_at,
-    result_basic: shareableResult(reading.type, reading.result_basic),
+    result_basic: shown,
     simple_report: report.text,
     simple_report_doc: report.doc,
   };

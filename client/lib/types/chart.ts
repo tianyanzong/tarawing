@@ -16,7 +16,17 @@ export interface ChartPlanet extends ZodiacPoint {
 export interface ChartTime {
   timeZone: string | null;
   offsetMinutes: number;
+  /** Absent on charts saved before it was recorded. */
+  utcOffsetSeconds?: number;
   source: 'manual' | 'chosen' | 'birthplace' | 'assumed_utc';
+}
+
+/** The Moon's nodes. The planet list holds the mean north node only. */
+export interface ChartNodes {
+  type: 'mean';
+  north: ZodiacPoint;
+  south: ZodiacPoint;
+  trueNorth: ZodiacPoint;
 }
 
 interface HouseCusp extends ZodiacPoint {
@@ -42,6 +52,7 @@ export interface NatalChartResult {
   time?: ChartTime;
   midheaven?: ZodiacPoint | null;
   planets?: ChartPlanet[];
+  nodes?: ChartNodes;
   houses?: { system: 'placidus' | 'whole_sign'; cusps: HouseCusp[] } | null;
   aspects?: ChartAspect[];
   planetsNote?: string;

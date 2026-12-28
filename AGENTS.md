@@ -130,7 +130,8 @@ screenshots included.
   shuffler per reading); never use `Math.random()` for a draw, never let the
   client supply cards, and never store the visitor's `entropy`. In
   `domain/astrology`, never report an Ascendant or houses without both birth
-  time and place, and keep charts saved in older shapes readable. Anything a
+  time and place, and keep charts saved in older shapes readable. Calculate from `longitude` (six decimals), never from `degreeInSign`; read a
+  zone's offset only through `astrology/timezone.js`, because Node's own data is wrong for some zones before 1972. Anything a
   share link returns for a birth chart must pass through
   `services/shareService.js`.
 - **`req.ip` is the visitor only through `TRUST_PROXY`** (`utils/proxy.js`, default 1).

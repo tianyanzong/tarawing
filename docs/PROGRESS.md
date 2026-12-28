@@ -2066,6 +2066,14 @@ and astrology were repeated with 7 loads.
 - The prompt an admin copies still asks for text with `== Heading ==` lines, so the answer can be pasted as a draft. Follow-up answers are as before.
 - Known limits: not tried against a real AI provider. The thresholds are our own choice. The server checks that the parts are there, not how good they are: an admin still reads every draft. An OpenAI model older than GPT-4o refuses the schema, and the next provider is asked.
 
+## Batch 156 — Chart precision and historical time zones (DONE, not deployed)
+- **Longitudes are stored with six decimals.** They were cut to 0.01° (up to 36 arcseconds) and later calculations started from the cut value: of 1585 year-ahead dates sampled, 5.4% were off by a day or two. What the pages show is unchanged.
+- **Terrestrial time follows the leap seconds since 1972** (`domain/astrology/deltaT.js`); the library's formula was 6.5 s too high by 2026, about 3.6 arcseconds of the Moon.
+- **The mean node includes nutation** (it was up to 17 arcseconds off Swiss Ephemeris, now under 1). Charts also carry the south node and the true north node (within 12 arcseconds of Swiss Ephemeris in six charts), listed under the chart. Reports do not use them.
+- **111 zones have their own history before 1972** (`data/historicalZones.json`, from the tz database 2026f with its historical file): Amsterdam in the summer of 1935 was about 20 minutes off, Stockholm in the summer of 1943 an hour. Checked against Python's reading of the same database at 178,500 moments.
+- **A birthplace on Xinjiang time asks whether the record used Beijing time**, with a button on the form; coordinates near a border with another clock are flagged.
+- Known limits: saved charts are not recalculated, so casting one again can give slightly other positions, and another Ascendant where the time zone was corrected. A share link still gives longitudes to 0.01° only, and leaves out every caveat about a time zone. About a third of the cities that get a neighbour's zone from their coordinates are not flagged. Planets are still within about 30 arcseconds, not one; orbs by planet, applying and separating aspects and the `houseSystemFallback` mark are not done.
+
 ## Release status (2026-12-28)
 - Production (tarawing.com) runs main `50c3dc4`: Batches 95 to 154 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

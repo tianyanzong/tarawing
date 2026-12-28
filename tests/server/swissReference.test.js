@@ -9,15 +9,15 @@ const assert = require('node:assert/strict');
 const reference = require('./fixtures/swetest-charts.json');
 const { chartAngles } = serverRequire('./domain/astrology/angles');
 const { chironLongitude } = serverRequire('./domain/astrology/chiron');
-const { julianCenturiesTT, planetLongitudes, skyFrame } = serverRequire('./domain/astrology/ephemeris');
+const { planetLongitudes, skyFrame } = serverRequire('./domain/astrology/ephemeris');
 const { houseCusps } = serverRequire('./domain/astrology/houses');
-const { meanNodeLongitude } = serverRequire('./domain/astrology/lunarNode');
+const { lunarNodes } = serverRequire('./domain/astrology/lunarNode');
 const { norm360 } = serverRequire('./domain/astrology/zodiac');
 
-const TOLERANCE = 0.025; // degrees: 1.5 arcminutes
-const close = (actual, expected, label) => {
+const ARCSECOND = 1 / 3600;
+const close = (actual, expected, label, tolerance) => {
   const error = Math.abs(norm360(actual - expected + 180) - 180);
-  assert.ok(error < TOLERANCE, `${label}: ${actual} vs ${expected} (${(error * 60).toFixed(2)}')`);
+  assert.ok(error < tolerance * ARCSECOND, `${label}: ${actual} vs ${expected} (${(error * 3600).toFixed(1)}")`);
 };
 
 const skyFor = (chart) => {
@@ -25,22 +25,24 @@ const skyFor = (chart) => {
   return { ramc: norm360(siderealDeg + chart.longitude), latitude: chart.latitude, obliquity };
 };
 
-test('planets, mean node and Chiron agree with Swiss Ephemeris', () => {
+test('planets, both lunar nodes and Chiron agree with Swiss Ephemeris', () => {
   for (const chart of reference.charts) {
     const date = new Date(chart.instant);
     for (const { body, longitude } of planetLongitudes(date)) {
-      close(longitude, chart.bodies[body], `${chart.name} ${body}`);
+      close(longitude, chart.bodies[body], `${chart.name} ${body}`, 20);
     }
-    close(meanNodeLongitude(julianCenturiesTT(date)), chart.bodies['mean Node'], `${chart.name} node`);
-    close(chironLongitude(date), chart.bodies.Chiron, `${chart.name} Chiron`);
+    const nodes = lunarNodes(date);
+    close(nodes.mean, chart.bodies['mean Node'], `${chart.name} mean node`, 1);
+    close(nodes.true, chart.bodies['true Node'], `${chart.name} true node`, 60);
+    close(chironLongitude(date), chart.bodies.Chiron, `${chart.name} Chiron`, 20);
   }
 });
 
 test('Ascendant and Midheaven agree with Swiss Ephemeris, including inside the polar circle', () => {
   for (const chart of reference.charts) {
     const { ascendant, midheaven } = chartAngles(skyFor(chart));
-    close(ascendant, chart.ascendant, `${chart.name} Ascendant`);
-    close(midheaven, chart.midheaven, `${chart.name} Midheaven`);
+    close(ascendant, chart.ascendant, `${chart.name} Ascendant`, 1);
+    close(midheaven, chart.midheaven, `${chart.name} Midheaven`, 1);
   }
 });
 
@@ -50,7 +52,7 @@ test('Placidus cusps agree with Swiss Ephemeris', () => {
   for (const chart of placidus) {
     const { system, cusps } = houseCusps(skyFor(chart));
     assert.equal(system, 'placidus');
-    cusps.forEach((cusp, index) => close(cusp, chart.houses[index], `${chart.name} house ${index + 1}`));
+    cusps.forEach((cusp, index) => close(cusp, chart.houses[index], `${chart.name} house ${index + 1}`, 1));
   }
 });
 

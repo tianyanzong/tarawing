@@ -4,6 +4,7 @@ import QuestionField from '@/features/readings/QuestionField';
 import ReportFlow from '@/features/report/ReportFlow';
 import type { CardDraw } from '../useCardDraw';
 import CardDisplay from './CardDisplay';
+import DrawProofPanel from './DrawProofPanel';
 import ShuffleRitual from './ShuffleRitual';
 
 interface CardDrawPanelProps {
@@ -40,6 +41,7 @@ export function CardDrawResult({ error, reading }: Pick<CardDraw, 'error' | 'rea
       {reading && (
         <>
           <CardDisplay cards={reading.resultBasic.cards} />
+          <DrawProofPanel key={`proof-${reading.id}`} {...reading.resultBasic} proof={reading.drawProof} />
           <ReportFlow key={reading.id} readingId={reading.id} />
         </>
       )}

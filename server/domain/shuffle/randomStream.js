@@ -37,4 +37,4 @@ function randomInt(nextUint32, maxExclusive) {
   return word % maxExclusive;
 }
 
-module.exports = { createRandomStream, randomInt };
+module.exports = { WORD_RANGE, createRandomStream, randomInt };

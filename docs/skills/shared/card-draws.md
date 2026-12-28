@@ -26,8 +26,11 @@ Shared by every skill that deals cards.
 3. [domain/shuffle](../../../server/domain/shuffle/index.js) builds the seed as
    `HMAC-SHA256(32 server bytes, entropy)`, streams `HMAC-SHA256(seed, counter)`, and runs
    Fisher-Yates with rejection sampling. Tarot reversals are coin flips from the same stream.
-4. The result is stored as `resultBasic.cards`: a list of `{ position, card }`. Single
-   draws also store `deck`; layouts store `spread`, `label` and `deck`.
+4. The result is stored as `resultBasic.cards`: a list of `{ position, positionIndex,
+   positionMeaning, cardId, isReversed, card }`; older readings have only `position` and `card`.
+   Single draws also store `deck`; layouts store `spread`, `label` and `deck`.
+5. The seed is stored apart, in `readings.draw_proof`, and answered as `drawProof` once the
+   cards are dealt.
 
 ### Rules that must hold
 
@@ -35,6 +38,9 @@ Shared by every skill that deals cards.
   `Math.random()`.
 - The client never supplies cards or chooses a layout's deck.
 - `entropy` is used once and never stored. Drawing works without it.
+- The seed goes to whoever may open the reading, never into `resultBasic`, a share link or an
+  admin answer. Repeating the draw shows that the cards fit the seed, not how the seed was
+  chosen; do not claim more.
 - The gesture adds participation. Do not describe it as making the draw more random.
 - Drawing needs no account. One address or account may ask for 30 readings in ten minutes.
 - Sending the same `requestId` again gives the stored reading, not new cards, and only to the
@@ -50,6 +56,7 @@ Shared by every skill that deals cards.
   `entropy/collector.ts`). The ritual is hidden where Web Crypto is unavailable.
 - Cards: `features/draw/components/CardDisplay.tsx`. Art downloads per deck through
   `features/draw/art/load.ts`; `client/lib/readingTypes.ts` names each type's deck.
+- Repeating a draw: `features/draw/proof/replay.ts` and `components/DrawProofPanel.tsx`.
 - Drawing: `features/draw/useCardDraw.ts` and `components/CardDrawPanel.tsx`, used by every page that deals cards.
 - Requests and tab memory: `features/readings/useReadingRequest.ts`, `drawNumber.ts` beside it, `client/state/`.
 - Preview picture of a share link: `features/share/SharePreview.tsx`, with the card art of `server/assets/cards/`.

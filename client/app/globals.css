@@ -658,6 +658,14 @@ table.data-table tr:hover td { background: var(--ink-panel-raised); }
   .plan-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* The seed of a draw, for its owner. */
+.draw-proof { border: 1px solid var(--hairline); padding: 12px 16px; text-align: left; }
+.draw-proof summary { color: var(--parchment-dim); font-size: 14px; cursor: pointer; }
+.draw-proof summary:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+.draw-proof p { margin: 12px 0; }
+.draw-proof dt { color: var(--parchment-dim); font-size: 13px; }
+.draw-proof dd { margin: 2px 0 12px; font-size: 13px; overflow-wrap: anywhere; }
+
 /* Questions that open in place, without script. */
 .faq-list { display: flex; flex-direction: column; gap: 1px; background: var(--hairline); border: 1px solid var(--hairline); }
 .faq-list details { background: var(--ink); }

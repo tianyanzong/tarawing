@@ -108,6 +108,7 @@ async function buildReadingView(r, forUserId) {
     outcomeNote: mine ? (r.outcome_note || null) : null,
     outcomeAt: mine ? (r.outcome_at || null) : null,
     resultBasic: owned ? r.result_basic : null,
+    drawProof: owned ? (r.draw_proof || null) : null,
     simpleReport: owned ? (r.simple_report || null) : null,
     simpleReportDoc: owned ? (r.simple_report_doc || null) : null,
     detailedUnlocked: detailAccess.accessible,

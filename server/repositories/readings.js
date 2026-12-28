@@ -7,9 +7,11 @@ const ACCESS = 'id,user_id,type,question,status,share_key';
 /** What the reports are written from, and a detailed one that exists already. */
 const SOURCE = 'id,user_id,type,question,status,input_data,result_basic,detailed_report,detailed_report_doc';
 /** What the owner's page shows: no drafts, staff notes or birth details. */
-const VIEW = `id,user_id,type,question,status,share_key,created_at,result_basic,outcome_note,outcome_at,
+const VIEW = `id,user_id,type,question,status,share_key,created_at,result_basic,draw_proof,outcome_note,outcome_at,
   simple_report,simple_report_doc,detailed_report,detailed_report_doc,deep_insights_report,deep_insights_report_doc,
   followup_question,followup_asked_at,followup_answer,followup_answered_at`;
+
+const json = (doc) => (doc ? JSON.stringify(doc) : null);
 
 const findById = (database, readingId) => database.one('SELECT * FROM readings WHERE id=$1', [readingId]);
 const findAccess = (database, readingId) => database.one(`SELECT ${ACCESS} FROM readings WHERE id=$1`, [readingId]);
@@ -41,11 +43,11 @@ const findShared = (database, shareKey) => database.one(
 
 const findByRequest = (database, requestId) => database.one('SELECT * FROM readings WHERE request_id=$1', [requestId]);
 /** Writes nothing when this draw is already stored, however many requests race. */
-function insertReading(database, { id, userId, type, question, inputData, resultBasic, requestId = null, at }) {
+function insertReading(database, { id, userId, type, question, inputData, resultBasic, drawProof = null, requestId = null, at }) {
   return database.run(
-    `INSERT INTO readings (id,user_id,type,question,status,input_data,result_basic,request_id,created_at,updated_at)
-     VALUES ($1,$2,$3,$4,'new',$5,$6,$8,$7,$7) ON CONFLICT (request_id) WHERE request_id IS NOT NULL DO NOTHING`,
-    [id, userId, type, question, JSON.stringify(inputData), JSON.stringify(resultBasic), at, requestId],
+    `INSERT INTO readings (id,user_id,type,question,status,input_data,result_basic,request_id,draw_proof,created_at,updated_at)
+     VALUES ($1,$2,$3,$4,'new',$5,$6,$8,$9,$7,$7) ON CONFLICT (request_id) WHERE request_id IS NOT NULL DO NOTHING`,
+    [id, userId, type, question, JSON.stringify(inputData), JSON.stringify(resultBasic), at, requestId, json(drawProof)],
   );
 }
 
@@ -53,11 +55,11 @@ const findDaily = (database, userId, date) => database.one(
   "SELECT * FROM readings WHERE user_id=$1 AND input_data->>'dailyDate'=$2", [userId, date],
 );
 /** Writes nothing when that day's card exists, however many requests race. */
-function insertDaily(database, { id, userId, type, question, inputData, resultBasic, at }) {
+function insertDaily(database, { id, userId, type, question, inputData, resultBasic, drawProof = null, at }) {
   return database.run(
-    `INSERT INTO readings (id,user_id,type,question,status,input_data,result_basic,created_at,updated_at)
-     VALUES ($1,$2,$3,$4,'new',$5,$6,$7,$7) ON CONFLICT DO NOTHING`,
-    [id, userId, type, question, JSON.stringify(inputData), JSON.stringify(resultBasic), at],
+    `INSERT INTO readings (id,user_id,type,question,status,input_data,result_basic,draw_proof,created_at,updated_at)
+     VALUES ($1,$2,$3,$4,'new',$5,$6,$8,$7,$7) ON CONFLICT DO NOTHING`,
+    [id, userId, type, question, JSON.stringify(inputData), JSON.stringify(resultBasic), at, json(drawProof)],
   );
 }
 const saveOutcome = (database, readingId, note, at) => database.run(
@@ -69,7 +71,6 @@ const assignOwner = (database, readingId, userId, at) => database.run(
   'UPDATE readings SET user_id=$1, updated_at=$2 WHERE id=$3 AND user_id IS NULL', [userId, at, readingId],
 );
 const deleteById = (database, readingId) => database.run('DELETE FROM readings WHERE id=$1', [readingId]);
-const json = (doc) => (doc ? JSON.stringify(doc) : null);
 /** Saves the free report and claims an anonymous reading for this user; writes nothing to somebody else's. */
 const saveSimpleReport = (database, readingId, { text, doc }, userId, at) => database.run(
   'UPDATE readings SET simple_report=$1, simple_report_doc=$2, user_id=COALESCE(user_id,$3), updated_at=$4 WHERE id=$5 AND (user_id IS NULL OR user_id=$3)',

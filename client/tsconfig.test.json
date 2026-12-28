@@ -24,6 +24,7 @@
     "lib/api.ts", "lib/authStorage.ts", "lib/siteSettings.ts", "../tests/client/api.test.ts",
     "features/readings/drawNumber.ts", "../tests/client/drawNumber.test.ts",
     "features/membership/renewal.ts", "../tests/client/renewal.test.ts",
-    "features/coupons/promoLink.ts", "../tests/client/promoLink.test.ts"
+    "features/coupons/promoLink.ts", "../tests/client/promoLink.test.ts",
+    "features/draw/proof/replay.ts", "../tests/client/drawProof.test.ts"
   ]
 }

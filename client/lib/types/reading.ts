@@ -17,6 +17,21 @@ export interface Card {
 export interface DrawnCard {
   position: string;
   card: Card;
+  // Readings from before the draw could be repeated have none of these.
+  positionIndex?: number;
+  positionMeaning?: string | null;
+  cardId?: string;
+  isReversed?: boolean;
+}
+
+/** What a draw was dealt from. Only the owner of the reading gets it. */
+export interface DrawProof {
+  /** Names the way of dealing that the seed was used with. */
+  version: number;
+  seed: string;
+  seedHash: string;
+  reversedProbability: number;
+  cut: boolean;
 }
 
 export interface SpreadResult {
@@ -124,6 +139,8 @@ export interface ReadingView {
   outcomeNote: string | null;
   outcomeAt: string | null;
   resultBasic: ReadingResult | null;
+  /** Null for charts and for readings from before it was kept. */
+  drawProof?: DrawProof | null;
   simpleReport: string | null;
   simpleReportDoc?: ReportDoc | null;
   detailedUnlocked: boolean;

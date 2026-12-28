@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 const CARD = { name: 'The Fool', meaning: 'New beginnings.', reversed: false, arcana: 'major', num: 0 };
@@ -96,6 +98,37 @@ test('without Web Crypto the ritual is hidden and the draw still works', async (
   await expect(page.locator('.tarot-card')).toHaveCount(1);
   expect(requests[0]).not.toHaveProperty('entropy');
 });
+
+/** A real deal from the server's own code, as POST /api/readings answers it. */
+function realDraw() {
+  const server = createRequire(path.resolve(process.cwd(), '../server/package.json'));
+  const shuffler = server('./domain/shuffle').createShuffler();
+  return {
+    id: 'rd_draw',
+    resultBasic: server('./services/cardService').drawSpread('holy_triangle', shuffler),
+    drawProof: server('./domain/shuffle/deal').drawProof(shuffler),
+  };
+}
+
+for (const changed of [false, true]) {
+  test(`the browser deals the cards again and ${changed ? 'notices a changed one' : 'finds the same ones'}`, async ({ page }) => {
+    const draw = realDraw();
+    if (changed) draw.resultBasic.cards[0].isReversed = !draw.resultBasic.cards[0].isReversed;
+    await mockDraw(page);
+    await page.route('**/api/readings', (route) => route.fulfill({
+      status: 201, contentType: 'application/json', body: JSON.stringify({ data: draw }),
+    }));
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/spreads?type=holy_triangle');
+    await page.getByRole('button', { name: 'Deal the Holy Triangle' }).click();
+
+    await page.getByText('How these cards were drawn').click();
+    await expect(page.getByText(draw.drawProof.seed, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Check this draw' }).click();
+    await expect(page.getByText(changed ? /came out differently/ : /the same cards, in the same order/)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  });
+}
 
 test('on a phone a finger drag does not scroll and nothing overflows', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });

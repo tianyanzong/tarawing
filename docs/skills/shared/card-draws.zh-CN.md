@@ -23,14 +23,18 @@
 3. [domain/shuffle](../../../server/domain/shuffle/index.js) 用
    `HMAC-SHA256(服务端 32 字节随机数, entropy)` 生成种子，随机流为
    `HMAC-SHA256(种子, 计数器)`，用拒绝采样做 Fisher-Yates。塔罗正逆位取自同一随机流。
-4. 结果存为 `resultBasic.cards`：一组 `{ position, card }`。单张抽取另存 `deck`；牌阵另存
+4. 结果存为 `resultBasic.cards`：一组 `{ position, positionIndex, positionMeaning, cardId,
+   isReversed, card }`；旧解读只有 `position` 和 `card`。单张抽取另存 `deck`；牌阵另存
    `spread`、`label` 和 `deck`。
+5. 种子单独存在 `readings.draw_proof`，发牌之后以 `drawProof` 返回。
 
 ### 必须遵守
 
 - 牌序只来自 `domain/shuffle`，每次解读一个洗牌器。禁止 `Math.random()`。
 - 客户端不能提交牌面，也不能选择牌阵使用的牌组。
 - `entropy` 只用一次，不保存。没有它也能抽牌。
+- 种子只给能打开这次解读的人，不能放进 `resultBasic`、分享链接或后台接口。复现抽牌只能说明
+  牌面与种子一致，不能说明种子是怎么选的，不要夸大。
 - 手势只增加参与感，不要描述成让抽牌“更随机”。
 - 抽牌不需要账号。同一地址或账号十分钟内最多请求 30 次解读。
 - 用同一个 `requestId` 再次发送，得到的是已保存的那次解读，不会重新抽牌，而且只给当初抽牌
@@ -45,6 +49,7 @@
   `entropy/collector.ts`）。不支持 Web Crypto 的环境不显示仪式。
 - 牌面：`features/draw/components/CardDisplay.tsx`。卡图按牌组经
   `features/draw/art/load.ts` 下载；`client/lib/readingTypes.ts` 记录每种类型用哪个牌组。
+- 复现抽牌：`features/draw/proof/replay.ts` 和 `components/DrawProofPanel.tsx`。
 - 抽牌：`features/draw/useCardDraw.ts` 和 `components/CardDrawPanel.tsx`，所有发牌的页面共用。
 - 请求与标签页记忆：`features/readings/useReadingRequest.ts`、同目录的 `drawNumber.ts`、`client/state/`。
 - 分享链接的预览图：`features/share/SharePreview.tsx`，牌图取自 `server/assets/cards/`。

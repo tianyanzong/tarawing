@@ -10,7 +10,9 @@ const { createSeed } = serverRequire('./domain/shuffle/seed');
 const { createRandomStream, randomInt } = serverRequire('./domain/shuffle/randomStream');
 const { shuffle } = serverRequire('./domain/shuffle/fisherYates');
 const { createShuffler } = serverRequire('./domain/shuffle');
-const { drawCards, drawSpread } = serverRequire('./services/cardService');
+const { dealCards, drawProof } = serverRequire('./domain/shuffle/deal');
+const { SPREADS } = serverRequire('./data/spreads');
+const { drawCards, drawSingle, drawSpread } = serverRequire('./services/cardService');
 
 const fixedBytes = (fill) => (size) => Buffer.alloc(size, fill);
 const hmac = (key, data) => crypto.createHmac('sha256', key).update(data).digest();
@@ -89,10 +91,10 @@ test('every card reaches every position about equally often', () => {
   }
 });
 
-test('coin flips come from the same stream and land both ways', () => {
+test('chances come from the same stream and land both ways', () => {
   const flips = (fill) => {
     const shuffler = createShuffler({ randomBytes: fixedBytes(fill) });
-    return Array.from({ length: 4000 }, () => shuffler.coinFlip());
+    return Array.from({ length: 4000 }, () => shuffler.chance(0.5));
   };
   assert.deepEqual(flips(2), flips(2));
   const heads = flips(2).filter(Boolean).length;
@@ -105,4 +107,116 @@ test('a draw, including reversals, is fully determined by its shuffler', () => {
   const cards = drawCards('tarot', 78, createShuffler({ randomBytes: fixedBytes(4) }));
   assert.equal(new Set(cards.map((card) => card.name)).size, 78);
   assert.ok(cards.some((card) => card.reversed) && cards.some((card) => !card.reversed));
+});
+
+/** Pearson's chi-square of observed counts against one expected count. */
+const chiSquare = (counts, expected) => counts.reduce((sum, count) => sum + (count - expected) ** 2 / expected, 0);
+
+// Every statistical test below uses a fixed seed, so it cannot fail by chance.
+// The limits are the 99.9% points of chi-square for the degrees of freedom named.
+test('all 24 orders of four cards are equally likely', () => {
+  const rounds = 48000;
+  const shuffler = createShuffler({ randomBytes: fixedBytes(11) });
+  const orders = new Map();
+  for (let round = 0; round < rounds; round += 1) {
+    const order = shuffler.shuffle([0, 1, 2, 3]).join('');
+    orders.set(order, (orders.get(order) || 0) + 1);
+  }
+  assert.equal(orders.size, 24);
+  const statistic = chiSquare([...orders.values()], rounds / 24);
+  assert.ok(statistic < 49.73, `chi-square ${statistic}, 23 degrees of freedom`);
+});
+
+test('each of the 78 cards is equally likely on top, with and without a cut', () => {
+  const rounds = 7800;
+  for (const cut of [false, true]) {
+    const shuffler = createShuffler({ randomBytes: fixedBytes(12) });
+    const counts = new Array(78).fill(0);
+    for (let round = 0; round < rounds; round += 1) counts[dealCards(deck, 1, shuffler, { cut }).dealt[0].card] += 1;
+    const statistic = chiSquare(counts, rounds / 78);
+    assert.ok(statistic < 121.1, `cut ${cut}: chi-square ${statistic}, 77 degrees of freedom`);
+  }
+});
+
+test('the cut point is uniform and always a real cut', () => {
+  const rounds = 35000;
+  const shuffler = createShuffler({ randomBytes: fixedBytes(13) });
+  const counts = new Array(36).fill(0);
+  for (let round = 0; round < rounds; round += 1) counts[shuffler.cutPoint(36)] += 1;
+  assert.equal(counts[0], 0);
+  const statistic = chiSquare(counts.slice(1), rounds / 35);
+  assert.ok(statistic < 65.25, `chi-square ${statistic}, 34 degrees of freedom`);
+  assert.equal(shuffler.cutPoint(1), 0);
+});
+
+test('a cut moves the top of the pack to the bottom', () => {
+  const uncut = createShuffler({ randomBytes: fixedBytes(5) }).shuffle(deck);
+  const { cutPoint, dealt } = dealCards(deck, 78, createShuffler({ randomBytes: fixedBytes(5) }), { cut: true });
+  assert.ok(cutPoint >= 1 && cutPoint <= 77);
+  assert.deepEqual(dealt.map(({ card }) => card), [...uncut.slice(cutPoint), ...uncut.slice(0, cutPoint)]);
+});
+
+test('reversals follow the probability asked for', () => {
+  const rounds = 40000;
+  for (const probability of [0.1, 0.3, 0.5, 0.75]) {
+    const shuffler = createShuffler({ randomBytes: fixedBytes(14) });
+    let reversed = 0;
+    for (let round = 0; round < rounds; round += 1) reversed += shuffler.chance(probability) ? 1 : 0;
+    const deviation = Math.sqrt(rounds * probability * (1 - probability));
+    assert.ok(Math.abs(reversed - rounds * probability) < 3.3 * deviation, `${reversed} of ${rounds} at ${probability}`);
+  }
+  const all = (reversedProbability) => dealCards(deck, 78, createShuffler(), { reversedProbability }).dealt;
+  assert.ok(all(0).every(({ isReversed }) => !isReversed));
+  assert.ok(all(1).every(({ isReversed }) => isReversed));
+  for (const bad of [-0.1, 1.1, NaN, '0.5', null]) assert.throws(() => all(bad), RangeError, String(bad));
+});
+
+test('a deal never repeats a card and never changes the deck', () => {
+  const before = [...deck];
+  for (let round = 0; round < 500; round += 1) {
+    const { dealt } = dealCards(deck, 78, createShuffler(), { cut: round % 2 === 0 });
+    assert.equal(new Set(dealt.map(({ card }) => card)).size, 78);
+  }
+  assert.deepEqual(deck, before);
+  for (const bad of [0, -1, 1.5, 79]) assert.throws(() => dealCards(deck, bad, createShuffler()), RangeError, String(bad));
+  assert.throws(() => dealCards([1, 1], 1, createShuffler()), /same card twice/);
+});
+
+test('a spread names card, orientation and position for every place', () => {
+  for (const [key, spread] of Object.entries(SPREADS)) {
+    const { deck: pack, cards } = drawSpread(key, createShuffler(), { cut: true, reversedProbability: 1 });
+    assert.deepEqual(cards.map((entry) => entry.positionIndex), spread.positions.map((_, index) => index));
+    assert.deepEqual(cards.map((entry) => entry.position), spread.positions);
+    assert.equal(new Set(cards.map((entry) => entry.cardId)).size, spread.cardCount);
+    for (const entry of cards) {
+      assert.ok(entry.positionMeaning, `${key} ${entry.position}`);
+      assert.equal(entry.isReversed, pack === 'tarot', 'only tarot has reversals');
+      assert.equal(!!entry.card.reversed, entry.isReversed);
+    }
+  }
+  assert.throws(() => drawSpread('nope'), /Unknown spread/);
+});
+
+test('a single card has the same fields on the position Draw', () => {
+  const { deck: pack, cards: [entry, ...others] } = drawSingle('playing_cards', createShuffler());
+  assert.equal(pack, 'playing_cards');
+  assert.equal(others.length, 0);
+  assert.match(entry.cardId, /^playing_(hearts|diamonds|clubs|spades)_\w+$/);
+  assert.deepEqual([entry.position, entry.positionIndex, entry.isReversed], ['Draw', 0, false]);
+  assert.ok(entry.positionMeaning);
+});
+
+test('the proof holds the seed, its hash and how the cards were dealt', () => {
+  const seed = createSeed(DIGEST_A, fixedBytes(4));
+  const shuffler = createShuffler({ entropy: DIGEST_A, randomBytes: fixedBytes(4) });
+  assert.deepEqual(drawProof(shuffler), {
+    version: 1,
+    seed: seed.toString('hex'),
+    seedHash: crypto.createHash('sha256').update(seed).digest('hex'),
+    reversedProbability: 0.5,
+    cut: false,
+  });
+  const { reversedProbability, cut } = drawProof(shuffler, { reversedProbability: 0.3, cut: true });
+  assert.deepEqual([reversedProbability, cut], [0.3, true]);
+  assert.notEqual(drawProof(createShuffler()).seed, drawProof(createShuffler()).seed);
 });

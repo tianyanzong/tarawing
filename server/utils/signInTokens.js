@@ -4,10 +4,13 @@
 const jwt = require('jsonwebtoken');
 const { jwtSecret } = require('./environment');
 
-function signUserToken(user) {
-  return jwt.sign(
-    { kind: 'user', id: user.id, ver: user.token_version || 0 }, jwtSecret(), { expiresIn: '30d' },
-  );
+const SESSION_DAYS = 30;
+
+/** `sessionId` names the row in `user_sessions`; the token stops working when that row goes. */
+function signUserToken(user, sessionId) {
+  return jwt.sign({
+    kind: 'user', id: user.id, ver: user.token_version || 0, ...(sessionId ? { sid: sessionId } : {}),
+  }, jwtSecret(), { expiresIn: `${SESSION_DAYS}d` });
 }
 
 /** `twoFactor` marks a sign-in that also proved a one-time code. */
@@ -27,4 +30,4 @@ function readClaims(token, kind) {
   } catch { return null; }
 }
 
-module.exports = { readClaims, signAdminToken, signUserToken };
+module.exports = { SESSION_DAYS, readClaims, signAdminToken, signUserToken };

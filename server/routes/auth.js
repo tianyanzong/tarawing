@@ -8,8 +8,9 @@ const { limitRequests } = require('../middlewares/limits');
 const { S } = require('../schemas');
 const accounts = require('../services/accountService');
 const accountData = require('../services/accountDataService');
+const sessions = require('../services/sessionService');
 const { ah } = require('../utils/http');
-const { clearSession, setSession } = require('../utils/sessionCookie');
+const { clearSession, sessionToken, setSession } = require('../utils/sessionCookie');
 
 const router = Router();
 // Both routes check the current password, so they also limit guessing.
@@ -17,24 +18,34 @@ const linkLimit = limitRequests('email-link', 30, 15 * 60 * 1000);
 const accountLimit = limitRequests('account', 30, 15 * 60 * 1000);
 
 router.post('/api/auth/register', authRateLimit, validate(S.register), ah(async (req, res) => {
-  res.status(201).json({ data: setSession(res, 'user', await accounts.register(req.body)) });
+  res.status(201).json({ data: setSession(res, 'user', await accounts.register(req.body, req.get('user-agent'))) });
 }));
 
 router.post('/api/auth/login', authRateLimit, validate(S.login), ah(async (req, res) => {
-  const session = await accounts.login(req.body);
+  const session = await accounts.login(req.body, req.get('user-agent'));
   await clearAttempts(req);
   res.json({ data: setSession(res, 'user', session) });
 }));
 
-router.post('/api/auth/logout', (_req, res) => {
+router.post('/api/auth/logout', ah(async (req, res) => {
+  await sessions.endSessionOf(sessionToken(req, 'user'));
   clearSession(res, 'user');
   res.json({ data: { signedOut: true } });
-});
+}));
 
 // Open to a suspended account too, like signing out.
 router.post('/api/auth/logout-everywhere', requireUser, accountLimit, ah(async (req, res) => {
   await accounts.logoutEverywhere(req.user);
   clearSession(res, 'user');
+  res.json({ data: { signedOut: true } });
+}));
+
+router.get('/api/auth/sessions', requireUser, ah(async (req, res) => {
+  res.json({ data: await sessions.listSessions(req.user.id, req.session.id) });
+}));
+
+router.delete('/api/auth/sessions/:id', requireUser, accountLimit, ah(async (req, res) => {
+  await sessions.endSession(req.user.id, req.params.id);
   res.json({ data: { signedOut: true } });
 }));
 
@@ -47,7 +58,7 @@ router.put('/api/auth/me', requireActive, validate(S.updateProfile), accountLimi
 }));
 
 router.post('/api/auth/change-password', requireActive, validate(S.changePassword), accountLimit, ah(async (req, res) => {
-  res.json({ data: { ok: true, ...setSession(res, 'user', await accounts.changePassword(req.user, req.body)) } });
+  res.json({ data: { ok: true, ...setSession(res, 'user', await accounts.changePassword(req.user, req.body, req.get('user-agent'))) } });
 }));
 
 router.get('/api/auth/export', requireActive, accountLimit, ah(async (req, res) => {

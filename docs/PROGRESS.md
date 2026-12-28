@@ -1222,8 +1222,8 @@ and astrology were repeated with 7 loads.
   to a separate database whose name ends in `_test`
 - SMTP delivery requires a configured provider; automated tests use an injected
   transport and do not send external email
-- There is no list of signed-in devices. All sign-ins end together, by a password change
-  or "Sign out on every device" (Batch 123); plain signing out ends only that browser's
+- Customers see their signed-in devices and can end one (Batch 156); admins cannot, theirs all end
+  together, by a password change or "Sign out on every device" (Batch 123)
 
 ## Batch 86 — Abuse limits, account safety and three paid services (DONE, released 2026-12-15)
 - [x] Anonymous draws are limited to 30 per 10 minutes and consultations to 5
@@ -2065,6 +2065,13 @@ and astrology were repeated with 7 loads.
 - The rules ask for cross-reading, a restrained tone, no fatalism or alarm, and steps that say what, with whom and when. Reflection questions and the closing sentence are gone; the seven-day plan is now the advice.
 - The prompt an admin copies still asks for text with `== Heading ==` lines, so the answer can be pasted as a draft. Follow-up answers are as before.
 - Known limits: not tried against a real AI provider. The thresholds are our own choice. The server checks that the parts are there, not how good they are: an admin still reads every draft. An OpenAI model older than GPT-4o refuses the schema, and the next provider is asked.
+
+## Batch 156 — Customers see where they are signed in (not released)
+- **Account settings lists every sign-in**: the browser and device ("Chrome on Windows"), the day it began and the day it was last used, and which one is this browser. Any other can be signed out by itself; it is signed out at its next request.
+- Each sign-in is a row in `user_sessions`, named in its token (`sid`); without the row the token stops working (`middlewares/auth.js`). **Plain signing out now ends the sign-in on the server too**, so a copied cookie is worth nothing afterwards; before, it only left the browser.
+- Kept: our own name for the browser (`domain/deviceName.js`), the two times, no IP address and not the string the browser sent. Rows go when somebody signs out, with the account, or after 30 days; they are in the customer's export. The privacy page says so.
+- Nobody is signed out by the release. A sign-in from before it works until it runs out (30 days at most) but is not listed, and the page says that.
+- Known limits: customers only, not admins. No notice of a new sign-in is sent. Two alike browsers can only be told apart by their days. A browser that hides what it is shows as "Unknown browser". Going back to an earlier version makes an ended sign-in work again until it runs out.
 
 ## Release status (2026-12-28)
 - Production (tarawing.com) runs main `50c3dc4`: Batches 95 to 154 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.

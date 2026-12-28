@@ -17,7 +17,7 @@ async function dropAll(database = db) {
   await database.run(`DROP TABLE IF EXISTS
     jobs, stripe_customers, page_views, visit_daily, visit_daily_pages, rate_limit_buckets,
     audit_logs, faq, articles, notifications, consultations, refund_requests, referrals, orders, promo_codes, memberships, stripe_events, payment_images,
-    readings, auth_tokens, admins, settings, schema_migrations, users CASCADE`);
+    readings, auth_tokens, user_sessions, admins, settings, schema_migrations, users CASCADE`);
   logger.warn('All tables dropped');
 }
 

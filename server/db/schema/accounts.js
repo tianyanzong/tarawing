@@ -44,6 +44,17 @@ async function createAccounts(database) {
   await database.run(`CREATE INDEX IF NOT EXISTS idx_auth_tokens_user_purpose
     ON auth_tokens(user_id,purpose,created_at DESC)`);
 
+  // One row for each sign-in. `device` is a name of ours, never what the browser sent.
+  await database.run(`CREATE TABLE IF NOT EXISTS user_sessions (
+    id            TEXT PRIMARY KEY,
+    user_id       TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_version INTEGER NOT NULL,
+    device        TEXT NOT NULL,
+    created_at    TEXT NOT NULL,
+    last_seen_at  TEXT NOT NULL
+  )`);
+  await database.run('CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id)');
+
   await database.run(`CREATE TABLE IF NOT EXISTS admins (
     id           TEXT PRIMARY KEY,
     username     TEXT NOT NULL UNIQUE,

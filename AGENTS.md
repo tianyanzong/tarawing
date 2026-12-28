@@ -168,8 +168,10 @@ screenshots included.
   recovery codes hashed (`services/adminTwoFactorService.js`).
 - **A password change ends other sign-ins.** User and admin tokens carry
   `token_version`: anything that changes a password must raise it. Signing out on every device
-  (`/api/auth/logout-everywhere`, `/api/admin/logout-everywhere`) raises it too, plain signing out only removes the cookie;
+  (`/api/auth/logout-everywhere`, `/api/admin/logout-everywhere`) raises it too, plain signing out ends one sign-in (an admin's only leaves the browser);
   `withoutPassword` keeps it out of responses.
+- **A customer's sign-in is a row in `user_sessions`** (`services/sessionService.js`), named by the token's `sid`: delete the row and that sign-in ends. Whatever signs a
+  customer in calls `beginSession`, never `signUserToken` by itself. Keep only our name for the browser (`domain/deviceName.js`), no address and not what it sent.
 - **Limits:** every route that computes or writes takes `limitRequests` (`middlewares/limits.js`), placed
   after the sign-in check so the account is counted as well as the address; key an address with
   `addressKey` (IPv6 by /64). Sign-in attempts are counted per account *and* address, and only slowed per

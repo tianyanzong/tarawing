@@ -75,6 +75,36 @@ test('a customer can sign out on every device', async ({ page }) => {
   expect(await localKeys(page)).not.toContain('tarawing_user_session');
 });
 
+test('a customer sees where they are signed in and can end one of them', async ({ page }) => {
+  const rows = [
+    { id: 'ses_1', device: 'Chrome on Windows', createdAt: '2026-12-27T08:00:00.000Z', lastSeenAt: '2026-12-28T08:00:00.000Z', current: true },
+    { id: 'ses_2', device: 'Safari on iPhone', createdAt: '2026-12-20T08:00:00.000Z', lastSeenAt: '2026-12-21T08:00:00.000Z', current: false },
+    { id: 'ses_3', device: 'Firefox on Linux', createdAt: '2026-12-19T08:00:00.000Z', lastSeenAt: '2026-12-19T08:00:00.000Z', current: false },
+  ];
+  const ended: string[] = [];
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('tarawing_user_session', 'preview'));
+  await page.route('**/api/auth/me', (route) => json(route, USER));
+  await page.route('**/api/auth/sessions', (route) => json(route, rows));
+  await page.route('**/api/auth/sessions/*', (route) => {
+    ended.push(`${route.request().method()} ${route.request().url().split('/').pop()}`);
+    return route.request().url().endsWith('ses_3') ? json(route, null, 500) : json(route, { signedOut: true });
+  });
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'Account settings' }).click();
+  const own = page.getByRole('row', { name: /Chrome on Windows/ });
+  await expect(own.getByText('This browser')).toBeVisible();
+  await expect(own.getByRole('button')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Sign out Safari on iPhone' }).click();
+  await expect(page.getByRole('row', { name: /Safari on iPhone/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sign out Firefox on Linux' }).click();
+  await expect(page.getByText('No.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Firefox on Linux/ })).toBeVisible();
+  expect(ended).toEqual(['DELETE ses_2', 'DELETE ses_3']);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
 test('an admin can sign out on every device, and is told when it fails', async ({ page }) => {
   let away = true;
   await page.addInitScript(() => { if (!sessionStorage.getItem('seen')) { sessionStorage.setItem('seen', '1'); localStorage.setItem('tarawing_admin_session', 'preview'); } });

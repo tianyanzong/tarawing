@@ -74,6 +74,7 @@ async function stripToPayments(database, userId) {
   await database.run('DELETE FROM jobs WHERE user_id=$1', [userId]);
   await database.run('DELETE FROM stripe_customers WHERE user_id=$1', [userId]);
   await database.run('DELETE FROM auth_tokens WHERE user_id=$1', [userId]);
+  await database.run('DELETE FROM user_sessions WHERE user_id=$1', [userId]);
 }
 
 const anonymise = (database, userId, passwordHash, at) => database.run(

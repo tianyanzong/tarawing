@@ -3,12 +3,12 @@
 import type { ReportDoc } from '../lib/types';
 import { EMPTY_BIRTH, type BirthDraft } from '../features/astrology/birth';
 import type {
-  DrawnCard, NatalChartResult, PersonalResult, ReadingType, SpreadResult, SynastryResult, TransitResult, YearResult,
+  DrawnCard, DrawProof, NatalChartResult, PersonalResult, ReadingType, SpreadResult, SynastryResult, TransitResult, YearResult,
 } from '../lib/types';
 
 /** Each place that creates readings keeps its own current result. */
 export interface ResultBySurface {
-  tarot: { cards: DrawnCard[] };
+  tarot: { deck?: string; cards: DrawnCard[] };
   spreads: SpreadResult;
   planets: SpreadResult;
   natal: NatalChartResult;
@@ -23,6 +23,7 @@ export interface StoredReading<S extends Surface = Surface> {
   id: string;
   type: ReadingType;
   resultBasic: ResultBySurface[S];
+  drawProof?: DrawProof | null;
 }
 
 export interface HistoryEntry {

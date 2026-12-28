@@ -20,6 +20,8 @@ async function getReadingForAdmin(readingId) {
   // The customer's note on what came of it is not for staff.
   delete reading.outcome_note;
   delete reading.outcome_at;
+  // Nor is the seed of the draw, which is shown to its owner.
+  delete reading.draw_proof;
   reading.ai_prompt = isWrittenByPerson(reading.type) ? null : buildDetailedAiPrompt(reading);
   return reading;
 }

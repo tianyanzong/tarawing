@@ -11,8 +11,10 @@ const { FULL_DECK } = require('../data/tarotDeck');
 const { LENORMAND_DECK } = require('../data/lenormandDeck');
 const { PLAYING_CARDS_DECK, PLAYING_CARDS_36_DECK } = require('../data/playingCardsDeck');
 const { SPREADS } = require('../data/spreads');
+const { POSITION_ROLES } = require('../data/spreadText');
 const { deckOf } = require('../domain/readingTypes');
 const { createShuffler } = require('../domain/shuffle');
+const { dealCards } = require('../domain/shuffle/deal');
 
 // Each Sacred Layout spread (plus the Seven Planets bridge spread) uses a
 // fixed deck — this isn't a UI default, it's enforced here server-side so
@@ -27,39 +29,58 @@ function deckFor(name) {
   throw new Error(`Unknown deck: ${name}`);
 }
 
-/**
- * Draw `count` unique cards from the named deck. Tarot cards additionally
- * get an upright/reversed orientation via a secure coin flip.
- */
+/** A name for a card that is unique within its deck and does not change. */
+function cardIdOf(card) {
+  if (card.id) return `tarot_${card.id}`;
+  if (card.n != null) return `lenormand_${card.n}`;
+  return `playing_${card.suit}_${card.rank}`.toLowerCase();
+}
+
+/** The card's own data, with the meaning of the way it lies. Only tarot has a way up. */
+function faceOf(deckName, card, isReversed) {
+  if (deckName !== 'tarot') return { ...card };
+  return { ...card, reversed: isReversed, meaning: isReversed ? card.reversed : card.upright };
+}
+
+/** Deals one card onto each of the named positions, as readings store them. */
+function dealOnto(deckName, positions, shuffler, options) {
+  const { dealt } = dealCards(deckFor(deckName), positions.length, shuffler, options);
+  return dealt.map((entry) => {
+    const position = positions[entry.positionIndex];
+    // The other packs are read upright only.
+    const isReversed = deckName === 'tarot' && entry.isReversed;
+    return {
+      position,
+      positionIndex: entry.positionIndex,
+      positionMeaning: POSITION_ROLES[position] || null,
+      cardId: cardIdOf(entry.card),
+      isReversed,
+      card: faceOf(deckName, entry.card, isReversed),
+    };
+  });
+}
+
+/** Draw `count` unique cards from the named deck, without a layout. */
 function drawCards(deckName, count, shuffler = createShuffler()) {
-  const deck = deckFor(deckName);
-  if (count > deck.length) throw new Error('Cannot draw more cards than the deck contains.');
-  const drawn = shuffler.shuffle(deck).slice(0, count);
-  if (deckName === 'tarot') {
-    return drawn.map((card) => {
-      const reversed = shuffler.coinFlip();
-      return { ...card, reversed, meaning: reversed ? card.reversed : card.upright };
-    });
-  }
-  return drawn.map((card) => ({ ...card, meaning: card.meaning }));
+  return dealOnto(deckName, new Array(count).fill('Draw'), shuffler).map(({ card }) => card);
+}
+
+/** One card on its own, on the position `Draw`. */
+function drawSingle(deckName, shuffler = createShuffler()) {
+  return { deck: deckName, cards: dealOnto(deckName, ['Draw'], shuffler) };
 }
 
 /**
  * Draw a full named spread. The deck is NOT a caller-supplied option; each
  * spread has exactly one correct deck (see SPREAD_DECK above), applied here
- * regardless of anything a client might send.
+ * regardless of anything a client might send. `options` are those of
+ * `dealCards`; give the same to `drawProof`.
  */
-function drawSpread(spreadKey, shuffler = createShuffler()) {
-  const spread = SPREADS[spreadKey];
-  if (!spread) throw new Error(`Unknown spread: ${spreadKey}`);
+function drawSpread(spreadKey, shuffler = createShuffler(), options = {}) {
+  if (!Object.hasOwn(SPREADS, spreadKey)) throw new Error(`Unknown spread: ${spreadKey}`);
+  const { label, positions } = SPREADS[spreadKey];
   const deckName = SPREAD_DECK[spreadKey];
-  const cards = drawCards(deckName, spread.cardCount, shuffler);
-  return {
-    spread: spreadKey,
-    label: spread.label,
-    deck: deckName,
-    cards: cards.map((card, i) => ({ position: spread.positions[i], card })),
-  };
+  return { spread: spreadKey, label, deck: deckName, cards: dealOnto(deckName, positions, shuffler, options) };
 }
 
-module.exports = { drawCards, drawSpread, SPREAD_DECK };
+module.exports = { drawCards, drawSingle, drawSpread, SPREAD_DECK };

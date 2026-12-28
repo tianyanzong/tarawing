@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { preloadDeckArt } from '@/features/draw/art/load';
 import { api, ApiError } from '@/lib/api';
-import type { ReadingType } from '@/lib/types';
+import type { DrawProof, ReadingType } from '@/lib/types';
 import type { Drafts, ResultBySurface, StoredReading, Surface } from '@/state/reducer';
 import { useSession } from '@/state/sessionStore';
 import { isSettled, openDraw } from './drawNumber';
@@ -58,7 +58,7 @@ export function useReadingRequest<S extends Surface>(surface: S) {
       draw = openDraw(draw, body);
       dispatch({ type: 'drawOpened', surface, epoch, draw });
       preloadDeckArt(body.type);
-      const response = await api.post<{ id: string; resultBasic: ResultBySurface[S] }>(
+      const response = await api.post<{ id: string; resultBasic: ResultBySurface[S]; drawProof?: DrawProof | null }>(
         '/api/readings', { ...body, requestId: draw.number }, false, { timeoutMs: DRAW_TIMEOUT_MS },
       );
       settle();
@@ -67,7 +67,7 @@ export function useReadingRequest<S extends Surface>(surface: S) {
         surface,
         requestId,
         epoch,
-        reading: { id: response.id, type: body.type, resultBasic: response.resultBasic },
+        reading: { id: response.id, type: body.type, resultBasic: response.resultBasic, drawProof: response.drawProof },
         question: body.question ?? '',
         createdAt: new Date().toISOString(),
       });

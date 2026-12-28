@@ -133,6 +133,9 @@ screenshots included.
   time and place, and keep charts saved in older shapes readable. Anything a
   share link returns for a birth chart must pass through
   `services/shareService.js`.
+- **A draw can be repeated by its owner** (`readings.draw_proof`, `drawProof` in `domain/shuffle/deal.js`): the seed is shown only after the cards are dealt, and
+  never in `result_basic`, a share link or an admin answer. The browser deals again with its own code (`client/features/draw/proof/replay.ts`): a change
+  to the stream, the shuffle, the order of a deck or a card's id needs a new `version` there, with the old one kept.
 - **`req.ip` is the visitor only through `TRUST_PROXY`** (`utils/proxy.js`, default 1).
   Use it for limits and visit codes; never read `X-Forwarded-For` yourself.
 - **Page views never keep an address.** `domain/visits.js` reduces a view to a

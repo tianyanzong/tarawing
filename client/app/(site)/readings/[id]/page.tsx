@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import Notice from '@/features/site/Notice';
 import type { ReadingView } from '@/lib/types';
+import DrawProofPanel from '@/features/draw/components/DrawProofPanel';
 import OutcomeNote from '@/features/readings/OutcomeNote';
 import ReadingResult from '@/features/readings/ReadingResult';
 import ShareImageButton from '@/features/share/ShareImageButton';
@@ -34,6 +35,9 @@ export default function ReadingDetailPage() {
       {view.question && <p className="form-note mb-20">Question: {view.question}</p>}
 
       <ReadingResult result={view.resultBasic} />
+      {view.resultBasic && 'cards' in view.resultBasic && (
+        <DrawProofPanel deck={view.resultBasic.deck} cards={view.resultBasic.cards} proof={view.drawProof} />
+      )}
 
       {view.resultBasic && 'cards' in view.resultBasic && <ShareImageButton type={view.type} cards={view.resultBasic.cards} />}
 

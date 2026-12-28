@@ -3,9 +3,10 @@
 const { db, id, now } = require('../db');
 const readingsRepo = require('../repositories/readings');
 const { createShuffler } = require('../domain/shuffle');
+const { drawProof } = require('../domain/shuffle/deal');
 const { HttpError } = require('../utils/http');
 const { onTopic } = require('./cardReport');
-const { drawCards } = require('./cardService');
+const { drawSingle } = require('./cardService');
 
 /** Words the report side already reads as that topic. */
 const QUESTIONS = {
@@ -38,11 +39,12 @@ async function getDailyCard(userId, date) {
 /** Draws today's card, or returns the one already drawn. */
 async function drawDailyCard(userId, { date, topic }) {
   refuseOtherDays(date);
-  const [card] = drawCards('tarot', 1, createShuffler());
+  const shuffler = createShuffler();
   await readingsRepo.insertDaily(db, {
     id: id('rd'), userId, type: 'tarot', question: QUESTIONS[topic] || null,
     inputData: { type: 'tarot', dailyDate: date, ...(topic ? { topic } : {}) },
-    resultBasic: { deck: 'tarot', cards: [{ position: 'Draw', card }] },
+    resultBasic: drawSingle('tarot', shuffler),
+    drawProof: drawProof(shuffler),
     at: now(),
   });
   return getDailyCard(userId, date);

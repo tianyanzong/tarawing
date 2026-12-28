@@ -48,6 +48,9 @@ async function createReadings(database) {
   // What the owner says came of it; theirs alone.
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS outcome_note TEXT');
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS outcome_at TEXT');
+  // The seed the cards were dealt from, for their owner to repeat the draw. Never part of
+  // result_basic, which a share link shows. Null for charts and readings from before it.
+  await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS draw_proof JSONB');
   // The browser's number for one draw: asking again gives the stored reading, not new cards.
   await database.run('ALTER TABLE readings ADD COLUMN IF NOT EXISTS request_id TEXT');
   await database.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_readings_request ON readings(request_id) WHERE request_id IS NOT NULL');

@@ -4,17 +4,18 @@ const { db, id, now } = require('../db');
 const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const { listUserReadings } = require('../repositories/lists');
-const { categoryOf, isWrittenByPerson } = require('../domain/readingTypes');
+const { categoryOf, deckOf, isWrittenByPerson } = require('../domain/readingTypes');
 const { crisisSupport } = require('../domain/safety/crisis');
 const { SPREADS } = require('../data/spreads');
 const { createShuffler } = require('../domain/shuffle');
+const { drawProof } = require('../domain/shuffle/deal');
 const { parseReport, renderReport } = require('../domain/reportDoc');
 const { HttpError } = require('../utils/http');
 const {
   computeNatalChart, computeSynastryChart, computeTransitChart,
 } = require('./astrologyService');
 const { relationshipChart, renderPdf, yearChart } = require('./computeService');
-const { drawCards, drawSpread } = require('./cardService');
+const { drawSingle, drawSpread } = require('./cardService');
 const { hasPaidDeepInsightsOrder } = require('./deepInsightsService');
 const { detailTerms } = require('./detailAccessService');
 const { emailNotVerified } = require('./verifiedEmailService');
@@ -41,7 +42,7 @@ const ASTROLOGY = {
   astrology_relationship: relationshipChart,
 };
 
-async function computeResult(input, entropy) {
+async function computeResult(input, shuffler) {
   if (isWrittenByPerson(input.type)) {
     if (!input.question?.trim()) throw new HttpError(400, 'Write the question you want answered.');
     return { kind: 'personal' };
@@ -55,17 +56,16 @@ async function computeResult(input, entropy) {
     return astrology(input);
   }
   // Each spread's deck is fixed server-side, see cardService.SPREAD_DECK.
-  if (Object.keys(SPREADS).includes(input.type)) return drawSpread(input.type, createShuffler({ entropy }));
+  if (Object.keys(SPREADS).includes(input.type)) return drawSpread(input.type, shuffler);
   if (['tarot', 'playing_cards'].includes(input.type)) {
-    // Single-card / free-form draw of the named deck (default 1 card).
-    const cards = drawCards(input.type, 1, createShuffler({ entropy }));
-    return { deck: input.type, cards: cards.map((card) => ({ position: 'Draw', card })) };
+    return drawSingle(input.type, shuffler);
   }
   throw new HttpError(400, 'Unsupported reading type.');
 }
 
 const created = (reading) => ({
-  id: reading.id, type: reading.type, question: reading.question, resultBasic: reading.result_basic, createdAt: reading.created_at,
+  id: reading.id, type: reading.type, question: reading.question, resultBasic: reading.result_basic,
+  drawProof: reading.draw_proof, createdAt: reading.created_at,
 });
 
 /** The reading an earlier request with this number stored: same person, same question, same cards. */
@@ -86,16 +86,19 @@ async function createReading({ entropy, requestId = null, ...input }, userId) {
   const repeated = await findRepeated(requestId, input, userId);
   if (repeated) return repeated;
   // The gesture digest seeds this draw only; it is deliberately not stored.
-  const resultBasic = await computeResult(input, entropy);
+  const shuffler = deckOf(input.type) ? createShuffler({ entropy }) : null;
+  const resultBasic = await computeResult(input, shuffler);
+  // Shown only now that the cards are dealt; charts have nothing to prove.
+  const proof = shuffler && drawProof(shuffler);
   const readingId = id('rd');
   const at = now();
   const question = input.question || null;
   const { rowCount } = await readingsRepo.insertReading(db, {
-    id: readingId, userId, type: input.type, question, inputData: input, resultBasic, requestId, at,
+    id: readingId, userId, type: input.type, question, inputData: input, resultBasic, drawProof: proof, requestId, at,
   });
   // The same request, sent twice at once, was stored by the other one.
   if (!rowCount) return findRepeated(requestId, input, userId);
-  return { id: readingId, type: input.type, question, resultBasic, createdAt: at };
+  return { id: readingId, type: input.type, question, resultBasic, drawProof: proof, createdAt: at };
 }
 
 /**

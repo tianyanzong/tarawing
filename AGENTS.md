@@ -279,8 +279,10 @@ screenshots included.
   the order. Every refund goes through `applyRefund`, which ends the request in the same transaction. Asking, refunding and removing an order
   lock its row first. While a request is open, the first publication of the report or answer it is about is refused (`refuseWhileRefundOpen`),
   and so is deleting the account. The refund rule is stored as it applied when the customer asked. The reason they wrote stays out of the audit log and emails.
-- **A paid report is promised within three days** (`domain/reportDue.js`, the Terms and the payment dialog say it too: change them together).
-  `REPORT_DUE` in `repositories/orders.js` says which orders that is about; the overview and the hourly reminder (`services/reportDeadlineService.js`) both use it. The admin is mailed twice at most: a day before, and once overdue (`needsTelling`).
+- **A paid report is promised within three days of the payment, the answer to its follow-up within three days of the question** (`domain/reportDue.js`,
+  the Terms, the payment dialog and the reading page say it too: change them together). `OWED_SINCE` is where the count starts.
+  `REPORT_DUE` in `repositories/orders.js` says which orders that is about; the overview, the hourly reminder (`services/reportDeadlineService.js`) and the
+  customer's one notice that either is late (`services/reportDelayService.js`) all use it. The admin is mailed twice at most: a day before, and once overdue (`needsTelling`).
 - **Requests are counted by route** (`services/requestStatsService.js`, table `request_stats`): in memory, written once a minute. A row names
   the route as the code writes it (`GET /api/readings/:id`), never the address asked for. What counts as slow and when an admin is told is in
   `domain/requestHealth.js`. The ten minutes that are judged are those of this process: a second API process would need them in the database.
@@ -324,7 +326,7 @@ screenshots included.
 - **A test card moves no money.** In Test mode only the accounts named in the `stripe` settings row (`testUserIds`) may pay by card: ask
   `cardPaymentsAvailable(userId)` before offering or starting anything. A new income figure or count of paid orders leaves out
   `TEST_PAYMENT_SQL` (`domain/orderStatus.js`).
-- **Three days and the renewal price are promises in the Terms**: Deep Insights and personal readings within three days of the confirmed payment,
+- **Three days and the renewal price are promises in the Terms**: Deep Insights and personal readings within three days of the confirmed payment, follow-up answers within three days of the question,
   and a card membership renewing at the price it was bought at, before any discount code. Change the Terms, the payment dialog and the notices together.
 - **A discount code is used by the order that names it** (`orders.promo_id`), there is no list of uses: a paid or submitted order uses it, an unpaid one
   until `promo_held_until` (24 hours, 25 with a card page), and a cancelled or refunded one gives it back. Whatever sets or takes off a code locks

@@ -85,7 +85,7 @@ export interface DeepInsightsQueueItem {
   hasDraft?: boolean;
   /** The report is out; what is waiting is the customer's follow-up. */
   followUp?: boolean;
-  /** When the report was promised; null for a follow-up. */
+  /** When the report, or the answer to the follow-up, was promised. */
   dueAt: string | null;
   dueStatus: 'overdue' | 'soon' | 'later' | null;
   /** The customer asked for a refund: nothing is published until that is decided. */

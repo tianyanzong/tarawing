@@ -103,4 +103,4 @@ Deep Insights（按类别）、详细报告（所有类别共用一行折扣）�
 
 ## 追问
 
-Deep Insights 报告发布后可追问一次（最多 500 字，含在价格里）。只回答所问的内容，依据同一组牌或星盘和报告本身。规则与报告相同，管理员发布后客户才能看到（`server/services/followUpService.js`）。
+Deep Insights 报告发布后可追问一次（最多 500 字，含在价格里）。只回答所问的内容，依据同一组牌或星盘和报告本身。规则与报告相同，管理员发布后客户才能看到（`server/services/followUpService.js`）。承诺在提问后三天内回答。

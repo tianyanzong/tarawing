@@ -316,10 +316,12 @@ test('a paid report takes one follow-up question', async ({ page }) => {
   });
 
   await page.goto('/readings/rd_report');
+  await expect(page.getByText('The answer is ready within three days.')).toBeVisible();
   await page.getByLabel('Ask one follow-up question').fill('Which first?');
   await page.getByRole('button', { name: 'Send question' }).click();
 
   await expect(page.getByText('Your answer is being prepared', { exact: false })).toBeVisible();
+  await expect(page.getByText(/ready within three days of your question/)).toBeVisible();
   await expect(page.getByText('Which first?')).toBeVisible();
   await expect(page.getByLabel('Ask one follow-up question')).toHaveCount(0);
   expect(sent).toEqual({ question: 'Which first?' });
@@ -374,3 +376,29 @@ for (const [type, wording] of [
     await expect(page.getByText(/ready within three days of your payment/)).toBeVisible();
   });
 }
+
+test('a report that is late no longer promises three days', async ({ page }) => {
+  await signedIn(page);
+  await mockReading(page, () => view({
+    simpleReport: 'Simple.',
+    deepInsights: { ...NO_DEEP, ordered: true, paid: true, pending: true, late: true, orderStatus: 'paid', reference: 'TW-TOOLATE1' },
+  }));
+  await page.route('**/api/pricing', (route) => json(route, { membership: {}, cardPayments: true }));
+  await page.goto('/readings/rd_report');
+  await expect(page.getByText(/taking longer than the three days we promised.*TW-TOOLATE1/)).toBeVisible();
+  await expect(page.getByText(/ready within three days/)).toHaveCount(0);
+});
+
+test('an answer that is late no longer promises three days', async ({ page }) => {
+  await signedIn(page);
+  await mockReading(page, () => view({
+    simpleReport: 'Simple.',
+    deepInsights: {
+      ...NO_DEEP, ordered: true, paid: true, ready: true, report: 'The report.',
+      followUp: { question: 'Which first?', askedAt: '2026-12-18T00:00:00.000Z', answer: null, answeredAt: null, late: true },
+    },
+  }));
+  await page.goto('/readings/rd_report');
+  await expect(page.getByText(/answer.*taking longer than the three days we promised/)).toBeVisible();
+  await expect(page.getByText(/ready within three days/)).toHaveCount(0);
+});

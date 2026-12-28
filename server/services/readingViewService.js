@@ -1,8 +1,9 @@
 'use strict';
-const { db } = require('../db');
+const { db, now } = require('../db');
 const ordersRepo = require('../repositories/orders');
 const usersRepo = require('../repositories/users');
 const { categoryOf } = require('../domain/readingTypes');
+const { dueStatus } = require('../domain/reportDue');
 const { priceIn, shownPriceBasis } = require('./pricingService');
 const { detailTermsIn } = require('./detailAccessService');
 const {
@@ -14,6 +15,7 @@ const NO_DEEP_INSIGHTS = Object.freeze({
   paid: false,
   ready: false,
   pending: false,
+  late: false,
   submitted: false,
   report: null,
   orderId: null,
@@ -32,6 +34,7 @@ function followUpView(reading) {
     askedAt: reading.followup_asked_at,
     answer: reading.followup_answer || null,
     answeredAt: reading.followup_answered_at || null,
+    late: !reading.followup_answer && dueStatus(reading.followup_asked_at, now()) === 'overdue',
   };
 }
 
@@ -42,11 +45,13 @@ function deepInsightsView(order, reading) {
     return { ...NO_DEEP_INSIGHTS, orderStatus: order.status, reference: orderReference(order.id) };
   }
   const paid = order.status === 'paid';
+  const pending = paid && !reading.deep_insights_report;
   return {
     ordered: true,
     paid,
     ready: paid && !!reading.deep_insights_report,
-    pending: paid && !reading.deep_insights_report,
+    pending,
+    late: pending && dueStatus(order.paid_at, now()) === 'overdue',
     submitted: order.status === DEEP_INSIGHTS_TOBEPAID,
     report: paid ? (reading.deep_insights_report || null) : null,
     reportDoc: paid ? (reading.deep_insights_report_doc || null) : null,

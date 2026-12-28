@@ -962,6 +962,8 @@ PDF reports use the built-in Helvetica, and switch to Noto Sans SC (bundled in
 - **Paid services**: the default prices of the year-ahead report, the personal
   reading and the relationship report are not market-researched. A personal
   reading is written by hand; three days are promised, and the admin is reminded a day before and once overdue.
+  The answer to a follow-up is promised within three days of the question, with the same reminders.
+  The customer is told in the app, once, when either is late; no new date is named.
 - **Integration tests require configuration.** The PostgreSQL suites are skipped
   unless `TEST_DATABASE_URL` is set. The test database is protected by the
   `_test` name requirement and uses isolated temporary schemas.
@@ -1022,7 +1024,7 @@ Every reading goes through three tiers, free to paid to paid:
    Readings. The first publication notifies the customer.
    The published report takes **one follow-up question** (500 characters, included in
    the price). The answer is drafted the same way and also needs publishing
-   (`server/services/followUpService.js`).
+   (`server/services/followUpService.js`), within three days of the question.
 
 Reports are stored as sections of paragraphs and lists (`readings.*_doc` JSONB columns,
 `server/domain/reportDoc.js`) beside their plain text, so pages and PDFs lay them out

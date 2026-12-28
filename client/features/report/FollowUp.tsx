@@ -19,7 +19,13 @@ export default function FollowUp({ deep, text, busy, onChange, onSend }: Props) 
         <p className="follow-up__question pre-line">{asked.question}</p>
         {asked.answer
           ? <ReportText text={asked.answer} />
-          : <p className="form-note">Your answer is being prepared and checked before it appears here.</p>}
+          : (
+            <p className="form-note">
+              Your answer is being prepared and checked before it appears here. {asked.late
+                ? 'It is taking longer than the three days we promised. We are sorry, and we are still working on it.'
+                : 'It is ready within three days of your question.'}
+            </p>
+          )}
       </div>
     );
   }
@@ -33,7 +39,7 @@ export default function FollowUp({ deep, text, busy, onChange, onSend }: Props) 
       <button type="submit" className="btn btn-primary btn-compact" disabled={busy || !text.trim()}>
         {busy ? 'Sending…' : 'Send question'}
       </button>
-      <p className="form-note">One question comes with your report, so take your time.</p>
+      <p className="form-note">One question comes with your report, so take your time. The answer is ready within three days.</p>
     </form>
   );
 }

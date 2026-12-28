@@ -14,7 +14,7 @@ interface Card {
 export default function AlertCards({ alerts }: { alerts: DashboardAlerts }) {
   const cards: Card[] = [
     {
-      label: 'Reports due', value: alerts.reportsOverdue + alerts.reportsDueSoon, href: '/admin/deep-insights',
+      label: 'Reports and answers due', value: alerts.reportsOverdue + alerts.reportsDueSoon, href: '/admin/deep-insights',
       note: `${alerts.reportsOverdue} overdue, ${alerts.reportsDueSoon} due within 24 hours`,
     },
     { label: 'AI reports failed', value: alerts.aiFailures, href: '/admin/monitor', note: 'Last 7 days' },

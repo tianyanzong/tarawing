@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 // Change this when the terms change; it is not the date the page was built.
-const LAST_UPDATED = 'December 27, 2026';
+const LAST_UPDATED = 'December 28, 2026';
 
 export const metadata: Metadata = { title: 'Terms', description: 'The terms of using Tarawing.' };
 
@@ -26,7 +26,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-heading">4. Prices and payment</h2>
           <p>Draws, charts and the simple reports are free. Detailed reports are free for the first days of a new account, as shown on the Membership page, and are paid for one by one after that; a detailed report you opened while it was free stays open. A Deep Insights report is a one-time purchase tied to a specific reading, and a consultation is a one-time purchase of a personal answer.</p>
-          <p>Prices are shown in US dollars before you pay and are worked out on our servers, including any member discount. You pay by card, where we offer it, or by the other payment methods shown at checkout. A payment made by another method is checked by an administrator before it counts, and what you bought starts only then. A Deep Insights report is checked, and a personal reading is written, by a person, and is ready within three days of your payment being confirmed. A consultation is answered after your payment is confirmed. Each reaches you when an administrator has published it. Donations are voluntary and buy nothing.</p>
+          <p>Prices are shown in US dollars before you pay and are worked out on our servers, including any member discount. You pay by card, where we offer it, or by the other payment methods shown at checkout. A payment made by another method is checked by an administrator before it counts, and what you bought starts only then. A Deep Insights report is checked, and a personal reading is written, by a person, and is ready within three days of your payment being confirmed. The answer to the follow-up question that comes with it is ready within three days of your asking. A consultation is answered after your payment is confirmed. Each reaches you when an administrator has published it. Donations are voluntary and buy nothing.</p>
           <p>A discount code or coupon lowers the price of one order, within the products, dates and smallest price shown with it. It is taken from the list price and is not added to a member discount: you pay the lower of the two. An unpaid order keeps its code for a day; after that the code must still be valid. Codes and coupons have no cash value. A coupon in your account is for you only, works once and cannot be used after it ends. The coupon for new customers is for your first paid order. If an order is refunded, you get back what you paid, and its code can be used again while it is still valid.</p>
           <p>If a friend opens an account with your invitation link and pays for an order, you receive a coupon as shown in your dashboard, 7 days after their first payment, if it was not refunded. There is a limit for each 12 months, shown there too. Inviting yourself with a second account does not count, and we can cancel coupons obtained that way.</p>
         </section>

@@ -39,7 +39,9 @@ export default function DeepInsights({ view, personal, flow }: { view: ReadingVi
         <div className="panel">
           <p className="form-note mb-10">
             Your payment has been verified. {personal ? 'A reader is writing your answer' : 'Your Deep Insights report is being prepared and checked'}
-            {' '}before it appears here. It is ready within three days of your payment being confirmed. Order reference: {deep.reference}.
+            {' '}before it appears here. {deep.late
+              ? 'It is taking longer than the three days we promised. We are sorry, and we are still working on it.'
+              : 'It is ready within three days of your payment being confirmed.'} Order reference: {deep.reference}.
           </p>
           <button className="btn btn-ghost" onClick={refresh}>Check again</button>
         </div>

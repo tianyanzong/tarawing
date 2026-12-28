@@ -173,7 +173,7 @@ refundTest('admin refunds', { timeout: 600000 }, async (t) => {
     const { reference, ...rest } = after.deepInsights;
     assert.match(reference, /^TW-/);
     assert.deepEqual(rest, {
-      ordered: false, paid: false, ready: false, pending: false,
+      ordered: false, paid: false, ready: false, pending: false, late: false,
       submitted: false, report: null, orderId: null, orderStatus: 'refunded', reviewNote: null,
       canAskFollowUp: false, followUp: null,
     });

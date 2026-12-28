@@ -126,14 +126,14 @@ const deepInsightsHandler = {
   },
 };
 
-/** What is owed. Only the report has a promised day, not the follow-up. */
+/** What is owed, and by when. */
 async function listQueue(at = now()) {
   const rows = await ordersRepo.listAwaitingDeepInsights(db);
-  return rows.map((row) => ({
+  return rows.map(({ owed_since: since, ...row }) => ({
     ...row,
     category: categoryOf(row.type),
-    due_at: row.follow_up ? null : reportDueAt(row.paid_at),
-    due_status: row.follow_up ? null : dueStatus(row.paid_at, at),
+    due_at: since && reportDueAt(since),
+    due_status: since && dueStatus(since, at),
   }));
 }
 

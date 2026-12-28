@@ -23,9 +23,9 @@ dbTest('paid reports whose three days run out', { timeout: 120000 }, async (t) =
   /** An order for a report, paid so many hours ago. */
   async function bought(name, hours, { type = 'tarot', status = 'paid', reading = {}, product = 'deep_insights_tarot' } = {}) {
     await db.run(
-      `INSERT INTO readings (id,user_id,type,question,status,input_data,result_basic,deep_insights_report,deep_insights_draft,followup_question,created_at,updated_at)
-       VALUES ($1,$2,$3,'A private question','new','{}','{}',$4,$5,$6,$7,$7)`,
-      [`rd_${name}`, customer, type, reading.report || null, reading.draft || null, reading.followUp || null, ago(hours)],
+      `INSERT INTO readings (id,user_id,type,question,status,input_data,result_basic,deep_insights_report,deep_insights_draft,followup_question,followup_asked_at,created_at,updated_at)
+       VALUES ($1,$2,$3,'A private question','new','{}','{}',$4,$5,$6,$7,$8,$8)`,
+      [`rd_${name}`, customer, type, reading.report || null, reading.draft || null, reading.followUp || null, reading.asked || null, ago(hours)],
     );
     await db.run(
       `INSERT INTO orders (id,user_id,reading_id,product_code,amount_cents,status,paid_at,created_at,updated_at)
@@ -36,7 +36,8 @@ dbTest('paid reports whose three days run out', { timeout: 120000 }, async (t) =
   await bought('soon', 49, { reading: { draft: 'A draft' } });
   await bought('late', 73, { type: 'personal_reading', product: 'deep_insights_personal' });
   await bought('published', 60, { reading: { report: 'Done' } });
-  await bought('followup', 80, { reading: { report: 'Done', followUp: 'And then?' } });
+  await bought('followup', 80, { reading: { report: 'Done', followUp: 'And then?', asked: ago(50) } });
+  await bought('justasked', 90, { reading: { report: 'Done', followUp: 'And then?', asked: ago(1) } });
   await bought('refunded', 60, { status: 'refunded' });
   await bought('asked', 60);
   await db.run(
@@ -47,7 +48,7 @@ dbTest('paid reports whose three days run out', { timeout: 120000 }, async (t) =
 
   await t.test('the overview counts them, without those a refund decision holds up', async () => {
     const { alerts } = await getStats(at);
-    assert.equal(alerts.reportsDueSoon, 1);
+    assert.equal(alerts.reportsDueSoon, 2);
     assert.equal(alerts.reportsOverdue, 1);
   });
 
@@ -58,8 +59,9 @@ dbTest('paid reports whose three days run out', { timeout: 120000 }, async (t) =
     assert.equal(queue.get('rd_soon').due_at, ago(49 - 72));
     assert.equal(queue.get('rd_late').due_status, 'overdue');
     assert.equal(queue.get('rd_asked').refund_requested, true);
-    assert.equal(queue.get('rd_followup').due_at, null, 'the promise is about the report, not the follow-up');
-    assert.equal(queue.get('rd_followup').due_status, null);
+    assert.equal(queue.get('rd_followup').due_at, ago(50 - 72), 'an answer is due three days after the question');
+    assert.equal(queue.get('rd_followup').due_status, 'soon');
+    assert.equal(queue.get('rd_justasked').due_status, 'later');
   });
 
   await t.test('nobody is marked as told while the site cannot send email', async () => {
@@ -79,11 +81,12 @@ dbTest('paid reports whose three days run out', { timeout: 120000 }, async (t) =
     assert.equal(sent.length, 1, JSON.stringify(sent));
     assert.equal(sent[0].type, 'admin');
     assert.equal(sent[0].path, '/admin/deep-insights');
-    assert.equal(sent[0].subject, '2 paid reports need you, 1 is overdue');
+    assert.equal(sent[0].subject, '3 reports and answers need you, 1 is overdue');
     const text = sent[0].lines.join('\n');
     assert.match(text, /rd_late.*overdue/);
     assert.match(text, /rd_soon.*draft/);
-    assert.doesNotMatch(text, /rd_(new|published|followup|refunded|asked)|private question|dee1?@/i);
+    assert.match(text, /Follow-up question of reading rd_followup .*not answered yet/);
+    assert.doesNotMatch(text, /rd_(new|published|justasked|refunded|asked)|private question|and then|dee1?@/i);
   });
 
   await t.test('a report that comes due later gets its own email', async () => {
@@ -100,16 +103,18 @@ dbTest('paid reports whose three days run out', { timeout: 120000 }, async (t) =
     await remind(new Date(Date.parse(at) + 200 * HOUR).toISOString());
     const sent = (await emails()).slice(2);
     assert.equal(sent.length, 2, JSON.stringify(sent));
-    assert.equal(sent[0].subject, 'A paid report is overdue');
+    assert.equal(sent[0].subject, '2 reports and answers are overdue');
+    assert.match(sent[0].lines.join('\n'), /rd_followup.*overdue/);
     assert.match(sent[0].lines.join('\n'), /rd_soon.*overdue/);
     assert.doesNotMatch(sent[0].lines.join('\n'), /rd_late/, 'its first email said so already');
     assert.match(sent[1].lines.join('\n'), /rd_new.*overdue/);
+    assert.match(sent[1].lines.join('\n'), /rd_justasked.*overdue/);
   });
 
   await t.test('once a refund is declined the report counts again', async () => {
     await db.run("UPDATE refund_requests SET status='declined' WHERE id='rfr_1'");
     await remind(at);
     assert.match((await emails())[4].lines.join('\n'), /rd_asked/);
-    assert.equal((await getStats(at)).alerts.reportsDueSoon, 2);
+    assert.equal((await getStats(at)).alerts.reportsDueSoon, 3);
   });
 });

@@ -2046,6 +2046,13 @@ and astrology were repeated with 7 loads.
 - The server looks once an hour and when it starts. When a promotion gets another end date, its codes can be told of again.
 - Known limits: only somebody who opens the site sees the notice. A coupon given with less than a week left gets no reminder besides the notice that it was given. The day is the UTC date.
 
+## Batch 153 — Three days for follow-ups too, and telling a customer what is late (not released)
+- **The answer to a follow-up question is promised within three days of the question**: in the terms, on the reading page and in the admin queue. The admin overview and the reminder emails count it like a report (`OWED_SINCE` in `repositories/orders.js`).
+- **A customer gets one notice in the app when a paid Deep Insights report or personal reading is not published three days after the payment was confirmed, or a follow-up not answered three days after it was asked** (`services/reportDelayService.js`, looked for at start and every hour). It names the order, says sorry and that they will be told when it is ready. No email is sent.
+- Each is told of once (`orders.late_told_at`; what was said about the report does not count for its follow-up). Nothing is said while a refund request is open; if it is declined and the report is late, the customer is told then.
+- **The reading page stops promising three days once they are over** (`deepInsights.late`, `followUp.late`) and says that it takes longer instead, until the report is published.
+- Known limits: only somebody who opens the site sees the notice. It does not name a new date or mention a refund. When this version first starts, reports and answers that are late already are told of at once, questions asked before this promise included.
+
 ## Release status (2026-12-28)
 - Production (tarawing.com) runs main `559a3d7`: Batches 95 to 152 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

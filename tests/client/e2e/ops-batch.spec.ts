@@ -37,7 +37,7 @@ test('the overview shows failures and overdue consultations, and 30 days of bars
   )));
   await page.goto('/admin');
   const alerts = page.getByRole('region', { name: 'Alerts' });
-  await expect(alerts.getByRole('link', { name: /Reports due.*3.*1 overdue, 2 due within 24 hours/ })).toHaveAttribute('href', '/admin/deep-insights');
+  await expect(alerts.getByRole('link', { name: /Reports and answers due.*3.*1 overdue, 2 due within 24 hours/ })).toHaveAttribute('href', '/admin/deep-insights');
   await expect(alerts.getByRole('link', { name: /AI reports failed.*2.*Last 7 days/ })).toHaveAttribute('href', '/admin/monitor');
   await expect(alerts.getByRole('link', { name: /Emails not sent.*0.*All clear/ })).toBeVisible();
   await expect(alerts.getByRole('link', { name: /Payments to check.*3.*Last 7 days/ })).toHaveAttribute('href', '/admin/monitor');
@@ -108,7 +108,7 @@ test('the Deep Insights queue says when each report is due', async ({ page }) =>
     row('personal_reading', { dueStatus: 'overdue' }),
     row('single_card', { dueStatus: 'soon' }),
     row('three_card', {}),
-    row('natal_chart', { followUp: true, dueAt: null, dueStatus: null }),
+    row('natal_chart', { followUp: true, dueStatus: 'overdue' }),
     row('lenormand', { refundRequested: true }),
   ]));
   await page.goto('/admin/deep-insights');
@@ -118,7 +118,7 @@ test('the Deep Insights queue says when each report is due', async ({ page }) =>
   await expect(rows.nth(1)).toContainText('Due soon');
   await expect(rows.nth(2)).toContainText('2026');
   await expect(rows.nth(2)).not.toContainText(/Overdue|Due soon/);
-  await expect(rows.nth(3).locator('td').nth(5)).toHaveText('—');
+  await expect(rows.nth(3)).toContainText(/Follow-up to answer.*Overdue/);
   await expect(rows.nth(4)).toContainText('Refund requested');
 });
 

@@ -65,6 +65,8 @@ export interface FollowUp {
   askedAt: string;
   answer: string | null;
   answeredAt: string | null;
+  /** Still unanswered after the promised three days. */
+  late?: boolean;
 }
 
 export interface DeepInsightsState {
@@ -75,6 +77,8 @@ export interface DeepInsightsState {
   paid: boolean;
   ready: boolean;
   pending: boolean; // paid, but report not generated yet (manual or failed auto-gen)
+  /** Still pending after the promised three days. */
+  late?: boolean;
   submitted: boolean;
   report: string | null;
   reportDoc?: ReportDoc | null;

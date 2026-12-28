@@ -33,6 +33,7 @@ const { maintainQuietly: maintainMembershipsQuietly } = require('./services/memb
 const { giveDueRewardsQuietly } = require('./services/referralService');
 const { tellQuietly: tellOfEndingCouponsQuietly } = require('./services/couponExpiryService');
 const { remindQuietly } = require('./services/reportDeadlineService');
+const { tellQuietly: tellOfLateReportsQuietly } = require('./services/reportDelayService');
 const requestStats = require('./services/requestStatsService');
 
 // ── Startup guard ────────────────────────────────────────────────
@@ -70,9 +71,12 @@ const PORT = process.env.PORT || 3301;
   // Memberships that end soon or have ended are noticed at start and every six hours.
   await maintainMembershipsQuietly();
   setInterval(maintainMembershipsQuietly, 6 * 60 * 60 * 1000).unref();
-  // Paid reports in the last of their three days are looked for at start and every hour.
+  // Paid reports and follow-up answers in the last of their three days are looked for at start and every hour.
   await remindQuietly();
   setInterval(remindQuietly, 60 * 60 * 1000).unref();
+  // Customers whose report or answer is late are told so in the app, at start and every hour.
+  await tellOfLateReportsQuietly();
+  setInterval(tellOfLateReportsQuietly, 60 * 60 * 1000).unref();
   // Request counts are written every minute, and looked at for errors and slowness.
   setInterval(requestStats.keepQuietly, 60 * 1000).unref();
   // Friends whose payment has passed its seven days are looked for at start and every hour: whoever invited them gets a coupon.

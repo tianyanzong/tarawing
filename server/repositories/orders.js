@@ -9,9 +9,13 @@ const AWAITING = `(r.deep_insights_report IS NULL
 const HAS_DRAFT = `(CASE WHEN r.deep_insights_report IS NULL
   THEN r.deep_insights_draft IS NOT NULL ELSE r.followup_draft IS NOT NULL END)`;
 const REFUND_OPEN = "EXISTS (SELECT 1 FROM refund_requests q WHERE q.order_id=o.id AND q.status='open')";
-// Its three days run: paid, not published, and not held up by a refund decision.
+// Its three days run: paid, not delivered, and not held up by a refund decision.
 const REPORT_DUE = `o.product_code LIKE 'deep_insights_%' AND o.status='paid'
-  AND r.deep_insights_report IS NULL AND NOT ${REFUND_OPEN}`;
+  AND ${AWAITING} AND NOT ${REFUND_OPEN}`;
+// The three days count from here: the payment for a report, the question for a follow-up.
+const OWED_SINCE = '(CASE WHEN r.deep_insights_report IS NULL THEN o.paid_at ELSE r.followup_asked_at END)';
+// What was said about the report does not count for the follow-up that came after it.
+const REMINDED_AT = `(CASE WHEN o.report_reminded_at>=${OWED_SINCE} THEN o.report_reminded_at END)`;
 
 const findById = (database, orderId) => database.one('SELECT * FROM orders WHERE id=$1', [orderId]);
 const findActiveById = (database, orderId) => database.one(
@@ -26,7 +30,7 @@ const lockForUser = (database, orderId, userId) => database.one(
 );
 const lockById = (database, orderId) => database.one('SELECT * FROM orders WHERE id=$1 FOR UPDATE', [orderId]);
 const findLatest = (database, readingId, productCode) => database.one(
-  `SELECT id,status,amount_cents,review_note FROM orders
+  `SELECT id,status,amount_cents,review_note,paid_at FROM orders
    WHERE reading_id=$1 AND product_code=$2
    ORDER BY created_at DESC LIMIT 1`,
   [readingId, productCode],
@@ -57,25 +61,37 @@ const findPaid = (database, readingId, productCode) => database.one(
 const listAwaitingDeepInsights = (database) => database.all(`
   SELECT o.id AS order_id, o.product_code, o.amount_cents, o.paid_at,
          r.id AS reading_id, r.type, r.question, r.created_at AS reading_created_at,
-         ${HAS_DRAFT} AS has_draft, (r.deep_insights_report IS NOT NULL) AS follow_up,
+         ${HAS_DRAFT} AS has_draft, (r.deep_insights_report IS NOT NULL) AS follow_up, ${OWED_SINCE} AS owed_since,
          u.email AS user_email, ${REFUND_OPEN} AS refund_requested
   FROM orders o
   JOIN readings r ON r.id = o.reading_id
   JOIN users u ON u.id = o.user_id
   WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND ${AWAITING}
-  ORDER BY o.paid_at ASC
+  ORDER BY owed_since, o.id
 `);
 
 /** Held until the transaction ends, so that two looks at once tell of an order only once. */
 /** Not told of yet, or overdue by now: whether that was said already is for `needsTelling`. */
 const lockReportsToRemind = (database, { soon, overdue }) => database.all(
-  `SELECT o.id AS order_id, o.paid_at, o.report_reminded_at, r.id AS reading_id, r.type, ${HAS_DRAFT} AS has_draft
+  `SELECT o.id AS order_id, ${OWED_SINCE} AS owed_since, ${REMINDED_AT} AS reminded_at,
+          r.id AS reading_id, r.type, ${HAS_DRAFT} AS has_draft, (r.deep_insights_report IS NOT NULL) AS follow_up
    FROM orders o JOIN readings r ON r.id=o.reading_id
-   WHERE ${REPORT_DUE} AND o.paid_at<=$1 AND (o.report_reminded_at IS NULL OR o.paid_at<=$2)
-   ORDER BY o.paid_at, o.id FOR UPDATE OF o`, [soon, overdue],
+   WHERE ${REPORT_DUE} AND ${OWED_SINCE}<=$1 AND (${REMINDED_AT} IS NULL OR ${OWED_SINCE}<=$2)
+   ORDER BY owed_since, o.id FOR UPDATE OF o`, [soon, overdue],
 );
 const markReportsReminded = (database, orderIds, at) => database.run(
   'UPDATE orders SET report_reminded_at=$1 WHERE id=ANY($2::text[])', [at, orderIds],
+);
+
+/**
+ * Marks the reports and follow-up answers that are late by now and answers with them. Each once: of two that ask
+ * together, the second finds them marked.
+ */
+const markLateReports = (database, { at, overdue }) => database.all(
+  `UPDATE orders o SET late_told_at=$1 FROM readings r
+   WHERE r.id=o.reading_id AND ${REPORT_DUE} AND ${OWED_SINCE}<=$2
+     AND (o.late_told_at IS NULL OR o.late_told_at<${OWED_SINCE})
+   RETURNING o.id, o.user_id, r.type, (r.deep_insights_report IS NOT NULL) AS follow_up`, [at, overdue],
 );
 
 function insertPending(database, {
@@ -267,9 +283,9 @@ const countWaiting = (database, due) => database.one(`
       WHERE o.product_code LIKE 'deep_insights_%' AND o.status='paid' AND ${AWAITING}
         AND ${HAS_DRAFT}) AS drafts_to_review,
     (SELECT COUNT(*)::int FROM orders o JOIN readings r ON r.id=o.reading_id
-      WHERE ${REPORT_DUE} AND o.paid_at<=$1) AS reports_overdue,
+      WHERE ${REPORT_DUE} AND ${OWED_SINCE}<=$1) AS reports_overdue,
     (SELECT COUNT(*)::int FROM orders o JOIN readings r ON r.id=o.reading_id
-      WHERE ${REPORT_DUE} AND o.paid_at>$1 AND o.paid_at<=$2) AS reports_due_soon,
+      WHERE ${REPORT_DUE} AND ${OWED_SINCE}>$1 AND ${OWED_SINCE}<=$2) AS reports_due_soon,
     (SELECT COUNT(*)::int FROM refund_requests WHERE status='open') AS refund_requests,
     (SELECT MIN(created_at) FROM refund_requests WHERE status='open') AS oldest_refund_request_at
 `, [due.overdue, due.soon]);
@@ -278,6 +294,6 @@ module.exports = {
   countFinancial, countWaiting, findActiveById, findById, findForUser, findLatest, findOpen, findOpenForUser, findPaid,
   cancelPending, cancelUnpaidOfReading, claimStripePayment, clearStripeSession, findByStripeIntent, findByStripeInvoice, findByStripeSession, findByStripeSubscription, holdPromo,
   insertFree, insertPending, insertRenewal, setStripeSession, listAwaitingDeepInsights, listUnfinished,
-  listSubmittedMemberships, listUnpaidOfReading, listUnpaidOfUser, lockById, lockForUser, lockReportsToRemind, lockUnpaidOfUser, markFailed, markPaid, markRefunded,
+  listSubmittedMemberships, listUnpaidOfReading, listUnpaidOfUser, lockById, lockForUser, lockReportsToRemind, lockUnpaidOfUser, markFailed, markLateReports, markPaid, markRefunded,
   markReportsReminded, markSubmitted, paidByDaySince, paidOverPeriods, reprice, restore, settleFree, softDelete,
 };

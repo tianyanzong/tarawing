@@ -108,4 +108,4 @@ A consultation is a paid product: the question is saved as `awaiting_payment` wi
 
 ## The follow-up question
 
-A published Deep Insights report takes one follow-up question (up to 500 characters, included in the price). Answer only what was asked, in terms of the same cards or chart and the report. It follows the same rules as the report and reaches the customer only when an admin publishes it (`server/services/followUpService.js`).
+A published Deep Insights report takes one follow-up question (up to 500 characters, included in the price). Answer only what was asked, in terms of the same cards or chart and the report. It follows the same rules as the report and reaches the customer only when an admin publishes it (`server/services/followUpService.js`). The answer is promised within three days of the question.

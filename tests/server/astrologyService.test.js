@@ -74,6 +74,7 @@ test('a full chart has ten planets in houses, both angles and aspects', () => {
   );
   assert.ok(chart.planets.every((planet) => planet.house >= 1 && planet.house <= 12));
   assert.equal(chart.houses.system, 'placidus');
+  assert.equal(chart.houses.houseSystemFallback, false);
   assert.deepEqual(chart.houses.cusps.map((cusp) => cusp.house), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   assert.equal(chart.houses.cusps[0].longitude, chart.ascendant.longitude);
   assert.equal(chart.houses.cusps[9].longitude, chart.midheaven.longitude);
@@ -102,6 +103,7 @@ test('without a birth time or place nothing that depends on them is invented', (
 test('a polar birthplace gets whole-sign houses and says so', () => {
   const chart = computeNatalChart({ ...BIRTH, latitude: 78.22, longitude: 15.65 });
   assert.equal(chart.houses.system, 'whole_sign');
+  assert.equal(chart.houses.houseSystemFallback, true);
   assert.ok(chart.houses.cusps.every((cusp) => cusp.degreeInSign === 0));
   assert.ok(chart.caveats.some((caveat) => /whole-sign/.test(caveat)));
   assert.ok(chart.planets.every((planet) => planet.house >= 1));
@@ -159,4 +161,47 @@ test('a chart gives the mean node with its opposite, and the true node beside it
   assert.ok(Math.abs(Math.abs(north.longitude - south.longitude) - 180) < 1e-5);
   // Swiss Ephemeris: 272.72375 for this instant.
   assert.ok(Math.abs(trueNorth.longitude - 272.72375) < 0.02, String(trueNorth.longitude));
+});
+
+test('a birth chart says of each aspect between bodies whether it was closing, but not for the angles', () => {
+  const chart = computeNatalChart(BIRTH);
+  const later = computeNatalChart({ ...BIRTH, birthTime: '08:31' });
+  const orbAt = (result, { a, b, type }) => {
+    const at = (body) => result.planets.find((planet) => planet.body === body).longitude;
+    const apart = Math.abs((((at(a) - at(b)) % 360) + 540) % 360 - 180);
+    return Math.abs(apart - { conjunction: 0, sextile: 60, square: 90, trine: 120, opposition: 180 }[type]);
+  };
+  let checked = 0;
+  for (const aspect of chart.aspects) {
+    if (ANGLES.includes(aspect.a) || ANGLES.includes(aspect.b)) {
+      assert.equal(aspect.phase, null, `${aspect.a} ${aspect.b}`);
+      continue;
+    }
+    const change = orbAt(later, aspect) - orbAt(chart, aspect);
+    // Six decimals are too few to see the slowest pairs move within a minute.
+    if (Math.abs(change) < 5e-6) continue;
+    assert.equal(aspect.phase, change < 0 ? 'applying' : 'separating', `${aspect.a} ${aspect.type} ${aspect.b}`);
+    checked += 1;
+  }
+  assert.ok(checked >= 4, `only ${checked} pairs checked`);
+});
+
+test('without a birth time a phase the day could change is left open', () => {
+  let open = 0;
+  let known = 0;
+  for (let day = 1; day <= 28; day += 1) {
+    const birthDate = `1992-04-${String(day).padStart(2, '0')}`;
+    const place = { latitude: BIRTH.latitude, longitude: BIRTH.longitude };
+    const noon = computeNatalChart({ birthDate, ...place });
+    const [first, last] = ['00:00', '23:59'].map((birthTime) => computeNatalChart({ birthDate, birthTime, ...place }));
+    for (const { a, b, type, phase } of noon.aspects) {
+      if (phase === null) { open += 1; continue; }
+      known += 1;
+      for (const edge of [first, last]) {
+        const same = edge.aspects.find((aspect) => aspect.a === a && aspect.b === b && aspect.type === type);
+        if (same) assert.equal(same.phase, phase, `${birthDate} ${a} ${type} ${b}`);
+      }
+    }
+  }
+  assert.ok(open > 0 && known > 100, `${open} open, ${known} known`);
 });

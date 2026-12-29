@@ -125,13 +125,14 @@ screenshots included.
   `authTokenService` predate the split and still contain their own SQL, and `middlewares/auth.js` looks accounts up itself.)
 - **`server/domain/` is pure calculation:** it requires only Node built-ins and
   its own files (plus `astronomy-engine` in `astrology/ephemeris.js` and
-  `@photostructure/tz-lookup` in `astrology/zoneLookup.js`), and takes randomness or time as arguments where tests need to
+  `@photostructure/tz-lookup` in `astrology/zoneLookup.js`; only `astrology/ephemerisTable.js` reads a file, once, as it loads), and takes randomness or time as arguments where tests need to
   reproduce a result. Card order always comes from `domain/shuffle` (one
   shuffler per reading); never use `Math.random()` for a draw, never let the
   client supply cards, and never store the visitor's `entropy`. In
   `domain/astrology`, never report an Ascendant or houses without both birth
   time and place, and keep charts saved in older shapes readable. Calculate from `longitude` (six decimals), never from `degreeInSign`; read a
-  zone's offset only through `astrology/timezone.js`, because Node's own data is wrong for some zones before 1972. Anything a
+  zone's offset only through `astrology/timezone.js`, because Node's own data is wrong for some zones before 1972. Take planets
+  from `planetLongitudes` or `planetMotions` (the JPL table, `scripts/build-ephemeris.mjs`), and orbs only from `astrology/orbs.js`. Anything a
   share link returns for a birth chart must pass through
   `services/shareService.js`.
 - **A draw can be repeated by its owner** (`readings.draw_proof`, `drawProof` in `domain/shuffle/deal.js`): the seed is shown only after the cards are dealt, and

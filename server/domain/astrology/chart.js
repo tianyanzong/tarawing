@@ -2,7 +2,7 @@
 const { chartAngles } = require('./angles');
 const { findAspects } = require('./aspects');
 const { chironLongitude } = require('./chiron');
-const { isRetrograde, planetLongitudes, skyFrame } = require('./ephemeris');
+const { planetMotions, skyFrame } = require('./ephemeris');
 const { houseCusps, houseOf } = require('./houses');
 const { lunarNodes } = require('./lunarNode');
 const { resolveBirthInstant } = require('./timezone');
@@ -14,8 +14,11 @@ const POLAR = 'Placidus houses are undefined inside the polar circles, so this c
 const NO_CHIRON = 'Chiron is only available for 1900 to 2100, so it is left out.';
 const NODE = 'North Node';
 const DAY = 86400000;
+// How far off the moment may be, in days: noon stands for the whole day, UTC for any clock.
+const NOON_DOUBT = 0.5;
+const ZONE_DOUBT = 14 / 24;
 
-/** Chiron with its direction of motion, or null outside its table. */
+/** Chiron with its speed in degrees a day, or null outside its table. */
 function chironPoint(utcDate) {
   const longitude = chironLongitude(utcDate);
   if (longitude === null) return null;
@@ -24,18 +27,16 @@ function chironPoint(utcDate) {
   const change = later === null
     ? longitude - chironLongitude(new Date(utcDate.getTime() - DAY))
     : later - longitude;
-  return { body: 'Chiron', longitude, retrograde: norm360(change + 180) < 180 };
+  return { body: 'Chiron', longitude, speed: norm360(change + 180) - 180 };
 }
 
 /** Every body of the chart: the planets, Chiron when known, and the mean node. */
 function chartBodies(utcDate) {
-  const planets = planetLongitudes(utcDate).map((planet) => ({
-    ...planet, retrograde: isRetrograde(planet.body, utcDate),
-  }));
   const chiron = chironPoint(utcDate);
+  const moving = [...planetMotions(utcDate), ...(chiron ? [chiron] : [])];
   // The mean node always moves backwards.
   const node = { body: NODE, longitude: lunarNodes(utcDate).mean, retrograde: true };
-  return [...planets, ...(chiron ? [chiron] : []), node];
+  return [...moving.map((body) => ({ ...body, retrograde: body.speed < 0 })), node];
 }
 
 /** The mean node of the planet list with its opposite, and the true node for comparison. */
@@ -67,6 +68,32 @@ function aspectPoints({ planets, ascendant, midheaven }) {
   return [...planets.filter((point) => point.body !== NODE), ...angles];
 }
 
+/** How many days the moment of a chart may be off, given what was known of its clock. */
+const clockDoubt = (hasTime, time) => (hasTime ? 0 : NOON_DOUBT) + (time?.source === 'assumed_utc' ? ZONE_DOUBT : 0);
+/** The same for a birth chart already calculated. Its noon Moon carries a note. */
+const birthDoubt = (natal) => clockDoubt(!natal.moon?.precisionNote, natal.time);
+
+/** The bodies of an instant as aspect points, each with its states if the instant may be off. */
+function movingPoints(utcDate, doubt, bodies = chartBodies(utcDate)) {
+  const points = aspectPoints({ planets: bodies });
+  if (!doubt) return points;
+  const edges = [-doubt, doubt].map((days) => chartBodies(new Date(utcDate.getTime() + days * DAY)));
+  return points.map((point) => ({
+    ...point,
+    // At the end of Chiron's table an edge may be missing.
+    states: [point, ...edges.flatMap((edge) => edge.filter(({ body }) => body === point.body))],
+  }));
+}
+
+/** The points of a birth chart as something moving meets them: standing still. */
+function birthPoints(natal) {
+  const still = ({ longitude }) => ({ longitude, speed: 0 });
+  const doubt = birthDoubt(natal);
+  const states = new Map(doubt
+    ? movingPoints(new Date(natal.utcDate), doubt).map((point) => [point.body, point.states.map(still)]) : []);
+  return aspectPoints(natal).map((point) => ({ ...point, speed: 0, states: states.get(point.body) }));
+}
+
 /** The birth fields of a request, ignoring anything else sent with them. */
 function pickBirth({ birthDate, birthTime, latitude, longitude, timeZone, timezoneOffsetMinutes }) {
   return { birthDate, birthTime, latitude, longitude, timeZone, timezoneOffsetMinutes };
@@ -84,9 +111,10 @@ function localSky(utcDate, place) {
 
 /**
  * The whole chart of one instant. Pass no `place` when the instant or the
- * location is not exact enough for angles and houses.
+ * location is not exact enough for angles and houses. `doubt` is how many days
+ * the instant may be off.
  */
-function chartAt(utcDate, place) {
+function chartAt(utcDate, place, doubt = 0) {
   const bodies = chartBodies(utcDate);
   const sky = localSky(utcDate, place);
   return {
@@ -99,11 +127,13 @@ function chartAt(utcDate, place) {
     nodes: nodePoints(utcDate),
     houses: sky ? {
       system: sky.system,
+      houseSystemFallback: sky.houseSystemFallback,
       cusps: sky.cusps.map((cusp, index) => ({ house: index + 1, ...zodiacPoint(cusp) })),
     } : null,
     // The angles do not pair up with each other. Untruncated longitudes keep orbs exact.
     aspects: findAspects(
-      aspectPoints({ planets: bodies, ascendant: sky?.ascendant, midheaven: sky?.midheaven }),
+      [...movingPoints(utcDate, doubt, bodies), ...aspectPoints({ planets: [], ascendant: sky?.ascendant, midheaven: sky?.midheaven })],
+      'natal',
       (a, b) => a.isAngle && b.isAngle,
     ),
   };
@@ -120,12 +150,12 @@ function chartAt(utcDate, place) {
  */
 function computeNatalChart(input) {
   const { utcDate, time, caveats: timeCaveats } = resolveBirthInstant(input);
-  const chart = chartAt(utcDate, input.birthTime ? input : null);
+  const chart = chartAt(utcDate, input.birthTime ? input : null, clockDoubt(!!input.birthTime, time));
 
   const caveats = [...timeCaveats];
   if (!input.birthTime) caveats.push(NO_TIME);
   if (!Number.isFinite(input.latitude) || !Number.isFinite(input.longitude)) caveats.push(NO_PLACE);
-  if (chart.houses?.system === 'whole_sign') caveats.push(POLAR);
+  if (chart.houses?.houseSystemFallback) caveats.push(POLAR);
   if (!chart.planets.some((planet) => planet.body === 'Chiron')) caveats.push(NO_CHIRON);
 
   if (!input.birthTime) chart.moon.precisionNote = 'Assumes noon; the Moon may be in the neighbouring sign.';
@@ -134,5 +164,5 @@ function computeNatalChart(input) {
 }
 
 module.exports = {
-  aspectPoints, chartAt, chartBodies, computeNatalChart, pickBirth, placeBodies,
+  aspectPoints, birthDoubt, birthPoints, chartAt, chartBodies, clockDoubt, computeNatalChart, movingPoints, pickBirth, placeBodies,
 };

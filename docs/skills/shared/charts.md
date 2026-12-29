@@ -24,14 +24,15 @@ questions are put in `caveats` when a birth time is given: a birthplace on `Asia
 
 ## What is calculated
 
-- Sun through Pluto, apparent geocentric longitude in the tropical zodiac, within
-  about 30 arcseconds of NASA JPL from 1800 to 2200 (Neptune and Pluto are the least exact).
+- Sun through Pluto, apparent geocentric longitude in the tropical zodiac, from a table of
+  NASA JPL's DE441, within an arcsecond of it from 1800 to 2200.
 - Chiron (1900 to 2100 only) and the mean North Node. The mean node always moves
   backwards, so its retrograde flag carries no meaning.
 - `nodes`: the mean north and south nodes and, for comparison, the true north node, up to
   2° away. Reports, houses and aspects never use the south or the true node.
 - Ascendant, Midheaven and houses **only when both birth time and place are given**.
-- Placidus houses; whole-sign houses inside the polar circles.
+- Placidus houses; whole-sign houses inside the polar circles (beyond about 66.56°), marked
+  by `houses.houseSystemFallback: true`. Older charts lack the mark: `system` tells the same.
 - Major aspects between bodies and angles (not the node, and not angle to angle),
   tightest first.
 
@@ -43,12 +44,31 @@ questions are put in `caveats` when a birth time is given: a birthplace on `Asia
 | trine | 120° | 8° | 3° | 5° |
 | opposition | 180° | 8° | 3° | 6° |
 
+Progressions use 1° for every aspect. All orbs are data in `server/domain/astrology/orbs.js`:
+each aspect has one for each group of bodies (Sun and Moon; Mercury, Venus, Mars; Jupiter,
+Saturn; the outer planets with Chiron; the angles), all the same for now. Of two bodies the
+wider orb counts, and a separating aspect can be held to a share of it (now the whole).
+
+`phase` is `applying` while the orb is shrinking and `separating` while it grows, from both
+bodies' motion at that moment, retrograde included. It is `null`:
+
+- for an angle inside one birth chart, and in synastry and composite charts, whose two halves
+  belong to different moments;
+- when the birth or transit time is missing, or its zone unknown, and the start, middle and
+  end of what the moment may be do not agree.
+
+In a transit or a progression the birth chart stands still, so its angles have a phase too.
+Charts saved before it existed have no `phase`.
+
 ## Interpreting
 
 - State every entry of `caveats` that affects what you say. Without a birth time, say that
   the Moon is a noon position and that there is no Ascendant or house.
 - Never infer or guess an Ascendant or a house.
 - Read the tightest aspects first; the smaller the orb, the more weight.
+- An applying contact is still building, a separating one is easing. A planet that turns
+  retrograde may never reach an applying aspect, so do not promise that it will. With no
+  `phase`, say nothing about it.
 - Sign wording: [zodiacTraits.js](../../../server/data/zodiacTraits.js). Planet, point and
   aspect wording: [chartThemes.js](../../../server/data/chartThemes.js).
 - A chart describes tendencies and timing for reflection. It does not predict events.
@@ -60,8 +80,8 @@ questions are put in `caveats` when a birth time is given: a birthplace on `Asia
 | Part | Files |
 |---|---|
 | Time and zone | `server/domain/astrology/time.js`, `timezone.js`, `historicalOffsets.js`, `zoneLookup.js`; data from `scripts/build-historical-zones.mjs` |
-| Positions | `ephemeris.js` (only user of `astronomy-engine`), `deltaT.js`, `chiron.js`, `lunarNode.js` |
-| Angles, houses, aspects | `angles.js`, `houses/`, `aspects.js` |
+| Positions | `ephemerisTable.js` (the JPL table; data from `scripts/build-ephemeris.mjs`), `ephemeris.js` (only user of `astronomy-engine`: Earth's rotation, the Moon's orbit, dates beyond the table), `deltaT.js`, `chiron.js`, `lunarNode.js` |
+| Angles, houses, aspects | `angles.js`, `houses/`, `aspects.js`, `orbs.js` |
 | Chart assembly | `chart.js`, `transit.js`, `synastry.js`, `composite.js`, `forecast.js`, `yearAhead.js` |
 | Year charts off the main thread | `server/services/computeService.js`, `server/workers/compute.js` |
 | Report text | `server/services/chartText.js`, `pairedChartReport.js`, `forecastReport.js`, `natalReport.js`, `yearReport.js`, `reportService.js` |
@@ -72,8 +92,8 @@ questions are put in `caveats` when a birth time is given: a birthplace on `Asia
 
 - `server/domain/` is pure calculation with no I/O beyond its own data files.
 - No Ascendant or houses without both birth time and place.
-- Year and relationship charts are calculated in a worker thread, because each takes a large
-  part of a second. What goes in and comes out must survive a structured clone. When the queue
+- Year and relationship charts are calculated in a worker thread, because each can take up to
+  a tenth of a second. What goes in and comes out must survive a structured clone. When the queue
   is full or a calculation takes over 30 seconds the visitor is asked to try again.
 - `longitude` is stored with six decimals and is what later calculations start from;
   `degreeInSign` has two and is only for showing.
@@ -83,6 +103,11 @@ questions are put in `caveats` when a birth time is given: a birthplace on `Asia
 
 ### Known limits
 
+- Beyond the table (before late 1799, after the first days of 2202) positions come from
+  `astronomy-engine`, up to about 30 arcseconds off. Beside the Sun, where its gravity bends
+  a planet's light abruptly, the table is off by up to 0.9 arcseconds.
+- Birth times are known to the minute at best: a minute is about 15 arcminutes of the
+  Ascendant and 33 arcseconds of the Moon.
 - Time zone boundaries are approximate near borders; the 25 km warning finds about two
   thirds of the listed cities that would get another time.
 - The tz project itself calls the history before 1970 less reliable.

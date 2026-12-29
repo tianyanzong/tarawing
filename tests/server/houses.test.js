@@ -45,8 +45,9 @@ test('the Midheaven culminates and the Ascendant sits on the eastern horizon', (
 test('each Placidus cusp stands at its third of the semi-arc', () => {
   for (const latitude of LATITUDES) {
     for (const ramc of RAMCS) {
-      const { system, cusps } = houseCusps({ ramc, latitude, obliquity: OBLIQUITY });
+      const { system, houseSystemFallback, cusps } = houseCusps({ ramc, latitude, obliquity: OBLIQUITY });
       assert.equal(system, 'placidus', `lat ${latitude} ramc ${ramc}`);
+      assert.equal(houseSystemFallback, false);
       for (const [house, fraction, fromLower] of [[11, 1 / 3, false], [12, 2 / 3, false], [2, -2 / 3, true], [3, -1 / 3, true]]) {
         const point = equatorial(cusps[house - 1]);
         const day = diurnalSemiArc(point.declination, latitude);
@@ -84,8 +85,9 @@ test('at the equator the cusps divide right ascension evenly', () => {
 test('inside the polar circle it falls back to whole-sign houses', () => {
   for (const latitude of [66.57, 70, 89.9, 90, -66.57, -80, -90]) {
     for (const ramc of RAMCS) {
-      const { system, cusps } = houseCusps({ ramc, latitude, obliquity: OBLIQUITY });
+      const { system, houseSystemFallback, cusps } = houseCusps({ ramc, latitude, obliquity: OBLIQUITY });
       assert.equal(system, 'whole_sign', `lat ${latitude}`);
+      assert.equal(houseSystemFallback, true);
       const { ascendant, midheaven } = chartAngles({ ramc, latitude, obliquity: OBLIQUITY });
       assert.ok(Number.isFinite(ascendant) && Number.isFinite(midheaven));
       assert.equal(cusps[0], Math.floor(ascendant / 30) * 30);
@@ -102,4 +104,12 @@ test('finds the house of a longitude, including a house spanning 0 Aries', () =>
   assert.equal(houseOf(5, cusps), 1);
   assert.equal(houseOf(20, cusps), 2);
   assert.equal(houseOf(349.99, cusps), 12);
+});
+
+test('every latitude gets houses, and the fallback is marked exactly when it is used', () => {
+  for (let latitude = -90; latitude <= 90; latitude += 0.5) {
+    const { system, houseSystemFallback, cusps } = houseCusps({ ramc: 123.4, latitude, obliquity: OBLIQUITY });
+    assert.ok(cusps.length === 12 && cusps.every(Number.isFinite), `lat ${latitude}`);
+    assert.equal(houseSystemFallback, system !== 'placidus', `lat ${latitude}`);
+  }
 });

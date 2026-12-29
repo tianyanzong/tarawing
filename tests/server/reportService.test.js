@@ -463,3 +463,21 @@ test('everyday phrases are not mistaken for work or money', () => {
   }
   assert.equal(detectQuestionFocus('Will they pay me on time?'), 'money');
 });
+
+test('reports and the AI prompt say whether a contact is closing, and nothing for charts saved without it', () => {
+  const { computeTransitChart } = serverRequire('./domain/astrology/transit');
+  const result = computeTransitChart({
+    birthDate: '1992-04-18', birthTime: '08:30', latitude: -33.8688, longitude: 151.2093, transitDate: '2024-06-21', transitTime: '13:00',
+  });
+  const reading = { type: 'astrology_transit', question: null, input_data: {}, result_basic: result };
+  const [{ a, b, type, orb, phase }] = result.aspects;
+  const line = `Transiting ${a} ${type} natal ${b} (orb ${orb}°, ${phase})`;
+  assert.match(phase, /^(applying|separating)$/);
+  assert.ok(generateDetailedReportBundle(reading).detailedReport.includes(line), line);
+  assert.ok(buildDetailedAiPrompt(reading).includes(line));
+
+  const old = { ...reading, result_basic: { ...result, aspects: result.aspects.map(({ phase: _phase, ...rest }) => rest) } };
+  const report = generateDetailedReportBundle(old).detailedReport;
+  assert.ok(report.includes(`Transiting ${a} ${type} natal ${b} (orb ${orb}°)`));
+  assert.doesNotMatch(report, /undefined|null/);
+});

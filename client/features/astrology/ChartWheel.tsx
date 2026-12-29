@@ -1,5 +1,6 @@
-import type { AspectType, ChartPlanet, NatalChartResult, ZodiacPoint } from '@/lib/types';
+import type { AspectType, ChartAspect, ChartPlanet, NatalChartResult, ZodiacPoint } from '@/lib/types';
 import { SIGNS, SIGN_GLYPHS, planetGlyph, showsRetrograde } from './glyphs';
+import { orbText } from './OrbValue';
 import { pointAt, spreadLabels } from './wheelGeometry';
 
 const SIZE = 440;
@@ -24,6 +25,7 @@ const ASPECT_TYPES: AspectType[] = ['conjunction', 'sextile', 'square', 'trine',
 interface WheelAspect {
   type: AspectType;
   orb: number;
+  phase?: ChartAspect['phase'];
   a: string;
   b: string;
   /** The name of the point at each end, by ring. */
@@ -145,14 +147,14 @@ export default function ChartWheel({ chart, outer }: ChartWheelProps) {
           <text key={name} className="chart-wheel__angle" {...label(angleLabelAt[index], R.angleLabel)}>{name}</text>
         )))}
 
-        {lines.map(({ a, b, type, orb, from, to }) => {
+        {lines.map(({ a, b, type, orb, phase, from, to }) => {
           if (from === undefined || to === undefined) return null;
           const start = at(from, R.aspects);
           const end = at(to, R.aspects);
           const line = { x1: start.x, y1: start.y, x2: end.x, y2: end.y };
           return (
             <g key={`${a}-${b}`} className="chart-wheel__aspect" data-pair={`${a}-${b}`}>
-              <title>{`${a} ${type} ${b} (orb ${orb}°)`}</title>
+              <title>{`${a} ${type} ${b} (orb ${orbText({ orb, phase })})`}</title>
               <line className={`chart-aspect-line chart-aspect-line--${type}`} {...line} />
               <line className="chart-wheel__hit" {...line} />
             </g>

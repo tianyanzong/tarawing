@@ -29,7 +29,7 @@ test('planets, both lunar nodes and Chiron agree with Swiss Ephemeris', () => {
   for (const chart of reference.charts) {
     const date = new Date(chart.instant);
     for (const { body, longitude } of planetLongitudes(date)) {
-      close(longitude, chart.bodies[body], `${chart.name} ${body}`, 20);
+      close(longitude, chart.bodies[body], `${chart.name} ${body}`, 1);
     }
     const nodes = lunarNodes(date);
     close(nodes.mean, chart.bodies['mean Node'], `${chart.name} mean node`, 1);

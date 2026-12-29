@@ -1,7 +1,7 @@
 'use strict';
 // Report content for the readings that compare two skies: transits and synastry.
 const { ASPECT_NOTES, POINT_THEMES, POINT_TOPICS } = require('../data/chartThemes');
-const { chartDataLines, planetLine } = require('./chartText');
+const { chartDataLines, orbText, planetLine } = require('./chartText');
 const { heading: mark } = require('../domain/reportDoc');
 
 const PAIRED_TYPES = new Set(['astrology_transit', 'astrology_synastry', 'astrology_relationship']);
@@ -19,7 +19,7 @@ function aspectPhrase(result, { a, b, type }) {
     : `${whose(result.first.name)} ${a} ${type} ${within(result.second.name)} ${b}`;
 }
 
-const aspectWithOrb = (result, aspect) => `${aspectPhrase(result, aspect)} (orb ${aspect.orb}°)`;
+const aspectWithOrb = (result, aspect) => `${aspectPhrase(result, aspect)} (orb ${orbText(aspect)})`;
 
 /** The whole of both skies as lines, for AI prompts. */
 function pairedDataLines(result) {

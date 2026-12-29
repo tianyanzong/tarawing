@@ -62,10 +62,9 @@ test('a change of house is dated to the day the planet reaches the cusp', () => 
       // Going forward a house starts at its own cusp; going back it is entered over the next one.
       const cusp = natal.houses.cusps[event.retrograde ? event.house % 12 : event.house - 1].longitude;
       const start = Date.parse(event.date);
-      const [first, last] = [behind(at(event.body, start), cusp), behind(at(event.body, start + DAY), cusp)];
-      // The search stops within a quarter of a day.
-      const early = behind(at(event.body, start - DAY / 4), cusp);
-      assert.ok(first * last <= 0 || early * last <= 0, `${event.body} into ${event.house} on ${event.date}`);
+      // The search stops within a minute.
+      const [first, last] = [behind(at(event.body, start - 60000), cusp), behind(at(event.body, start + DAY), cusp)];
+      assert.ok(first * last <= 0, `${event.body} into ${event.house} on ${event.date}`);
       seen += 1;
     }
   }
@@ -78,19 +77,34 @@ test('without a birth time the Moon is left out', () => {
   assert.ok(year.caveats.some((c) => /birth time/i.test(c)));
 });
 
-test('two people share the sky of their year instead of having it worked out twice', () => {
+test('a year ahead is read from the table, without the slower library', () => {
   const Astronomy = serverRequire('astronomy-engine');
   const natal = (birthDate) => computeYearChart({ ...BIRTH, birthDate, transitDate: '2031-01-01' }).natal;
   const [first, second] = [natal('1990-06-15'), natal('1984-11-02')];
   const real = Astronomy.GeoVector;
-  const asked = [];
-  Astronomy.GeoVector = (body, date, aberration) => { asked.push(`${body} ${+date}`); return real(body, date, aberration); };
+  let asked = 0;
+  Astronomy.GeoVector = (...args) => { asked += 1; return real(...args); };
   try {
-    pairTiming({ first: { chart: first }, second: { chart: second } }, '2033-01-01', { first: true, second: true });
+    const timing = pairTiming({ first: { chart: first }, second: { chart: second } }, '2033-01-01', { first: true, second: true });
+    assert.ok(timing.first.length > 0 && timing.second.length > 0);
+    assert.ok([...timing.first, ...timing.second].every((event) => event.body !== 'Mars'), 'Mars is not part of a pair\'s timing');
   } finally { Astronomy.GeoVector = real; }
-  assert.ok(asked.length > 500);
-  assert.equal(new Set(asked).size, asked.length, 'a position was calculated twice');
-  assert.ok(!asked.some((entry) => entry.startsWith('Mars')), 'Mars is not part of a pair\'s timing');
+  assert.equal(asked, 0);
+});
+
+test('a contact is dated to the day it is exact, to the minute', () => {
+  const { natal, events } = computeYearChart({ ...BIRTH, transitDate: '2027-01-01' });
+  const natalAt = (point) => natal.planets.find((p) => p.body === point)?.longitude ?? natal[point.toLowerCase()].longitude;
+  const short = (event, ms) => {
+    const at = planetLongitudes(new Date(ms), [event.body])[0].longitude;
+    return separation(at, natalAt(event.point)) - ANGLE[event.type];
+  };
+  for (const event of events.filter((e) => !['house', 'conjunction', 'opposition'].includes(e.type))) {
+    const start = Date.parse(event.date);
+    // The minute before midnight belongs to the day before.
+    const [first, last] = [short(event, start - 60000), short(event, start + DAY)];
+    assert.ok(first * last <= 0, `${event.body} ${event.type} ${event.point} on ${event.date}: ${first} ${last}`);
+  }
 });
 
 test('dates are found from the birth positions as calculated, not from shortened ones', () => {

@@ -23,6 +23,7 @@ const { createApp } = require('./app');
 const { createShutdown } = require('./utils/shutdown');
 const { maintainQuietly } = require('./services/visitService');
 const { purgeExpired } = require('./services/rateLimitService');
+const { warmCharts } = require('./services/astrologyService');
 const { warmPlaces } = require('./services/placeService');
 const { purgeQuietly } = require('./services/retentionService');
 const { closeWorkers } = require('./services/computeService');
@@ -85,6 +86,7 @@ const PORT = process.env.PORT || 3301;
 
   await tellOfEndingCouponsQuietly();
   setInterval(tellOfEndingCouponsQuietly, 60 * 60 * 1000).unref();
+  warmCharts();
   // Emails and AI drafts, with whatever the last process left unfinished.
   const runner = createRunner({ lanes, handlers });
   const server = app.listen(PORT, (err) => {

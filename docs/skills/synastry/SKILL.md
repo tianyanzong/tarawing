@@ -63,7 +63,7 @@ Ticking "Relationship report" on the synastry form makes the reading type `astro
 
 ## Developing
 
-- Calculation: `computeSynastryChart` and `SYNASTRY_ORBS` in `server/domain/astrology/synastry.js`; `composite.js` for the report. Interface: `SynastryMode.tsx`, `PairedResult.tsx`.
+- Calculation: `computeSynastryChart` in `server/domain/astrology/synastry.js`; `composite.js` for the report. Interface: `SynastryMode.tsx`, `PairedResult.tsx`. Orbs: `synastry` in `orbs.js`.
 
 ## Shared rules
 

@@ -7,7 +7,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { norm360, signFromLongitude, zodiacPoint } = serverRequire('./domain/astrology/zodiac');
 const { toUtcDate } = serverRequire('./domain/astrology/time');
-const { BODIES, planetLongitudes, skyFrame } = serverRequire('./domain/astrology/ephemeris');
+const horizons = require('./fixtures/horizons-positions.json');
+const { tablePosition } = serverRequire('./domain/astrology/ephemerisTable');
+const { BODIES, planetLongitudes, planetMotions, skyFrame } = serverRequire('./domain/astrology/ephemeris');
 
 // NASA JPL Horizons, geocentric (500@399) observer ecliptic longitude of date
 // (quantity 31), retrieved 2026-11-28. Order matches BODIES.
@@ -24,15 +26,69 @@ test('lists the Sun through Pluto', () => {
   assert.deepEqual(BODIES, ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']);
 });
 
-test('planet longitudes agree with JPL Horizons to within 1.5 arcminutes', () => {
+test('planet longitudes agree with JPL Horizons to within an arcsecond', () => {
   for (const [instant, expected] of Object.entries(HORIZONS)) {
     const planets = planetLongitudes(new Date(instant));
     assert.deepEqual(planets.map((planet) => planet.body), BODIES);
     planets.forEach((planet, index) => {
       const error = separation(planet.longitude, expected[index]);
-      assert.ok(error < 0.025, `${planet.body} at ${instant}: off by ${(error * 60).toFixed(2)}'`);
+      // Clocks differ from terrestrial time by less than a second of what Horizons assumes.
+      assert.ok(error < (planet.body === 'Moon' ? 1.5 : 1) / 3600, `${planet.body} at ${instant}: off by ${(error * 3600).toFixed(2)}"`);
     });
   }
+});
+
+test('the table agrees with moments of 1800 to 2200 it was not built from', () => {
+  assert.ok(horizons.julianDaysTT.length >= 35);
+  for (const body of BODIES) {
+    const errors = horizons.julianDaysTT.map((day, index) => (
+      separation(tablePosition(body, day - 2451545).longitude, horizons.longitudes[body][index]) * 3600
+    )).sort((a, b) => a - b);
+    // Beside the Sun its gravity bends a planet's light by a second or so, too abruptly to follow exactly.
+    assert.ok(errors.at(-1) < 1, `${body}: ${errors.at(-1).toFixed(3)}"`);
+    assert.ok(errors[errors.length >> 1] < 0.01, `${body}: median ${errors[errors.length >> 1].toFixed(3)}"`);
+  }
+});
+
+test('the table runs on without a jump from piece to piece, and its speed is the slope', () => {
+  for (const body of BODIES) {
+    for (let day = -73000; day < 73000; day += 1777) {
+      // Every piece is 4, 8 or 16 days long and one starts at this day.
+      const start = day - ((((day + 73057) % 16) + 16) % 16);
+      const [before, after] = [tablePosition(body, start - 1e-6), tablePosition(body, start + 1e-6)];
+      const step = norm360(after.longitude - before.longitude + 180) - 180;
+      assert.ok(Math.abs(step - before.speed * 2e-6) * 3600 < 0.3, `${body} at ${start}: ${step * 3600}"`);
+      const slope = (norm360(tablePosition(body, day + 0.01).longitude - tablePosition(body, day - 0.01).longitude + 180) - 180) / 0.02;
+      assert.ok(Math.abs(slope - tablePosition(body, day).speed) < 0.002, `${body} at ${day}`);
+    }
+  }
+});
+
+test('every date a visitor can give is in the table, and dates beyond it still get positions', () => {
+  const Astronomy = serverRequire('astronomy-engine');
+  const real = Astronomy.GeoVector;
+  let asked = 0;
+  Astronomy.GeoVector = (...args) => { asked += 1; return real(...args); };
+  try {
+    // The first and last calendar days, by any clock, and a year ahead of the last.
+    for (const date of ['1799-12-31T09:00:00Z', '2200-12-31T23:59:00Z', '2201-12-31T23:59:00Z']) planetMotions(new Date(date));
+    assert.equal(asked, 0);
+    const outside = planetMotions(new Date('2205-06-01T00:00:00Z'));
+    assert.ok(asked > 0);
+    assert.ok(outside.every(({ longitude, speed }) => Number.isFinite(longitude) && Number.isFinite(speed)));
+  } finally { Astronomy.GeoVector = real; }
+  // Both sources agree where the table ends.
+  const vector = Astronomy.GeoVector('Pluto', new Date('2201-12-01T00:00:00Z'), true);
+  const [{ longitude }] = planetLongitudes(new Date('2201-12-01T00:00:00Z'), ['Pluto']);
+  assert.ok(separation(Astronomy.Ecliptic(vector).elon, longitude) < 40 / 3600);
+  assert.equal(tablePosition('Sun', -80000), null);
+});
+
+test('speed tells the direction of motion', () => {
+  const speed = (iso, body) => planetMotions(new Date(iso)).find((planet) => planet.body === body).speed;
+  assert.ok(speed('2024-04-10T12:00:00Z', 'Mercury') < 0);
+  assert.ok(Math.abs(speed('2024-01-03T00:00:00Z', 'Sun') - 1.019) < 0.002);
+  assert.ok(speed('2024-01-03T00:00:00Z', 'Moon') > 11);
 });
 
 test('sky frame gives sidereal time and obliquity at J2000', () => {

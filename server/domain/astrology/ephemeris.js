@@ -1,7 +1,10 @@
 'use strict';
-// The only place that talks to the ephemeris library (MIT, no data files).
+// Positions come from the JPL table. The ephemeris library (MIT, no data files) is used only
+// here: for the Earth's rotation and tilt, the Moon's orbit, and dates beyond the table.
 const Astronomy = require('astronomy-engine');
 const { deltaTSeconds } = require('./deltaT');
+const { tablePosition } = require('./ephemerisTable');
+const { norm360 } = require('./zodiac');
 
 // The library's own formula is about 6 s too high by 2026.
 Astronomy.SetDeltaTFunction((days) => deltaTSeconds(days, Astronomy.DeltaT_EspenakMeeus));
@@ -10,24 +13,37 @@ const BODIES = [
   'Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto',
 ];
 
+const HOUR = 3600000;
+
+/** From the library, for dates the table does not hold: up to about 30 arcseconds off. */
+const libraryLongitude = (body, date) => (
+  Astronomy.Ecliptic(Astronomy.GeoVector(Astronomy.Body[body], date, true)).elon
+);
+function librarySpeed(body, date) {
+  const [earlier, later] = [-HOUR, HOUR].map((shift) => libraryLongitude(body, new Date(date.getTime() + shift)));
+  return (norm360(later - earlier + 180) - 180) * 12;
+}
+
 /**
  * Apparent geocentric longitude of each body on the true ecliptic and equinox
  * of date, which is what a tropical zodiac chart uses.
  */
 function planetLongitudes(date, bodies = BODIES) {
+  const { tt } = Astronomy.MakeTime(date);
   return bodies.map((body) => {
-    const vector = Astronomy.GeoVector(Astronomy.Body[body], date, true);
-    return { body, longitude: Astronomy.Ecliptic(vector).elon };
+    const position = tablePosition(body, tt);
+    return { body, longitude: position ? norm360(position.longitude) : libraryLongitude(body, date) };
   });
 }
 
-const HOUR = 3600000;
-
-/** True when the body's longitude is decreasing as seen from Earth. */
-function isRetrograde(body, date) {
-  const longitudeAt = (ms) => planetLongitudes(new Date(ms), [body])[0].longitude;
-  const change = longitudeAt(date.getTime() + HOUR) - longitudeAt(date.getTime() - HOUR);
-  return ((((change + 180) % 360) + 360) % 360) - 180 < 0;
+/** The same with the speed in degrees a day; a retrograde body has a negative one. */
+function planetMotions(date) {
+  const { tt } = Astronomy.MakeTime(date);
+  return BODIES.map((body) => {
+    const { longitude, speed } = tablePosition(body, tt)
+      || { longitude: libraryLongitude(body, date), speed: librarySpeed(body, date) };
+    return { body, longitude: norm360(longitude), speed };
+  });
 }
 
 /** Julian centuries of terrestrial time since J2000. */
@@ -52,5 +68,5 @@ function moonState(date) {
 }
 
 module.exports = {
-  BODIES, isRetrograde, julianCenturiesTT, moonState, nutationDeg, planetLongitudes, skyFrame,
+  BODIES, julianCenturiesTT, moonState, nutationDeg, planetLongitudes, planetMotions, skyFrame,
 };

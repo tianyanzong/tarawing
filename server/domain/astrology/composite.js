@@ -31,7 +31,9 @@ function compositeChart(first, second) {
     planets,
     ascendant,
     midheaven,
-    aspects: findAspects(aspectPoints({ planets, ascendant, midheaven }), (a, b) => a.isAngle && b.isAngle),
+    aspects: findAspects(
+      aspectPoints({ planets, ascendant, midheaven }), 'natal', (a, b) => a.isAngle && b.isAngle,
+    ),
   };
 }
 

@@ -43,12 +43,16 @@ async function normalizeBrandText(database = db) {
   }
 }
 
-// Replaces the first-release pricing answer, only while it is still the untouched seed text.
+// Replaces answers that were reworded since, only while they are still the untouched seed text.
 async function updateLegacyFaq(database = db) {
-  const old = 'Basic readings (Holy Triangle spread, single-card draws, Sun-sign summaries) are free. Detailed interpretations, deeper spreads, and full natal chart reports are unlocked through affordable one-time purchases.';
-  const next = FAQ_SEED.find((f) => f.q === 'Is Tarawing free?');
-  if (!next) return;
-  await database.run('UPDATE faq SET answer=$1 WHERE question=$2 AND answer=$3', [next.a, next.q, old]);
+  const replaced = {
+    'Is Tarawing free?': 'Basic readings (Holy Triangle spread, single-card draws, Sun-sign summaries) are free. Detailed interpretations, deeper spreads, and full natal chart reports are unlocked through affordable one-time purchases.',
+    'How accurate is the natal chart calculator?': 'Planetary positions are computed with the astronomy-engine library from your exact birth date, time, and location. Accuracy depends on how precise the birth time you enter is — even a few minutes can shift the Ascendant.',
+  };
+  for (const [question, old] of Object.entries(replaced)) {
+    const next = FAQ_SEED.find((f) => f.q === question);
+    if (next) await database.run('UPDATE faq SET answer=$1 WHERE question=$2 AND answer=$3', [next.a, question, old]);
+  }
 }
 
 module.exports = { normalizeBrandText, seedArticles, seedFaq, updateLegacyFaq };

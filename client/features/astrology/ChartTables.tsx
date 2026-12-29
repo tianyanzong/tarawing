@@ -1,4 +1,5 @@
 import type { NatalChartResult } from '@/lib/types';
+import OrbValue, { PhaseNote } from './OrbValue';
 import { planetGlyph, showsRetrograde } from './glyphs';
 
 const SYSTEM_LABELS = { placidus: 'Placidus houses', whole_sign: 'Whole-sign houses' };
@@ -57,12 +58,13 @@ export default function ChartTables({ chart }: { chart: NatalChartResult }) {
           <tbody>
             {aspects.map((aspect) => (
               <tr key={`${aspect.a}-${aspect.b}`}>
-                <td>{aspect.a} – {aspect.b}</td><td>{aspect.type}</td><td>{aspect.orb}°</td>
+                <td>{aspect.a} – {aspect.b}</td><td>{aspect.type}</td><td><OrbValue aspect={aspect} /></td>
               </tr>
             ))}
             {aspects.length === 0 && <tr><td colSpan={3}>No major aspects.</td></tr>}
           </tbody>
         </table>
+        <PhaseNote aspects={aspects} />
       </div>
       {nodes && (
         <div>

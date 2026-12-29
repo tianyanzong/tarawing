@@ -40,6 +40,8 @@ export interface ChartAspect {
   b: string;
   type: AspectType;
   orb: number;
+  /** Null when it cannot be told; absent on charts saved before it was worked out. */
+  phase?: 'applying' | 'separating' | null;
 }
 
 export interface NatalChartResult {
@@ -53,7 +55,12 @@ export interface NatalChartResult {
   midheaven?: ZodiacPoint | null;
   planets?: ChartPlanet[];
   nodes?: ChartNodes;
-  houses?: { system: 'placidus' | 'whole_sign'; cusps: HouseCusp[] } | null;
+  houses?: {
+    system: 'placidus' | 'whole_sign';
+    /** True when Placidus has no answer at this latitude. Absent on older charts, where `system` tells. */
+    houseSystemFallback?: boolean;
+    cusps: HouseCusp[];
+  } | null;
   aspects?: ChartAspect[];
   planetsNote?: string;
 }

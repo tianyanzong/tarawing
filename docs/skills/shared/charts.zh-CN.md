@@ -22,13 +22,14 @@
 
 ## 计算内容
 
-- 太阳到冥王星的地心视黄经（回归黄道），1800 到 2200 年与 NASA JPL 相差约
-  30 角秒以内（海王星、冥王星误差最大）。
+- 太阳到冥王星的地心视黄经（回归黄道），取自 NASA JPL DE441 制成的星历表，
+  1800 到 2200 年与 JPL 相差 1 角秒以内。
 - 凯龙星（仅 1900 到 2100 年）和平均北交点。平均交点永远逆行，它的逆行标记没有解读意义。
 - `nodes`：平均北交点、平均南交点，以及供对照的真北交点（最多相差 2°）。报告、宫位和相位
   从不使用南交点和真交点。
 - 上升点、中天和宫位**只在出生时间和地点都有时给出**。
-- Placidus 宫位；极圈内改用整宫制。
+- Placidus 宫位；极圈内（约 66.56° 以上）改用整宫制，并标记 `houses.houseSystemFallback: true`。
+  旧盘没有这个标记，看 `system` 即可。
 - 星体与轴点之间的主要相位（北交点不参与，轴点之间不算），按容许度从紧到松排列。
 
 | 相位 | 角度 | 本命容许度 | 行运容许度 | 合盘容许度 |
@@ -39,12 +40,26 @@
 | 拱 trine | 120° | 8° | 3° | 5° |
 | 冲 opposition | 180° | 8° | 3° | 6° |
 
+推运的各种相位都用 1°。所有容许度都是 `server/domain/astrology/orbs.js` 里的数据：每种相位按星体
+分组（日月；水金火；木土；外行星与凯龙；轴点）各有一个数值，目前各组相同。两个星体取较宽的一个；
+出相位可以按比例收紧（目前不收紧）。
+
+`phase` 由两个星体当时的运动得出（已含逆行）：容许度正在缩小为 `applying`（入相位），正在变大为
+`separating`（出相位）。以下情况为 `null`：
+
+- 本命盘内涉及轴点的相位，以及合盘和组合盘的相位（两张盘不在同一时刻）；
+- 没有出生时间或行运时间，或时区未知，而可能时段的开头、中间和结尾判断不一致。
+
+行运和推运中，本命盘视为静止，所以涉及本命轴点也有 `phase`。更早保存的盘没有这个字段。
+
 ## 解读
 
 - 凡是影响结论的 `caveats` 都要说出来。没有出生时间时，说明月亮是按中午算的，
   并且没有上升点和宫位。
 - 绝不推断或猜测上升点和宫位。
 - 先读最紧的相位；容许度越小，分量越重。
+- 入相位还在增强，出相位正在减弱。行星可能在到达精确角度之前就转为逆行，所以不要保证入相位
+  一定会成为精确相位。没有 `phase` 时不要提。
 - 星座措辞见 [zodiacTraits.js](../../../server/data/zodiacTraits.js)，行星、轴点和相位
   措辞见 [chartThemes.js](../../../server/data/chartThemes.js)。
 - 星盘用来描述倾向和时机供人思考，不预言事件。
@@ -56,8 +71,8 @@
 | 部分 | 文件 |
 |---|---|
 | 时间与时区 | `server/domain/astrology/time.js`、`timezone.js`、`historicalOffsets.js`、`zoneLookup.js`；数据由 `scripts/build-historical-zones.mjs` 生成 |
-| 星体位置 | `ephemeris.js`（唯一使用 `astronomy-engine` 处）、`deltaT.js`、`chiron.js`、`lunarNode.js` |
-| 轴点、宫位、相位 | `angles.js`、`houses/`、`aspects.js` |
+| 星体位置 | `ephemerisTable.js`（JPL 星历表，数据由 `scripts/build-ephemeris.mjs` 生成）、`ephemeris.js`（唯一使用 `astronomy-engine` 处：地球自转、月球轨道、表外日期）、`deltaT.js`、`chiron.js`、`lunarNode.js` |
+| 轴点、宫位、相位 | `angles.js`、`houses/`、`aspects.js`、`orbs.js` |
 | 星盘组装 | `chart.js`、`transit.js`、`synastry.js`、`composite.js`、`forecast.js`、`yearAhead.js` |
 | 年运在主线程之外计算 | `server/services/computeService.js`、`server/workers/compute.js` |
 | 报告文字 | `server/services/chartText.js`、`pairedChartReport.js`、`forecastReport.js`、`natalReport.js`、`yearReport.js`、`reportService.js` |
@@ -68,7 +83,7 @@
 
 - `server/domain/` 是纯计算，除自带数据文件外不做 IO。
 - 没有出生时间和地点时，不输出上升点和宫位。
-- 年运和关系报告的星盘在工作线程里计算，因为每次要占用大半秒。输入和结果必须能被结构化
+- 年运和关系报告的星盘在工作线程里计算，因为每次最多要占用约十分之一秒。输入和结果必须能被结构化
   克隆。排队已满或计算超过 30 秒时，会请访客稍后再试。
 - `longitude` 保留六位小数，后续计算从它开始；`degreeInSign` 两位，只用于显示。
 - 旧结构保存的星盘（只有太阳、月亮、上升）必须仍能打开。
@@ -76,6 +91,9 @@
 
 ### 已知局限
 
+- 表外日期（1799 年末以前、2202 年初以后）由 `astronomy-engine` 计算，误差可达约 30 角秒。
+  行星贴近太阳时光线偏折变化很急，星历表误差最多 0.9 角秒。
+- 出生时间最多精确到分钟：1 分钟相当于上升点约 15 角分、月亮约 33 角秒。
 - 时区边界在国境附近是近似的；25 公里提示能找出约三分之二会得到另一个钟点的城市。
 - tz 项目自己说明，1970 年以前的历史不如之后可靠。
 - 分享出去的行星位置仍能大致看出出生时间段。

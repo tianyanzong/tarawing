@@ -1,5 +1,5 @@
 'use strict';
-// Work that takes a large part of a second (year charts and PDFs) is done in worker
+// Work that takes long enough to be felt (year charts and, above all, PDFs) is done in worker
 // threads, so the requests of everyone else are not held up by it.
 const os = require('node:os');
 const path = require('node:path');

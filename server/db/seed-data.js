@@ -2,7 +2,7 @@
 
 const FAQ_SEED = [
   { q: 'Is my birth data private?', a: 'Yes. Birth details are stored only against your account and are never shared. You can delete any reading from your dashboard at any time.', category: 'privacy', order: 1 },
-  { q: 'How accurate is the natal chart calculator?', a: 'Planetary positions are computed with the astronomy-engine library from your exact birth date, time, and location. Accuracy depends on how precise the birth time you enter is — even a few minutes can shift the Ascendant.', category: 'astrology', order: 2 },
+  { q: 'How accurate is the natal chart calculator?', a: 'Planetary positions come from NASA JPL\'s ephemeris, for your exact birth date, time, and location. Accuracy depends on how precise the birth time you enter is — even a few minutes can shift the Ascendant.', category: 'astrology', order: 2 },
   { q: 'What is the difference between Tarot, Lenormand, and Playing Card divination?', a: 'Tarot draws on rich archetypal imagery and is best for deep, psychological questions. Lenormand cards are read in combination for sharp, practical answers. Playing card divination is the fastest, best suited to quick yes/no questions.', category: 'tarot', order: 3 },
   { q: 'Which spread should I use?', a: 'Holy Triangle (3 cards) is a fast general read. Gypsy Cross (5 cards) suits relationship questions. Hexagram (7 cards) examines a specific problem from every angle. Solomon\u2019s Star (8 cards) is for deep, complex situations.', category: 'tarot', order: 4 },
   { q: 'Do I need to create an account?', a: 'You can draw a free basic reading without an account. Creating a free account lets you save your reading history and unlock detailed interpretations.', category: 'general', order: 5 },

@@ -182,3 +182,28 @@ test('the admin can price transits and synastry', async ({ page }) => {
   await page.getByRole('button', { name: /^Save/ }).first().click();
   await expect.poll(() => saved?.pricing?.transit?.deepInsights).toBe(750);
 });
+
+test('transit aspects say whether they are closing, and older charts say nothing', async ({ page }) => {
+  const [first, second, third, ...rest] = charts.transit.aspects;
+  await mockCast(page, {
+    ...charts.transit,
+    aspects: [{ ...first, phase: 'applying' }, { ...second, phase: 'separating' }, { ...third, phase: null }, ...rest],
+  });
+  const show = async () => {
+    await page.goto('/astrology?mode=transit');
+    await page.getByLabel('Birth date').fill('1992-04-18');
+    await page.getByRole('button', { name: 'Show transits' }).click();
+    await expect(wheel(page)).toBeVisible();
+  };
+  await show();
+  await expect(rows(page, 'Transit aspects').nth(1)).toContainText(`${first.orb}° applying`);
+  await expect(rows(page, 'Transit aspects').nth(2)).toContainText(`${second.orb}° separating`);
+  await expect(rows(page, 'Transit aspects').nth(3).getByRole('cell').last()).toHaveText(`${third.orb}°`);
+  await expect(page.getByText(/Applying: still moving towards the exact angle/)).toBeVisible();
+  await expect(page.locator('.chart-wheel__aspect title').first()).toHaveText(/\(orb [\d.]+°, applying\)/);
+
+  await page.unrouteAll();
+  await mockCast(page, charts.transit);
+  await show();
+  await expect(page.getByText(/Applying: still moving/)).toHaveCount(0);
+});

@@ -1,0 +1,69 @@
+{
+  "source": "NASA JPL Horizons, DE441, observer quantity 31 (apparent ecliptic longitude of date), geocentric",
+  "builtBy": "scripts/build-ephemeris.mjs",
+  "startJulianDayTT": 2378488,
+  "endJulianDayTT": 2525340,
+  "unitsPerDegree": 3600000,
+  "bodies": [
+    {
+      "body": "Sun",
+      "days": 16,
+      "terms": 12,
+      "offset": 0
+    },
+    {
+      "body": "Moon",
+      "days": 4,
+      "terms": 12,
+      "offset": 110148
+    },
+    {
+      "body": "Mercury",
+      "days": 8,
+      "terms": 11,
+      "offset": 550704
+    },
+    {
+      "body": "Venus",
+      "days": 16,
+      "terms": 13,
+      "offset": 752631
+    },
+    {
+      "body": "Mars",
+      "days": 16,
+      "terms": 13,
+      "offset": 871958
+    },
+    {
+      "body": "Jupiter",
+      "days": 16,
+      "terms": 11,
+      "offset": 991285
+    },
+    {
+      "body": "Saturn",
+      "days": 16,
+      "terms": 11,
+      "offset": 1092254
+    },
+    {
+      "body": "Uranus",
+      "days": 16,
+      "terms": 11,
+      "offset": 1193223
+    },
+    {
+      "body": "Neptune",
+      "days": 16,
+      "terms": 11,
+      "offset": 1294192
+    },
+    {
+      "body": "Pluto",
+      "days": 16,
+      "terms": 11,
+      "offset": 1395161
+    }
+  ]
+}

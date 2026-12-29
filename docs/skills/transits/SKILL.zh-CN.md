@@ -54,7 +54,7 @@ description: "在为 Tarawing 解读本命盘行运，或修改网站对它的�
 
 ## 开发
 
-- 计算：`server/domain/astrology/transit.js` 的 `computeTransitChart` 与 `TRANSIT_ORBS`。界面：`TransitMode.tsx`、`PairedResult.tsx`。
+- 计算：`server/domain/astrology/transit.js` 的 `computeTransitChart`。界面：`TransitMode.tsx`、`PairedResult.tsx`。容许度：`orbs.js` 的 `transit`。
 
 ## 共用规则
 

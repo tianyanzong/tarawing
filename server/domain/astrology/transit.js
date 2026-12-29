@@ -1,10 +1,9 @@
 'use strict';
 const { crossAspects } = require('./aspects');
-const { aspectPoints, chartBodies, computeNatalChart, pickBirth, placeBodies } = require('./chart');
+const {
+  birthPoints, chartBodies, clockDoubt, computeNatalChart, movingPoints, pickBirth, placeBodies,
+} = require('./chart');
 const { resolveBirthInstant } = require('./timezone');
-
-// Tighter than natal orbs: a transit is about what is close now.
-const TRANSIT_ORBS = { conjunction: 3, sextile: 2, square: 3, trine: 3, opposition: 3 };
 
 /**
  * The sky on `transitDate` against a birth chart. The transit clock time is
@@ -29,9 +28,11 @@ function computeTransitChart(input) {
     natal,
     transit: { date, utcDate: moment.utcDate.toISOString(), time: moment.time, planets },
     // Only moving bodies transit; they can touch natal bodies and angles.
-    aspects: crossAspects(aspectPoints({ planets }), aspectPoints(natal), TRANSIT_ORBS),
+    aspects: crossAspects(
+      movingPoints(moment.utcDate, clockDoubt(!!input.transitTime, moment.time), bodies), birthPoints(natal), 'transit',
+    ),
     caveats: [...natal.caveats, ...momentCaveats],
   };
 }
 
-module.exports = { TRANSIT_ORBS, computeTransitChart };
+module.exports = { computeTransitChart };

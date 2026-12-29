@@ -58,7 +58,9 @@ test('domain code is pure: only Node built-ins and its own files', () => {
         'astronomy-engine': 'ephemeris.js', '@photostructure/tz-lookup': 'zoneLookup.js',
       }[dependency];
       const isWrapped = !!wrapper && file === path.join('domain', 'astrology', wrapper);
-      const allowed = dependency === 'node:crypto' || isWrapped
+      // The ephemeris table is binary, so it cannot be required like the other data files.
+      const readsTable = dependency === 'node:fs' && file === path.join('domain', 'astrology', 'ephemerisTable.js');
+      const allowed = ['node:crypto', 'node:path'].includes(dependency) || readsTable || isWrapped
         || (resolved !== null && resolved.startsWith('domain'));
       assert.ok(allowed, `${file} must not require ${dependency}`);
     }

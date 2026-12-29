@@ -5,6 +5,7 @@ const { ASPECT_NOTES, POINT_THEMES } = require('../data/chartThemes');
 const { heading: mark } = require('../domain/reportDoc');
 const { compositeChart } = require('../domain/astrology/composite');
 const { planetaryReturn, secondaryProgressions } = require('../domain/astrology/forecast');
+const { orbText } = require('./chartText');
 const { pairTimingLines } = require('./yearReport');
 
 const PERSONAL_BODIES = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars'];
@@ -21,7 +22,7 @@ const inHouse = (house) => (house ? `, house ${house}` : '');
 
 function aspectLines(aspects, limit, name) {
   return aspects.slice(0, limit).map(
-    (aspect) => `${name(aspect)} (orb ${aspect.orb}°) — ${ASPECT_NOTES[aspect.type]}.`,
+    (aspect) => `${name(aspect)} (orb ${orbText(aspect)}) — ${ASPECT_NOTES[aspect.type]}.`,
   );
 }
 

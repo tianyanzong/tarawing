@@ -1,14 +1,14 @@
 'use strict';
 // Techniques that move a birth chart through time.
 const { crossAspects } = require('./aspects');
-const { aspectPoints, chartAt, chartBodies, placeBodies } = require('./chart');
+const {
+  birthDoubt, birthPoints, chartAt, chartBodies, movingPoints, placeBodies,
+} = require('./chart');
 const { planetLongitudes } = require('./ephemeris');
 const { norm360 } = require('./zodiac');
 
 const DAY = 86400000;
 const TROPICAL_YEAR_DAYS = 365.24219;
-// Progressed bodies move slowly, so only near-exact contacts count.
-const PROGRESSION_ORBS = { conjunction: 1, sextile: 1, square: 1, trine: 1, opposition: 1 };
 // How far apart the search samples, and a little more than one orbit.
 const RETURNS = { Sun: { step: 5, window: 367 }, Moon: { step: 1, window: 28.5 } };
 
@@ -22,12 +22,13 @@ function secondaryProgressions(natal, asOf) {
   const lived = asOf.getTime() - born;
   if (lived < 0) return null;
   const cusps = natal.houses?.cusps.map((cusp) => cusp.longitude);
-  const planets = placeBodies(chartBodies(new Date(born + lived / TROPICAL_YEAR_DAYS)), cusps);
+  const moment = new Date(born + lived / TROPICAL_YEAR_DAYS);
+  const bodies = chartBodies(moment);
   return {
     asOf: asOf.toISOString(),
     age: Math.round((lived / (TROPICAL_YEAR_DAYS * DAY)) * 10) / 10,
-    planets,
-    aspects: crossAspects(aspectPoints({ planets }), aspectPoints(natal), PROGRESSION_ORBS),
+    planets: placeBodies(bodies, cusps),
+    aspects: crossAspects(movingPoints(moment, birthDoubt(natal), bodies), birthPoints(natal), 'progression'),
   };
 }
 

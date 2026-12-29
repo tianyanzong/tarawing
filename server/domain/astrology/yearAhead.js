@@ -8,6 +8,7 @@ const { houseOf } = require('./houses');
 const { norm360 } = require('./zodiac');
 
 const DAY = 86400000;
+const MINUTE = 60000;
 // Short enough that even Mars moves under two degrees between samples.
 const STEP = 2 * DAY;
 const SLOW = ['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
@@ -28,27 +29,13 @@ function targetsFor(point, body) {
       .map((offset) => ({ type, point: point.body, target: norm360(point.longitude + offset) })));
 }
 
-// Where a planet stands is the same for every chart, and charts of one year ask for the
-// same moments, so positions are kept and shared. The limit holds about ten years.
-const MAX_POSITIONS = 20000;
-const positions = new Map();
+const longitudeAt = (body, ms) => planetLongitudes(new Date(ms), [body])[0].longitude;
 
-function longitudeAt(body, ms) {
-  const key = `${body} ${ms}`;
-  let longitude = positions.get(key);
-  if (longitude === undefined) {
-    [{ longitude }] = planetLongitudes(new Date(ms), [body]);
-    if (positions.size >= MAX_POSITIONS) positions.clear();
-    positions.set(key, longitude);
-  }
-  return longitude;
-}
-
-/** Narrows the moment `body` reaches `target` between two samples. */
+/** The moment `body` reaches `target` between two samples, to the minute. */
 function crossingTime(body, target, from, to) {
   let [low, high] = [from, to];
   const startSide = Math.sign(past(longitudeAt(body, low), target));
-  while (high - low > DAY / 4) {
+  while (high - low > MINUTE) {
     const middle = (low + high) / 2;
     const side = Math.sign(past(longitudeAt(body, middle), target));
     if (side === startSide) low = middle; else high = middle;

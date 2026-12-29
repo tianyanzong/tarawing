@@ -3,6 +3,7 @@ import type {
   ChartAspect, ChartPlanet, HouseOverlay, SynastryResult, TransitResult,
 } from '@/lib/types';
 import ChartWheel from './ChartWheel';
+import OrbValue, { PhaseNote } from './OrbValue';
 import { planetGlyph, showsRetrograde } from './glyphs';
 import JumpToReport from '@/features/report/JumpToReport';
 
@@ -40,12 +41,13 @@ function AspectTable({ title, aspects, columns }: { title: string; aspects: Char
         <tbody>
           {aspects.map((aspect) => (
             <tr key={`${aspect.a}-${aspect.b}`}>
-              <td>{aspect.a}</td><td>{aspect.type}</td><td>{aspect.b}</td><td>{aspect.orb}°</td>
+              <td>{aspect.a}</td><td>{aspect.type}</td><td>{aspect.b}</td><td><OrbValue aspect={aspect} /></td>
             </tr>
           ))}
           {aspects.length === 0 && <tr><td colSpan={4}>No close aspects.</td></tr>}
         </tbody>
       </table>
+      <PhaseNote aspects={aspects} />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 const { ASPECT_NOTES, PLANET_THEMES, POINT_THEMES } = require('../data/chartThemes');
 const { ZODIAC_TRAITS, elementPairNote } = require('../data/zodiacTraits');
 const { heading: mark } = require('../domain/reportDoc');
-const { HOUSE_SYSTEMS, aspectName, isNotablyRetrograde } = require('./chartText');
+const { HOUSE_SYSTEMS, aspectName, isNotablyRetrograde, orbText } = require('./chartText');
 const { forecastLines } = require('./forecastReport');
 const { FOCUS_GUIDANCE, detectQuestionFocus, reportShell } = require('./reportGuidance');
 
@@ -31,7 +31,7 @@ function extendedChartLines(chart) {
   }
   // Only the tightest few: a full list would bury what stands out.
   for (const aspect of (chart.aspects || []).slice(0, 5)) {
-    lines.push(`${aspectName(aspect)} (orb ${aspect.orb}°) — ${ASPECT_NOTES[aspect.type]}.`);
+    lines.push(`${aspectName(aspect)} (orb ${orbText(aspect)}) — ${ASPECT_NOTES[aspect.type]}.`);
   }
   if (chart.houses) lines.push(`Houses are calculated with the ${HOUSE_SYSTEMS[chart.houses.system]} system.`);
   return lines;

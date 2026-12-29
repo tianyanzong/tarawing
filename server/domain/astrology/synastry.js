@@ -3,8 +3,6 @@ const { crossAspects } = require('./aspects');
 const { aspectPoints, computeNatalChart, pickBirth } = require('./chart');
 const { houseOf } = require('./houses');
 
-const SYNASTRY_ORBS = { conjunction: 6, sextile: 4, square: 5, trine: 5, opposition: 6 };
-
 /** Which of the host's houses each of the guest's bodies falls in. */
 function overlay(guest, host) {
   if (!host.houses) return null;
@@ -23,7 +21,7 @@ function computeSynastryChart(input) {
     kind: 'synastry',
     first,
     second,
-    aspects: crossAspects(aspectPoints(first.chart), aspectPoints(second.chart), SYNASTRY_ORBS),
+    aspects: crossAspects(aspectPoints(first.chart), aspectPoints(second.chart), 'synastry'),
     overlays: {
       firstInSecond: overlay(first.chart, second.chart),
       secondInFirst: overlay(second.chart, first.chart),
@@ -32,4 +30,4 @@ function computeSynastryChart(input) {
   };
 }
 
-module.exports = { SYNASTRY_ORBS, computeSynastryChart };
+module.exports = { computeSynastryChart };

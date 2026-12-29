@@ -6,6 +6,9 @@ const HOUSE_SYSTEMS = { placidus: 'Placidus', whole_sign: 'Whole-sign' };
 // The mean node always moves backwards, so saying so about it means nothing.
 const isNotablyRetrograde = (planet) => !!planet.retrograde && planet.body !== 'North Node';
 
+// Whether the contact is closing or opening is known only where both motions are.
+const orbText = ({ orb, phase }) => `${orb}°${phase ? `, ${phase}` : ''}`;
+
 const aspectName = ({ a, b, type }) => `${a} ${type} ${b}`;
 
 function positionLine(label, point, { house, retrograde } = {}) {
@@ -29,10 +32,10 @@ function chartDataLines(chart) {
   if (chart.ascendant) lines.push(positionLine('Ascendant', chart.ascendant));
   if (chart.midheaven) lines.push(positionLine('Midheaven', chart.midheaven));
   if (chart.houses) lines.push(`- House system: ${HOUSE_SYSTEMS[chart.houses.system]}.`);
-  for (const aspect of chart.aspects || []) lines.push(`- ${aspectName(aspect)} (orb ${aspect.orb}°).`);
+  for (const aspect of chart.aspects || []) lines.push(`- ${aspectName(aspect)} (orb ${orbText(aspect)}).`);
   return lines;
 }
 
 module.exports = {
-  HOUSE_SYSTEMS, aspectName, chartDataLines, isNotablyRetrograde, planetLine,
+  HOUSE_SYSTEMS, aspectName, chartDataLines, isNotablyRetrograde, orbText, planetLine,
 };

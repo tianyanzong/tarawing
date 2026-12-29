@@ -63,7 +63,7 @@ description: "在为 Tarawing 解读两人合盘，或修改网站对它的计�
 
 ## 开发
 
-- 计算：`server/domain/astrology/synastry.js` 的 `computeSynastryChart` 与 `SYNASTRY_ORBS`；报告用 `composite.js`。界面：`SynastryMode.tsx`、`PairedResult.tsx`。
+- 计算：`server/domain/astrology/synastry.js` 的 `computeSynastryChart`；报告用 `composite.js`。界面：`SynastryMode.tsx`、`PairedResult.tsx`。容许度：`orbs.js` 的 `synastry`。
 
 ## 共用规则
 

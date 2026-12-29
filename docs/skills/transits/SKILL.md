@@ -54,7 +54,7 @@ Calculated:
 
 ## Developing
 
-- Calculation: `computeTransitChart` and `TRANSIT_ORBS` in `server/domain/astrology/transit.js`. Interface: `TransitMode.tsx`, `PairedResult.tsx`.
+- Calculation: `computeTransitChart` in `server/domain/astrology/transit.js`. Interface: `TransitMode.tsx`, `PairedResult.tsx`. Orbs: `transit` in `orbs.js`.
 
 ## Shared rules
 

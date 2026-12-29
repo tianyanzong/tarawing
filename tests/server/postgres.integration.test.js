@@ -21,7 +21,7 @@ integrationTest('demo seed, DTOs, and cursor queries work against PostgreSQL', a
 
   const { Client } = serverRequire('pg');
   const {
-    initSchema, normalizeBrandText, seedArticles, seedDemoData, seedFaq, seedSettings,
+    initSchema, normalizeBrandText, seedArticles, seedDemoData, seedFaq, seedSettings, updateLegacyFaq,
   } = serverRequire('./db');
   const {
     listAdminOrders, listAdminReadings, listAdminUsers, listUserReadings,
@@ -70,6 +70,18 @@ integrationTest('demo seed, DTOs, and cursor queries work against PostgreSQL', a
   assert.deepEqual(priced.value.pricing.transit, { detail: 900, deepInsights: 2900 });
   assert.deepEqual(priced.value.pricing.synastry, { detail: 900, deepInsights: 2900 });
   assert.equal(priced.value.pricing.tarot.detail, 123);
+
+  // A reworded answer replaces the old seed text, never what an admin wrote.
+  const accuracy = 'How accurate is the natal chart calculator?';
+  const answer = async () => (await database.one('SELECT answer FROM faq WHERE question=$1', [accuracy])).answer;
+  const seeded = await answer();
+  await database.run('UPDATE faq SET answer=$1 WHERE question=$2', ['Planetary positions are computed with the astronomy-engine library from your exact birth date, time, and location. Accuracy depends on how precise the birth time you enter is — even a few minutes can shift the Ascendant.', accuracy]);
+  await updateLegacyFaq(database);
+  assert.equal(await answer(), seeded);
+  assert.match(seeded, /NASA JPL/);
+  await database.run('UPDATE faq SET answer=$1 WHERE question=$2', ['Our own words.', accuracy]);
+  await updateLegacyFaq(database);
+  assert.equal(await answer(), 'Our own words.');
 
   const legacyBrand = ['Tara', 'Wing'].join('');
   await database.run(

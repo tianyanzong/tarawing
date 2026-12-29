@@ -5,7 +5,7 @@
 const { ASPECT_NOTES, POINT_THEMES, POINT_TOPICS } = require('../data/chartThemes');
 const { SPREADS } = require('../data/spreads');
 const { cardAction, keyCards, named, score, suitOf } = require('./cardConnections');
-const { isNotablyRetrograde } = require('./chartText');
+const { isNotablyRetrograde, orbText } = require('./chartText');
 const { aspectPhrase, whose } = require('./pairedChartReport');
 const { contactName, dayName, themes } = require('./yearReport');
 
@@ -207,8 +207,8 @@ function closeContactFeatures(chart, owner, taken) {
     .filter(({ a, b, type, orb }) => HARD.has(type) && orb <= CLOSE_ORB
       && ((PERSONAL.has(a) && HEAVY.has(b)) || (PERSONAL.has(b) && HEAVY.has(a)))
       && !taken.some((members) => members.includes(a) && members.includes(b)))
-    .map(({ a, b, type, orb }) => feature(8 - orb, 'close_hard_aspect', [owner + placed(chart, a), owner + placed(chart, b)],
-      `${a} ${type} ${b} (orb ${orb}°): ${ASPECT_NOTES[type]}.`));
+    .map(({ a, b, type, orb, phase }) => feature(8 - orb, 'close_hard_aspect', [owner + placed(chart, a), owner + placed(chart, b)],
+      `${a} ${type} ${b} (orb ${orbText({ orb, phase })}): ${ASPECT_NOTES[type]}.`));
 }
 
 /** The figures of a chart alone, for readings that are mainly about something else. */
@@ -231,7 +231,7 @@ function natalFeatures(chart, owner = '') {
   if (found.length) return found;
   const [closest] = sureAspects(chart);
   return closest
-    ? [feature(1, 'closest_aspect', [placed(chart, closest.a), placed(chart, closest.b)], `${closest.a} ${closest.type} ${closest.b} (orb ${closest.orb}°): ${ASPECT_NOTES[closest.type]}.`)]
+    ? [feature(1, 'closest_aspect', [placed(chart, closest.a), placed(chart, closest.b)], `${closest.a} ${closest.type} ${closest.b} (orb ${orbText(closest)}): ${ASPECT_NOTES[closest.type]}.`)]
     : [feature(1, 'sun_placement', [placed(chart, 'Sun')], 'No aspect stands out: start from the Sun.')];
 }
 
@@ -239,7 +239,7 @@ function natalFeatures(chart, owner = '') {
 
 function closestFeature(result, aspects) {
   const [closest] = aspects;
-  return closest ? [feature(1, 'closest_aspect', [aspectPhrase(result, closest)], `Orb ${closest.orb}°: ${ASPECT_NOTES[closest.type]}.`)] : [];
+  return closest ? [feature(1, 'closest_aspect', [aspectPhrase(result, closest)], `Orb ${orbText(closest)}: ${ASPECT_NOTES[closest.type]}.`)] : [];
 }
 
 function transitFeatures(result) {
@@ -253,7 +253,7 @@ function transitFeatures(result) {
       `Transiting ${body} squares both ends of the birth opposition between ${a} and ${b}: an old pull is under pressure now.`)));
   const contacts = aspects.filter(({ a, b, type, orb }) => SLOW.has(a) && PERSONAL.has(b) && HARD.has(type) && orb <= CLOSE_ORB)
     .map((aspect) => feature(9 - aspect.orb, 'close_transit', [aspectPhrase(result, aspect), `birth ${placed(natal, aspect.b)}`],
-      `Orb ${aspect.orb}°: ${ASPECT_NOTES[aspect.type]}. It concerns ${POINT_THEMES[aspect.b]}.`));
+      `Orb ${orbText(aspect)}: ${ASPECT_NOTES[aspect.type]}. It concerns ${POINT_THEMES[aspect.b]}.`));
   const found = [...closing, ...contacts, ...retrogradeFeatures(transit.planets, 'Transiting '), ...background(natal, 'birth ')];
   // The transiting Moon has moved on within hours.
   return found.length ? found : closestFeature(result, aspects.filter(({ a }) => a !== 'Moon'));
@@ -286,7 +286,7 @@ function synastryFeatures(result) {
   const hard = aspects
     .filter(({ a, b, type, orb }) => HARD.has(type) && orb <= CLOSE_ORB && (PERSONAL.has(a) || PERSONAL.has(b)))
     .map((aspect) => feature(8 - aspect.orb, 'close_hard_aspect', [aspectPhrase(result, aspect)],
-      `Orb ${aspect.orb}°: ${ASPECT_NOTES[aspect.type]}. It links ${POINT_TOPICS[aspect.a]} with ${POINT_TOPICS[aspect.b]}.`));
+      `Orb ${orbText(aspect)}: ${ASPECT_NOTES[aspect.type]}. It links ${POINT_TOPICS[aspect.a]} with ${POINT_TOPICS[aspect.b]}.`));
   const found = [
     ...bothWays, ...hard,
     ...overlayFeatures(first, second, overlays?.firstInSecond), ...overlayFeatures(second, first, overlays?.secondInFirst),

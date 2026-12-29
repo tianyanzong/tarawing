@@ -95,6 +95,8 @@ async function buildReadingView(r, forUserId) {
     // Free for this account as soon as its email address is confirmed.
     detailNeedsEmail: detail ? detail.needsEmail : false,
     detailFreeUntil: detail ? detail.freeUntil : null,
+    // How long a new account reads for free: what a visitor is told.
+    detailFreeDays: basis.settings.detailFreeDays,
     deepInsightsCents: price.cents,
     listCents: price.baseCents,
     discountPercent: price.discountPercent,

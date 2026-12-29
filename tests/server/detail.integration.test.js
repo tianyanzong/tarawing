@@ -44,6 +44,9 @@ dbTest('detailed reports: visitor preview, free days, price, discount and unlock
   const full = await database.one('SELECT id FROM readings WHERE id=$1', [visitorReading]);
   assert.ok(full);
   await expect(401, 'POST', `/api/readings/${visitorReading}/detail`);
+  // The page tells a visitor how long a new account reads for free.
+  const freeDaysShown = async () => (await expect(200, 'GET', `/api/readings/${visitorReading}`)).pricing.detailFreeDays;
+  assert.equal(await freeDaysShown(), 7);
 
   // A new account opens it free; the view says until when.
   const fresh = await register('fresh@example.test');
@@ -106,6 +109,7 @@ dbTest('detailed reports: visitor preview, free days, price, discount and unlock
   const settings = (await expect(200, 'GET', '/api/admin/membership', { token: root })).settings;
   assert.equal(settings.detailFreeDays, 7);
   await expect(200, 'PUT', '/api/admin/membership', { token: root, body: { ...settings, detailFreeDays: 0 } });
+  assert.equal(await freeDaysShown(), 0);
   const newest = await register('newest@example.test');
   const newestReading = await reading(newest.token);
   assert.equal((await api.call('POST', `/api/readings/${newestReading}/detail`, { token: newest.token })).status, 402);

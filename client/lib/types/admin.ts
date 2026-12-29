@@ -231,3 +231,28 @@ export interface DashboardSetup {
   stripe: { ready: boolean; mode: 'test' | 'live' };
   consultationsOpen: boolean;
 }
+
+/** Written by an admin by hand, to one customer or to all of them. */
+export interface AdminMessage {
+  id: string;
+  audience: 'one' | 'all';
+  userId: string | null;
+  userEmail: string | null;
+  title: string;
+  message: string;
+  link: string | null;
+  sentBy: string;
+  sentAt: string;
+  recipients: number;
+  readCount: number;
+  withdrawnAt: string | null;
+}
+
+export interface MessagePage { key: string; label: string }
+
+export interface AdminMessages {
+  messages: AdminMessage[];
+  /** How many customers a message to everybody reaches now. */
+  customers: number;
+  pages: MessagePage[];
+}

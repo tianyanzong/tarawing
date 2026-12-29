@@ -301,6 +301,9 @@ screenshots included.
   message, and the placeholders an admin may use. The page it opens (`NOTICE_LINK`) is chosen by the code, never by the text. Admins with the settings
   permission word notices in Settings > Templates; only the changed ones are stored (`notificationTemplates`), so a new built-in text reaches the rest.
   Customers see them under the bell (`client/features/notices/`). Deleting what a notice opens takes its link away (`clearLinks`).
+- **What an admin writes by hand** (`services/adminMessageService.js`, table `admin_messages`) is the one other way under the bell: to one customer or to every
+  account that can sign in (super admins only, withdrawing it too), as one row in `notifications` for each. It opens a page of `domain/messagePages.js`, never an address somebody typed. The browser's
+  `requestId` keeps a repeated click from writing twice. The words of a message to one person stay out of the audit log and go with the account.
 - **Overview alerts read the audit log.** A new kind of failure that should show on the overview must record
   an `ai.*.error`, `email.*.error` or `payment.*.error` event first (`getAlerts` in `adminOverviewService`).
 - **Revenue is for admins who handle orders** (`domain/revenue.js`). `getStatsFor(admin)` and `getOverviewFor(admin)`

@@ -2104,6 +2104,14 @@ and astrology were repeated with 7 loads.
 - A personal reading that is answered now has a notice of its own; before, it was called a Deep Insights report.
 - Known limits: the bell looks when a page opens or the tab comes back (at most every ten seconds), so a page left open does not ring. Notices from before this version have no title and open nothing. A kind of notice cannot be switched off. Email texts are separate, and those about payments, coupons and consultations still cannot be edited. An admin who changes a text that promises three days changes only the words, not the promise in the Terms.
 
+## Batch 161 — Messages an admin writes (DONE, not released)
+- **Admin > Messages writes to all customers**, by a super admin only: a title, a text and a page of the site it opens. It is shown under the bell; no email is sent. The page says how many it reaches and asks before sending.
+- **Users > Message writes to one customer**, by anybody with the users permission. A banned or removed account is refused, because nobody would see it.
+- **The list shows the latest 50**, who sent them and how many have read them. **Withdraw** takes a message from under every bell, read or not; one that went to everybody only by a super admin. Other admins with the users permission see the list.
+- The same message sent again after a lost answer, or by a double click, arrives once (`request_id`). Sending and withdrawing are in the audit log; the words only if everybody got them.
+- A message to one customer is deleted with the account, and is in the customer's export as any notice. The list is kept for 180 days (`retentionService`); the notices keep their own periods.
+- Known limits: accounts opened or unbanned after the sending do not get it. There is no choice of a group (members, a country), no sending at a set time and no answering. An address in the text is not a link. Customers see it when a page opens or the tab comes back, like every notice.
+
 ## Release status (2026-12-29)
 - Production (tarawing.com) runs main `b0daf4f`: Batches 95 to 160 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;

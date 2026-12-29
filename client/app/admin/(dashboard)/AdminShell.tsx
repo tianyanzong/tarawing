@@ -8,6 +8,7 @@ import BrandLogo from '@/components/BrandLogo';
 const NAV: { href: string; label: string; perm?: string | string[]; also?: string }[] = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/users', label: 'Users', perm: 'users' },
+  { href: '/admin/messages', label: 'Messages', perm: 'users' },
   { href: '/admin/orders', label: 'Orders', perm: 'orders' },
   { href: '/admin/readings', label: 'Readings', perm: 'readings' },
   { href: '/admin/deep-insights', label: 'Deep Insights Queue', perm: ['readings', 'orders'] },

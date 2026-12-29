@@ -12,7 +12,7 @@ function uuid() {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
 }
 
-/** The open draw if this asks for the same, else a new one; the gesture is left out, as it differs at every try. */
+/** Also numbers the messages an admin writes. The open draw if this asks for the same, else a new one; the gesture is left out, as it differs at every try. */
 export function openDraw(open: OpenDraw | undefined, body: Record<string, unknown>): OpenDraw {
   const of = JSON.stringify({ ...body, entropy: undefined });
   return open?.of === of ? open : { number: uuid(), of };

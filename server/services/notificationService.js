@@ -1,6 +1,7 @@
 'use strict';
-// Notices in the customer's account, shown under the bell. Every one is sent from here, so
-// that each has a text an admin can change (domain/notices.js).
+// Notices in the customer's account, shown under the bell. Every one the site sends by itself is
+// sent from here, so that each has a text an admin can change (domain/notices.js). What an admin
+// writes by hand is in adminMessageService.
 const { db, id, now } = require('../db');
 const { listNotices, noticeText } = require('../domain/notices');
 const notificationsRepo = require('../repositories/notifications');

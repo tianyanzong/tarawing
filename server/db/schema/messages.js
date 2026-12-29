@@ -13,6 +13,24 @@ async function createMessages(database) {
   // A notice from before titles has none, and leads nowhere.
   await database.run('ALTER TABLE notifications ADD COLUMN IF NOT EXISTS title TEXT');
   await database.run('ALTER TABLE notifications ADD COLUMN IF NOT EXISTS link TEXT');
+  // What an admin wrote by hand, to one customer (`user_id`) or to all; each copy names it.
+  await database.run(`CREATE TABLE IF NOT EXISTS admin_messages (
+    id           TEXT PRIMARY KEY,
+    request_id   TEXT NOT NULL UNIQUE,
+    audience     TEXT NOT NULL, -- one|all
+    user_id      TEXT REFERENCES users(id) ON DELETE CASCADE,
+    title        TEXT NOT NULL,
+    message      TEXT NOT NULL,
+    link         TEXT,
+    sent_by      TEXT NOT NULL,
+    sent_at      TEXT NOT NULL,
+    recipients   INTEGER NOT NULL DEFAULT 0,
+    withdrawn_at TEXT
+  )`);
+  await database.run('CREATE INDEX IF NOT EXISTS idx_admin_messages_sent ON admin_messages(sent_at DESC)');
+  await database.run('CREATE INDEX IF NOT EXISTS idx_admin_messages_user ON admin_messages(user_id) WHERE user_id IS NOT NULL');
+  await database.run('ALTER TABLE notifications ADD COLUMN IF NOT EXISTS message_id TEXT REFERENCES admin_messages(id) ON DELETE SET NULL');
+  await database.run('CREATE INDEX IF NOT EXISTS idx_notif_message ON notifications(message_id) WHERE message_id IS NOT NULL');
   // Newest first for one person; its first column alone serves counting and removing.
   await database.run('CREATE INDEX IF NOT EXISTS idx_notif_user_created ON notifications(user_id,created_at DESC)');
   await database.run('DROP INDEX IF EXISTS idx_notif_user');

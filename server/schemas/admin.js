@@ -1,6 +1,7 @@
 'use strict';
 // Admin sign-ins, admin accounts, and what admins ask or do about customers.
 const { z } = require('zod');
+const { MESSAGE_PAGES } = require('../domain/messagePages');
 
 // Admin sign-ins reach every customer record. Existing passwords keep working.
 const adminPassword = z.string().min(12).max(100);
@@ -52,5 +53,12 @@ module.exports = {
     subject: z.string().min(1).max(200),
     body: z.string().min(1).max(20_000),
   }),
+  // The number tells a repeated click from a second message.
+  adminMessage: z.object({
+    requestId: z.string().uuid(),
+    title: z.string().trim().min(1).max(100),
+    message: z.string().trim().min(1).max(1000),
+    page: z.enum(Object.keys(MESSAGE_PAGES)),
+  }).strict(),
   userRole: z.object({ role: z.enum(['normal', 'banned_temp', 'banned_perm']) }),
 };

@@ -68,6 +68,22 @@ test('the free report appears without being asked for', async ({ page }) => {
   expect(asked).toBe(1);
 });
 
+for (const { days, offer } of [
+  { days: 7, offer: 'read the whole detailed report (free for your first 7 days)' },
+  { days: 1, offer: 'read the whole detailed report (free for your first day)' },
+  { days: 0, offer: 'read the whole detailed report' },
+]) {
+  test(`a visitor is told the free days that are set: ${days}`, async ({ page }) => {
+    await mockReading(page, () => view({
+      simpleReport: 'Simple.', pricing: { deepInsightsCents: 2900, detailFreeDays: days },
+    }));
+    await page.route('**/api/readings/rd_report/detail-preview', (route) => json(route, { error: 'Not needed here.' }, 503));
+    await page.goto('/readings/rd_report');
+    await expect(page.getByText(/read the whole detailed report/))
+      .toHaveText(`Sign in to save this report and ${offer}. A personal Deep Insights report is $29.00.`);
+  });
+}
+
 test('after the free days the detailed report is bought, by card or by QR code', async ({ page }) => {
   let sentOrder: unknown;
   await signedIn(page);

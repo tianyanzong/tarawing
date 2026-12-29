@@ -13,7 +13,7 @@ const pair = (first, second) => findAspects([
 ], 'natal');
 
 test('finds each major aspect up to its orb and not beyond', () => {
-  const limits = [['conjunction', 0, 8], ['sextile', 60, 6], ['square', 90, 7], ['trine', 120, 8], ['opposition', 180, 8]];
+  const limits = [['conjunction', 0, 8], ['sextile', 60, 5], ['square', 90, 7], ['trine', 120, 8], ['opposition', 180, 8]];
   for (const [type, angle, orb] of limits) {
     const inside = angle === 180 ? angle - orb : angle + orb;
     const outside = angle === 180 ? angle - orb - 0.01 : angle + orb + 0.01;
@@ -40,17 +40,34 @@ test('every body and angle has a group, and every kind of chart an orb for each'
   assert.deepEqual(Object.values(GROUPS).flat().sort(), [
     'Ascendant', 'Chiron', 'Jupiter', 'Mars', 'Mercury', 'Midheaven', 'Moon', 'Neptune', 'Pluto', 'Saturn', 'Sun', 'Uranus', 'Venus',
   ]);
-  const expected = {
-    natal: { conjunction: 8, sextile: 6, square: 7, trine: 8, opposition: 8 },
+  const same = {
     transit: { conjunction: 3, sextile: 2, square: 3, trine: 3, opposition: 3 },
     synastry: { conjunction: 6, sextile: 4, square: 5, trine: 5, opposition: 6 },
     progression: { conjunction: 1, sextile: 1, square: 1, trine: 1, opposition: 1 },
   };
-  for (const [kind, types] of Object.entries(expected)) {
+  for (const [kind, types] of Object.entries(same)) {
     for (const [type, degrees] of Object.entries(types)) {
       for (const body of Object.values(GROUPS).flat()) assert.equal(orbLimit(kind, type, body, 'Pluto', null), degrees, `${kind} ${type} ${body}`);
     }
   }
+});
+
+test('a birth chart holds the slow planets and the angles to tighter orbs than the Sun and Moon', () => {
+  const groups = ['luminary', 'personal', 'social', 'outer', 'angle'];
+  const expected = {
+    conjunction: [8, 7, 6, 5, 6], opposition: [8, 7, 6, 5, 6], trine: [8, 6, 6, 5, 5], square: [7, 6, 6, 5, 5], sextile: [5, 4, 4, 3, 3],
+  };
+  for (const [type, degrees] of Object.entries(expected)) {
+    groups.forEach((group, index) => {
+      // Two of the same group, and one of them with Pluto, which never widens it.
+      for (const body of GROUPS[group]) {
+        assert.equal(orbLimit('natal', type, body, GROUPS[group][0], null), degrees[index], `${type} ${body}`);
+        assert.equal(orbLimit('natal', type, 'Pluto', body, 'separating'), degrees[index], `${type} Pluto ${body}`);
+      }
+    });
+  }
+  const between = (first, second) => findAspects([{ body: first, longitude: 10 }, { body: second, longitude: 15.5 }], 'natal').length;
+  assert.deepEqual([between('Uranus', 'Pluto'), between('Saturn', 'Pluto'), between('Sun', 'Pluto')], [0, 1, 1]);
 });
 
 test('of two bodies the wider orb counts, and a separating aspect can be held to a tighter one', () => {

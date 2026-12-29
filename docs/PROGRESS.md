@@ -1206,8 +1206,7 @@ and astrology were repeated with 7 loads.
   scroll the page.
 - The deploy runs server tests without `TEST_DATABASE_URL` and no browser tests;
   since Batch 76 it waits for CI, which runs both.
-- Birth charts: time zone boundaries are approximate near borders; Chiron
-  covers 1900-2100 only; returns are cast for the birthplace; no progressed
+- Birth charts: time zone boundaries are approximate near borders; returns are cast for the birthplace; no progressed
   angles or composite houses
 - A shared birth chart omits birth instants and time zones, but its planet
   positions still indicate roughly when someone was born (accepted by the owner)
@@ -2104,7 +2103,13 @@ and astrology were repeated with 7 loads.
 - A personal reading that is answered now has a notice of its own; before, it was called a Deep Insights report.
 - Known limits: the bell looks when a page opens or the tab comes back (at most every ten seconds), so a page left open does not ring. Notices from before this version have no title and open nothing. A kind of notice cannot be switched off. Email texts are separate, and those about payments, coupons and consultations still cannot be edited. An admin who changes a text that promises three days changes only the words, not the promise in the Terms.
 
-## Batch 161 — Messages an admin writes (DONE, not released)
+## Batch 161 — Chiron from the same JPL table; birth chart orbs by group of bodies (DONE, released to production 2026-12-29)
+- **Chiron is now in `data/ephemeris.bin`** with the planets (`scripts/build-ephemeris.mjs`, JPL orbit solution 171) and has its own file no longer. At 40 moments the table was not built from it is within 0.002 arcseconds of JPL, and within 0.1 of Swiss Ephemeris in six charts, where it was up to 20 off. The table grew by 0.4 MB to 6.4; the other bodies are the same to the byte.
+- **Charts from 1800 to 1899 and from 2101 to 2200 have Chiron too**; before, it was left out and the chart said so.
+- **The orbs of a birth chart depend on the bodies** (`domain/astrology/orbs.js`, the owner's choice): 8° for a conjunction with the Sun or Moon, 7° with Mercury, Venus or Mars, 6° with Jupiter or Saturn, 5° between outer planets, and so on for each aspect; the wider of two counts. Returns and composite charts follow; transits, synastry and progressions are as before. In 400 random charts the median went from 25 aspects to 20, all those left out were more than 3° from exact, the five tightest changed in 2 charts and the core themes sent to the AI in 76 (fewer T-squares).
+- Known limits: saved charts are not recalculated and keep the aspects they were cast with. The orbs are astrological custom, not a measurement. JPL's own uncertainty for Chiron is up to about 2 arcseconds (three sigma) at the start of the table, under 1 since 1900: it was first photographed in 1895. JPL improves its orbit now and then, so a rebuilt table can differ slightly.
+
+## Batch 162 — Messages an admin writes (DONE, not released)
 - **Admin > Messages writes to all customers**, by a super admin only: a title, a text and a page of the site it opens. It is shown under the bell; no email is sent. The page says how many it reaches and asks before sending.
 - **Users > Message writes to one customer**, by anybody with the users permission. A banned or removed account is refused, because nobody would see it.
 - **The list shows the latest 50**, who sent them and how many have read them. **Withdraw** takes a message from under every bell, read or not; one that went to everybody only by a super admin. Other admins with the users permission see the list.
@@ -2112,8 +2117,9 @@ and astrology were repeated with 7 loads.
 - A message to one customer is deleted with the account, and is in the customer's export as any notice. The list is kept for 180 days (`retentionService`); the notices keep their own periods.
 - Known limits: accounts opened or unbanned after the sending do not get it. There is no choice of a group (members, a country), no sending at a set time and no answering. An address in the text is not a link. Customers see it when a page opens or the tab comes back, like every notice.
 
+
 ## Release status (2026-12-29)
-- Production (tarawing.com) runs main `b0daf4f`: Batches 95 to 160 (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
+- Production (tarawing.com) runs main `b903183`: Batches 95 to 161 and the free days a visitor is told (109, 112, 113, the admin overview and its alerts, trend, refund hint, renewal prompt and refund requests included), with the terms page stating prices, renewal, expiry and the refund rule (full refund within 7 days of payment if unused; none for change of mind after that or once used). The terms have not had a legal review. Checked after the release without signing in; the pages behind a sign-in were not tried there by hand. Backup encryption is not switched on.
 - Not yet done before taking money: payment methods, SMTP and an AI provider in Admin; a real AI trial;
   one full paid order on production; Stripe tried in Test mode (a membership bought with a discount code included), then one small real payment and refund;
   `JWT_SECRET` and admin passwords were deliberately left until

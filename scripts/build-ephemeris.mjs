@@ -1,8 +1,8 @@
 // Builds server/domain/astrology/data/ephemeris.bin and ephemeris.json: where the Sun, the
-// Moon and the planets stand from late 1799 to the first days of 2202, from NASA JPL Horizons
+// Moon, the planets and Chiron stand from late 1799 to the first days of 2202, from NASA JPL Horizons
 // (public data; DE441). Run it only to rebuild the table:
 //   node scripts/build-ephemeris.mjs <cache folder>
-// Asks Horizons for about 25 tables, one after another as it requires, and keeps them in the
+// Asks Horizons for about 27 tables, one after another as it requires, and keeps them in the
 // cache folder, so a second run downloads nothing.
 //
 // Each body's apparent longitude (true ecliptic and equinox of date, terrestrial time) is cut
@@ -37,10 +37,13 @@ const BODIES = {
   Uranus: { code: 7, step: 1, days: 16, terms: 11 },
   Neptune: { code: 8, step: 1, days: 16, terms: 11 },
   Pluto: { code: 9, step: 1, days: 16, terms: 11 },
+  // By its number as a minor planet. JPL improves its orbit (first seen in 1895) now and then;
+  // solution 171 is within 2 arcseconds (three sigma) over the whole table.
+  Chiron: { code: '2060;', step: 1, days: 16, terms: 11 },
 };
 
 async function table(code, step, from, to) {
-  const file = path.join(cache, `${code}_${step}_${from}_${to}.txt`);
+  const file = path.join(cache, `${String(code).replace(';', '')}_${step}_${from}_${to}.txt`);
   if (!existsSync(file)) {
     const query = new URLSearchParams({
       format: 'text', COMMAND: `'${code}'`, OBJ_DATA: "'NO'", EPHEM_TYPE: "'OBSERVER'", CENTER: "'500@399'",

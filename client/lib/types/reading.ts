@@ -113,6 +113,8 @@ export interface ReadingPricing {
   /** Free for this account as soon as its email address is confirmed. */
   detailNeedsEmail?: boolean;
   detailFreeUntil: string | null;
+  /** How many days a new account reads detailed reports for free; 0 is none. */
+  detailFreeDays: number;
   /** What this viewer pays: their membership price. */
   deepInsightsCents: number;
   /** The price before any membership discount. */

@@ -1,5 +1,5 @@
 'use strict';
-// Where the Sun, the Moon and the planets stand, from NASA JPL's DE441. The table holds
+// Where the Sun, the Moon, the planets and Chiron stand, from NASA JPL's DE441. The table holds
 // Chebyshev coefficients (scripts/build-ephemeris.mjs explains the layout and builds it).
 const fs = require('node:fs');
 const path = require('node:path');

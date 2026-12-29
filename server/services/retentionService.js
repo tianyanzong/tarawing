@@ -1,6 +1,7 @@
 'use strict';
 // How long data nobody needs any more is kept.
 const { db } = require('../db');
+const adminMessagesRepo = require('../repositories/adminMessages');
 const aiCallsRepo = require('../repositories/aiCalls');
 const auditLogsRepo = require('../repositories/auditLogs');
 const jobsRepo = require('../repositories/jobs');
@@ -21,6 +22,7 @@ const RECORD_DAYS = {
   emailLinks: 7, // after they stopped working
   readNotifications: 180,
   notifications: 365,
+  adminMessages: 180, // while the read ones are here, so that the count of readers is right
   stripeEvents: 90, // Stripe repeats an event for a few days at most
   aiCalls: 365,
   requestStats: 30,
@@ -43,11 +45,12 @@ async function purgeEndedJobs(database = db) {
   await jobsRepo.deleteEndedBefore(database, daysAgo(ENDED_JOB_DAYS));
 }
 
-/** Removes old email links, sign-ins that ran out, notifications, Stripe event numbers, AI call records, request counts, audit entries, old discount codes and ended refund requests. */
+/** Removes old email links, sign-ins that ran out, notifications, the list of messages admins wrote, Stripe event numbers, AI call records, request counts, audit entries, old discount codes and ended refund requests. */
 async function purgeRecords(database = db) {
   await deleteExpiredBefore(database, daysAgo(RECORD_DAYS.emailLinks));
   await userSessionsRepo.deleteBefore(database, daysAgo(SESSION_DAYS));
   await notificationsRepo.deleteBefore(database, { read: daysAgo(RECORD_DAYS.readNotifications), any: daysAgo(RECORD_DAYS.notifications) });
+  await adminMessagesRepo.deleteBefore(database, daysAgo(RECORD_DAYS.adminMessages));
   await stripeEventsRepo.deleteBefore(database, daysAgo(RECORD_DAYS.stripeEvents));
   await aiCallsRepo.deleteBefore(database, daysAgo(RECORD_DAYS.aiCalls));
   await requestStatsRepo.deleteBefore(database, daysAgo(RECORD_DAYS.requestStats).slice(0, 13));

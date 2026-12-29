@@ -184,7 +184,7 @@ are on the **Features** settings tab.
   refuses.
 
 How long data is kept: readings nobody claimed 90 days, used email links 7 days after they
-end, a customer's sign-ins 30 days, read notifications 180 days and all notifications a year, Stripe event numbers 90 days,
+end, a customer's sign-ins 30 days, read notifications 180 days and all notifications a year, the list of messages admins wrote 180 days, Stripe event numbers 90 days,
 audit entries two years, refund requests two years after they were answered or withdrawn, request counts 30 days, and
 discount codes two years after they ended unless a payment names them. Audit entries about payments, orders, memberships, Stripe and
 sensitive settings stay.
@@ -1134,7 +1134,8 @@ replaced without editing environment variables. Payment-method QR images are
 uploaded from the admin screen and can also be enabled, disabled, and reordered.
 Features manages SMTP (server, sender identity, reply-to address, public URL for
 links, encrypted password, test delivery) and mandatory email verification;
-Templates manages email and PDF templates and the texts of the notices customers find under the bell. General also holds the address that is
+Templates manages email and PDF templates and the texts of the notices customers find under the bell. A super admin writes to all customers
+under Messages, an admin with the users permission to one under Users: shown under the same bell, without an email. General also holds the address that is
 emailed when a payment is submitted or a draft is ready (needs SMTP). Overview
 shows how many payments and reports are waiting. Orders opens on **Awaiting
 verification**, can be searched by email, order reference or payment reference,

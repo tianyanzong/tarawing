@@ -233,30 +233,29 @@ All calculation is on the server (`server/domain/astrology/`):
   memory when the server starts (about 60 MB). Places under 5,000 people are not listed; the
   latitude and longitude can still be typed.
 - **Planets:** apparent geocentric longitudes (true ecliptic of date) for the Sun
-  through Pluto, with retrograde motion, from a table of NASA JPL's DE441
+  through Pluto and Chiron, with retrograde motion, from a table of NASA JPL's DE441
   (`server/domain/astrology/data/ephemeris.bin`, 6 MB, built from JPL Horizons by
   `scripts/build-ephemeris.mjs`), within an arcsecond of it from 1800 to 2200.
   [astronomy-engine](https://github.com/cosinekitty/astronomy) (MIT) gives the Earth's
   rotation and tilt and any date beyond the table. Also the Moon's mean north node, with the south and the true
-  north node listed beside it; and Chiron for
-  1900–2100, interpolated from a NASA JPL Horizons table
-  (`server/domain/astrology/data/chiron.json`). Since 1972 the difference between clock
+  north node listed beside it. Since 1972 the difference between clock
   time and the planets' time follows the leap seconds (`deltaT.js`). Longitudes are
   stored with six decimals; the page shows two.
 - **Ascendant, Midheaven and houses:** only when both birth time and location are
   given. Houses are Placidus; inside the polar circles, where Placidus is
   undefined, whole-sign houses are used and the chart says so
   (`houseSystemFallback` in the result).
-- **Aspects** among planets, Chiron and the angles: conjunction (8° orb),
-  sextile (6°), square (7°), trine (8°) and opposition (8°). All orbs are in
-  `server/domain/astrology/orbs.js`, where each group of bodies can be given its own.
+- **Aspects** among planets, Chiron and the angles: conjunction, sextile,
+  square, trine and opposition. In a birth chart the orb depends on the bodies: up to 8°
+  with the Sun or Moon, 5° between outer planets. All orbs are in
+  `server/domain/astrology/orbs.js`, one for each group of bodies.
   Aspects between moving bodies, and transits and progressions, say whether they are
   applying or separating; it is left open when the birth or transit time is not known
   well enough to tell.
 - **Checks:** planet positions against NASA JPL Horizons at moments the table was not
   built from, and planets, mean node, angles and Placidus cusps against Swiss Ephemeris
-  reference charts, all within an arcsecond (the Moon by the clock within 1.5, Chiron
-  within 20, the true node within 60).
+  reference charts, all within an arcsecond (the Moon by the clock within 1.5, the true
+  node within 60).
 
 The result drives the report text, the AI prompt, and the tables and SVG chart
 wheel in `client/features/astrology/`. Charts saved before this calculation

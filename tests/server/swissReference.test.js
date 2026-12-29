@@ -8,8 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const reference = require('./fixtures/swetest-charts.json');
 const { chartAngles } = serverRequire('./domain/astrology/angles');
-const { chironLongitude } = serverRequire('./domain/astrology/chiron');
-const { planetLongitudes, skyFrame } = serverRequire('./domain/astrology/ephemeris');
+const { chironMotion, planetLongitudes, skyFrame } = serverRequire('./domain/astrology/ephemeris');
 const { houseCusps } = serverRequire('./domain/astrology/houses');
 const { lunarNodes } = serverRequire('./domain/astrology/lunarNode');
 const { norm360 } = serverRequire('./domain/astrology/zodiac');
@@ -34,7 +33,7 @@ test('planets, both lunar nodes and Chiron agree with Swiss Ephemeris', () => {
     const nodes = lunarNodes(date);
     close(nodes.mean, chart.bodies['mean Node'], `${chart.name} mean node`, 1);
     close(nodes.true, chart.bodies['true Node'], `${chart.name} true node`, 60);
-    close(chironLongitude(date), chart.bodies.Chiron, `${chart.name} Chiron`, 20);
+    close(chironMotion(date).longitude, chart.bodies.Chiron, `${chart.name} Chiron`, 1);
   }
 });
 
@@ -53,18 +52,5 @@ test('Placidus cusps agree with Swiss Ephemeris', () => {
     const { system, cusps } = houseCusps(skyFor(chart));
     assert.equal(system, 'placidus');
     cusps.forEach((cusp, index) => close(cusp, chart.houses[index], `${chart.name} house ${index + 1}`, 1));
-  }
-});
-
-test('Chiron is unknown outside the table, and continuous across it', () => {
-  assert.equal(chironLongitude(new Date('1899-12-31T00:00:00Z')), null);
-  assert.equal(chironLongitude(new Date('2101-06-01T00:00:00Z')), null);
-  assert.ok(Number.isFinite(chironLongitude(new Date('1900-01-02T00:00:00Z'))));
-  assert.ok(Number.isFinite(chironLongitude(new Date('2100-12-20T00:00:00Z'))));
-  // Between table rows it never jumps: under a quarter degree a day.
-  for (let day = 0; day < 4000; day += 1) {
-    const at = Date.UTC(1990, 0, 1) + day * 86400000;
-    const step = norm360(chironLongitude(new Date(at + 86400000)) - chironLongitude(new Date(at)) + 180) - 180;
-    assert.ok(Math.abs(step) < 0.25, `${new Date(at).toISOString()} moved ${step}`);
   }
 });

@@ -46,6 +46,12 @@ function planetMotions(date) {
   });
 }
 
+/** The same for Chiron, which only the table knows: null outside it. */
+function chironMotion(date) {
+  const position = tablePosition('Chiron', Astronomy.MakeTime(date).tt);
+  return position && { body: 'Chiron', longitude: norm360(position.longitude), speed: position.speed };
+}
+
 /** Julian centuries of terrestrial time since J2000. */
 const julianCenturiesTT = (date) => Astronomy.MakeTime(date).tt / 36525;
 
@@ -68,5 +74,5 @@ function moonState(date) {
 }
 
 module.exports = {
-  BODIES, julianCenturiesTT, moonState, nutationDeg, planetLongitudes, planetMotions, skyFrame,
+  BODIES, chironMotion, julianCenturiesTT, moonState, nutationDeg, planetLongitudes, planetMotions, skyFrame,
 };

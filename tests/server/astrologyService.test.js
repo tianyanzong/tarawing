@@ -138,8 +138,13 @@ test('aspects include the angles but never pair them with each other or the node
   assert.ok(seen.has('Ascendant') && seen.has('Midheaven') && seen.has('Chiron'));
 });
 
-test('outside the Chiron table the chart leaves Chiron out and says so', () => {
-  const chart = computeNatalChart({ birthDate: '1850-06-01' });
+test('Chiron is in every chart from 1800 to 2200; beyond the table it is left out and the chart says so', () => {
+  for (const birthDate of ['1800-01-01', '1850-06-01', '2150-06-01', '2200-12-31']) {
+    const chart = computeNatalChart({ birthDate });
+    assert.ok(chart.planets.some((planet) => planet.body === 'Chiron'), birthDate);
+    assert.ok(!chart.caveats.some((caveat) => /Chiron/.test(caveat)), birthDate);
+  }
+  const chart = computeNatalChart({ birthDate: '1750-06-01' });
   assert.ok(!chart.planets.some((planet) => planet.body === 'Chiron'));
   assert.ok(chart.caveats.some((caveat) => /Chiron/.test(caveat)));
 });

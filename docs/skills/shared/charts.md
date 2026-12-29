@@ -24,9 +24,9 @@ questions are put in `caveats` when a birth time is given: a birthplace on `Asia
 
 ## What is calculated
 
-- Sun through Pluto, apparent geocentric longitude in the tropical zodiac, from a table of
+- Sun through Pluto and Chiron, apparent geocentric longitude in the tropical zodiac, from a table of
   NASA JPL's DE441, within an arcsecond of it from 1800 to 2200.
-- Chiron (1900 to 2100 only) and the mean North Node. The mean node always moves
+- The mean North Node. It always moves
   backwards, so its retrograde flag carries no meaning.
 - `nodes`: the mean north and south nodes and, for comparison, the true north node, up to
   2° away. Reports, houses and aspects never use the south or the true node.
@@ -36,18 +36,26 @@ questions are put in `caveats` when a birth time is given: a birthplace on `Asia
 - Major aspects between bodies and angles (not the node, and not angle to angle),
   tightest first.
 
-| Aspect | Angle | Natal orb | Transit orb | Synastry orb |
-|---|---|---|---|---|
-| conjunction | 0° | 8° | 3° | 6° |
-| sextile | 60° | 6° | 2° | 4° |
-| square | 90° | 7° | 3° | 5° |
-| trine | 120° | 8° | 3° | 5° |
-| opposition | 180° | 8° | 3° | 6° |
+| Aspect | Angle | Transit orb | Synastry orb |
+|---|---|---|---|
+| conjunction | 0° | 3° | 6° |
+| sextile | 60° | 2° | 4° |
+| square | 90° | 3° | 5° |
+| trine | 120° | 3° | 5° |
+| opposition | 180° | 3° | 6° |
+
+In a birth chart, and in returns and composite charts, the orb depends on the bodies:
+
+| Aspect | Sun, Moon | Mercury, Venus, Mars | Jupiter, Saturn | Uranus, Neptune, Pluto, Chiron | Ascendant, Midheaven |
+|---|---|---|---|---|---|
+| conjunction, opposition | 8° | 7° | 6° | 5° | 6° |
+| trine | 8° | 6° | 6° | 5° | 5° |
+| square | 7° | 6° | 6° | 5° | 5° |
+| sextile | 5° | 4° | 4° | 3° | 3° |
 
 Progressions use 1° for every aspect. All orbs are data in `server/domain/astrology/orbs.js`:
-each aspect has one for each group of bodies (Sun and Moon; Mercury, Venus, Mars; Jupiter,
-Saturn; the outer planets with Chiron; the angles), all the same for now. Of two bodies the
-wider orb counts, and a separating aspect can be held to a share of it (now the whole).
+each aspect has one for each group of bodies, and transits, synastry and progressions use the
+same for every group. Of two bodies the wider orb counts, and a separating aspect can be held to a share of it (now the whole).
 
 `phase` is `applying` while the orb is shrinking and `separating` while it grows, from both
 bodies' motion at that moment, retrograde included. It is `null`:
@@ -80,7 +88,7 @@ Charts saved before it existed have no `phase`.
 | Part | Files |
 |---|---|
 | Time and zone | `server/domain/astrology/time.js`, `timezone.js`, `historicalOffsets.js`, `zoneLookup.js`; data from `scripts/build-historical-zones.mjs` |
-| Positions | `ephemerisTable.js` (the JPL table; data from `scripts/build-ephemeris.mjs`), `ephemeris.js` (only user of `astronomy-engine`: Earth's rotation, the Moon's orbit, dates beyond the table), `deltaT.js`, `chiron.js`, `lunarNode.js` |
+| Positions | `ephemerisTable.js` (the JPL table; data from `scripts/build-ephemeris.mjs`), `ephemeris.js` (only user of `astronomy-engine`: Earth's rotation, the Moon's orbit, dates beyond the table), `deltaT.js`, `lunarNode.js` |
 | Angles, houses, aspects | `angles.js`, `houses/`, `aspects.js`, `orbs.js` |
 | Chart assembly | `chart.js`, `transit.js`, `synastry.js`, `composite.js`, `forecast.js`, `yearAhead.js` |
 | Year charts off the main thread | `server/services/computeService.js`, `server/workers/compute.js` |

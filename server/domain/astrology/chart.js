@@ -1,8 +1,7 @@
 'use strict';
 const { chartAngles } = require('./angles');
 const { findAspects } = require('./aspects');
-const { chironLongitude } = require('./chiron');
-const { planetMotions, skyFrame } = require('./ephemeris');
+const { chironMotion, planetMotions, skyFrame } = require('./ephemeris');
 const { houseCusps, houseOf } = require('./houses');
 const { lunarNodes } = require('./lunarNode');
 const { resolveBirthInstant } = require('./timezone');
@@ -11,28 +10,16 @@ const { norm360, zodiacPoint } = require('./zodiac');
 const NO_TIME = 'No birth time given — positions are for noon. The Moon moves about 13° a day, and the Ascendant, Midheaven and houses need an exact time.';
 const NO_PLACE = 'No birth location given — the Ascendant, Midheaven and houses need a latitude and longitude.';
 const POLAR = 'Placidus houses are undefined inside the polar circles, so this chart uses whole-sign houses.';
-const NO_CHIRON = 'Chiron is only available for 1900 to 2100, so it is left out.';
+const NO_CHIRON = 'Chiron is only available for 1800 to 2200, so it is left out.';
 const NODE = 'North Node';
 const DAY = 86400000;
 // How far off the moment may be, in days: noon stands for the whole day, UTC for any clock.
 const NOON_DOUBT = 0.5;
 const ZONE_DOUBT = 14 / 24;
 
-/** Chiron with its speed in degrees a day, or null outside its table. */
-function chironPoint(utcDate) {
-  const longitude = chironLongitude(utcDate);
-  if (longitude === null) return null;
-  // At the end of the table, compare with the day before instead.
-  const later = chironLongitude(new Date(utcDate.getTime() + DAY));
-  const change = later === null
-    ? longitude - chironLongitude(new Date(utcDate.getTime() - DAY))
-    : later - longitude;
-  return { body: 'Chiron', longitude, speed: norm360(change + 180) - 180 };
-}
-
 /** Every body of the chart: the planets, Chiron when known, and the mean node. */
 function chartBodies(utcDate) {
-  const chiron = chironPoint(utcDate);
+  const chiron = chironMotion(utcDate);
   const moving = [...planetMotions(utcDate), ...(chiron ? [chiron] : [])];
   // The mean node always moves backwards.
   const node = { body: NODE, longitude: lunarNodes(utcDate).mean, retrograde: true };

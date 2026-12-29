@@ -64,6 +64,12 @@
       "days": 16,
       "terms": 11,
       "offset": 1395161
+    },
+    {
+      "body": "Chiron",
+      "days": 16,
+      "terms": 11,
+      "offset": 1496130
     }
   ]
 }

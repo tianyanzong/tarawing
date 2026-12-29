@@ -22,9 +22,9 @@
 
 ## 计算内容
 
-- 太阳到冥王星的地心视黄经（回归黄道），取自 NASA JPL DE441 制成的星历表，
+- 太阳到冥王星以及凯龙星的地心视黄经（回归黄道），取自 NASA JPL DE441 制成的星历表，
   1800 到 2200 年与 JPL 相差 1 角秒以内。
-- 凯龙星（仅 1900 到 2100 年）和平均北交点。平均交点永远逆行，它的逆行标记没有解读意义。
+- 平均北交点。它永远逆行，它的逆行标记没有解读意义。
 - `nodes`：平均北交点、平均南交点，以及供对照的真北交点（最多相差 2°）。报告、宫位和相位
   从不使用南交点和真交点。
 - 上升点、中天和宫位**只在出生时间和地点都有时给出**。
@@ -32,16 +32,25 @@
   旧盘没有这个标记，看 `system` 即可。
 - 星体与轴点之间的主要相位（北交点不参与，轴点之间不算），按容许度从紧到松排列。
 
-| 相位 | 角度 | 本命容许度 | 行运容许度 | 合盘容许度 |
-|---|---|---|---|---|
-| 合 conjunction | 0° | 8° | 3° | 6° |
-| 六合 sextile | 60° | 6° | 2° | 4° |
-| 刑 square | 90° | 7° | 3° | 5° |
-| 拱 trine | 120° | 8° | 3° | 5° |
-| 冲 opposition | 180° | 8° | 3° | 6° |
+| 相位 | 角度 | 行运容许度 | 合盘容许度 |
+|---|---|---|---|
+| 合 conjunction | 0° | 3° | 6° |
+| 六合 sextile | 60° | 2° | 4° |
+| 刑 square | 90° | 3° | 5° |
+| 拱 trine | 120° | 3° | 5° |
+| 冲 opposition | 180° | 3° | 6° |
+
+本命盘以及回归盘、组合盘的容许度按星体分组：
+
+| 相位 | 日月 | 水金火 | 木土 | 天海冥、凯龙 | 上升、天顶 |
+|---|---|---|---|---|---|
+| 合、冲 | 8° | 7° | 6° | 5° | 6° |
+| 拱 | 8° | 6° | 6° | 5° | 5° |
+| 刑 | 7° | 6° | 6° | 5° | 5° |
+| 六合 | 5° | 4° | 4° | 3° | 3° |
 
 推运的各种相位都用 1°。所有容许度都是 `server/domain/astrology/orbs.js` 里的数据：每种相位按星体
-分组（日月；水金火；木土；外行星与凯龙；轴点）各有一个数值，目前各组相同。两个星体取较宽的一个；
+分组各有一个数值；行运、合盘和推运目前各组相同。两个星体取较宽的一个；
 出相位可以按比例收紧（目前不收紧）。
 
 `phase` 由两个星体当时的运动得出（已含逆行）：容许度正在缩小为 `applying`（入相位），正在变大为
@@ -71,7 +80,7 @@
 | 部分 | 文件 |
 |---|---|
 | 时间与时区 | `server/domain/astrology/time.js`、`timezone.js`、`historicalOffsets.js`、`zoneLookup.js`；数据由 `scripts/build-historical-zones.mjs` 生成 |
-| 星体位置 | `ephemerisTable.js`（JPL 星历表，数据由 `scripts/build-ephemeris.mjs` 生成）、`ephemeris.js`（唯一使用 `astronomy-engine` 处：地球自转、月球轨道、表外日期）、`deltaT.js`、`chiron.js`、`lunarNode.js` |
+| 星体位置 | `ephemerisTable.js`（JPL 星历表，数据由 `scripts/build-ephemeris.mjs` 生成）、`ephemeris.js`（唯一使用 `astronomy-engine` 处：地球自转、月球轨道、表外日期）、`deltaT.js`、`lunarNode.js` |
 | 轴点、宫位、相位 | `angles.js`、`houses/`、`aspects.js`、`orbs.js` |
 | 星盘组装 | `chart.js`、`transit.js`、`synastry.js`、`composite.js`、`forecast.js`、`yearAhead.js` |
 | 年运在主线程之外计算 | `server/services/computeService.js`、`server/workers/compute.js` |

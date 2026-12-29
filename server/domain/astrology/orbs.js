@@ -13,12 +13,19 @@ const GROUP_OF = Object.fromEntries(
   Object.entries(GROUPS).flatMap(([group, bodies]) => bodies.map((body) => [body, group])),
 );
 
+const byGroup = (luminary, personal, social, outer, angle) => ({ luminary, personal, social, outer, angle });
 const everyGroup = (degrees) => Object.fromEntries(Object.keys(GROUPS).map((group) => [group, degrees]));
 
-// Kind of chart -> aspect -> group. To treat one group apart: { ...everyGroup(8), outer: 5 }.
+// Kind of chart -> aspect -> group.
 const ORBS = {
+  // Also for returns and composite charts. By custom the Sun and Moon reach furthest; the outer
+  // planets move so slowly that a wide aspect between them belongs to a whole generation.
   natal: {
-    conjunction: everyGroup(8), sextile: everyGroup(6), square: everyGroup(7), trine: everyGroup(8), opposition: everyGroup(8),
+    conjunction: byGroup(8, 7, 6, 5, 6),
+    sextile: byGroup(5, 4, 4, 3, 3),
+    square: byGroup(7, 6, 6, 5, 5),
+    trine: byGroup(8, 6, 6, 5, 5),
+    opposition: byGroup(8, 7, 6, 5, 6),
   },
   // Tighter than natal orbs: a transit is about what is close now.
   transit: {
@@ -38,8 +45,8 @@ const SEPARATING_FACTOR = { natal: 1, transit: 1, synastry: 1, progression: 1 };
 
 /** The orb for two bodies: the wider of theirs, held tighter once the aspect separates. */
 function orbLimit(kind, type, first, second, phase, orbs = ORBS, factors = SEPARATING_FACTOR) {
-  const byGroup = orbs[kind][type];
-  const widest = Math.max(byGroup[GROUP_OF[first]], byGroup[GROUP_OF[second]]);
+  const degrees = orbs[kind][type];
+  const widest = Math.max(degrees[GROUP_OF[first]], degrees[GROUP_OF[second]]);
   return phase === 'separating' ? widest * factors[kind] : widest;
 }
 

@@ -9,7 +9,7 @@ const { norm360, signFromLongitude, zodiacPoint } = serverRequire('./domain/astr
 const { toUtcDate } = serverRequire('./domain/astrology/time');
 const horizons = require('./fixtures/horizons-positions.json');
 const { tablePosition } = serverRequire('./domain/astrology/ephemerisTable');
-const { BODIES, planetLongitudes, planetMotions, skyFrame } = serverRequire('./domain/astrology/ephemeris');
+const { BODIES, chironMotion, planetLongitudes, planetMotions, skyFrame } = serverRequire('./domain/astrology/ephemeris');
 
 // NASA JPL Horizons, geocentric (500@399) observer ecliptic longitude of date
 // (quantity 31), retrieved 2026-11-28. Order matches BODIES.
@@ -40,7 +40,7 @@ test('planet longitudes agree with JPL Horizons to within an arcsecond', () => {
 
 test('the table agrees with moments of 1800 to 2200 it was not built from', () => {
   assert.ok(horizons.julianDaysTT.length >= 35);
-  for (const body of BODIES) {
+  for (const body of [...BODIES, 'Chiron']) {
     const errors = horizons.julianDaysTT.map((day, index) => (
       separation(tablePosition(body, day - 2451545).longitude, horizons.longitudes[body][index]) * 3600
     )).sort((a, b) => a - b);
@@ -51,7 +51,7 @@ test('the table agrees with moments of 1800 to 2200 it was not built from', () =
 });
 
 test('the table runs on without a jump from piece to piece, and its speed is the slope', () => {
-  for (const body of BODIES) {
+  for (const body of [...BODIES, 'Chiron']) {
     for (let day = -73000; day < 73000; day += 1777) {
       // Every piece is 4, 8 or 16 days long and one starts at this day.
       const start = day - ((((day + 73057) % 16) + 16) % 16);
@@ -115,4 +115,15 @@ test('longitudes map to signs without ever reporting 30 degrees in a sign', () =
 test('a stored longitude keeps the precision it was calculated with, the shown degree stays short', () => {
   assert.deepEqual(zodiacPoint(123.4567891), { sign: 'Leo', degreeInSign: 3.45, longitude: 123.456789 });
   assert.deepEqual(zodiacPoint(359.99999999), { sign: 'Pisces', degreeInSign: 29.99, longitude: 359.999999 });
+});
+
+test('Chiron is known from 1800 to 2200 and not beyond the table', () => {
+  for (const instant of ['1800-01-01T00:00:00Z', '1850-06-01T12:00:00Z', '2200-12-31T23:59:00Z']) {
+    const { body, longitude, speed } = chironMotion(new Date(instant));
+    assert.equal(body, 'Chiron');
+    assert.ok(longitude >= 0 && longitude < 360, `${instant}: ${longitude}`);
+    assert.ok(Math.abs(speed) < 0.25, `${instant}: ${speed}`);
+  }
+  assert.equal(chironMotion(new Date('1799-01-01T00:00:00Z')), null);
+  assert.equal(chironMotion(new Date('2203-01-01T00:00:00Z')), null);
 });

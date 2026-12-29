@@ -40,9 +40,9 @@ Calculated:
 - Sun Gemini, Moon Pisces, Ascendant Scorpio
 - Chiron trine Ascendant (orb 0.1°)
 - Jupiter trine Ascendant (orb 0.11°)
-- Jupiter conjunction Chiron (orb 0.21°)
+- Jupiter conjunction Chiron (orb 0.21°, applying)
 
-**Reading:** A curious Gemini Sun works with an absorbent Pisces Moon: thought and feeling may talk past each other before they agree. The Scorpio Ascendant gives an intense first impression. Jupiter trine the Ascendant, almost exact, suggests growth comes readily when the person shows up as they are; Jupiter with Chiron suggests an old sore spot can become something offered to others.
+**Reading:** A curious Gemini Sun works with an absorbent Pisces Moon: thought and feeling may talk past each other before they agree. The Scorpio Ascendant gives an intense first impression. Jupiter trine the Ascendant, almost exact, suggests growth comes readily when the person shows up as they are; Jupiter with Chiron, still closing at birth, suggests an old sore spot can increasingly become something offered to others. An aspect to an angle has no phase in a birth chart, so nothing is said about it.
 
 ## Beyond the chart (detailed report)
 

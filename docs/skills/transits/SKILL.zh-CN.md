@@ -32,15 +32,15 @@ description: "在为 Tarawing 解读本命盘行运，或修改网站对它的�
 
 ## 示例
 
-同一虚构出生数据，2026 年 12 月 1 日行运
+同一虚构出生数据，2026 年 12 月 1 日中午的行运
 
 计算结果：
 
-- Transiting Saturn square natal Uranus (orb 0.16°)
-- Transiting Moon square natal Mercury (orb 0.99°)
-- Transiting Pluto trine natal Mercury (orb 1.6°)
+- Transiting Saturn square natal Uranus (orb 0.16°, separating)
+- Transiting Moon square natal Mercury (orb 0.99°, separating)
+- Transiting Pluto trine natal Mercury (orb 1.6°, applying)
 
-**解读：**这一天最紧也最持久的主题是土星刑天王：结构与对自由空间的需要相互挤压，适合调整某项承诺而不是直接打破。冥王拱水星支持把有分量的话说出来。月亮刑水星只持续几小时，可以一笔带过或不提。
+**解读：**这一天最紧也最持久的主题是土星刑天王：结构与对自由空间的需要相互挤压，适合调整某项承诺而不是直接打破；它虽是出相位，但土星正在逆行、即将转为顺行，12 月下旬会再次精确，所以不要说这个主题已经过去。冥王拱水星是入相位，还在增强，支持把有分量的话说出来。月亮刑水星只持续几小时，可以一笔带过或不提。
 
 ## 星盘之外（详细报告）
 

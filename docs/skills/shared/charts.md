@@ -75,7 +75,8 @@ Charts saved before it existed have no `phase`.
 - Never infer or guess an Ascendant or a house.
 - Read the tightest aspects first; the smaller the orb, the more weight.
 - An applying contact is still building, a separating one is easing. A planet that turns
-  retrograde may never reach an applying aspect, so do not promise that it will. With no
+  retrograde may never reach an applying aspect, so do not promise that it will; one that turns
+  direct again can come back to a separating one, so do not call that over. With no
   `phase`, say nothing about it.
 - Sign wording: [zodiacTraits.js](../../../server/data/zodiacTraits.js). Planet, point and
   aspect wording: [chartThemes.js](../../../server/data/chartThemes.js).
@@ -114,6 +115,9 @@ Charts saved before it existed have no `phase`.
 - Beyond the table (before late 1799, after the first days of 2202) positions come from
   `astronomy-engine`, up to about 30 arcseconds off. Beside the Sun, where its gravity bends
   a planet's light abruptly, the table is off by up to 0.9 arcseconds.
+- Chiron's orbit is itself known less well: JPL's own uncertainty is up to about 2 arcseconds
+  around 1800 and under 1 since 1900.
+- A saved chart is not recalculated: it keeps the aspects and orbs it was cast with.
 - Birth times are known to the minute at best: a minute is about 15 arcminutes of the
   Ascendant and 33 arcseconds of the Moon.
 - Time zone boundaries are approximate near borders; the 25 km warning finds about two

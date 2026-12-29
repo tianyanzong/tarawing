@@ -132,7 +132,7 @@ screenshots included.
   `domain/astrology`, never report an Ascendant or houses without both birth
   time and place, and keep charts saved in older shapes readable. Calculate from `longitude` (six decimals), never from `degreeInSign`; read a
   zone's offset only through `astrology/timezone.js`, because Node's own data is wrong for some zones before 1972. Take planets
-  from `planetLongitudes` or `planetMotions` (the JPL table, `scripts/build-ephemeris.mjs`), and orbs only from `astrology/orbs.js`. Anything a
+  from `planetLongitudes` or `planetMotions` and Chiron from `chironMotion` (all the JPL table, `scripts/build-ephemeris.mjs`), and orbs only from `astrology/orbs.js`. Anything a
   share link returns for a birth chart must pass through
   `services/shareService.js`.
 - **A draw can be repeated by its owner** (`readings.draw_proof`, `drawProof` in `domain/shuffle/deal.js`): the seed is shown only after the cards are dealt, and
@@ -318,7 +318,7 @@ screenshots included.
 - **Tiers:** the simple report is free and shown automatically. A visitor sees
   the first section of the detailed report (`POST /api/readings/:id/detail-preview`,
   cut on the server; the rest is never sent). A signed-in account opens detailed
-  reports free for `detailFreeDays` (default 7) from `users.created_at`
+  reports free for `detailFreeDays` (default 7; text that names the days reads the setting) from `users.created_at`
   (`services/detailAccessService.js`), or whenever its level's price is 0; after
   that `POST /api/readings/:id/detail` answers 402 and the report is bought with
   an order `detail_<category>` (discount key `detail`). A reading opened before

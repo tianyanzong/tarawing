@@ -247,8 +247,10 @@ All calculation is on the server (`server/domain/astrology/`):
   (`houseSystemFallback` in the result).
 - **Aspects** among planets, Chiron and the angles: conjunction, sextile,
   square, trine and opposition. In a birth chart the orb depends on the bodies: up to 8°
-  with the Sun or Moon, 5° between outer planets. All orbs are in
-  `server/domain/astrology/orbs.js`, one for each group of bodies.
+  with the Sun or Moon, 5° between outer planets; returns and composite charts use the same.
+  All orbs are in `server/domain/astrology/orbs.js`. The full table is in
+  [docs/skills/shared/charts.md](docs/skills/shared/charts.md). Saved charts are not recalculated
+  when an orb changes.
   Aspects between moving bodies, and transits and progressions, say whether they are
   applying or separating; it is left open when the birth or transit time is not known
   well enough to tell.
@@ -331,7 +333,8 @@ the account deletes them.
 
 A visitor sees the first section of a detailed report as a preview. A new account reads detailed
 reports free for its first 7 days (Admin > Products > Membership, "days a new account reads detailed reports
-free"; 0 charges at once). While the site can send email, that and the free trial wait until
+free"; 0 charges at once). The offer under a visitor's report names the number of days that is set,
+and says nothing about free days at 0. While the site can send email, that and the free trial wait until
 the account's email address is confirmed. After that each new detailed report costs its category's price under
 Admin > Settings > Report pricing, less the member discount in the discount table (the "Detailed
 report" row; VIP is free by default). Reports opened earlier stay open.

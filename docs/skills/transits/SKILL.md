@@ -32,15 +32,15 @@ The sky on a chosen date against a birth chart: what is close now.
 
 ## Worked example
 
-The same fictional birth, transits on 1 December 2026
+The same fictional birth, transits at noon on 1 December 2026
 
 Calculated:
 
-- Transiting Saturn square natal Uranus (orb 0.16°)
-- Transiting Moon square natal Mercury (orb 0.99°)
-- Transiting Pluto trine natal Mercury (orb 1.6°)
+- Transiting Saturn square natal Uranus (orb 0.16°, separating)
+- Transiting Moon square natal Mercury (orb 0.99°, separating)
+- Transiting Pluto trine natal Mercury (orb 1.6°, applying)
 
-**Reading:** On this date the closest and slowest theme is Saturn square Uranus: structure presses against the need for room, so adjust one commitment rather than break it. Pluto trine Mercury supports saying something that has depth. The Moon square Mercury lasts hours; mention it lightly or not at all.
+**Reading:** On this date the closest and slowest theme is Saturn square Uranus: structure presses against the need for room, so adjust one commitment rather than break it. It is separating, but Saturn is retrograde and about to turn direct: it is exact again in late December, so do not call the theme over. Pluto trine Mercury is applying, still building, and supports saying something that has depth. The Moon square Mercury lasts hours; mention it lightly or not at all.
 
 ## Beyond the chart (detailed report)
 

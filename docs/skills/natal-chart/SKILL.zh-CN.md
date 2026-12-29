@@ -40,9 +40,9 @@ description: "在为 Tarawing 解读本命盘（出生星盘），或修改网�
 - Sun Gemini, Moon Pisces, Ascendant Scorpio
 - Chiron trine Ascendant (orb 0.1°)
 - Jupiter trine Ascendant (orb 0.11°)
-- Jupiter conjunction Chiron (orb 0.21°)
+- Jupiter conjunction Chiron (orb 0.21°, applying)
 
-**解读：**好奇的双子太阳与敏感吸收的双鱼月亮共处：想法和感受可能先各说各话，再达成一致。天蝎上升给人强烈的第一印象。木星拱上升几乎正相位，说明当事人以本来面目出现时成长来得顺畅；木星合凯龙提示旧伤处可以变成能给予他人的东西。
+**解读：**好奇的双子太阳与敏感吸收的双鱼月亮共处：想法和感受可能先各说各话，再达成一致。天蝎上升给人强烈的第一印象。木星拱上升几乎正相位，说明当事人以本来面目出现时成长来得顺畅；木星合凯龙在出生时仍是入相位，提示旧伤处可以逐渐变成能给予他人的东西。本命盘里与轴点的相位没有入、出之分，所以不提。
 
 ## 星盘之外（详细报告）
 

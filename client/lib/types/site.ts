@@ -74,7 +74,11 @@ export interface Notification {
   id: string;
   userId: string;
   type: string;
+  /** Not there on notices from before titles. */
+  title?: string | null;
   message: string;
+  /** The page of this site it is about. */
+  link?: string | null;
   isRead: boolean;
   createdAt: string;
 }

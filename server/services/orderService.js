@@ -1,6 +1,5 @@
 'use strict';
 const { db, id, now } = require('../db');
-const notificationsRepo = require('../repositories/notifications');
 const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const usersRepo = require('../repositories/users');
@@ -23,6 +22,7 @@ const { isSubmittedOrderStatus, orderReference, verificationStatusForTier } = re
 const { claimReading } = require('./readingService');
 const { refuseSecondMembership, reportSecondMembership } = require('./secondMembershipService');
 const { leaveCardPage, leaveOtherPlans } = require('./stripeCheckoutService');
+const { orderLink, sendNotice } = require('./notificationService');
 
 async function listOrders(userId, { limit, cursor }) {
   const page = await listUserOrders(db, userId, limit, cursor);
@@ -193,10 +193,7 @@ async function submitPayment(orderId, userId, { paymentMethodId, paymentReferenc
     });
     if (!rowCount) return false;
 
-    await notificationsRepo.insertNotification(tx, {
-      id: id('ntf'), userId, type: 'payment',
-      message: 'Your payment was submitted and is waiting for admin verification.', at,
-    });
+    await sendNotice(tx, 'payment_submitted', { userId, link: orderLink(order), at });
     return true;
   });
 

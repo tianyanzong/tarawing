@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import NoticeBell from '@/features/notices/NoticeBell';
 import { useUserAuth } from '@/lib/auth';
 import { useConsultationsOpen } from '@/lib/useSiteFeatures';
 import BrandLogo from './BrandLogo';
@@ -17,7 +18,7 @@ function UserIcon() {
 
 export default function Nav() {
   const router = useRouter();
-  const { status, signOut } = useUserAuth();
+  const { status, session, signOut } = useUserAuth();
   const pathname = usePathname();
   // Phones show the links on request; going to another page closes them.
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -34,6 +35,7 @@ export default function Nav() {
           onClick={() => setOpenOn(open ? null : pathname)}>
           {open ? 'Close' : 'Menu'}
         </button>
+        {status === 'authenticated' && session && <NoticeBell key={session.id} />}
         <div id="site-menu" className={`nav-links${open ? ' is-open' : ''}`}
           onClick={(e) => { if ((e.target as HTMLElement).closest('a, button')) setOpenOn(null); }}>
           <Link href="/astrology">Astrology</Link>

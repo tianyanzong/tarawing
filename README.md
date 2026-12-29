@@ -68,7 +68,7 @@ tarawing/
     ├── features/      feature code: draw/ (ritual, cards, card art), astrology/,
     │                  readings/ (requests, tab history), report/, payment/, membership/,
     │                  daily/, consult/, share/, personal/, account/, admin/,
-    │                  adminSecurity/ (two-step sign-in), analytics/, site/ (notices)
+    │                  adminSecurity/ (two-step sign-in), analytics/, notices/ (the bell), site/ (error pages)
     ├── state/         what this tab remembers (reducer, storage, provider)
     ├── app/           pages (App Router)
     │   ├── layout.tsx      root layout — deliberately bare (no Nav/Footer)
@@ -1123,7 +1123,7 @@ replaced without editing environment variables. Payment-method QR images are
 uploaded from the admin screen and can also be enabled, disabled, and reordered.
 Features manages SMTP (server, sender identity, reply-to address, public URL for
 links, encrypted password, test delivery) and mandatory email verification;
-Templates manages email and PDF templates. General also holds the address that is
+Templates manages email and PDF templates and the texts of the notices customers find under the bell. General also holds the address that is
 emailed when a payment is submitted or a draft is ready (needs SMTP). Overview
 shows how many payments and reports are waiting. Orders opens on **Awaiting
 verification**, can be searched by email, order reference or payment reference,

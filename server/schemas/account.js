@@ -13,6 +13,8 @@ const newPassword = z.string().min(8).max(100)
   .refine((value) => !COMMON_PASSWORDS.has(value.toLowerCase()), { message: 'This password is too common.' });
 
 module.exports = {
+  // The newest notice the customer has seen: one that arrived since stays unread.
+  noticesRead: z.object({ until: z.string().datetime() }).strict(),
   register: z.object({
     name: z.string().min(1).max(80),
     email: z.string().email(),

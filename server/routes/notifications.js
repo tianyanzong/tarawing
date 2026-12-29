@@ -2,6 +2,8 @@
 const { Router } = require('express');
 const { requireActive } = require('../middlewares/auth');
 const { limitRequests } = require('../middlewares/limits');
+const { validate } = require('../middlewares/validate');
+const { S } = require('../schemas');
 const notifications = require('../services/notificationService');
 const { ah } = require('../utils/http');
 
@@ -14,6 +16,11 @@ router.get('/api/notifications', requireActive, ah(async (req, res) => {
 
 router.get('/api/notifications/unread-count', requireActive, ah(async (req, res) => {
   res.json({ data: { count: await notifications.countUnread(req.user.id) } });
+}));
+
+router.post('/api/notifications/read-all', requireActive, readLimit, validate(S.noticesRead), ah(async (req, res) => {
+  await notifications.markAllRead(req.user.id, req.body.until);
+  res.json({ data: { ok: true } });
 }));
 
 router.post('/api/notifications/:id/read', requireActive, readLimit, ah(async (req, res) => {

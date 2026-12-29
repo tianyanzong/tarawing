@@ -24,7 +24,7 @@ const listMemberships = (database, userId) => database.all(
   'SELECT level,source,starts_at,ends_at,created_at FROM memberships WHERE user_id=$1 ORDER BY starts_at', [userId],
 );
 const listNotifications = (database, userId) => database.all(
-  'SELECT type,message,created_at FROM notifications WHERE user_id=$1 ORDER BY created_at', [userId],
+  'SELECT type,title,message,created_at FROM notifications WHERE user_id=$1 ORDER BY created_at', [userId],
 );
 const listRefundRequests = (database, userId) => database.all(
   `SELECT order_id,status,reason,reply,created_at,decided_at FROM refund_requests

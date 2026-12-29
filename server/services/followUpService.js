@@ -1,8 +1,7 @@
 // The one question a customer may ask about a published Deep Insights report.
 // Like the report, the answer is shown only once an admin publishes it.
 'use strict';
-const { db, id, now } = require('../db');
-const notificationsRepo = require('../repositories/notifications');
+const { db, now } = require('../db');
 const readingsRepo = require('../repositories/readings');
 const { isWrittenByPerson } = require('../domain/readingTypes');
 const { crisisSupport } = require('../domain/safety/crisis');
@@ -18,6 +17,7 @@ const { FinalJobError } = require('./jobRunner');
 const { getAiMechanismSettings } = require('./aiSettingsService');
 const { emailAdmin, emailCustomer, inBackground } = require('./paymentNoticeService');
 const { buildReadingView } = require('./readingViewService');
+const { NOTICE_LINK, sendNotice } = require('./notificationService');
 
 const AI = { prompt: buildFollowUpPrompt, review: reviewAiAnswer };
 
@@ -106,10 +106,7 @@ async function publishAnswer(readingId, text, admin) {
     eventType: 'followup.publish', message: 'Published a follow-up answer.', admin, target: reading.id,
   });
   if (reading.followup_answer || !reading.user_id) return;
-  await notificationsRepo.insertNotification(db, {
-    id: id('ntf'), userId: reading.user_id, type: 'report',
-    message: 'The answer to your follow-up question is ready.', at: now(),
-  });
+  await sendNotice(db, 'follow_up_answered', { userId: reading.user_id, link: NOTICE_LINK.deepInsights(reading.id) });
   inBackground(emailCustomer(db, reading.user_id, {
     subject: 'Your follow-up question has been answered',
     lines: ['The answer is under your Deep Insights report in your Tarawing account.'],

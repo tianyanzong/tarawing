@@ -10,6 +10,9 @@ async function createMessages(database) {
     is_read     BOOLEAN NOT NULL DEFAULT false,
     created_at  TEXT NOT NULL
   )`);
+  // A notice from before titles has none, and leads nowhere.
+  await database.run('ALTER TABLE notifications ADD COLUMN IF NOT EXISTS title TEXT');
+  await database.run('ALTER TABLE notifications ADD COLUMN IF NOT EXISTS link TEXT');
   // Newest first for one person; its first column alone serves counting and removing.
   await database.run('CREATE INDEX IF NOT EXISTS idx_notif_user_created ON notifications(user_id,created_at DESC)');
   await database.run('DROP INDEX IF EXISTS idx_notif_user');

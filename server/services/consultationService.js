@@ -6,13 +6,13 @@ const { db, id, now } = require('../db');
 const { crisisSupport } = require('../domain/safety/crisis');
 const consultationsRepo = require('../repositories/consultations');
 const ordersRepo = require('../repositories/orders');
-const notificationsRepo = require('../repositories/notifications');
 const settingsRepo = require('../repositories/settings');
 const { HttpError } = require('../utils/http');
 const { recordAuditEvent } = require('./auditService');
 const { emailAdmin, emailCustomer, inBackground } = require('./paymentNoticeService');
 const { priceFor } = require('./pricingService');
 const { refuseWhileRefundOpen } = require('./refundRequestService');
+const { NOTICE_LINK, sendNotice } = require('./notificationService');
 
 const isEnabled = async () => Boolean((await settingsRepo.getFeatures(db)).consultationsEnabled);
 const getFeatures = async () => ({ consultationsEnabled: await isEnabled() });
@@ -73,10 +73,7 @@ const noticeToAdmin = () => inBackground(emailAdmin(db, {
 async function activateByOrder(tx, order) {
   const { rowCount } = await consultationsRepo.openByOrder(tx, order.id, now());
   if (!rowCount) return false;
-  await notificationsRepo.insertNotification(tx, {
-    id: id('ntf'), userId: order.user_id, type: 'payment',
-    message: 'Your payment was verified. Your question is now with a reader.', at: now(),
-  });
+  await sendNotice(tx, 'payment_verified_consultation', { userId: order.user_id, link: NOTICE_LINK.questions });
   return true;
 }
 
@@ -94,10 +91,7 @@ async function reply(consultationId, text, admin) {
     eventType: 'consultations.reply', message: 'Consultation answered.', admin, target: consultationId,
   });
   if (!consultation.user_id || consultation.admin_reply === text) return;
-  await notificationsRepo.insertNotification(db, {
-    id: id('ntf'), userId: consultation.user_id, type: 'consultation.answered',
-    message: 'Your question has been answered. Open "Questions" in your dashboard to read it.', at: now(),
-  });
+  await sendNotice(db, 'consultation_answered', { userId: consultation.user_id, link: NOTICE_LINK.consultation(consultation.id) });
   inBackground(emailCustomer(db, consultation.user_id, {
     subject: 'Your question has been answered',
     lines: ['A reply to your question is waiting in your Tarawing account.'],

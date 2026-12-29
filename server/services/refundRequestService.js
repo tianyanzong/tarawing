@@ -3,7 +3,6 @@
 // nothing about the order; refunding it (paymentVerificationService) ends the request.
 const { db, id, now } = require('../db');
 const { crisisSupport } = require('../domain/safety/crisis');
-const notificationsRepo = require('../repositories/notifications');
 const ordersRepo = require('../repositories/orders');
 const requestsRepo = require('../repositories/refundRequests');
 const { HttpError } = require('../utils/http');
@@ -11,6 +10,7 @@ const { recordAuditEvent } = require('./auditService');
 const { emailAdmin, emailCustomer, inBackground } = require('./paymentNoticeService');
 const { hintFor } = require('./refundHintService');
 const { orderReference } = require('./reportFlowService');
+const { orderLink, sendNotice } = require('./notificationService');
 
 /** What the customer is told; who decided stays inside. */
 const customerRequest = (row) => row && {
@@ -61,7 +61,9 @@ async function declineRefund(orderId, admin, reply) {
     await recordAuditEvent(tx, {
       eventType: 'payment.refund_declined', message: 'Declined a refund request.', admin, target: orderId,
     });
-    await notificationsRepo.insertNotification(tx, { id: id('ntf'), userId: order.user_id, type: 'payment', message, at });
+    await sendNotice(tx, 'refund_declined', {
+      userId: order.user_id, link: orderLink(order), at, variables: { order: orderReference(orderId), reason: `Reason: ${reply}` },
+    });
   });
   inBackground(emailCustomer(db, order.user_id, {
     subject: 'About your Tarawing refund request',

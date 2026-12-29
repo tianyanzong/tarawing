@@ -3,13 +3,13 @@
 // admin gives or cancels. A coupon can be used by its owner only.
 const { db, id, now } = require('../db');
 const { codeRefusal, monthsLater, newCode, normaliseCode } = require('../domain/promo');
-const notificationsRepo = require('../repositories/notifications');
 const promosRepo = require('../repositories/promos');
 const referralsRepo = require('../repositories/referrals');
 const usersRepo = require('../repositories/users');
 const { HttpError } = require('../utils/http');
 const { recordAuditEvent } = require('./auditService');
 const { getPromotionSettings, periodOf, stateOf } = require('./promotionService');
+const { NOTICE_LINK, sendNotice } = require('./notificationService');
 
 const usd = (cents) => `$${(cents / 100).toFixed(2)}`;
 const offerText = ({ percentOff, amountOffCents }) => (percentOff ? `${percentOff}% off` : `${usd(amountOffCents)} off`);
@@ -85,9 +85,8 @@ async function giveByAdmin(userId, input, admin) {
       amountOffCents: input.amountOffCents ?? null, minCents: input.minCents, products: input.products?.length ? input.products : null,
       userId, maxUses: 1, ...period, createdBy: admin.id, at,
     });
-    await notificationsRepo.insertNotification(tx, {
-      id: id('ntf'), userId, type: 'coupon',
-      message: `You have a new coupon: ${offerText(input)}, until ${period.endsAt.slice(0, 10)}. Find it under Coupons in your dashboard.`, at,
+    await sendNotice(tx, 'coupon_given', {
+      userId, link: NOTICE_LINK.coupons, at, variables: { offer: offerText(input), ends_on: period.endsAt.slice(0, 10) },
     });
     await recordAuditEvent(tx, {
       eventType: 'coupon.give', message: `Gave a coupon of ${offerText(input)}.`, admin, target: userId,

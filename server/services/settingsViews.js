@@ -65,6 +65,7 @@ function settingsForAdmin(settings = {}) {
     emailTemplates: Array.isArray(settings.emailTemplates) ? settings.emailTemplates : [],
     pdfTemplates: Array.isArray(settings.pdfTemplates) ? settings.pdfTemplates : [],
     freeformTemplates: Array.isArray(settings.freeformTemplates) ? settings.freeformTemplates : [],
+    notificationTemplates: Array.isArray(settings.notificationTemplates) ? settings.notificationTemplates : [],
   };
 }
 
@@ -135,6 +136,10 @@ function auditSettings(settings = {}) {
         id: template.id,
         name: template.name,
       }))
+      : [],
+    // The words too: customers read them as said by the site.
+    notificationTemplates: Array.isArray(settings.notificationTemplates)
+      ? settings.notificationTemplates.map(({ kind, title, message }) => ({ kind, title, message }))
       : [],
   };
 }

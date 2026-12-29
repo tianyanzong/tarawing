@@ -12,6 +12,12 @@ async function getSite(database) {
   return { value: row?.value || {}, version: row?.version || 1 };
 }
 
+/** The notices an admin has worded, without the rest of the settings. */
+async function getNotificationTemplates(database) {
+  const row = await database.one("SELECT value->'notificationTemplates' AS templates FROM settings WHERE key='site'");
+  return Array.isArray(row?.templates) ? row.templates : [];
+}
+
 /** Changes nothing when the settings are no longer the version these changes were made to. */
 function saveSiteValue(database, value, version, at) {
   return database.run(
@@ -88,6 +94,6 @@ function savePromotions(database, value, at) {
 
 module.exports = {
   getPromotions, savePromotions,
-  getAdminSecurity, getFeatures, getMembership, getSite, getSiteValue, getStripe, saveAdminSecurity, saveFeatures,
+  getAdminSecurity, getFeatures, getMembership, getNotificationTemplates, getSite, getSiteValue, getStripe, saveAdminSecurity, saveFeatures,
   saveMembership, saveSiteValue, saveStripe,
 };

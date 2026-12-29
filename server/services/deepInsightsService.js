@@ -2,9 +2,8 @@
 // Deep Insights are written into a draft. Only an admin publishing it shows the
 // text to the customer.
 const crypto = require('crypto');
-const { db, id, now } = require('../db');
+const { db, now } = require('../db');
 const jobsRepo = require('../repositories/jobs');
-const notificationsRepo = require('../repositories/notifications');
 const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const { categoryOf, isWrittenByPerson } = require('../domain/readingTypes');
@@ -24,6 +23,7 @@ const { getAiEndpoints, getAiMechanismSettings } = require('./aiSettingsService'
 const { emailAdmin } = require('./paymentNoticeService');
 const { notifyReportReady } = require('./reportNotificationService');
 const { refuseWhileRefundOpen } = require('./refundRequestService');
+const { NOTICE_LINK, sendNotice } = require('./notificationService');
 
 async function hasPaidDeepInsightsOrder(database, reading) {
   const category = categoryOf(reading.type);
@@ -81,12 +81,8 @@ const adminNotice = (database, subject, line) => emailAdmin(database, {
  */
 async function queueAfterPayment(tx, reading, userId) {
   const byHand = isWrittenByPerson(reading.type);
-  await notificationsRepo.insertNotification(tx, {
-    id: id('ntf'), userId, type: 'payment',
-    message: byHand
-      ? 'Your payment was verified. A reader is preparing your answer; it is ready within three days.'
-      : 'Your payment was verified. Your Deep Insights report is being prepared; it is ready within three days.',
-    at: now(),
+  await sendNotice(tx, byHand ? 'payment_verified_personal' : 'payment_verified_deep_insights', {
+    userId, link: NOTICE_LINK.deepInsights(reading.id),
   });
   if (byHand) {
     await adminNotice(tx, 'A personal reading is waiting for your answer', `Reading ${reading.id}.`);

@@ -2,7 +2,6 @@
 // Admin-side verification and refunds of manual QR payments.
 const { db, id, now } = require('../db');
 const auditLogsRepo = require('../repositories/auditLogs');
-const notificationsRepo = require('../repositories/notifications');
 const ordersRepo = require('../repositories/orders');
 const readingsRepo = require('../repositories/readings');
 const { listAdminOrders } = require('../repositories/lists');
@@ -22,6 +21,7 @@ const { emailCustomer, inBackground } = require('./paymentNoticeService');
 const {
   DETAIL_PAID, DETAIL_TOBEPAID, DETAIL_UNPAID, isSubmittedOrderStatus, orderReference,
 } = require('./reportFlowService');
+const { orderLink, sendNotice } = require('./notificationService');
 const { notifyReportReady } = require('./reportNotificationService');
 const { detailedReportBundleFor } = require('./reportService');
 
@@ -169,10 +169,9 @@ async function rejectPayment(orderId, admin, reason = '') {
     lines: [message],
     path: order.reading_id ? `/readings/${order.reading_id}` : '/dashboard',
   }));
-  await notificationsRepo.insertNotification(db, {
-    id: id('ntf'), userId: order.user_id, type: 'payment',
-    message,
-    at,
+  await sendNotice(db, 'payment_rejected', {
+    userId: order.user_id, link: orderLink(order), at,
+    variables: { order: orderReference(order.id), reason: reason ? `Reason: ${reason}` : '' },
   });
 }
 
@@ -183,11 +182,11 @@ async function revokeDetailPayment(tx, order, at) {
   await readingsRepo.changeStatus(tx, order.reading_id, { from: DETAIL_PAID, to: DETAIL_UNPAID, at });
 }
 
-function refundNotice(parsed, short = false) {
-  if (parsed?.kind === 'membership') return short ? 'That membership has ended.' : 'Your membership payment was marked as refunded. That membership has ended.';
-  if (parsed?.kind === 'consultation') return short ? 'That consultation no longer counts as paid.' : 'Your consultation payment was marked as refunded.';
-  return short ? 'That report no longer counts as paid.' : 'Your report payment was marked as refunded. That report no longer counts as paid.';
-}
+const REFUND_EFFECT = {
+  membership: 'That membership has ended.',
+  consultation: 'That consultation no longer counts as paid.',
+  report: 'That report no longer counts as paid.',
+};
 
 /**
  * Ends what an order earned and tells the customer. Money is not moved here: for
@@ -196,6 +195,7 @@ function refundNotice(parsed, short = false) {
  */
 async function applyRefund(order, { admin = null, source = 'admin' } = {}) {
   const parsed = parseProductCode(order.product_code);
+  const product = parsed?.kind || 'report';
   const at = now();
 
   await db.tx(async (tx) => {
@@ -212,16 +212,14 @@ async function applyRefund(order, { admin = null, source = 'admin' } = {}) {
       meta: { productCode: order.product_code, amountCents: order.amount_cents, userId: order.user_id, source },
       at,
     });
-    await notificationsRepo.insertNotification(tx, {
-      id: id('ntf'), userId: order.user_id, type: 'payment',
-      message: refundNotice(parsed),
-      at,
+    await sendNotice(tx, 'payment_refunded', {
+      userId: order.user_id, link: orderLink(order), at, variables: { product, effect: REFUND_EFFECT[product] },
     });
   });
 
   inBackground(emailCustomer(db, order.user_id, {
     subject: 'Your Tarawing payment was marked as refunded',
-    lines: [`Order ${orderReference(order.id)} was marked as refunded. ${refundNotice(parsed, true)}`],
+    lines: [`Order ${orderReference(order.id)} was marked as refunded. ${REFUND_EFFECT[product]}`],
     path: order.reading_id ? `/readings/${order.reading_id}` : '/dashboard',
   }));
 

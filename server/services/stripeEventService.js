@@ -4,7 +4,6 @@
 // changed only from the status it expects, and an event id is remembered.
 const { db, id, now } = require('../db');
 const ordersRepo = require('../repositories/orders');
-const notificationsRepo = require('../repositories/notifications');
 const stripeEventsRepo = require('../repositories/stripeEvents');
 const stripeCustomersRepo = require('../repositories/stripeCustomers');
 const { HttpError } = require('../utils/http');
@@ -17,6 +16,7 @@ const { parseProductCode } = require('./paymentService');
 const { isSubmittedOrderStatus, orderReference } = require('./reportFlowService');
 const { raisePaymentAlert } = require('./paymentAlertService');
 const { renewingSubscriptions, stopSubscription } = require('./stripeSubscriptionService');
+const { NOTICE_LINK, sendNotice } = require('./notificationService');
 
 const idOf = (value) => (typeof value === 'string' ? value : value?.id || null);
 const subscriptionOf = (invoice) => idOf(invoice.subscription) || idOf(invoice.parent?.subscription_details?.subscription);
@@ -24,9 +24,10 @@ const metadataOrderOf = (invoice) => (
   invoice.subscription_details?.metadata?.order_id || invoice.parent?.subscription_details?.metadata?.order_id || null
 );
 
-async function tell(userId, subject, message, path = '/membership') {
-  await notificationsRepo.insertNotification(db, { id: id('ntf'), userId, type: 'payment', message, at: now() });
-  inBackground(emailCustomer(db, userId, { subject, lines: [message], path }));
+/** In the app with the text of this kind, and by email. */
+async function tell(userId, kind, subject, line) {
+  await sendNotice(db, kind, { userId, link: NOTICE_LINK.membership });
+  inBackground(emailCustomer(db, userId, { subject, lines: [line], path: '/membership' }));
 }
 
 /**
@@ -205,14 +206,14 @@ async function onPaymentFailed(invoice) {
   const subscriptionId = subscriptionOf(invoice);
   const first = subscriptionId ? await ordersRepo.findByStripeSubscription(db, subscriptionId) : null;
   if (!first) return;
-  await tell(first.user_id, 'Your Tarawing renewal could not be charged',
+  await tell(first.user_id, 'renewal_failed', 'Your Tarawing renewal could not be charged',
     'We could not charge your card for the next membership period. Update your card from the Membership page to keep your membership.');
 }
 
 async function onSubscriptionDeleted(subscription) {
   const first = await ordersRepo.findByStripeSubscription(db, subscription.id);
   if (!first) return;
-  await tell(first.user_id, 'Your Tarawing subscription was cancelled',
+  await tell(first.user_id, 'subscription_cancelled', 'Your Tarawing subscription was cancelled',
     'Your subscription was cancelled and will not charge you again. A period you have paid for stays until it ends, unless it was refunded.');
 }
 

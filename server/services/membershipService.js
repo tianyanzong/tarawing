@@ -4,7 +4,6 @@ const { db, id, now } = require('../db');
 const { LEVELS, PAID_LEVELS, PERIOD_DAYS, trialReminderDays } = require('../domain/membership');
 const { seesRevenue } = require('../domain/revenue');
 const membershipsRepo = require('../repositories/memberships');
-const notificationsRepo = require('../repositories/notifications');
 const usersRepo = require('../repositories/users');
 const { HttpError } = require('../utils/http');
 const { logger } = require('../utils/logger');
@@ -12,6 +11,7 @@ const { recordAuditEvent } = require('./auditService');
 const { getMembershipSettings } = require('./membershipSettingsService');
 const { emailNotVerified, needsVerifiedEmail } = require('./verifiedEmailService');
 const { emailCustomerFromTemplate, inBackground } = require('./paymentNoticeService');
+const { NOTICE_LINK, sendNotice } = require('./notificationService');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REMINDER_DAYS = 7;
@@ -86,9 +86,8 @@ async function startTrial(userId) {
     if (error.code === '23505') throw used;
     throw error;
   }
-  await notificationsRepo.insertNotification(db, {
-    id: id('ntf'), userId, type: 'membership',
-    message: `Your ${settings.trialDays}-day ${LEVEL_NAME[settings.trialLevel]} trial has started.`, at,
+  await sendNotice(db, 'trial_started', {
+    userId, link: NOTICE_LINK.membership, at, variables: { days: settings.trialDays, level: LEVEL_NAME[settings.trialLevel] },
   });
   return getStatus(userId);
 }
@@ -103,8 +102,8 @@ async function grantPurchase(tx, order) {
     id: id('mem'), userId: order.user_id, level, source: 'purchase', startsAt, endsAt, orderId: order.id, at,
   });
   const message = `Your ${LEVEL_NAME[level]} membership is active until ${dayOf(endsAt)}.`;
-  await notificationsRepo.insertNotification(tx, {
-    id: id('ntf'), userId: order.user_id, type: 'membership', message, at,
+  await sendNotice(tx, 'membership_started', {
+    userId: order.user_id, link: NOTICE_LINK.membership, at, variables: { level: LEVEL_NAME[level], ends_on: dayOf(endsAt) },
   });
   return { level, endsAt, message };
 }
@@ -116,9 +115,8 @@ async function grantByAdmin({ userId, level, days }, admin) {
   await membershipsRepo.insert(db, {
     id: id('mem'), userId, level, source: 'admin', startsAt, endsAt, at,
   });
-  await notificationsRepo.insertNotification(db, {
-    id: id('ntf'), userId, type: 'membership',
-    message: `You have been given ${LEVEL_NAME[level]} membership until ${dayOf(endsAt)}.`, at,
+  await sendNotice(db, 'membership_given', {
+    userId, link: NOTICE_LINK.membership, at, variables: { level: LEVEL_NAME[level], ends_on: dayOf(endsAt) },
   });
   await recordAuditEvent(db, {
     eventType: 'membership.grant', message: `Gave ${days} days of ${level} membership.`,
@@ -127,10 +125,11 @@ async function grantByAdmin({ userId, level, days }, admin) {
   return getStatus(userId);
 }
 
-/** The in-app notice, and the email worded by the admin's template of this kind. */
-function notify(userId, type, message, emailKind, variables, at) {
-  inBackground(emailCustomerFromTemplate(db, userId, emailKind, variables, '/membership'));
-  return notificationsRepo.insertNotification(db, { id: id('ntf'), userId, type, message, at });
+/** The in-app notice and the email of the same kind, each worded by its own template. */
+function notify(row, kind, planPrices, at) {
+  const variables = { level: LEVEL_NAME[row.level], ends_on: dayOf(row.ends_at) };
+  inBackground(emailCustomerFromTemplate(db, row.user_id, kind, { ...variables, plan_summary: planPrices }, '/membership'));
+  return sendNotice(db, kind, { userId: row.user_id, link: NOTICE_LINK.membership, variables, at });
 }
 
 /** Tells members whose membership is about to end, and those whose has. Each once. */
@@ -140,27 +139,13 @@ async function maintain(atIso = now()) {
   const trialEnd = addDays(atIso, trialReminderDays(settings.trialDays));
   for (const row of await membershipsRepo.dueForReminder(db, atIso, addDays(atIso, REMINDER_DAYS), trialEnd)) {
     if (!(await membershipsRepo.markReminded(db, row.id, atIso)).rowCount) continue;
-    const trial = row.source === 'trial';
-    await notify(
-      row.user_id, 'membership.reminder',
-      trial
-        ? `Your ${LEVEL_NAME[row.level]} trial ends on ${dayOf(row.ends_at)}. Choose a plan to keep your savings.`
-        : `Your ${LEVEL_NAME[row.level]} membership ends on ${dayOf(row.ends_at)}. Renew to keep it.`,
-      trial ? 'trial_reminder' : 'membership_reminder',
-      { level: LEVEL_NAME[row.level], ends_on: dayOf(row.ends_at), plan_summary: summary }, atIso,
-    );
+    await notify(row, row.source === 'trial' ? 'trial_reminder' : 'membership_reminder', summary, atIso);
   }
   for (const row of await membershipsRepo.dueForExpiry(db, atIso)) {
     if (!(await membershipsRepo.markExpired(db, row.id, atIso)).rowCount) continue;
     // Another period may carry on: then nothing has ended for the customer.
     if (await membershipsRepo.activeFor(db, row.user_id, atIso)) continue;
-    const trial = row.source === 'trial';
-    await notify(
-      row.user_id, 'membership.expired',
-      `Your ${LEVEL_NAME[row.level]} ${trial ? 'trial' : 'membership'} has ended. You are back on the Normal level.`,
-      trial ? 'trial_ended' : 'membership_ended',
-      { level: LEVEL_NAME[row.level], ends_on: dayOf(row.ends_at), plan_summary: summary }, atIso,
-    );
+    await notify(row, row.source === 'trial' ? 'trial_ended' : 'membership_ended', summary, atIso);
   }
 }
 

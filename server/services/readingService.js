@@ -2,6 +2,7 @@
 const { isDeepStrictEqual } = require('util');
 const { db, id, now } = require('../db');
 const ordersRepo = require('../repositories/orders');
+const notificationsRepo = require('../repositories/notifications');
 const readingsRepo = require('../repositories/readings');
 const { listUserReadings } = require('../repositories/lists');
 const { categoryOf, deckOf, isWrittenByPerson } = require('../domain/readingTypes');
@@ -186,6 +187,7 @@ async function deleteReading(readingId, userId) {
     }
     refuseOpenPages(await ordersRepo.cancelUnpaidOfReading(tx, readingId, now()));
     await readingsRepo.deleteById(tx, readingId);
+    await notificationsRepo.clearLinks(tx, userId, `/readings/${readingId}`);
   });
 }
 

@@ -1,3 +1,4 @@
+import { useScrollToAddress } from '@/features/site/useScrollToAddress';
 import { LEVEL_NAME, money } from '@/lib/labels';
 import type { ReadingView } from '@/lib/types';
 import FollowUp from './FollowUp';
@@ -10,11 +11,12 @@ type Flow = ReturnType<typeof useReportFlow>;
 export default function DeepInsights({ view, personal, flow }: { view: ReadingView; personal: boolean; flow: Flow }) {
   const { busy, exportPdf, followUp, payment, refresh } = flow;
   const deep = view.deepInsights;
+  useScrollToAddress();
   const submitted = !!deep.submitted || deep.orderStatus === 'deep_insights_tobepaid';
   const paidName = personal ? 'personal reading' : 'Deep Insights Report';
 
   return (
-    <div className="deep-insights-flow mt-20">
+    <div id="deep-insights" className="deep-insights-flow report-anchor mt-20">
       {deep.ready && deep.report && (
         <div className="panel panel--gold">
           <div className="report-section-heading mb-10">

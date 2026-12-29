@@ -1,12 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useUserAuth } from '@/lib/auth';
 import AccountSettings from '@/features/account/AccountSettings';
 import AccountData from '@/features/account/AccountData';
 import DeviceList from '@/features/account/DeviceList';
 import SignOutEverywhere from '@/features/account/SignOutEverywhere';
-import Notices from '@/features/account/Notices';
 import DailyCardPanel from '@/features/daily/DailyCardPanel';
 import ReadingSearchForm from '@/features/account/ReadingSearchForm';
 import ReadingTable from '@/features/account/ReadingTable';
@@ -19,12 +19,14 @@ import OrderList from '@/features/orders/OrderList';
 import MembershipBadge from '@/features/membership/MembershipBadge';
 import { useConsultations } from '@/features/consult/useConsultations';
 
+const TABS = ['readings', 'questions', 'orders', 'coupons', 'account'] as const;
+type Tab = typeof TABS[number];
+
 export default function DashboardPage() {
   const { status, error: authError, refresh, signOut } = useUserAuth();
-  const [tab, setTab] = useState<'readings' | 'questions' | 'orders' | 'coupons' | 'account'>(
-    // Emails about a coupon link to its tab.
-    () => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'coupons' ? 'coupons' : 'readings'),
-  );
+  // Emails and notices link to a tab.
+  const asked = useSearchParams().get('tab');
+  const [tab, setTab] = useState<Tab>(() => TABS.find((name) => name === asked) ?? 'readings');
   const questions = useConsultations(status === 'authenticated');
   const list = useReadingList();
   const { readings } = list;
@@ -81,19 +83,13 @@ export default function DashboardPage() {
         <button className={`tab-btn ${tab === 'account' ? 'is-active' : ''}`} onClick={() => setTab('account')}>Account settings</button>
       </div>
 
-      {tab === 'questions' && questions.rows && (
-        <>
-          <Notices />
-          <QuestionList rows={questions.rows} />
-        </>
-      )}
+      {tab === 'questions' && questions.rows && <QuestionList rows={questions.rows} />}
 
       {tab === 'readings' && (
         <>
           <p className="form-note mb-20">
             Open any reading for its free simple and detailed reports and, if you want it, order a Deep Insights report.
           </p>
-          <Notices />
           <DailyCardPanel onDrawn={list.reload} />
           {(list.searching || !!readings?.length) && (
             <ReadingSearchForm searching={list.searching} loading={list.loading} onSearch={list.find} />

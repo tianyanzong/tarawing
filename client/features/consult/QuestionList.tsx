@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useScrollToAddress } from '@/features/site/useScrollToAddress';
 import { money } from '@/lib/labels';
 import type { Consultation } from '@/lib/types';
 
@@ -18,13 +19,14 @@ function stateOf(row: Consultation) {
 }
 
 export default function QuestionList({ rows, onPay, busy = false }: QuestionListProps) {
+  useScrollToAddress();
   return (
     <ul className="question-list">
       {rows.map((row) => {
         const state = stateOf(row);
         const unpaid = row.status === 'awaiting_payment' && row.orderStatus !== SUBMITTED;
         return (
-          <li key={row.id} className="panel">
+          <li key={row.id} id={`question-${row.id}`} className="panel report-anchor">
             <div className="question-list__head">
               <time dateTime={row.createdAt} className="form-note">{new Date(row.createdAt).toLocaleDateString()}</time>
               <span className={`tag ${state.gold ? 'tag--gold' : ''}`}>{state.text}</span>

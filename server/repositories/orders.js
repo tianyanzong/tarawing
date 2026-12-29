@@ -91,7 +91,7 @@ const markLateReports = (database, { at, overdue }) => database.all(
   `UPDATE orders o SET late_told_at=$1 FROM readings r
    WHERE r.id=o.reading_id AND ${REPORT_DUE} AND ${OWED_SINCE}<=$2
      AND (o.late_told_at IS NULL OR o.late_told_at<${OWED_SINCE})
-   RETURNING o.id, o.user_id, r.type, (r.deep_insights_report IS NOT NULL) AS follow_up`, [at, overdue],
+   RETURNING o.id, o.user_id, o.reading_id, r.type, (r.deep_insights_report IS NOT NULL) AS follow_up`, [at, overdue],
 );
 
 function insertPending(database, {

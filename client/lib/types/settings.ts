@@ -55,6 +55,23 @@ export interface FreeformTemplate {
   updatedAt: string;
 }
 
+/** A notice in the words of an admin. */
+export interface NotificationTemplate {
+  kind: string;
+  title: string;
+  message: string;
+  updatedAt: string;
+}
+
+/** A notice the site sends, in its built-in words. */
+export interface NoticeWording {
+  kind: string;
+  label: string;
+  title: string;
+  message: string;
+  placeholders: { name: string; meaning: string }[];
+}
+
 export interface SmtpSettings {
   enabled: boolean;
   host: string;
@@ -93,6 +110,8 @@ export interface SiteSettings {
   emailTemplates: EmailTemplate[];
   pdfTemplates: PdfTemplate[];
   freeformTemplates: FreeformTemplate[];
+  /** Only the notices whose words were changed. */
+  notificationTemplates?: NotificationTemplate[];
 }
 
 /** What the admin membership page loads and saves. */

@@ -2,15 +2,15 @@
 // Inviting friends. A friend counts only when their account is opened with the invitation;
 // the inviter gets a coupon once a real payment of the friend is seven days old, which is
 // when the refund period of the Terms is over, and has not been refunded.
-const { db, id, now } = require('../db');
+const { db, now } = require('../db');
 const { REWARD_WAIT_DAYS, newCode, normaliseCode } = require('../domain/promo');
-const notificationsRepo = require('../repositories/notifications');
 const referralsRepo = require('../repositories/referrals');
 const usersRepo = require('../repositories/users');
 const { logger } = require('../utils/logger');
 const { insertAutomatic, listCoupons, offerText } = require('./couponService');
 const { emailCustomer, inBackground } = require('./paymentNoticeService');
 const { getPromotionSettings } = require('./promotionService');
+const { NOTICE_LINK, sendNotice } = require('./notificationService');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const daysBefore = (iso, days) => new Date(Date.parse(iso) - days * DAY_MS).toISOString();
@@ -58,9 +58,8 @@ async function reward({ friend_id: friendId, inviter_id: inviterId }, terms, at)
     if (!(await referralsRepo.decide(tx, friendId, { status: 'rewarded', at })).rowCount) return false;
     const promoId = await insertAutomatic(tx, { userId: inviterId, source: 'referral', name: 'Invitation reward', terms, at });
     await referralsRepo.setReward(tx, friendId, promoId);
-    await notificationsRepo.insertNotification(tx, {
-      id: id('ntf'), userId: inviterId, type: 'coupon',
-      message: `Thank you for inviting a friend. You have a coupon of ${offerText(terms)}: find it under Coupons in your dashboard.`, at,
+    await sendNotice(tx, 'invitation_reward', {
+      userId: inviterId, link: NOTICE_LINK.coupons, at, variables: { offer: offerText(terms) },
     });
     return true;
   });

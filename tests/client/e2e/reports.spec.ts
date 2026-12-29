@@ -191,7 +191,7 @@ test('a rejected payment says why', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Submit payment again ($5.99)' })).toBeVisible();
 });
 
-test('a reading can be deleted from the dashboard after confirming, and messages are shown', async ({ page }) => {
+test('a reading can be deleted from the dashboard after confirming', async ({ page }) => {
   let deleted = 0;
   await signedIn(page);
   await page.route(/\/api\/readings(\?.*)?$/, (route) => json(route, {
@@ -199,12 +199,8 @@ test('a reading can be deleted from the dashboard after confirming, and messages
     nextCursor: null,
   }));
   await page.route('**/api/readings/rd_report', (route) => { deleted += 1; return json(route, { deleted: true }); });
-  await page.route('**/api/notifications', (route) => json(route, [
-    { id: 'ntf_1', userId: USER.id, type: 'payment', message: 'Your payment could not be verified.', isRead: false, createdAt: '2026-12-01T00:00:00.000Z' },
-  ]));
 
   await page.goto('/dashboard');
-  await expect(page.getByText('Your payment could not be verified.')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Holy Triangle' })).toBeVisible();
 
   page.once('dialog', (dialog) => dialog.dismiss());

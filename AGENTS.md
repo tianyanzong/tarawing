@@ -296,6 +296,10 @@ screenshots included.
 - **Requests are counted by route** (`services/requestStatsService.js`, table `request_stats`): in memory, written once a minute. A row names
   the route as the code writes it (`GET /api/readings/:id`), never the address asked for. What counts as slow and when an admin is told is in
   `domain/requestHealth.js`. The ten minutes that are judged are those of this process: a second API process would need them in the database.
+- **A notice in the account goes through `sendNotice`** (`services/notificationService.js`), under a kind of `domain/notices.js`: its built-in title and
+  message, and the placeholders an admin may use. The page it opens (`NOTICE_LINK`) is chosen by the code, never by the text. Admins with the settings
+  permission word notices in Settings > Templates; only the changed ones are stored (`notificationTemplates`), so a new built-in text reaches the rest.
+  Customers see them under the bell (`client/features/notices/`). Deleting what a notice opens takes its link away (`clearLinks`).
 - **Overview alerts read the audit log.** A new kind of failure that should show on the overview must record
   an `ai.*.error`, `email.*.error` or `payment.*.error` event first (`getAlerts` in `adminOverviewService`).
 - **Revenue is for admins who handle orders** (`domain/revenue.js`). `getStatsFor(admin)` and `getOverviewFor(admin)`

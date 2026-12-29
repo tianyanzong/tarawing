@@ -2,6 +2,7 @@
 // Everything saved in Admin > Settings.
 const { z } = require('zod');
 const { PAID_LEVELS, productKeys } = require('../domain/membership');
+const { NOTICES, unknownPlaceholders } = require('../domain/notices');
 const { imageId, parseUpload } = require('../domain/paymentImage');
 const { CATEGORIES, LAUNCH_CATEGORIES } = require('../domain/readingTypes');
 
@@ -44,6 +45,25 @@ const pdfTemplate = z.object({
   createdAt: templateTimestamp,
   updatedAt: templateTimestamp,
 });
+// Only the texts an admin has changed; a notice without one uses the built-in text.
+const notificationTemplate = z.object({
+  kind: z.enum(Object.keys(NOTICES)),
+  title: z.string().trim().min(1).max(100),
+  message: z.string().trim().min(1).max(1000),
+  updatedAt: templateTimestamp,
+}).strict().superRefine((value, ctx) => {
+  const [unknown] = unknownPlaceholders(value.kind, value);
+  if (unknown) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom, path: ['message'],
+      message: `"${NOTICES[value.kind].label}" has no placeholder ${unknown}.`,
+    });
+  }
+});
+const notificationTemplates = z.array(notificationTemplate).max(Object.keys(NOTICES).length).refine(
+  (rows) => new Set(rows.map((row) => row.kind)).size === rows.length,
+  { message: 'A notification has more than one text.' },
+);
 const freeformTemplate = z.object({
   id: z.string().min(1).max(80),
   name: z.string().min(1).max(120),
@@ -139,6 +159,7 @@ module.exports = {
     emailTemplates: z.array(emailTemplate).max(100).optional(),
     pdfTemplates: z.array(pdfTemplate).max(100).optional(),
     freeformTemplates: z.array(freeformTemplate).max(100).optional(),
+    notificationTemplates: notificationTemplates.optional(),
   // A setting that is not listed is refused: one saved unseen would also miss the
   // question whether it needs a super admin (services/sensitiveSettings.js).
   }).strict(),

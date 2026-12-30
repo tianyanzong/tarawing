@@ -140,10 +140,11 @@ The ones that matter most:
 | `JWT_SECRET` | Required everywhere: no value is built in. In production the server refuses to boot with a placeholder or fewer than 32 characters |
 | `ADMIN_TOKEN` | The first super admin's password. In production the server refuses to boot with a placeholder or fewer than 12 characters |
 | `SEED_DEMO_DATA` | Defaults to `false`; `true` adds the demo user and readings to a local database |
-| `SETTINGS_ENCRYPTION_KEY` | Recommended dedicated key for encrypting AI provider credentials stored in PostgreSQL; falls back to `JWT_SECRET` if unset |
+| `SETTINGS_ENCRYPTION_KEY` | Recommended dedicated key for encrypting the secrets stored in PostgreSQL (AI providers, SMTP, Stripe, admins' two-step sign-in); falls back to `JWT_SECRET` if unset |
 | `ALLOWED_ORIGIN` | The site's exact address in production |
 | `TRUST_PROXY` | How many reverse proxies stand in front of the API; request limits depend on it |
 | `DB_STATEMENT_TIMEOUT_MS`, `DB_IDLE_TRANSACTION_TIMEOUT_MS` | How long one query, or a transaction doing nothing, may keep a database connection; both default to `30000` |
+| `PUBLIC_SITE_URL` | Where Stripe sends a customer back to, only until the email settings are saved for the first time: from then on **Public site URL** in Admin > Settings counts, and it starts as `http://localhost:3300`, so set it there |
 | `DB_REINIT` | Defaults to `false`; set `true` only when intentionally wiping the development database |
 
 ### Admin-managed AI and payment configuration
@@ -893,7 +894,7 @@ database. Remove old images now and then (`docker image ls`, `docker image rm`).
 ### Outage alerts
 
 The `monitor` service in `compose.yml` checks the API, which checks the
-database, and the frontend every minute. After three failures it mails the
+database, and the frontend every minute (other addresses: `WATCH_URLS`, separated by spaces). After three failures it mails the
 notification address, and mails again once every check passes. Set it up in
 Admin > Settings: SMTP on the Features tab, the address on the General tab, then
 send a test. To try it, stop the frontend for five minutes
@@ -1121,12 +1122,12 @@ guessable, whoever can read the database can reverse the codes.
 
 ## Admin portal
 
-`/admin/login` → `/admin` (Overview, Users, Orders, Readings, Deep Insights
+`/admin/login` → `/admin` (Overview, Users, Messages, Orders, Readings, Deep Insights
 Queue, Consultations, Content & FAQ, Settings, Products (Membership and Promotions), Visitors, AI usage, Monitor, and — super-admin only —
 Admin accounts). Permissions are domain-scoped (`users`, `orders`,
 `readings`, `consults`, `settings`, `content`) and enforced both in the API
 (`requirePerm`) and hidden from the nav client-side for admins who lack them.
-Products, Monitor, AI usage and Visitors, like the audit log behind Monitor, need `settings`; giving a customer a coupon needs `users`.
+Products, Monitor, AI usage and Visitors, like the audit log behind Monitor, need `settings`; Messages and giving a customer a coupon need `users`, and writing to all customers a super admin.
 
 Settings has six tabs: General, Report pricing, AI mechanism, Payment methods,
 Features, and Templates. AI providers can be added, enabled, reordered, and
